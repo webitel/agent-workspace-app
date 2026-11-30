@@ -102,6 +102,7 @@ export default {
 					offline: 'Ngoại tuyến',
 					selfAssigned: 'Tự gán',
 				},
+				searchByNumber: 'Tìm theo số',
 				tabs: {
 					iframe: 'iFrame',
 				},
@@ -155,9 +156,11 @@ export default {
 					noPhone: 'Không có số điện thoại',
 				},
 				chats: {
+					moreChats: '+{count} chat khác',
 					noChat: 'Không có chat',
 				},
 				emails: {
+					moreEmails: '+{count} email khác',
 					noEmail: 'Không có email',
 				},
 			},

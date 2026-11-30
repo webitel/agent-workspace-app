@@ -102,6 +102,7 @@ export default {
 					offline: 'Oflayn',
 					selfAssigned: 'Qoʼlda tayinlangan',
 				},
+				searchByNumber: 'Raqam boʼyicha qidirish',
 				tabs: {
 					iframe: 'iFrame',
 				},
@@ -155,9 +156,11 @@ export default {
 					noPhone: 'Telefon yo‘q',
 				},
 				chats: {
+					moreChats: '+{count} ta chat yana',
 					noChat: 'Chat yo‘q',
 				},
 				emails: {
+					moreEmails: '+{count} ta email yana',
 					noEmail: 'Email yo‘q',
 				},
 			},

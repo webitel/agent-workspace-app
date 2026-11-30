@@ -102,6 +102,7 @@ export default {
 					offline: 'Offline',
 					selfAssigned: 'Ręcznie przypisane',
 				},
+				searchByNumber: 'Szukaj po numerze',
 				tabs: {
 					iframe: 'iFrame',
 				},
@@ -155,9 +156,11 @@ export default {
 					noPhone: 'Brak telefonu',
 				},
 				chats: {
+					moreChats: '+{count} czat(ów) więcej',
 					noChat: 'Brak czatu',
 				},
 				emails: {
+					moreEmails: '+{count} e-mail(i) więcej',
 					noEmail: 'Brak e-maila',
 				},
 			},

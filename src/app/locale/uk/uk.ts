@@ -102,6 +102,7 @@ export default {
 					offline: 'Офлайн',
 					selfAssigned: 'Самостійно призначені',
 				},
+				searchByNumber: 'Пошук за номером',
 				tabs: {
 					iframe: 'iFrame',
 				},
@@ -155,9 +156,11 @@ export default {
 					noPhone: 'Немає телефону',
 				},
 				chats: {
+					moreChats: '+{count} ще чат(ів)',
 					noChat: 'Немає чату',
 				},
 				emails: {
+					moreEmails: '+{count} ще email',
 					noEmail: 'Немає email',
 				},
 			},

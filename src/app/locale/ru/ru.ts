@@ -102,6 +102,7 @@ export default {
 					offline: 'Оффлайн',
 					selfAssigned: 'Самостоятельно назначенные',
 				},
+				searchByNumber: 'Поиск по номеру',
 				tabs: {
 					iframe: 'iFrame',
 				},
@@ -155,9 +156,11 @@ export default {
 					noPhone: 'Нет телефона',
 				},
 				chats: {
+					moreChats: '+{count} ещё чат(ов)',
 					noChat: 'Нет чата',
 				},
 				emails: {
+					moreEmails: '+{count} ещё email',
 					noEmail: 'Нет email',
 				},
 			},

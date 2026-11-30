@@ -9,7 +9,7 @@
 
 		<dl
 			v-if="items.length"
-			class="key-value-list__items"
+			class="key-value-list__items wt-scrollbar"
 		>
 			<div
 				v-for="item of items"

@@ -102,6 +102,7 @@ export default {
 					offline: 'Офлайн',
 					selfAssigned: 'Өзіне тағайындалған',
 				},
+				searchByNumber: 'Нөмір бойынша іздеу',
 				tabs: {
 					iframe: 'iFrame',
 				},
@@ -155,9 +156,11 @@ export default {
 					noPhone: 'Телефон жоқ',
 				},
 				chats: {
+					moreChats: '+{count} чат тағы',
 					noChat: 'Чат жоқ',
 				},
 				emails: {
+					moreEmails: '+{count} email тағы',
 					noEmail: 'Email жоқ',
 				},
 			},
