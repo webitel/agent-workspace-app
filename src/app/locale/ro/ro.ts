@@ -119,6 +119,10 @@ export default {
 					transfer: 'Transferă chatul',
 					end: 'Încheie chatul',
 				},
+				transfer: {
+					bots: 'Boți',
+					submit: 'Transferă',
+				},
 				closed: {
 					notFound: 'Chatul nu a fost găsit',
 					loadError: 'Chatul nu a putut fi încărcat',
@@ -219,6 +223,9 @@ export default {
 			dtmfFailed: 'Cifra nu a putut fi trimisă. Încearcă din nou.',
 			transferFailed: 'Apelul nu a putut fi transferat. Încearcă din nou.',
 			bridgeFailed: 'Apelurile nu au putut fi conectate. Încearcă din nou.',
+		},
+		chats: {
+			transferFailed: 'Chatul nu a putut fi transferat. Încearcă din nou.',
 		},
 		websocket: {
 			[DeviceNotAllowPermissionError.id]:

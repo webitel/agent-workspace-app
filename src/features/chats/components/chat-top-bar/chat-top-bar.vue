@@ -34,8 +34,8 @@
 				@decline="offersStore.decline(offerId)"
 			/>
 			<template v-else>
-				<!-- not in the MVP: pinning a chat (AC_03.01.01 p.6) and Е6's transfer
-				     flow; the buttons hold their place -->
+				<!-- not in the MVP: pinning a chat (AC_03.01.01 p.6); the button
+				     holds its place -->
 				<wt-button
 					:aria-label="t('ui.pages.chats.topBar.pin')"
 					color="secondary"
@@ -51,12 +51,15 @@
 					variant="vertical"
 				/>
 
+				<!-- TODO WS-48-A6: уточнити в аналітика, чи перевід з вкладки Active і перевід кількох чатів одразу входять у WS-48 (зараз лише з top bar одного чату) -->
+				<!-- TODO WS-48-A8: уточнити, чи можна переводити чат у post-processing (зараз кнопка вимкнена) -->
 				<wt-button
 					:aria-label="t('ui.pages.chats.topBar.transfer')"
 					color="transfer"
 					icon="chat-transfer--filled"
 					size="sm"
-					disabled
+					:disabled="!threadId || isPostProcessing"
+					@click="isTransferPopupOpen = true"
 				/>
 				<wt-tooltip v-if="!isPostProcessing">
 					<template #activator>
@@ -73,6 +76,12 @@
 					</template>
 					{{ t('ui.pages.chats.topBar.end') }}
 				</wt-tooltip>
+
+				<chat-transfer-popup
+					v-if="isTransferPopupOpen && threadId"
+					:thread-id="threadId"
+					@close="isTransferPopupOpen = false"
+				/>
 			</template>
 		</template>
 	</task-top-bar>
@@ -88,6 +97,7 @@ import TaskTopBar from '../../../../ui/task-top-bar/task-top-bar.vue';
 import TaskTopBarOfferActions from '../../../../ui/task-top-bar/task-top-bar-offer-actions.vue';
 import PostProcessingTimer from '../../../processing/components/post-processing-timer.vue';
 import { useProcessingStore } from '../../../processing/store/processing';
+import ChatTransferPopup from '../../modules/transfer/components/chat-transfer-popup.vue';
 import { toChatHeader } from '../../scripts/toChatHeader';
 import { useChatsStore } from '../../store/chats';
 
@@ -109,18 +119,29 @@ const isPostProcessing = computed(
 	() => useProcessingStore(props.task).isPostProcessing,
 );
 
+// the thread is what is transferred; the task only carries its id
+const threadId = computed(() => props.task.thread?.id);
+const isTransferPopupOpen = ref(false);
+
 // Stays on after the request resolves: the backend flips the task's state only
 // later, and a second click in between would fire against a chat already ending.
 const isEnding = ref(false);
 
-// One bar serves every chat the window shows; a pending end is not the next
-// chat's.
+// One bar serves every chat the window shows; a pending end or an open
+// transfer popup is not the next chat's.
 watch(
 	() => props.task.id,
 	() => {
 		isEnding.value = false;
+		isTransferPopupOpen.value = false;
 	},
 );
+
+// a chat that went into post-processing has nothing left to transfer, so a
+// popup opened before that is closed
+watch(isPostProcessing, (isProcessing) => {
+	if (isProcessing) isTransferPopupOpen.value = false;
+});
 
 async function end() {
 	isEnding.value = true;
