@@ -5,11 +5,9 @@ export const headers: DatalistTableHeader[] = [
 	{
 		value: 'name',
 		locale: 'reusable.name',
-		show: true,
 		// virtual field, expanded to API fields in callsHistoryApiModule
 		field: 'name',
 		width: '256px',
-		sort: SortSymbols.NONE,
 	},
 	{
 		value: 'createdAt',
