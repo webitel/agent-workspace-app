@@ -1,5 +1,5 @@
 import type { OutboundCallAttempt } from '../types/OutboundCallAttempt.types';
-import { isDialedCall } from './isDialedCall';
+import { isCallNamedByDialedIds } from './isCallNamedByDialedIds';
 
 /**
  * @author Oleksandr Palonnyi
@@ -13,6 +13,6 @@ export function isPlacedCallNamedByDial(
 ): boolean {
 	return Boolean(
 		attempt.placedCall &&
-			isDialedCall(attempt.placedCall, attempt.dialedCallIds),
+			isCallNamedByDialedIds(attempt.placedCall, attempt.dialedCallIds),
 	);
 }

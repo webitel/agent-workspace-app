@@ -4,9 +4,13 @@ import type {
 	OutboundCallAssignment,
 	OutboundCallAttempt,
 } from '../types/OutboundCallAttempt.types';
-import { hasDialedCallIds } from './hasDialedCallIds';
-import { isDialedCall } from './isDialedCall';
+import type { DialedCallIds } from '../types/DialedCallIds.types';
+import { isCallNamedByDialedIds } from './isCallNamedByDialedIds';
 import { isPlacedCallNamedByDial } from './isPlacedCallNamedByDial';
+
+function hasDialedCallIds(dialedCallIds: DialedCallIds): boolean {
+	return Boolean(dialedCallIds.callId || dialedCallIds.sipId);
+}
 
 /**
  * @author Oleksandr Palonnyi
@@ -43,7 +47,7 @@ export function linkAttemptsToCalls({
 	const outboundCalls = callList.filter(
 		(existingCall) => existingCall.direction === CallDirection.Outbound,
 	);
-	const callIdsOwnedAgainstIds = new Set([
+	const callIdsTakenByDial = new Set([
 		...callIdsClaimedByDial,
 		...attempts.flatMap((attempt) =>
 			attempt.placedCall && isPlacedCallNamedByDial(attempt)
@@ -61,7 +65,7 @@ export function linkAttemptsToCalls({
 	);
 	const assignments = new Map<string, Call | null>();
 
-	function assign(attemptId: string, call: Call | null) {
+	function setPlacedCall(attemptId: string, call: Call | null) {
 		placedCallByAttemptId.set(attemptId, call);
 		assignments.set(attemptId, call);
 	}
@@ -87,20 +91,20 @@ export function linkAttemptsToCalls({
 		const dialedCall = outboundCalls.find(
 			(existingCall) =>
 				!attempt.callIdsBeforeDial.has(existingCall.id) &&
-				!callIdsOwnedAgainstIds.has(existingCall.id) &&
-				isDialedCall(existingCall, attempt.dialedCallIds),
+				!callIdsTakenByDial.has(existingCall.id) &&
+				isCallNamedByDialedIds(existingCall, attempt.dialedCallIds),
 		);
 		if (!dialedCall) {
 			if (placedCallByAttemptId.get(attempt.id)) {
-				assign(attempt.id, null);
+				setPlacedCall(attempt.id, null);
 			}
 			continue;
 		}
 
 		const holdingAttemptId = findAttemptIdHoldingCall(dialedCall.id);
-		if (holdingAttemptId) assign(holdingAttemptId, null);
-		assign(attempt.id, dialedCall);
-		callIdsOwnedAgainstIds.add(dialedCall.id);
+		if (holdingAttemptId) setPlacedCall(holdingAttemptId, null);
+		setPlacedCall(attempt.id, dialedCall);
+		callIdsTakenByDial.add(dialedCall.id);
 	}
 
 	for (const attempt of attempts) {
@@ -117,7 +121,7 @@ export function linkAttemptsToCalls({
 				!isClaimed(existingCall.id) &&
 				!findAttemptIdHoldingCall(existingCall.id),
 		);
-		if (newOutboundCall) assign(attempt.id, newOutboundCall);
+		if (newOutboundCall) setPlacedCall(attempt.id, newOutboundCall);
 	}
 
 	return [

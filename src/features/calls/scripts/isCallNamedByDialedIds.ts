@@ -9,7 +9,7 @@ import type { DialedCallIds } from '../types/DialedCallIds.types';
  * by the from-tag (checked live). The SDK's own `callBySipId` matches the same way
  * [WS-155](https://webitel.atlassian.net/browse/WS-155) [NWS][FE] Відкривати плажку активного дзвінка в розгорнутому стані після прийняття вихідного дзвінка
  */
-export function isDialedCall(
+export function isCallNamedByDialedIds(
 	call: Pick<Call, 'id' | 'sipId'>,
 	dialedCallIds: DialedCallIds,
 ): boolean {

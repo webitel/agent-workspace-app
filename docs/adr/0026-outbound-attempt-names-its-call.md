@@ -37,7 +37,7 @@ A change to `webitel-sdk` makes `Client.call` resolve with
 `callsStore.call` returns `DialedCallIds | null` (`null` when nothing was
 placed), copied from the SDK's `OutboundCallResult` by `toDialedCallIds`. The
 attempt keeps the ids. `linkAttemptsToCalls` first gives an attempt with ids
-only the call they name (`isDialedCall`: `callId` equal to `call.id`, or `sipId`
+only the call they name (`isCallNamedByDialedIds`: `callId` equal to `call.id`, or `sipId`
 starting with `call.sipId`) and that was not listed when it dialled. It never
 adopts another call by elimination. A call it took by elimination before the
 ids came is given up as soon as the ids name another call, so until its own

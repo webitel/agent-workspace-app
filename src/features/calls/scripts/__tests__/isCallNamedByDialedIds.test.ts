@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { isDialedCall } from '../isDialedCall';
+import { isCallNamedByDialedIds } from '../isCallNamedByDialedIds';
 
-describe('isDialedCall', () => {
+describe('isCallNamedByDialedIds', () => {
 	it('matches the call whose sip id starts the dialled one', () => {
 		expect(
-			isDialedCall(
+			isCallNamedByDialedIds(
 				{
 					id: 'call-1',
 					sipId: 'abc',
@@ -19,7 +19,7 @@ describe('isDialedCall', () => {
 
 	it('does not match a call with another sip id', () => {
 		expect(
-			isDialedCall(
+			isCallNamedByDialedIds(
 				{
 					id: 'call-1',
 					sipId: 'xyz',
@@ -33,7 +33,7 @@ describe('isDialedCall', () => {
 
 	it('does not match a call that has no sip id yet', () => {
 		expect(
-			isDialedCall(
+			isCallNamedByDialedIds(
 				{
 					id: 'call-1',
 					sipId: null,
@@ -47,7 +47,7 @@ describe('isDialedCall', () => {
 
 	it('matches the call by its call id', () => {
 		expect(
-			isDialedCall(
+			isCallNamedByDialedIds(
 				{
 					id: 'call-1',
 					sipId: null,
@@ -61,7 +61,7 @@ describe('isDialedCall', () => {
 
 	it('matches nothing without ids', () => {
 		expect(
-			isDialedCall(
+			isCallNamedByDialedIds(
 				{
 					id: 'call-1',
 					sipId: 'abc',
