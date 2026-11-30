@@ -1,6 +1,6 @@
 <template>
     <wt-layout v-if="isOpen" :default-width="320" class="workspace-sidebar">
-        <div v-if="content" class="workspace-sidebar__content">
+        <div v-if="content" class="workspace-sidebar__content wt-scrollbar">
             <component :is="content.component" v-bind="content.props" />
         </div>
     </wt-layout>
