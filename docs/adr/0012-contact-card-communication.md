@@ -5,8 +5,9 @@ Date: 2026-11-10
 ## Status
 
 Accepted. Implemented in [WS-125](https://webitel.atlassian.net/browse/WS-125),
-[WS-170](https://webitel.atlassian.net/browse/WS-170) and
-[WS-171](https://webitel.atlassian.net/browse/WS-171) (US_07.07).
+[WS-170](https://webitel.atlassian.net/browse/WS-170),
+[WS-171](https://webitel.atlassian.net/browse/WS-171) (US_07.07) and
+[WS-196](https://webitel.atlassian.net/browse/WS-196).
 
 ## Context
 
@@ -55,7 +56,8 @@ columns of the tables, at the right end of the row. A click dials through
 `useOutboundCall`, so the agent gets the outbound call card; the section's call
 buttons are disabled while a call is starting. It is shown in every panel that
 renders the card, during a call too. Send message (AC_07.07.06) is not
-rendered.
+rendered. Every row is as tall as one holding an action button, so tabs whose
+rows have none (Messaging, Emails) are spaced like Phones.
 
 **A phone or an email is added inline, on its own tab** (AC_07.07.08–09). An
 add button sits at the right of the tab row on Phones and Emails. On Messaging
