@@ -71,9 +71,12 @@ The rules are CRM's, and so is the way they are checked: the form runs
 `contactPhoneSchema` / `contactEmailSchema` from api-services through regle's
 `useRegleSchema` (`autoDirty`), as CRM's forms do, so the app depends on
 `@regle/schemas` directly. A value and a type are required, an email must look
-like one, a phone number has no format. Save stays disabled until they pass,
-and the value field shows its error under it once typed in; the type select
-shows none, since a picked type cannot be cleared. The error texts come from
+like one, a phone number has no format. Save stays disabled until they pass.
+The value field shows its error under it only while something is typed in, so
+a malformed email is marked; an empty value, never typed or cleared, is not
+filled yet rather than wrong and shows nothing, as in cc-workspaces (CRM's
+popup marks it as required). The type select shows no error either, since a
+picked type cannot be cleared. The error texts come from
 ui-sdk's `configureZod`, set up in `main.ts` as in CRM; for a malformed email
 it gives the raw `invalid_format`, exactly as CRM does, until ui-sdk handles
 that issue. The record goes through `PhonesAPI.add` /
