@@ -13,22 +13,15 @@ function hasDialedCallIds(dialedCallIds: DialedCallIds): boolean {
 
 /**
  * @author Oleksandr Palonnyi
- * An attempt without ids (its request still open, an external phone, a failed web phone
- * dial) can only be matched by elimination: attempts are served in dialling order and each
- * takes the first outbound call that was not in the list when it dialled and is not already
- * owned. The claimed sets hold calls handed out earlier whose attempt is gone (answered,
- * closed, hung up early), so a later attempt cannot adopt them. Two outbound calls started
- * elsewhere at the same moment (desk phone, another tab) can be matched to the wrong attempt,
- * an accepted risk.
- * An attempt whose dial returned ids takes only the call those ids name, and never one that
- * was listed before it dialled: a stuck attempt then never adopts a call dialled elsewhere,
- * which elimination could not rule out. Attempts with ids are served first, so an attempt
- * without them cannot take a call another one named. A call held only by elimination is not
- * owned against the ids, whether its attempt is still there (it goes back to Dialing) or
- * already gone (`callIdsClaimedByElimination`): otherwise an attempt whose ids came after
- * another attempt took and closed its call would wait in Dialing next to it for good. A call
- * it took by elimination before the ids came is given up as soon as they name another one,
- * so its card cannot hang up a call that is not its own while its call has not rung yet
+ * Attempts with ids go first and take only the call the ids name, never one listed before
+ * the dial, so a stuck attempt cannot adopt a call dialled elsewhere. Attempts without ids
+ * (request still open, external phone, failed web phone dial) then take, in dialling order,
+ * the first new outbound call nobody owns or claimed; two foreign calls at the same moment
+ * may be swapped, an accepted risk.
+ * A call held only by elimination does not block the ids, whether its attempt is still
+ * there (it goes back to Dialing) or gone (`callIdsClaimedByElimination`), or a late-ids
+ * attempt would stay in Dialing for good. An attempt drops such a call once its ids name
+ * another, so from then on its card cannot hang up a foreign call. Full reasoning: ADR-0026
  * [WTEL-WS-13](https://webitel.atlassian.net/browse/WTEL-WS-13)
  * [WS-155](https://webitel.atlassian.net/browse/WS-155) [NWS][FE] Відкривати плажку активного дзвінка в розгорнутому стані після прийняття вихідного дзвінка
  */
