@@ -1,10 +1,9 @@
 import { type Call, CallDirection } from 'webitel-sdk';
-
+import type { DialedCallIds } from '../types/DialedCallIds.types';
 import type {
 	OutboundCallAssignment,
 	OutboundCallAttempt,
 } from '../types/OutboundCallAttempt.types';
-import type { DialedCallIds } from '../types/DialedCallIds.types';
 import { isCallNamedByDialedIds } from './isCallNamedByDialedIds';
 import { isPlacedCallNamedByDial } from './isPlacedCallNamedByDial';
 
