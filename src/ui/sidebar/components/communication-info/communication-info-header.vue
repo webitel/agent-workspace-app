@@ -84,6 +84,16 @@ const slots = defineSlots<{
 	background: var(--wt-ws-details-sidebar-interaction-icon-colors-outbound-call-background);
 }
 
+.communication-info-header--chat {
+	border-top-color: var(--wt-ws-details-sidebar-indicator-colors-chat-color);
+}
+
+/* the design fills a chat's icon box like an inbound call's: the styleguide has
+   no chat token for it, so it borrows the inbound call's, as the success box does */
+.communication-info-header--chat .communication-info-header__icon {
+	background: var(--wt-ws-details-sidebar-interaction-icon-colors-inbound-call-background);
+}
+
 .communication-info-header__icon {
 	display: inline-flex;
 	flex: none;

@@ -108,6 +108,11 @@ and should not be carried over wholesale.
 - [ADR-0030](docs/adr/0030-one-locale-key-per-meaning.md) — one locale key per
   meaning: a text ui-sdk already translates is read from ui-sdk, one shared in
   the app is one key, and a test with reasoned allow-lists keeps it that way.
+- [ADR-0032](docs/adr/0032-chat-info-panel.md) — a chat's info block in the
+  right panel: Channel is the chat channel's address, From the client's phone
+  before their username (never a Facebook or WhatsApp username), logo and title
+  by channel type, and a timer from acceptance that runs on through
+  post-processing.
 
 ## Language
 
@@ -151,6 +156,18 @@ the chat route's param.
 offered it to this agent, carries its processing form and ends in
 post-processing. One thread can see several tasks over its life (a transfer is a
 new attempt).
+
+**Chat channel** — what the client reaches a thread through: a messenger gateway
+(a WhatsApp number, a Telegram bot, a Facebook page) or a widget / portal
+application. It has a type, a name and, for a messenger gateway, an address. The
+type (WhatsApp, Telegram, Instagram…) decides the logo and how the chat is titled.
+The name is that one gateway's (or application's) own. The address is the
+gateway's public face to the client: the WhatsApp business number, the Facebook
+page name, the Viber BM sender name; a widget or portal has none. A tenant can
+run several gateways of one type, so neither the name nor the address is ever
+stood in for by the type. Viber BM is the gateway the spec calls Infobip. Not the task's
+`channel`, which is only the interaction kind (`im` for every chat). An internal
+chat has no chat channel.
 
 **Task variables** and **thread variables** — the two places a chat keeps
 variables, and not the same set. Task variables are attached by the queue when it
@@ -428,7 +445,8 @@ of the identified contacts, whoever linked it (ADR-0013).
 
 **Right panel** — the column beside the central area that shows the contact or
 the communication behind what is open there: the row the agent picked in a
-table, or the call on the Call window. The spec calls it "права панель" (ПП),
+table, the call on the Call window, or the chat in the chat window (for now one
+with a task only). The spec calls it "права панель" (ПП),
 the code calls it the sidebar. Only the agent opens and closes it (ADR-0019).
 
 **Unknown contact** — what the right panel of a table page shows for a row with
