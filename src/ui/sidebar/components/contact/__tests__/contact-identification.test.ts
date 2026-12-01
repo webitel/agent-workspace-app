@@ -52,6 +52,7 @@ type BlockProps = {
 	isLinkedContactUnavailable?: boolean;
 	canSelect?: boolean;
 	canSearch?: boolean;
+	canAddCommunication?: boolean;
 	isSearchActive?: boolean;
 };
 
@@ -295,6 +296,33 @@ describe('contact-identification', () => {
 		expect(findCard(wrapper).props('contact').id).toBe('101');
 		expect(findSwitcher(wrapper).exists()).toBe(false);
 		expect(findSelectButton(wrapper).exists()).toBe(false);
+	});
+
+	it.each([
+		true,
+		false,
+	])('passes canAddCommunication=%s to the card of the only match (WS-195)', (canAddCommunication) => {
+		const wrapper = mountBlock({
+			contacts: buildContacts('101'),
+			canAddCommunication,
+		});
+
+		expect(findCard(wrapper).props('canAddCommunication')).toBe(
+			canAddCommunication,
+		);
+	});
+
+	it.each([
+		true,
+		false,
+	])('passes canAddCommunication=%s to the card of one of several matches (WS-195)', (canAddCommunication) => {
+		const wrapper = severalFound({
+			canAddCommunication,
+		});
+
+		expect(findCard(wrapper).props('canAddCommunication')).toBe(
+			canAddCommunication,
+		);
 	});
 
 	it('passes up the id of the only contact when the card changed it (WS-186)', () => {

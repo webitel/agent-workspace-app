@@ -6,7 +6,8 @@ Date: 2026-11-10
 
 Accepted. Implemented in [WS-125](https://webitel.atlassian.net/browse/WS-125),
 [WS-170](https://webitel.atlassian.net/browse/WS-170),
-[WS-171](https://webitel.atlassian.net/browse/WS-171) (US_07.07) and
+[WS-171](https://webitel.atlassian.net/browse/WS-171) (US_07.07),
+[WS-195](https://webitel.atlassian.net/browse/WS-195) and
 [WS-196](https://webitel.atlassian.net/browse/WS-196).
 
 ## Context
@@ -59,15 +60,28 @@ renders the card, during a call too. Send message (AC_07.07.06) is not
 rendered. Every row is as tall as one holding an action button, so tabs whose
 rows have none (Messaging, Emails) are spaced like Phones.
 
-**A phone or an email is added inline, on its own tab** (AC_07.07.08–09). An
-add button sits at the right of the tab row on Phones and Emails. On Messaging
-(AC_07.07.10 is not built) it is hidden but keeps its place, as it is taller
-than the tabs and the row would otherwise jump on every switch. It opens a form
+**A phone or an email is added only on the call panel, while the call is
+accepted** (`Active` or `Hold`), the same condition as CREATE, SELECT and
+Contact search there. Not while it rings, nor while an outbound call is not yet
+answered, nor after hangup. Any contact the panel shows takes one, linked to the
+call or not: one of several identified contacts, a search result. Every other
+panel that renders the card (Contacts, History, Missed, Offline member,
+Self-assigned call) shows it read-only. The card is told by
+`canAddCommunication`, off unless the call panel turns it on.
+
+**It is added inline, on its own tab** (AC_07.07.08–09). An add button sits at
+the right of the tab row on Phones and Emails. On Messaging (AC_07.07.10 is not
+built), and wherever adding is off, it is hidden but keeps its place, as it is
+taller than the tabs and the row would otherwise jump on every switch or when
+the call is accepted. It opens a form
 between the tabs and the list: the value (Phone number / Email) and a
 **Communication type** of that tab's channel, loaded with
 `CommunicationsAPI.getLookup`, with no type picked in advance. A second click
 leaves the open form as it is. Cancel and save sit below, cancel first, as in
-the design. Switching the tab or the contact drops the form and what was typed.
+the design. Switching the tab or the contact drops the form and what was typed. A form
+already open stays open and can still save once the call is no longer accepted
+(a hangup mid-typing), as the call panel's CREATE form does; only a new one
+cannot be opened.
 
 The rules are CRM's, and so is the way they are checked: the form runs
 `contactPhoneSchema` / `contactEmailSchema` from api-services through regle's
@@ -91,8 +105,8 @@ row's found contacts by putting the reloaded one in place of the found one
 (ADR-0020). No loader, the order stays the API's. If the panel has moved to
 another contact, nothing is reloaded, as that contact loads anew.
 
-The add button is shown to every agent: the spec sets no rights for it and
-cc-workspaces checks none. A save the backend refuses fails like any other.
+Where adding is allowed, the button is shown to every agent: the spec sets no
+rights for it and cc-workspaces checks none. A save the backend refuses fails like any other.
 
 ## Considered options
 
@@ -102,6 +116,15 @@ cc-workspaces checks none. A save the backend refuses fails like any other.
 - **Icons chosen in the component per tab.** It would keep the mapper smaller,
   but a phone reached through a messenger gateway (not MVP) would then need a
   branch in the template; with the icon on the row it is a mapper change.
+- **Adding to the Linked contact only,** as cc-workspaces does. QA's rule is
+  the call being accepted, nothing more; and here the only identified contact
+  is linked while the call still rings, so being linked would not keep adding
+  out of an Offer anyway.
+- **Hiding add only while the call rings,** keeping it after hangup. CREATE,
+  SELECT and the search already stop at hangup; adding follows them.
+- **A disabled add button** instead of a hidden one. CREATE is not rendered at
+  all while the call is not accepted, and the hidden button already exists for
+  Messaging.
 - **CRM's rights check on add** (the contact's `mode` has `w` and the user can
   create Contacts). Not in the spec; left for the BA to ask for.
 - **`WtInlineAddPanel` from ui-sdk.** It puts save before cancel and spaces them
