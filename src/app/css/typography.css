@@ -44,6 +44,19 @@
 		font-family: "Work Sans", "Montserrat", sans-serif;
 	}
 
+	/**
+	 * @author Oleksandr Palonnyi
+	 * Text without a `typo-*` class inherits its font from `body`, which ui-sdk sets
+	 * to Montserrat in `wt-default`. PrimeVue's tooltip, popover content and chip
+	 * rely on this once ui-sdk stops setting Montserrat on them directly; until
+	 * then they stay Montserrat. Same layer as the rest of this file, which comes
+	 * after `wt-default`, so only the font changes and the sizes stay ui-sdk's.
+	 * [WS-82](https://webitel.atlassian.net/browse/WS-82) [NWS][FE] US_07.06. Картка Контакту. Створити контакт
+	 */
+	body {
+		font-family: "Work Sans", "Montserrat", sans-serif;
+	}
+
 	.ws-typo-heading-1 {
 		font-family: "Work Sans", "Montserrat", sans-serif;
 		font-size: 40px;

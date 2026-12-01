@@ -29,6 +29,15 @@ after the styleguide:
   Work Sans (Montserrat as the Cyrillic fallback) and nothing else, so `wt-*`
   components keep the styleguide's sizes, weights and line heights in the new
   font.
+- **`body`, font only** — the same font on `body`, which ui-sdk sets to
+  Montserrat in its `wt-default` layer. Text without a `typo-*` class inherits
+  it: the app's own unstyled text, and PrimeVue's tooltip, popover content and
+  chip, which ui-sdk leaves to inherit.
+
+ui-sdk follows the same split: the app sets the font, ui-sdk sets the sizes. Its
+components keep their sizes in rules outside any cascade layer, which win over
+`typo-*` and `ws-typo-*` alike, and take only the font from the class or from
+`body`.
 
 The app uses `ws-typo-*` only, never a bare `typo-*`.
 
@@ -46,6 +55,11 @@ The app uses `ws-typo-*` only, never a bare `typo-*`.
 - Text in `wt-*` components returns to the styleguide's sizes (for example the
   field of `wt-input-text` to 14px/400) and each such screen needs checking
   against its design.
+- The tooltip, popover content and chip stay Montserrat until the app runs on a
+  ui-sdk that no longer sets the font on them directly (ui-sdk branch
+  `refactor/remove-duplicated-font-family`). Those rules are outside any layer,
+  so `wt-typography` cannot override them, and the app does not add an unlayered
+  override of its own.
 - PrimeVue tokens and the `WtTypography` enum are still not overridden, as in
   ADR-0024.
 - When the styleguide ships the new tokens, this file goes and `ws-typo-*` are
