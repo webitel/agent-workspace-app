@@ -8,11 +8,11 @@
 		/>
 		<wt-loader v-if="identificationMode === ContactIdentificationMode.Loading" />
 		<template v-else-if="identificationMode === ContactIdentificationMode.NotFound">
-			<wt-empty
+			<contact-panel-empty
 				v-if="isSearchActive"
 				:image="noResultsImage"
-				:size="ComponentSize.SM"
 				:text="t('ui.sidebar.contact.search.noResults')"
+				width="64"
 			/>
 			<contact-card-unknown v-else />
 		</template>
@@ -60,8 +60,8 @@
 <script setup lang="ts">
 import { ContactsSearchMode } from '@webitel/api-services/api';
 import type { WebitelContactsContact } from '@webitel/api-services/gen/models';
-import { WtButton, WtEmpty } from '@webitel/ui-sdk/components';
-import { ButtonColor, ComponentSize } from '@webitel/ui-sdk/enums';
+import { WtButton } from '@webitel/ui-sdk/components';
+import { ButtonColor } from '@webitel/ui-sdk/enums';
 import emptyFiltersDark from '@webitel/ui-sdk/src/modules/TableComponentModule/_internals/assets/empty-filters-dark.svg';
 import emptyFiltersLight from '@webitel/ui-sdk/src/modules/TableComponentModule/_internals/assets/empty-filters-light.svg';
 import { computed, ref, watch } from 'vue';
@@ -69,6 +69,7 @@ import { useI18n } from 'vue-i18n';
 import { useThemedImage } from '../../../../app/composables/useThemedImage';
 import ContactCard from './contact-card.vue';
 import ContactCardUnknown from './contact-card-unknown.vue';
+import ContactPanelEmpty from './contact-panel-empty.vue';
 import type { ContactSearchMode } from './contact-search.types';
 import ContactSearch from './contact-search.vue';
 import { ContactIdentificationMode } from './enums/ContactIdentificationMode.enum';
