@@ -11,8 +11,8 @@
 			<contact-panel-empty
 				v-if="isSearchActive"
 				:image="noResultsImage"
-				:title="t('ui.sidebar.contact.search.noResults')"
-				text=""
+				:text="t('ui.sidebar.contact.search.noResults')"
+        width="64"
 			/>
 			<contact-card-unknown v-else />
 		</template>
@@ -46,13 +46,6 @@
 			class="contact-identification__actions"
 		>
 			<slot name="actions" />
-			<wt-button
-				v-if="isSearchActive"
-				:color="ButtonColor.SECONDARY"
-				@click="emit('cancelSearch')"
-			>
-				{{ t('reusable.cancel') }}
-			</wt-button>
 			<wt-button
 				v-if="isSelectShown"
 				:color="ButtonColor.SUCCESS"
@@ -209,7 +202,7 @@ function showNext() {
 .contact-identification {
 	display: flex;
 	flex-direction: column;
-	gap: var(--spacing-xs);
+	gap: var(--spacing-sm);
 }
 
 .contact-identification .wt-loader {

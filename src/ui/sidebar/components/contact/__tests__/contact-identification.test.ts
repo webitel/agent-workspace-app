@@ -13,6 +13,16 @@ vi.mock('@webitel/ui-sdk/components', () => ({
 		],
 		template: '<button @click="$emit(\'click\')"><slot /></button>',
 	},
+	WtEmpty: {
+		name: 'WtEmpty',
+		props: [
+			'image',
+			'size',
+			'title',
+			'text',
+		],
+		template: '<section><slot /></section>',
+	},
 }));
 
 vi.mock('../../../../../app/composables/useThemedImage', async () => {
@@ -24,11 +34,13 @@ vi.mock('../../../../../app/composables/useThemedImage', async () => {
 
 import { ContactsSearchMode } from '@webitel/api-services/api';
 import type { WebitelContactsContact } from '@webitel/api-services/gen/models';
+import { WtEmpty } from '@webitel/ui-sdk/components';
+import { ComponentSize } from '@webitel/ui-sdk/enums';
 import emptyFiltersLight from '@webitel/ui-sdk/src/modules/TableComponentModule/_internals/assets/empty-filters-light.svg';
 import ContactCard from '../contact-card.vue';
 import ContactCardUnknown from '../contact-card-unknown.vue';
 import ContactIdentification from '../contact-identification.vue';
-import ContactPanelEmpty from '../contact-panel-empty.vue';
+
 import ContactSearch from '../contact-search.vue';
 import FoundContactsNavigator from '../found-contacts-navigator.vue';
 
@@ -64,7 +76,6 @@ const mountBlock = (props: BlockProps, slots: Record<string, string> = {}) =>
 			stubs: {
 				WtLoader: WtLoaderStub,
 				ContactCard: true,
-				ContactPanelEmpty: true,
 				ContactCardUnknown: true,
 				ContactSearch: true,
 				FoundContactsNavigator: true,
@@ -116,7 +127,7 @@ describe('contact-identification', () => {
 		});
 
 		expect(wrapper.findComponent(ContactCardUnknown).exists()).toBe(true);
-		expect(wrapper.findComponent(ContactPanelEmpty).exists()).toBe(false);
+		expect(wrapper.findComponent(WtEmpty).exists()).toBe(false);
 	});
 
 	it('shows neither a card nor the unknown contact for a linked contact that failed to load, keeping the search and the parent actions (WS-186)', () => {
@@ -133,7 +144,7 @@ describe('contact-identification', () => {
 		);
 
 		expect(wrapper.findComponent(ContactCardUnknown).exists()).toBe(false);
-		expect(wrapper.findComponent(ContactPanelEmpty).exists()).toBe(false);
+		expect(wrapper.findComponent(WtEmpty).exists()).toBe(false);
 		expect(findCard(wrapper).exists()).toBe(false);
 		expect(findSwitcher(wrapper).exists()).toBe(false);
 		expect(findSelectButtonByLabel(wrapper)).toBeUndefined();
@@ -209,13 +220,25 @@ describe('contact-identification', () => {
 				isSearchActive: true,
 			});
 
-			expect(wrapper.findComponent(ContactPanelEmpty).props('title')).toBe(
+			const empty = wrapper.findComponent(WtEmpty);
+			expect(empty.text()).toBe('ui.sidebar.contact.search.noResults');
+			expect(empty.props('image')).toBe(emptyFiltersLight);
+			expect(wrapper.findComponent(ContactCardUnknown).exists()).toBe(false);
+		});
+
+		it('shows "no results" as the small empty state, its text as body text rather than a title (WS-182)', () => {
+			const wrapper = mountBlock({
+				contacts: buildContacts(),
+				canSearch: true,
+				isSearchActive: true,
+			});
+
+			const empty = wrapper.findComponent(WtEmpty);
+			expect(empty.props('size')).toBe(ComponentSize.SM);
+			expect(empty.props('title')).toBeUndefined();
+			expect(empty.find('.typo-body-1').text()).toBe(
 				'ui.sidebar.contact.search.noResults',
 			);
-			expect(wrapper.findComponent(ContactPanelEmpty).props('image')).toBe(
-				emptyFiltersLight,
-			);
-			expect(wrapper.findComponent(ContactCardUnknown).exists()).toBe(false);
 		});
 
 		it('shows what a search found like any other result', () => {
