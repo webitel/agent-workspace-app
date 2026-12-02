@@ -407,6 +407,14 @@ it has any IM client, named or not: one without a name still counts, it just has
 no name to show. A phone or email record without a value does not count. A user
 without an extension has no phone.
 
+**Counter chip** ("+N", the spec's "чіпс лічильник") — the chip beside the one
+value a table cell shows when a row has several, counting the ones not shown.
+What hovering and clicking it give depends on the column. In the Phone number,
+Chat and Email columns its tooltip names the count ("+N more email(s)") and a
+click opens a menu of the other values. In the Group column its tooltip lists
+every group the contact belongs to, the shown one included, and there is no
+menu. A row with a single value has no Counter chip.
+
 **Identified contact** — a contact the search by a call's number found. There
 can be none, one or several; with several, the right panel shows them one at a
 time. Being identified does not link the contact to the call.
