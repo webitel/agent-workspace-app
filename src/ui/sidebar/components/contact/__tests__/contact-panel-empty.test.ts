@@ -4,17 +4,12 @@ import { describe, expect, it } from 'vitest';
 import EmptyStateBlock from '../../../../components/empty-state-block/empty-state-block.vue';
 import ContactPanelEmpty from '../contact-panel-empty.vue';
 
-const DEFAULT_PROPS = {
-	title: 'Select a contact',
-	text: 'Choose a record',
-};
-
-const mountPanel = (
-	slots: Record<string, string> = {},
-	props: Record<string, string> = DEFAULT_PROPS,
-) =>
+const mountPanel = (slots: Record<string, string> = {}) =>
 	mount(ContactPanelEmpty, {
-		props,
+		props: {
+			title: 'Select a contact',
+			text: 'Choose a record',
+		},
 		slots,
 		global: {
 			stubs: {
@@ -29,31 +24,6 @@ describe('contact-panel-empty', () => {
 
 		expect(block.props('title')).toBe('Select a contact');
 		expect(block.props('text')).toBe('Choose a record');
-	});
-
-	it('mounts without a title and a text', () => {
-		const block = mountPanel({}, {}).findComponent(EmptyStateBlock);
-
-		expect(block.props('title')).toBeUndefined();
-		expect(block.props('text')).toBeUndefined();
-	});
-
-	it('gives the image a width of 88 by default', () => {
-		const block = mountPanel().findComponent(EmptyStateBlock);
-
-		expect(block.props('width')).toBe('88');
-	});
-
-	it('passes a given width through to the empty state block', () => {
-		const block = mountPanel(
-			{},
-			{
-				...DEFAULT_PROPS,
-				width: '120',
-			},
-		).findComponent(EmptyStateBlock);
-
-		expect(block.props('width')).toBe('120');
 	});
 
 	/**
