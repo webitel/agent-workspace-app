@@ -1,23 +1,33 @@
 import { mount } from '@vue/test-utils';
 import type { ContactsContactGroup } from '@webitel/api-services/gen/models';
+import { ChipColor } from '@webitel/ui-sdk/enums';
 import { describe, expect, it, vi } from 'vitest';
 
 import ContactGroupsCell from '../contact-groups-cell.vue';
 
+/**
+ * `WtDisplayChipItems` is a `defineAsyncComponent` in ui-sdk, which a
+ * `global.stubs` entry does not replace, so the module is mocked as in
+ * contact-phones-cell.test.ts. The "+N" count and the tooltip are the
+ * component's; the cell only decides what it is given
+ */
 vi.mock('@webitel/ui-sdk/components', () => ({
-	WtTooltip: {
+	WtDisplayChipItems: {
+		name: 'WtDisplayChipItems',
+		props: [
+			'items',
+			'chipColor',
+			'trigger',
+		],
 		template:
-			'<div class="tooltip"><slot name="activator" /><div class="tooltip-text"><slot /></div></div>',
-	},
-	WtChip: {
-		template: '<span class="more-chip"><slot /></span>',
+			'<div class="chip-items"><slot name="first-item" /><div class="tooltip-text"><slot name="items" /></div></div>',
 	},
 }));
 
 const membership = (name?: string): ContactsContactGroup => ({
 	group: name
 		? {
-				id: name,
+				id: `id-${name}`,
 				name,
 			}
 		: undefined,
@@ -30,6 +40,11 @@ const mountCell = (groups?: ContactsContactGroup[]) =>
 		},
 	});
 
+const chipItemsOf = (wrapper: ReturnType<typeof mountCell>) =>
+	wrapper.findComponent({
+		name: 'WtDisplayChipItems',
+	});
+
 describe('contact-groups-cell', () => {
 	it('shows the first group', () => {
 		const wrapper = mountCell([
@@ -40,14 +55,31 @@ describe('contact-groups-cell', () => {
 		expect(wrapper.find('.contact-groups-cell__value').text()).toBe('VIP');
 	});
 
-	it('counts the groups besides the shown one', () => {
-		const wrapper = mountCell([
-			membership('VIP'),
-			membership('Debtors'),
-			membership('Partners'),
-		]);
+	it('gives every group to the counter chip, shown on hover in the secondary color', () => {
+		const chipItems = chipItemsOf(
+			mountCell([
+				membership('VIP'),
+				membership('Debtors'),
+				membership('Partners'),
+			]),
+		);
 
-		expect(wrapper.find('.more-chip').text()).toBe('+2');
+		expect(chipItems.props('items')).toEqual([
+			{
+				id: 'id-VIP',
+				name: 'VIP',
+			},
+			{
+				id: 'id-Debtors',
+				name: 'Debtors',
+			},
+			{
+				id: 'id-Partners',
+				name: 'Partners',
+			},
+		]);
+		expect(chipItems.props('trigger')).toBe('hover');
+		expect(chipItems.props('chipColor')).toBe(ChipColor.SECONDARY);
 	});
 
 	it('lists every group in the tooltip, the shown one included, in order', () => {
@@ -66,19 +98,9 @@ describe('contact-groups-cell', () => {
 		]);
 	});
 
-	it('shows no counter chip for a single group', () => {
-		const wrapper = mountCell([
-			membership('VIP'),
-		]);
-
-		expect(wrapper.find('.contact-groups-cell__value').text()).toBe('VIP');
-		expect(wrapper.find('.more-chip').exists()).toBe(false);
-		expect(wrapper.find('.tooltip').exists()).toBe(false);
-	});
-
 	it('stays empty when the contact has no groups', () => {
-		expect(mountCell([]).find('.contact-groups-cell').exists()).toBe(false);
-		expect(mountCell().find('.contact-groups-cell').exists()).toBe(false);
+		expect(chipItemsOf(mountCell([])).exists()).toBe(false);
+		expect(chipItemsOf(mountCell()).exists()).toBe(false);
 	});
 
 	it('skips memberships without a group name', () => {
@@ -89,6 +111,6 @@ describe('contact-groups-cell', () => {
 		]);
 
 		expect(wrapper.find('.contact-groups-cell__value').text()).toBe('VIP');
-		expect(wrapper.find('.more-chip').text()).toBe('+1');
+		expect(chipItemsOf(wrapper).props('items')).toHaveLength(2);
 	});
 });
