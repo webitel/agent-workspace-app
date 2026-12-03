@@ -21,10 +21,13 @@ useSidebarRouteReset();
 </script>
 
 <style scoped>
+.workspace-sidebar {
+    padding: var(--spacing-xs);
+}
 .workspace-sidebar__content {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    padding: var(--spacing-sm);
+    padding: var(--spacing-xs);
 }
 </style>
