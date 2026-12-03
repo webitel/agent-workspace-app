@@ -34,7 +34,7 @@
  * The contacts table's Group column: the contact's first group and a "+N"
  * Counter chip whose tooltip lists every group, the shown one included. Unlike
  * the communication columns the chip opens no menu (AC_20.02.04, AC_20.02.05).
- * The name is typo-body-2 so its 24px line matches the chip's height: the
+ * The name is ws-typo-body-2 so its 24px line matches the chip's height: the
  * component tops-aligns them, and the table cell's typo-body-1 line is 16px.
  * A long name wraps and the chip stays by its first line. A contact with no
  * named group shows "No group" like the communication columns' empty state,
@@ -56,11 +56,11 @@ const { t } = useI18n();
 /** a membership whose group has no name has nothing to show, so it does not count */
 const groupItems = computed(() =>
 	(props.groups ?? [])
+		.filter(({ group }) => Boolean(group?.name))
 		.map(({ group }) => ({
 			id: group?.id,
-			name: group?.name ?? '',
-		}))
-		.filter(({ name }) => Boolean(name)),
+			name: group?.name,
+		})),
 );
 </script>
 
