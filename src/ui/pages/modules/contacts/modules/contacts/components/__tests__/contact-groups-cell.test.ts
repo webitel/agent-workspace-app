@@ -98,9 +98,19 @@ describe('contact-groups-cell', () => {
 		]);
 	});
 
-	it('stays empty when the contact has no groups', () => {
-		expect(chipItemsOf(mountCell([])).exists()).toBe(false);
-		expect(chipItemsOf(mountCell()).exists()).toBe(false);
+	it('shows "No group" and no counter chip when the contact has no groups', () => {
+		for (const wrapper of [
+			mountCell([]),
+			mountCell(),
+			mountCell([
+				membership(),
+			]),
+		]) {
+			expect(chipItemsOf(wrapper).exists()).toBe(false);
+			expect(wrapper.find('.contact-groups-cell__empty').text()).toBe(
+				'ui.pages.contacts.groups.noGroup',
+			);
+		}
 	});
 
 	it('skips memberships without a group name', () => {
