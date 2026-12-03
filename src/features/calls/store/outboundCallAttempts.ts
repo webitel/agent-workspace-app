@@ -194,18 +194,21 @@ export const useOutboundCallAttemptsStore = defineStore(
 			await callsStore.toggleMute(placedCall.id);
 		}
 
-		function linkPlacedCalls(callList: Call[]) {
-			const currentCallIds = new Set(callList.map((call) => call.id));
-			for (const claimedCallIds of [
-				callIdsClaimedByDial,
-				callIdsClaimedByElimination,
-			]) {
-				for (const claimedCallId of claimedCallIds) {
-					if (!currentCallIds.has(claimedCallId)) {
-						claimedCallIds.delete(claimedCallId);
-					}
+		function forgetCallsNoLongerListed(
+			claimedCallIds: Set<string>,
+			currentCallIds: ReadonlySet<string>,
+		) {
+			for (const claimedCallId of claimedCallIds) {
+				if (!currentCallIds.has(claimedCallId)) {
+					claimedCallIds.delete(claimedCallId);
 				}
 			}
+		}
+
+		function linkPlacedCalls(callList: Call[]) {
+			const currentCallIds = new Set(callList.map((call) => call.id));
+			forgetCallsNoLongerListed(callIdsClaimedByDial, currentCallIds);
+			forgetCallsNoLongerListed(callIdsClaimedByElimination, currentCallIds);
 
 			const assignments = linkAttemptsToCalls({
 				attempts: trackedAttempts.value,
