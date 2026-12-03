@@ -63,7 +63,11 @@ export function useCallContact(call: MaybeRefOrGetter<Call>) {
 	);
 	const isLoading = computed(() => isIdentifying.value || isSearching.value);
 
-	// the agent's search shows its own result over it, and Cancel brings it back
+	/**
+	 * @author Oleksandr Palonnyi
+	 * the agent's search shows its own result over the unavailable linked contact; clearing the query brings it back, as there is no Cancel (ADR-0031)
+	 * [WS-182](https://webitel.atlassian.net/browse/WS-182)
+	 */
 	const isLinkedContactUnavailable = computed(
 		() => hasLinkedContactFailed.value && !isSearchActive.value,
 	);
@@ -298,6 +302,5 @@ export function useCallContact(call: MaybeRefOrGetter<Call>) {
 		selectContact,
 		reloadContact,
 		search,
-		cancelSearch: resetSearch,
 	};
 }

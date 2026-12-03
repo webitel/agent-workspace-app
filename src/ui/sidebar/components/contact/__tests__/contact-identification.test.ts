@@ -83,16 +83,6 @@ const findSelectButton = (wrapper: ReturnType<typeof mountBlock>) =>
 		name: 'WtButton',
 	});
 
-/**
- * @author Oleksandr Palonnyi
- * with a search active Cancel is the row's first button, so SELECT is found by its label
- * [WS-76](https://webitel.atlassian.net/browse/WS-76)
- */
-const findSelectButtonByLabel = (wrapper: ReturnType<typeof mountBlock>) =>
-	wrapper
-		.findAll('button')
-		.find((button) => button.text() === 'ui.reusable.select');
-
 const severalFound = (overrides: Partial<BlockProps> = {}) =>
 	mountBlock({
 		contacts: buildContacts('101', '102', '103'),
@@ -136,7 +126,7 @@ describe('contact-identification', () => {
 		expect(wrapper.findComponent(ContactPanelEmpty).exists()).toBe(false);
 		expect(findCard(wrapper).exists()).toBe(false);
 		expect(findSwitcher(wrapper).exists()).toBe(false);
-		expect(findSelectButtonByLabel(wrapper)).toBeUndefined();
+		expect(findSelectButton(wrapper).exists()).toBe(false);
 		expect(wrapper.findComponent(ContactSearch).exists()).toBe(true);
 		expect(wrapper.find('.parent-action').exists()).toBe(true);
 	});
@@ -209,13 +199,22 @@ describe('contact-identification', () => {
 				isSearchActive: true,
 			});
 
-			expect(wrapper.findComponent(ContactPanelEmpty).props('title')).toBe(
-				'ui.sidebar.contact.search.noResults',
-			);
-			expect(wrapper.findComponent(ContactPanelEmpty).props('image')).toBe(
-				emptyFiltersLight,
-			);
+			const empty = wrapper.findComponent(ContactPanelEmpty);
+			expect(empty.props('text')).toBe('ui.sidebar.contact.search.noResults');
+			expect(empty.props('image')).toBe(emptyFiltersLight);
 			expect(wrapper.findComponent(ContactCardUnknown).exists()).toBe(false);
+		});
+
+		it('shows "no results" as a small empty state, as its text rather than a title (WS-182)', () => {
+			const wrapper = mountBlock({
+				contacts: buildContacts(),
+				canSearch: true,
+				isSearchActive: true,
+			});
+
+			const empty = wrapper.findComponent(ContactPanelEmpty);
+			expect(empty.props('width')).toBe('64');
+			expect(empty.props('title')).toBeUndefined();
 		});
 
 		it('shows what a search found like any other result', () => {
@@ -238,9 +237,9 @@ describe('contact-identification', () => {
 			});
 
 			expect(findSwitcher(wrapper).exists()).toBe(false);
-			expect(findSelectButtonByLabel(wrapper)).toBeDefined();
+			expect(findSelectButton(wrapper).text()).toBe('ui.reusable.select');
 
-			await findSelectButtonByLabel(wrapper)?.trigger('click');
+			await findSelectButton(wrapper).trigger('click');
 
 			expect(wrapper.emitted('select')).toEqual([
 				[
@@ -256,34 +255,27 @@ describe('contact-identification', () => {
 				isSearchActive: true,
 			});
 
-			expect(findSelectButtonByLabel(wrapper)).toBeUndefined();
+			expect(findSelectButton(wrapper).exists()).toBe(false);
 		});
 
-		it('offers cancel beside the parent actions only after a search', async () => {
+		it('has no Cancel after a search: the parent actions are the only button (WS-182)', () => {
 			const wrapper = mountBlock(
 				{
 					contacts: buildContacts(),
+					canSelect: true,
 					canSearch: true,
+					isSearchActive: true,
 				},
 				{
 					actions: '<button class="parent-action" />',
 				},
 			);
-			const buttons = () =>
-				wrapper.find('.contact-identification__actions').findAll('button');
 
-			expect(buttons()).toHaveLength(1);
-
-			await wrapper.setProps({
-				isSearchActive: true,
-			});
-
-			expect(buttons().map((button) => button.text())).toEqual([
-				'',
-				'reusable.cancel',
-			]);
-			await buttons()[1].trigger('click');
-			expect(wrapper.emitted('cancelSearch')).toHaveLength(1);
+			const buttons = wrapper
+				.find('.contact-identification__actions')
+				.findAll('button');
+			expect(buttons).toHaveLength(1);
+			expect(buttons[0].classes()).toContain('parent-action');
 		});
 	});
 

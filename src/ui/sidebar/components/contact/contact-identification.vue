@@ -11,8 +11,8 @@
 			<contact-panel-empty
 				v-if="isSearchActive"
 				:image="noResultsImage"
-				:title="t('ui.sidebar.contact.search.noResults')"
-				text=""
+				:text="t('ui.sidebar.contact.search.noResults')"
+				width="64"
 			/>
 			<contact-card-unknown v-else />
 		</template>
@@ -46,13 +46,6 @@
 			class="contact-identification__actions"
 		>
 			<slot name="actions" />
-			<wt-button
-				v-if="isSearchActive"
-				:color="ButtonColor.SECONDARY"
-				@click="emit('cancelSearch')"
-			>
-				{{ t('reusable.cancel') }}
-			</wt-button>
 			<wt-button
 				v-if="isSelectShown"
 				:color="ButtonColor.SUCCESS"
@@ -107,7 +100,7 @@ const props = defineProps<{
 	canAddCommunication?: boolean;
 	/**
 	 * @author Oleksandr Palonnyi
-	 * whether contacts is the agent's search result rather than the identified contacts; an empty one then reads "no results" and Cancel shows
+	 * whether contacts is the agent's search result rather than the identified contacts; an empty one then reads "no results"
 	 * [WS-76](https://webitel.atlassian.net/browse/WS-76)
 	 */
 	isSearchActive?: boolean;
@@ -123,7 +116,6 @@ const emit = defineEmits<{
 			searchMode: ContactSearchMode;
 		},
 	];
-	cancelSearch: [];
 	/**
 	 * the card added a phone or an email to this contact: the parent, which
 	 * holds the contacts, reloads it
@@ -209,7 +201,7 @@ function showNext() {
 .contact-identification {
 	display: flex;
 	flex-direction: column;
-	gap: var(--spacing-xs);
+	gap: var(--spacing-sm);
 }
 
 .contact-identification .wt-loader {

@@ -3,7 +3,7 @@
 		:image="image ?? emptyContact"
 		:title="title"
 		:text="text"
-		width="88"
+		:width="width"
 	>
 		<template
 			v-if="slots.actions"
@@ -18,11 +18,17 @@
 import emptyContact from '../../../../app/assets/ws-empty-contact.svg';
 import EmptyStateBlock from '../../../components/empty-state-block/empty-state-block.vue';
 
-defineProps<{
-	title: string;
-	text: string;
-	image?: string;
-}>();
+withDefaults(
+	defineProps<{
+		title?: string;
+		text?: string;
+		image?: string;
+		width?: string;
+	}>(),
+	{
+		width: '88',
+	},
+);
 
 const slots = defineSlots<{
 	actions?: () => unknown;

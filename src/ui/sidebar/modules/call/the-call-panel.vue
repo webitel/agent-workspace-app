@@ -17,7 +17,6 @@
 				@select="selectContact"
 				@changed="reloadContact"
 				@search="search"
-				@cancel-search="cancelSearch"
 			>
 				<template #actions>
 					<wt-button
@@ -61,7 +60,6 @@ const {
 	selectContact,
 	reloadContact,
 	search,
-	cancelSearch,
 } = useCallContact(() => props.call);
 
 // contacts are created, linked and given phones and emails only while the
