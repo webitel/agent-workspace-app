@@ -90,13 +90,13 @@ import { isActiveCall } from '../../../../../features/calls/scripts/isActiveCall
 import { sanitizeDestination } from '../../../../../features/calls/scripts/sanitizeDestination';
 import { useCallsStore } from '../../../../../features/calls/store/calls';
 import { useCallTransfersStore } from '../../../../../features/calls/store/callTransfers';
+import TransferAgentsTable from '../../../../transfer/components/transfer-agents-table.vue';
 import { TransferMode } from '../enums/TransferMode.enum';
 import { TransferTab } from '../enums/TransferTab.enum';
 import { TRANSFER_MODE_BUTTON_COLORS } from '../mappings/transferModeButtonColors';
 import { getTransferActionAvailability } from '../scripts/getTransferActionAvailability';
 import { useCallTransferPopupStore } from '../store/callTransferPopup';
 import type { TransferRequest } from '../types/CallTransfer.types';
-import TransferAgentsTable from './transfer-agents-table.vue';
 import TransferQueuesTable from './transfer-queues-table.vue';
 
 const emit = defineEmits<{
