@@ -167,6 +167,9 @@ export default {
 					moreEmails: '+{count} email тағы',
 					noEmail: 'Email жоқ',
 				},
+				groups: {
+					noGroup: 'Топ жоқ',
+				},
 			},
 		},
 		call: {

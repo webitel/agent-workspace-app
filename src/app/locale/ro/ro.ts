@@ -167,6 +167,9 @@ export default {
 					moreEmails: '+{count} e-mail(uri) în plus',
 					noEmail: 'Fără e-mail',
 				},
+				groups: {
+					noGroup: 'Fără grup',
+				},
 			},
 		},
 		call: {

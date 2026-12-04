@@ -167,6 +167,9 @@ export default {
 					moreEmails: '+{count} email khác',
 					noEmail: 'Không có email',
 				},
+				groups: {
+					noGroup: 'Không có nhóm',
+				},
 			},
 		},
 		call: {

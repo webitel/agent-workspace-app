@@ -56,6 +56,7 @@ vi.mock('../../../components/contact/contact-identification.vue', () => ({
 			'isLoading',
 			'isLinkedContactUnavailable',
 			'canSelect',
+			'canAddCommunication',
 		],
 		emits: [
 			'select',
@@ -287,6 +288,34 @@ describe('the-call-panel', () => {
 		);
 
 		expect(findIdentification(wrapper).props('canSelect')).toBe(false);
+	});
+
+	it.each([
+		CallActions.Active,
+		CallActions.Hold,
+	])('lets the agent add phones and emails while the call is %s (WS-195)', (state) => {
+		const wrapper = mountPanel(
+			buildCall({
+				state,
+			}),
+		);
+
+		expect(findIdentification(wrapper).props('canAddCommunication')).toBe(true);
+	});
+
+	it.each([
+		CallActions.Ringing,
+		CallActions.Hangup,
+	])('does not let the agent add phones and emails when the call is %s (WS-195)', (state) => {
+		const wrapper = mountPanel(
+			buildCall({
+				state,
+			}),
+		);
+
+		expect(findIdentification(wrapper).props('canAddCommunication')).toBe(
+			false,
+		);
 	});
 
 	it('links the contact selected in the block', () => {

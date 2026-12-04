@@ -98,10 +98,14 @@ const contact: WebitelContactsContact = {
 	},
 };
 
-const mountSection = (value: WebitelContactsContact = contact) =>
+const mountSection = (
+	value: WebitelContactsContact = contact,
+	canAddCommunication = false,
+) =>
 	mount(ContactCardCommunication, {
 		props: {
 			contact: value,
+			canAddCommunication,
 		},
 		global: {
 			stubs: {
@@ -287,7 +291,7 @@ describe('ContactCardCommunication', () => {
 				expect(button.attributes('inert') !== undefined).toBe(hidden);
 				return hidden;
 			};
-			const wrapper = mountSection();
+			const wrapper = mountSection(contact, true);
 			expect(isHidden(wrapper)).toBe(false);
 
 			await selectTab(wrapper, 'messaging');
@@ -299,8 +303,67 @@ describe('ContactCardCommunication', () => {
 			expect(isHidden(wrapper)).toBe(false);
 		});
 
-		it('opens the form for the current tab and contact', async () => {
+		it('hides add on every tab unless adding is allowed (WS-195)', async () => {
 			const wrapper = mountSection();
+			const expectHidden = () => {
+				const button = addButtonOf(wrapper);
+				// kept in place so the tab row does not jump once adding is allowed
+				expect(button.exists()).toBe(true);
+				expect(button.classes()).toContain(
+					'contact-card-communication__add--hidden',
+				);
+				expect(button.attributes('inert')).toBeDefined();
+			};
+
+			expectHidden();
+			await selectTab(wrapper, 'emails');
+			expectHidden();
+		});
+
+		it('offers add once adding is allowed (WS-195)', async () => {
+			const wrapper = mountSection();
+
+			await wrapper.setProps({
+				canAddCommunication: true,
+			});
+
+			expect(addButtonOf(wrapper).classes()).not.toContain(
+				'contact-card-communication__add--hidden',
+			);
+		});
+
+		it('keeps an open form able to save once adding is no longer allowed (WS-195)', async () => {
+			vi.mocked(addCommunication).mockReset();
+			vi.mocked(addCommunication).mockResolvedValueOnce(undefined);
+			const wrapper = mountSection(contact, true);
+			await openForm(wrapper);
+
+			await wrapper.setProps({
+				canAddCommunication: false,
+			});
+			expect(addButtonOf(wrapper).classes()).toContain(
+				'contact-card-communication__add--hidden',
+			);
+			expect(formOf(wrapper).props()).toEqual({
+				tab: 'phones',
+				isSaving: false,
+			});
+
+			formOf(wrapper).vm.$emit('submit', {
+				number: '380501234567',
+				type: {
+					id: '7',
+					name: 'Work',
+				},
+			});
+			await flushPromises();
+
+			expect(addCommunication).toHaveBeenCalledTimes(1);
+			expect(wrapper.emitted('changed')).toHaveLength(1);
+		});
+
+		it('opens the form for the current tab and contact', async () => {
+			const wrapper = mountSection(contact, true);
 			expect(formOf(wrapper).exists()).toBe(false);
 
 			await openForm(wrapper);
@@ -314,7 +377,7 @@ describe('ContactCardCommunication', () => {
 		});
 
 		it('keeps one form open on a second click of add', async () => {
-			const wrapper = mountSection();
+			const wrapper = mountSection(contact, true);
 
 			await openForm(wrapper);
 			await openForm(wrapper);
@@ -327,7 +390,7 @@ describe('ContactCardCommunication', () => {
 		});
 
 		it('closes the form on cancel', async () => {
-			const wrapper = mountSection();
+			const wrapper = mountSection(contact, true);
 			await openForm(wrapper);
 
 			formOf(wrapper).vm.$emit('cancel');
@@ -372,7 +435,7 @@ describe('ContactCardCommunication', () => {
 
 			it('adds the record to the shown contact on its tab', async () => {
 				vi.mocked(addCommunication).mockResolvedValueOnce(undefined);
-				const wrapper = mountSection();
+				const wrapper = mountSection(contact, true);
 				await openForm(wrapper);
 
 				await submit(wrapper);
@@ -384,9 +447,12 @@ describe('ContactCardCommunication', () => {
 
 			it('makes the first record of a tab primary', async () => {
 				vi.mocked(addCommunication).mockResolvedValueOnce(undefined);
-				const wrapper = mountSection({
-					id: '15',
-				});
+				const wrapper = mountSection(
+					{
+						id: '15',
+					},
+					true,
+				);
 				await openForm(wrapper);
 
 				await submit(wrapper);
@@ -398,7 +464,7 @@ describe('ContactCardCommunication', () => {
 
 			it('marks the form saving until the request settles', async () => {
 				const request = deferAdd();
-				const wrapper = mountSection();
+				const wrapper = mountSection(contact, true);
 				await openForm(wrapper);
 
 				await submit(wrapper);
@@ -411,7 +477,7 @@ describe('ContactCardCommunication', () => {
 
 			it('closes the form and reports the change once saved', async () => {
 				vi.mocked(addCommunication).mockResolvedValueOnce(undefined);
-				const wrapper = mountSection();
+				const wrapper = mountSection(contact, true);
 				await openForm(wrapper);
 
 				await submit(wrapper);
@@ -423,7 +489,7 @@ describe('ContactCardCommunication', () => {
 
 			it('still reports the change when the agent switched tabs mid-save', async () => {
 				const request = deferAdd();
-				const wrapper = mountSection();
+				const wrapper = mountSection(contact, true);
 				await openForm(wrapper);
 				await submit(wrapper);
 
@@ -438,7 +504,7 @@ describe('ContactCardCommunication', () => {
 
 			it('leaves a form opened on another tab mid-save alone', async () => {
 				const request = deferAdd();
-				const wrapper = mountSection();
+				const wrapper = mountSection(contact, true);
 				await openForm(wrapper);
 				await submit(wrapper);
 
@@ -457,7 +523,7 @@ describe('ContactCardCommunication', () => {
 
 			it('reports nothing when another contact was shown mid-save', async () => {
 				const request = deferAdd();
-				const wrapper = mountSection();
+				const wrapper = mountSection(contact, true);
 				await openForm(wrapper);
 				await submit(wrapper);
 
@@ -475,7 +541,7 @@ describe('ContactCardCommunication', () => {
 
 			it('keeps the form open and reports nothing when saving fails', async () => {
 				const request = deferAdd();
-				const wrapper = mountSection();
+				const wrapper = mountSection(contact, true);
 				await openForm(wrapper);
 				await submit(wrapper);
 
@@ -489,7 +555,7 @@ describe('ContactCardCommunication', () => {
 		});
 
 		it('drops the form when the agent switches tabs', async () => {
-			const wrapper = mountSection();
+			const wrapper = mountSection(contact, true);
 			await openForm(wrapper);
 
 			await selectTab(wrapper, 'emails');
@@ -498,7 +564,7 @@ describe('ContactCardCommunication', () => {
 		});
 
 		it('drops the form when another contact is shown', async () => {
-			const wrapper = mountSection();
+			const wrapper = mountSection(contact, true);
 			await openForm(wrapper);
 
 			await wrapper.setProps({
@@ -512,7 +578,7 @@ describe('ContactCardCommunication', () => {
 		});
 
 		it('keeps the form when the same contact is reloaded', async () => {
-			const wrapper = mountSection();
+			const wrapper = mountSection(contact, true);
 			await openForm(wrapper);
 
 			await wrapper.setProps({
