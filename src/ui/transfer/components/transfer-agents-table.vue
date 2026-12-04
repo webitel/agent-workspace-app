@@ -148,4 +148,17 @@ function onRowClick({ data: row }: { data: TransferAgentRow }): void {
 .transfer-agents-table :deep(tbody tr) {
 	cursor: pointer;
 }
+
+/* the table theme aligns every cell to the top, so a short cell sat above the
+   name, which the avatar makes taller */
+.transfer-agents-table :deep(tbody td) {
+	vertical-align: middle;
+}
+
+/* without a slot wt-badge is a 0×0 box and its dot hangs below the text line */
+.wt-badge {
+	flex-shrink: 0;
+	width: var(--wt-badge-size);
+	height: var(--wt-badge-size);
+}
 </style>

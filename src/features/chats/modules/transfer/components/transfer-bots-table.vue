@@ -15,8 +15,10 @@
 	>
 		<template #name="{ item }">
 			<div class="transfer-bots-table__cell">
-				<!-- TODO WS-48-A9: звірити з Figma (node 7912-55881), чи є іконка в рядку бота і яка саме -->
-				<wt-icon icon="ws-robot" />
+				<wt-avatar
+					bot
+					size="sm"
+				/>
 				{{ item.name }}
 			</div>
 		</template>
@@ -100,5 +102,13 @@ function onRowClick({ data: row }: { data: TransferBotRow }): void {
 	align-items: center;
 	gap: var(--spacing-xs);
 	cursor: pointer;
+}
+
+.transfer-bots-table :deep(tbody td) {
+	vertical-align: middle;
+}
+
+.wt-avatar {
+	flex-shrink: 0;
 }
 </style>

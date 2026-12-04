@@ -51,8 +51,6 @@
 					variant="vertical"
 				/>
 
-				<!-- TODO WS-48-A6: уточнити в аналітика, чи перевід з вкладки Active і перевід кількох чатів одразу входять у WS-48 (зараз лише з top bar одного чату) -->
-				<!-- TODO WS-48-A8: уточнити, чи можна переводити чат у post-processing (зараз кнопка вимкнена) -->
 				<wt-button
 					:aria-label="t('ui.pages.chats.topBar.transfer')"
 					color="transfer"

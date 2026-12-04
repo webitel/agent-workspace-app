@@ -2,9 +2,9 @@
 	<wt-popup
 		:size="ComponentSize.MD"
 		:height="ComponentSize.LG"
+		overflow
 		@close="emit('close')"
 	>
-		<!-- TODO WS-48-A9: звірити з Figma (node 7912-55881) заголовок, розміри модалки і вигляд вкладок -->
 		<template #title>
 			{{ t('ui.pages.chats.topBar.transfer') }}
 		</template>
