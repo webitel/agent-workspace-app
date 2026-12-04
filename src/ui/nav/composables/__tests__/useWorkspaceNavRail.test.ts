@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 
+import { HotkeyAction } from '../../../hotkeys/enums/HotkeyAction.enum';
 import type { NavBadgeConfig } from '../../types/NavItem.types';
 import { useWorkspaceNavRail } from '../useWorkspaceNavRail';
 
@@ -8,6 +9,11 @@ const routePath = ref('/');
 const routerPush = vi.fn();
 const toggleNumpad = vi.fn();
 const badgesByRoute = ref<Partial<Record<string, NavBadgeConfig>>>({});
+const useHotkey = vi.fn();
+
+vi.mock('../../../hotkeys/composables/useHotkey', () => ({
+	useHotkey: (...args: unknown[]) => useHotkey(...args),
+}));
 
 vi.mock('vue-router', () => ({
 	useRoute: () => ({
@@ -36,6 +42,7 @@ describe('useWorkspaceNavRail', () => {
 		badgesByRoute.value = {};
 		routerPush.mockClear();
 		toggleNumpad.mockClear();
+		useHotkey.mockClear();
 	});
 
 	describe('navRail', () => {
@@ -149,6 +156,20 @@ describe('useWorkspaceNavRail', () => {
 				id: 'numpad',
 			});
 
+			expect(toggleNumpad).toHaveBeenCalledOnce();
+			expect(routerPush).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('Alt+N', () => {
+		it('toggles the numpad, as the numpad item does', () => {
+			useWorkspaceNavRail();
+			const [action, handler, options] = useHotkey.mock.calls[0];
+
+			handler();
+
+			expect(action).toBe(HotkeyAction.ToggleNumpad);
+			expect(options).toBeUndefined();
 			expect(toggleNumpad).toHaveBeenCalledOnce();
 			expect(routerPush).not.toHaveBeenCalled();
 		});

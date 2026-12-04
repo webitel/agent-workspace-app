@@ -5,6 +5,8 @@ import type {
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
+import { useHotkey } from '../../hotkeys/composables/useHotkey';
+import { HotkeyAction } from '../../hotkeys/enums/HotkeyAction.enum';
 import { useNumpadStore } from '../../numpad/store/numpad';
 import {
 	bottomNavItems,
@@ -57,6 +59,13 @@ export function useWorkspaceNavRail() {
 
 		router.push(id);
 	};
+
+	/**
+	 * @author Polina Sukhorukova
+	 * Alt+N does what the rail's numpad item does, wherever the agent is
+	 * [WS-164](https://webitel.atlassian.net/browse/WS-164)
+	 */
+	useHotkey(HotkeyAction.ToggleNumpad, () => useNumpadStore().toggle());
 
 	return {
 		navRail,
