@@ -402,10 +402,23 @@ it comes through is its `protocol` (ADR-0012).
 
 **No phone / No chat / No email** — what the Phone number, Chat and Email
 columns of the Contacts and Users tabs show for a contact that cannot be reached
-that way: the column's icon, disabled, with the text. A contact has a chat when
+that way: the column's icon and the text, both disabled. A contact has a chat when
 it has any IM client, named or not: one without a name still counts, it just has
 no name to show. A phone or email record without a value does not count. A user
 without an extension has no phone.
+
+**No group** — what the Contacts tab's Group column shows for a contact in no
+group, or only in groups without a name: the text alone, in the same disabled
+text as "No phone", with no icon and no Counter chip. Never a dash or an empty
+cell, which would read as data that failed to load.
+
+**Counter chip** ("+N", the spec's "чіпс лічильник") — the chip beside the one
+value a table cell shows when a row has several, counting the ones not shown.
+What hovering and clicking it give depends on the column. In the Phone number,
+Chat and Email columns its tooltip names the count ("+N more email(s)") and a
+click opens a menu of the other values. In the Group column its tooltip lists
+every group the contact belongs to, the shown one included, and there is no
+menu. A row with a single value has no Counter chip.
 
 **Identified contact** — a contact the search by a call's number found. There
 can be none, one or several; with several, the right panel shows them one at a

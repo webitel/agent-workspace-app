@@ -163,6 +163,9 @@ export default {
 					moreEmails: '+{count} ta email yana',
 					noEmail: 'Email yo‘q',
 				},
+				groups: {
+					noGroup: 'Guruh yo‘q',
+				},
 			},
 		},
 		call: {

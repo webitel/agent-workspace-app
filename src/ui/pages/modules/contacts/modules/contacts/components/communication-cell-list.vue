@@ -9,7 +9,7 @@
 
 		<span
 			v-if="value"
-			class="communication-cell-list__value"
+			class="communication-cell-list__value ws-typo-body-2"
 		>
 			{{ value }}
 		</span>

@@ -163,6 +163,9 @@ export default {
 					moreEmails: '+{count} e-mail(i) więcej',
 					noEmail: 'Brak e-maila',
 				},
+				groups: {
+					noGroup: 'Brak grupy',
+				},
 			},
 		},
 		call: {
