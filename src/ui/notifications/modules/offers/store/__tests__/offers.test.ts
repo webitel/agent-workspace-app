@@ -42,7 +42,7 @@ const buildContent = (
 	kind: OfferKind.Call,
 	name: 'John Smith',
 	identifier: '380671234678',
-	waitingSince: Date.now(),
+	offeredAt: Date.now(),
 	...overrides,
 });
 

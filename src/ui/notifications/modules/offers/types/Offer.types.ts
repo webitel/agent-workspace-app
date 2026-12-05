@@ -43,18 +43,16 @@ export interface OfferCardContent {
 	/** Last customer message — chats only. */
 	body?: string;
 	/**
-	 * Epoch ms the customer started waiting; the timer ticks from this. Optional
-	 * because not every channel can supply one: chat tasks expose no queue-entry
-	 * timestamp we trust yet (WS-35), and a wrong number is worse than none —
-	 * the whole waiting block is hidden instead.
+	 * Epoch ms the offer was distributed to the agent; the time to accept counts
+	 * down from here (AC_14.01.04). Optional because not every producer has one,
+	 * and a wrong deadline is worse than none — the whole block is hidden instead.
 	 */
-	waitingSince?: number;
+	offeredAt?: number;
 	/**
-	 * Queue "Max wait time" in seconds, the progress bar denominator. Undefined
-	 * until the backend exposes it (WS-16 / WS-35) — the bar hides, the counter
-	 * still runs.
+	 * The team's Call accept timeout in seconds: where the countdown starts and
+	 * the line's denominator. Undefined or 0 means no deadline, and hides the block.
 	 */
-	maxWaitSec?: number;
+	acceptTimeoutSec?: number;
 }
 
 export interface Offer {

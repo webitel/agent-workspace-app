@@ -31,6 +31,7 @@ export default {
 				channel: 'Canal',
 				accept: 'Acceptă',
 				decline: 'Respinge',
+				timeToAccept: 'Timp de acceptare',
 			},
 			flows: {
 				runFlowSuccess: 'Schema a fost lansată cu succes',

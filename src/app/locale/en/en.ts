@@ -31,6 +31,7 @@ export default {
 				channel: 'Channel',
 				accept: 'Accept',
 				decline: 'Decline',
+				timeToAccept: 'Time to accept',
 			},
 			flows: {
 				runFlowSuccess: 'Schema launched successfully',

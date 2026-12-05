@@ -20,8 +20,8 @@ const buildCall = (overrides: Partial<Call> = {}): Call =>
 		displayNumber: '380671234678',
 		hideNumber: false,
 		hideContact: false,
-		createdAt: 1_700_000_000_000,
 		queue: null,
+		task: null,
 		...overrides,
 	}) as unknown as Call;
 
@@ -48,8 +48,8 @@ describe('toCallOfferContent', () => {
 			name: 'John Smith',
 			identifier: '380671234678',
 			source: undefined,
-			waitingSince: 1_700_000_000_000,
-			maxWaitSec: undefined,
+			offeredAt: undefined,
+			acceptTimeoutSec: undefined,
 		});
 	});
 
@@ -101,22 +101,25 @@ describe('toCallOfferContent', () => {
 		});
 	});
 
-	// the field does not exist on the wire yet (WS-16) — the bar stays hidden
-	it('leaves maxWaitSec undefined until the queue exposes it', () => {
-		expect(toCallOfferContent(buildCall()).maxWaitSec).toBeUndefined();
+	// a call outside a queue has no distributing task, so no accept deadline
+	it('leaves the time to accept out without a task', () => {
+		const content = toCallOfferContent(buildCall());
+
+		expect(content.offeredAt).toBeUndefined();
+		expect(content.acceptTimeoutSec).toBeUndefined();
 	});
 
-	it('picks up the queue max wait time as soon as it appears', () => {
+	it('takes the accept deadline from the distributing task', () => {
 		const content = toCallOfferContent(
 			buildCall({
-				queue: {
-					queue_name: 'Support',
-					// not on `QueueParameters` yet — this is the field WS-16 should add
-					max_wait_time: 120,
+				task: {
+					createdAt: 1_700_000_005_000,
+					acceptTimeoutSec: 30,
 				},
 			} as unknown as Partial<Call>),
 		);
 
-		expect(content.maxWaitSec).toBe(120);
+		expect(content.offeredAt).toBe(1_700_000_005_000);
+		expect(content.acceptTimeoutSec).toBe(30);
 	});
 });

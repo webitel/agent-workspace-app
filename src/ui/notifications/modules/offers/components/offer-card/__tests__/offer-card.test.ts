@@ -26,7 +26,7 @@ describe('offer-card', () => {
 	/**
 	 * An offer carries one `source`, and where it belongs is the only channel
 	 * decision the card's parts cannot make for themselves: chats name their
-	 * gateway beside the contact, calls name their queue below the wait bar.
+	 * gateway beside the contact, calls name their queue below the time to accept.
 	 */
 	it('renders a chat offer’s source inside the identity block', () => {
 		const wrapper = mountCard({

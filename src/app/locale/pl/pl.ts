@@ -31,6 +31,7 @@ export default {
 				channel: 'Kanał',
 				accept: 'Odbierz',
 				decline: 'Odrzuć',
+				timeToAccept: 'Czas na odebranie',
 			},
 			flows: {
 				runFlowSuccess: 'Schemat uruchomiony pomyślnie',

@@ -152,3 +152,22 @@ entirely, because the agent drops them from its task map.
 The SDK's permission getters are not an alternative: `allowAccept`,
 `allowDecline` and `allowClose` are hardcoded to `channel === 'task'`, so all
 three are `false` for every `im` task.
+
+## Amendment (2026-12-05): the offer card counts down the time to accept
+
+[WS-32](https://webitel.atlassian.net/browse/WS-32). AC_14.01.04 changed on
+2026-11-03: the line under the contact no longer measures the client's wait
+against the queue's max wait time, which the backend never sent for calls. It
+counts the team's Call accept timeout down to zero.
+
+`OfferCardContent` carries `offeredAt` and `acceptTimeoutSec` in place of
+`waitingSince` and `maxWaitSec`. Calls take both from the task that
+distributed them, which the SDK binds to the call: `call.task.createdAt` (the
+`distribute` frame's timestamp) and `call.task.acceptTimeoutSec`
+(`team_accept_timeout`). `useTimeToAccept` derives the time left and the share
+passed; the line fills by that share, green to 33%, yellow to 66%, red above.
+
+A call with no task, or a timeout of 0, has no deadline: the block is hidden,
+as the absent-field rule above says. Chats still leave both fields out. Of the
+known gaps above, `max_wait_time` and the queue-entry epoch no longer apply to
+calls.

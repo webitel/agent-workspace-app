@@ -31,6 +31,7 @@ export default {
 				channel: 'Арна',
 				accept: 'Қабылдау',
 				decline: 'Бас тарту',
+				timeToAccept: 'Қабылдауға уақыт',
 			},
 			flows: {
 				runFlowSuccess: 'Схема сәтті іске қосылды',

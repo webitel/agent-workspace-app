@@ -25,8 +25,8 @@ describe('toChatOfferContent', () => {
 			identifier: '@john',
 			source: undefined,
 			body: 'is anyone there?',
-			waitingSince: undefined,
-			maxWaitSec: undefined,
+			offeredAt: undefined,
+			acceptTimeoutSec: undefined,
 		});
 	});
 
@@ -60,14 +60,11 @@ describe('toChatOfferContent', () => {
 		expect(toChatOfferContent(buildTask()).source).toBeUndefined();
 	});
 
-	/**
-	 * `offeringAt` resets on every redistribution, so a re-offered customer would
-	 * restart at zero and the bar would go greener the longer they waited.
-	 */
-	it('reports no waiting time until a queue-entry epoch exists', () => {
+	// the chat card's time to accept is the chat story's (WS-35)
+	it('leaves the time to accept out', () => {
 		const content = toChatOfferContent(buildTask());
 
-		expect(content.waitingSince).toBeUndefined();
-		expect(content.maxWaitSec).toBeUndefined();
+		expect(content.offeredAt).toBeUndefined();
+		expect(content.acceptTimeoutSec).toBeUndefined();
 	});
 });

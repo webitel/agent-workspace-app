@@ -35,22 +35,6 @@ function resolveName(call: Call): string | undefined {
 	return call.displayName || undefined;
 }
 
-/**
- * Not on `QueueParameters` yet — WS-16 is expected to add it. Read defensively so
- * the progress bar starts working the moment the field appears on the wire.
- */
-function resolveMaxWaitSec(call: Call): number | undefined {
-	const queue = call.queue as
-		| (typeof call.queue & {
-				max_wait_time?: number;
-		  })
-		| null;
-	const maxWaitTime = queue?.max_wait_time;
-	return typeof maxWaitTime === 'number' && maxWaitTime > 0
-		? maxWaitTime
-		: undefined;
-}
-
 export function toCallOfferContent(call: Call): OfferCardContent {
 	const number = call.displayNumber;
 
@@ -64,9 +48,13 @@ export function toCallOfferContent(call: Call): OfferCardContent {
 					value: call.queue.queue_name,
 				}
 			: undefined,
-		// `createdAt` is the only wait epoch the SDK surfaces; it undercounts the
-		// real queue wait (WS-16 should expose the queue-join time).
-		waitingSince: call.createdAt,
-		maxWaitSec: resolveMaxWaitSec(call),
+		/**
+		 * The SDK binds the task that distributed the call to it: its `createdAt`
+		 * is the `distribute` frame's timestamp and `acceptTimeoutSec` is the
+		 * team's `team_accept_timeout`. A call with no task (not from a queue) has
+		 * no accept deadline, so the block hides.
+		 */
+		offeredAt: call.task?.createdAt,
+		acceptTimeoutSec: call.task?.acceptTimeoutSec,
 	};
 }

@@ -31,6 +31,7 @@ export default {
 				channel: 'Канал',
 				accept: 'Прийняти',
 				decline: 'Відхилити',
+				timeToAccept: 'Час на прийняття',
 			},
 			flows: {
 				runFlowSuccess: 'Схема запущена успішно',

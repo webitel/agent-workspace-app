@@ -36,12 +36,10 @@ export function toChatOfferContent(task: Task): OfferCardContent {
 		source: undefined,
 		body: task.thread?.lastMsg,
 		/**
-		 * No trustworthy queue-entry epoch exists: `offeringAt` resets on every
-		 * redistribution, and neither `createdAt` nor `bridgedAt` is documented as
-		 * the customer's queue entry. The waiting block stays hidden until WS-35
-		 * settles it.
+		 * The chat card's time to accept belongs to the chat story (AC_06.01.05,
+		 * WS-35), not to WS-32; until it is taken there the block stays hidden.
 		 */
-		waitingSince: undefined,
-		maxWaitSec: undefined,
+		offeredAt: undefined,
+		acceptTimeoutSec: undefined,
 	};
 }

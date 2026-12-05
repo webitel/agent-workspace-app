@@ -31,6 +31,7 @@ export default {
 				channel: 'Kênh',
 				accept: 'Chấp nhận',
 				decline: 'Từ chối',
+				timeToAccept: 'Thời gian chấp nhận',
 			},
 			flows: {
 				runFlowSuccess: 'Khởi chạy sơ đồ thành công',
