@@ -4,7 +4,7 @@
 			:icon="icon"
 			:color="IconColor.DISABLED"
 		/>
-		<span class="ws-typo-body-2">{{ text }}</span>
+		<span class="communication-cell-empty__text ws-typo-body-2">{{ text }}</span>
 	</div>
 </template>
 
@@ -12,7 +12,7 @@
 /**
  * @author Polina Sukhorukova
  * The "No phone / No chat / No email" state shared by the contacts table's
- * communication columns: the column's own icon, disabled, with the text
+ * communication columns: the column's own icon and the text, both disabled
  * [WS-178](https://webitel.atlassian.net/browse/WS-178)
  */
 import { IconColor } from '@webitel/ui-sdk/enums';
@@ -29,5 +29,9 @@ defineProps<{
 	display: flex;
 	align-items: center;
 	gap: var(--spacing-xs);
+}
+
+.communication-cell-empty__text {
+	color: var(--text-disabled-color);
 }
 </style>

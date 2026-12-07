@@ -175,7 +175,28 @@ describe('ContactCardCommunicationAddForm', () => {
 			tab: 'emails',
 		});
 
-		expect(inputOf(wrapper).props('regleValidation').$error).toBe(false);
+		expect(inputOf(wrapper).props('regleValidation')).toBeUndefined();
+	});
+
+	it.each([
+		[
+			'phones',
+			'380991358573',
+		],
+		[
+			'emails',
+			'agent@',
+		],
+	] as const)('marks nothing once the value is cleared on %s', async (tab, value) => {
+		const wrapper = mountForm({
+			tab,
+		});
+
+		await fill(wrapper, value);
+		await fill(wrapper, '');
+
+		expect(inputOf(wrapper).props('regleValidation')).toBeUndefined();
+		expect(saveButtonOf(wrapper)?.props('disabled')).toBe(true);
 	});
 
 	it('accepts a well-formed email', async () => {
