@@ -19,7 +19,7 @@
 >
 import { WtAvatar } from '@webitel/ui-sdk/components';
 
-import LastMessageText from '../../../../../components/last-message-text/last-message-text.vue';
+import LastMessageText from '../../../../../../features/chats/components/last-message-text/last-message-text.vue';
 
 /** The customer's last message — chats only. */
 defineProps<{
