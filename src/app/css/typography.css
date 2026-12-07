@@ -51,7 +51,11 @@
 	 * rely on this once ui-sdk stops setting Montserrat on them directly; until
 	 * then they stay Montserrat. Same layer as the rest of this file, which comes
 	 * after `wt-default`, so only the font changes and the sizes stay ui-sdk's.
+	 * TODO: once WS-210 is released in ui-sdk, bump `@webitel/ui-sdk` and check
+	 * that `.p-tooltip-text`, `.p-popover-content` and `.p-chip` render in Work
+	 * Sans. This rule needs no change.
 	 * [WS-82](https://webitel.atlassian.net/browse/WS-82) [NWS][FE] US_07.06. Картка Контакту. Створити контакт
+	 * [WS-210](https://webitel.atlassian.net/browse/WS-210) типографія: фіккс фонт-фемілі в лібі
 	 */
 	body {
 		font-family: "Work Sans", "Montserrat", sans-serif;

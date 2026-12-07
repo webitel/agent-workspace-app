@@ -56,8 +56,10 @@ The app uses `ws-typo-*` only, never a bare `typo-*`.
   field of `wt-input-text` to 14px/400) and each such screen needs checking
   against its design.
 - The tooltip, popover content and chip stay Montserrat until the app runs on a
-  ui-sdk that no longer sets the font on them directly (ui-sdk branch
-  `refactor/remove-duplicated-font-family`). Those rules are outside any layer,
+  ui-sdk that no longer sets the font on them directly
+  ([WS-210](https://webitel.atlassian.net/browse/WS-210), waiting on design).
+  A TODO on the `body` rule in `typography.css` marks the ui-sdk bump and the
+  check that follows it. Those rules are outside any layer,
   so `wt-typography` cannot override them, and the app does not add an unlayered
   override of its own.
 - PrimeVue tokens and the `WtTypography` enum are still not overridden, as in
