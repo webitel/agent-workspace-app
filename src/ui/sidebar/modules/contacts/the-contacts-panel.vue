@@ -5,9 +5,11 @@
 			v-if="isCreateFormOpen"
 			@cancel="closeCreateForm"
 		/>
+		<!-- on the Contacts page, both tabs, a phone or an email can always be added (WS-171) -->
 		<contact-card-by-id
 			v-else-if="contactId"
 			:contact-id="contactId"
+			can-add-communication
 		/>
 		<contact-card-unknown v-else-if="isUnknownSelected" />
 		<contact-panel-empty
