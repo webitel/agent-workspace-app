@@ -14,7 +14,9 @@ and should not be carried over wholesale.
 - [ADR-0001](docs/adr/0001-incoming-interaction-offers.md) — incoming call and
   chat offers: the notifications module boundary, the channel-neutral preview
   contract, offers derived from the SDK feeds, and why a field is left absent
-  rather than approximated.
+  rather than approximated. Amended: a chat offer counts down its accept
+  timeout, the queue and the schema's variables are fields of their own, and
+  Accept on a chat keeps the agent where they are.
 - [ADR-0002](docs/adr/0002-offer-sound-and-os-notifications.md) — ringtone vs
   chirp, the cross-tab sound lock, and the notification-only service worker.
 - [ADR-0003](docs/adr/0003-agent-status-transport.md) — agent status is written
@@ -96,7 +98,7 @@ and should not be carried over wholesale.
 - [ADR-0024](docs/adr/0024-work-sans-typography-override.md) — the new Work Sans
   typography overrides the styleguide's `typo-*` classes locally until the
   styleguide ships it, keeps the old class names, and falls back to Montserrat
-  for Cyrillic.
+  for Cyrillic. Superseded by ADR-0031.
 - [ADR-0025](docs/adr/0025-handed-over-call-is-a-hung-up-call.md) — a call the
   agent transferred away is an ordinary hung-up call, not a status of its own;
   the SDK marks it so about 0.5 s after a blind transfer, which ends the
@@ -108,7 +110,10 @@ and should not be carried over wholesale.
 - [ADR-0030](docs/adr/0030-one-locale-key-per-meaning.md) — one locale key per
   meaning: a text ui-sdk already translates is read from ui-sdk, one shared in
   the app is one key, and a test with reasoned allow-lists keeps it that way.
-- [ADR-0031](docs/adr/0031-creating-a-contact-from-the-right-panel.md) — a
+- [ADR-0031](docs/adr/0031-app-typography-classes-are-ws-typo.md) — the app's
+  Work Sans typography classes are `ws-typo-*`, and the styleguide's `typo-*`,
+  which `wt-*` components use, only get the Work Sans font and keep their sizes.
+- [ADR-0032](docs/adr/0032-creating-a-contact-from-the-right-panel.md) — a
   contact is created in the right panel: the form checks, the panel saves and
   decides what follows; a call links it through SELECT's path, only to the call
   it was made for; phones and emails take their channel's default type.
@@ -406,10 +411,23 @@ it comes through is its `protocol` (ADR-0012).
 
 **No phone / No chat / No email** — what the Phone number, Chat and Email
 columns of the Contacts and Users tabs show for a contact that cannot be reached
-that way: the column's icon, disabled, with the text. A contact has a chat when
+that way: the column's icon and the text, both disabled. A contact has a chat when
 it has any IM client, named or not: one without a name still counts, it just has
 no name to show. A phone or email record without a value does not count. A user
 without an extension has no phone.
+
+**No group** — what the Contacts tab's Group column shows for a contact in no
+group, or only in groups without a name: the text alone, in the same disabled
+text as "No phone", with no icon and no Counter chip. Never a dash or an empty
+cell, which would read as data that failed to load.
+
+**Counter chip** ("+N", the spec's "чіпс лічильник") — the chip beside the one
+value a table cell shows when a row has several, counting the ones not shown.
+What hovering and clicking it give depends on the column. In the Phone number,
+Chat and Email columns its tooltip names the count ("+N more email(s)") and a
+click opens a menu of the other values. In the Group column its tooltip lists
+every group the contact belongs to, the shown one included, and there is no
+menu. A row with a single value has no Counter chip.
 
 **Identified contact** — a contact the search by a call's number found. There
 can be none, one or several; with several, the right panel shows them one at a
@@ -429,13 +447,13 @@ Unknown contact card.
 most one. The only identified contact is linked automatically, one of several
 when the agent selects it, and a contact the agent creates during the call as
 soon as it is saved. Once there is one, the panel shows it alone instead
-of the identified contacts, whoever linked it (ADR-0013, ADR-0031).
+of the identified contacts, whoever linked it (ADR-0013, ADR-0032).
 
 **Contact creation** — the agent adding a new CRM contact from the right panel
 with CREATE, in a create form that replaces the panel's contact block
 (US_07.06). It is offered on the Contacts page and while a call is an **Active
 call**. SAVE opens the new contact's card. During a call, SAVE also makes the
-contact the call's **Linked contact**. CANCEL creates nothing (ADR-0031).
+contact the call's **Linked contact**. CANCEL creates nothing (ADR-0032).
 CREATE is offered even when the call already has a Linked contact, and the new
 contact then replaces it.
 

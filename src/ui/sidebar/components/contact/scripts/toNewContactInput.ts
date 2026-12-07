@@ -9,7 +9,7 @@ import type {
  * The backend takes a phone or an email only with its communication type, and
  * the form has no type field: the channel's default type is sent, as in
  * cc-workspaces. A channel without one sends none, and the backend's error is
- * shown rather than another type picked for the agent (ADR-0031)
+ * shown rather than another type picked for the agent (ADR-0032)
  * [WS-82](https://webitel.atlassian.net/browse/WS-82) [NWS][FE] US_07.06. Картка Контакту. Створити контакт
  */
 export const toNewContactInput = (

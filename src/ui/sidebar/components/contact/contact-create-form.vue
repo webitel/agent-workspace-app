@@ -88,7 +88,7 @@ import type { NewContactDraft } from './contact-create-form.types';
  * @author Oleksandr Palonnyi
  * While saving, CANCEL is disabled as well as SAVE: the request cannot be taken
  * back, so cancelling then would close the form over a contact that is created
- * anyway and, in a call, linked to it (ADR-0031)
+ * anyway and, in a call, linked to it (ADR-0032)
  * [WS-82](https://webitel.atlassian.net/browse/WS-82) [NWS][FE] US_07.06. Картка Контакту. Створити контакт
  */
 const props = defineProps<{

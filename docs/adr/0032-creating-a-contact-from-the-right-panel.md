@@ -1,4 +1,4 @@
-# 31. A contact is created in the right panel; the panel decides what follows, and a call links it as SELECT does
+# 32. A contact is created in the right panel; the panel decides what follows, and a call links it as SELECT does
 
 Date: 2026-11-26
 

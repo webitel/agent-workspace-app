@@ -29,6 +29,7 @@ export default {
 					chat: 'Solicitud de chat entrante',
 				},
 				channel: 'Canal',
+				timeToAccept: 'Tiempo para aceptar',
 				accept: 'Aceptar',
 				decline: 'Rechazar',
 			},
@@ -162,6 +163,9 @@ export default {
 				emails: {
 					moreEmails: '+{count} correo(s) electrónico(s) más',
 					noEmail: 'Sin correo electrónico',
+				},
+				groups: {
+					noGroup: 'Sin grupo',
 				},
 			},
 		},

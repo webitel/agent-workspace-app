@@ -16,6 +16,7 @@
 				:is-linked-contact-unavailable="isLinkedContactUnavailable"
 				:can-select="isCallActive"
 				:can-search="isCallActive"
+				:can-add-communication="isCallActive"
 				:is-search-active="isSearchActive"
 				@select="selectContact"
 				@changed="reloadContact"
@@ -84,8 +85,8 @@ const { isSaving, createContact } = useContactCreation();
 const isLinking = ref(false);
 const isCreateFormSaving = computed(() => isSaving.value || isLinking.value);
 
-// contacts are created and linked only while the call is live, as in
-// cc-workspaces: not while ringing, nor after hangup
+// contacts are created, linked and given phones and emails only while the
+// call is live, as in cc-workspaces: not while ringing, nor after hangup (WS-195)
 const isCallActive = computed(
 	() =>
 		props.call.state === CallActions.Active ||
@@ -109,7 +110,7 @@ function closeCreateForm() {
  * it as the linked contact. SELECT links a loaded contact, so the new one is
  * read by its id first. Only to the call it was created for: if the agent
  * has moved to another call or this one has hung up meanwhile, the contact is
- * created and left unlinked (ADR-0031)
+ * created and left unlinked (ADR-0032)
  * [WS-82](https://webitel.atlassian.net/browse/WS-82) [NWS][FE] US_07.06. Картка Контакту. Створити контакт
  */
 async function saveContact(draft: NewContactDraft) {

@@ -42,7 +42,12 @@
 			</wt-context-menu>
 		</template>
 
-		<span v-else>{{ t('ui.pages.contacts.phones.noPhone') }}</span>
+		<span
+			v-else
+			class="offline-member-phones-cell__empty ws-typo-body-2"
+		>
+			{{ t('ui.pages.contacts.phones.noPhone') }}
+		</span>
 	</div>
 </template>
 
@@ -123,6 +128,10 @@ function onCommunicationOptionClick({
 	display: flex;
 	align-items: center;
 	gap: var(--spacing-xs);
+}
+
+.offline-member-phones-cell__empty {
+	color: var(--text-disabled-color);
 }
 
 .offline-member-phones-cell__more {

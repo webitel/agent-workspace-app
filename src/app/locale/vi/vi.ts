@@ -29,6 +29,7 @@ export default {
 					chat: 'Yêu cầu trò chuyện đến',
 				},
 				channel: 'Kênh',
+				timeToAccept: 'Thời gian để chấp nhận',
 				accept: 'Chấp nhận',
 				decline: 'Từ chối',
 			},
@@ -162,6 +163,9 @@ export default {
 				emails: {
 					moreEmails: '+{count} email khác',
 					noEmail: 'Không có email',
+				},
+				groups: {
+					noGroup: 'Không có nhóm',
 				},
 			},
 		},

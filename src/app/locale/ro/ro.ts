@@ -29,6 +29,7 @@ export default {
 					chat: 'Solicitare de chat primit',
 				},
 				channel: 'Canal',
+				timeToAccept: 'Timp pentru acceptare',
 				accept: 'Acceptă',
 				decline: 'Respinge',
 			},
@@ -162,6 +163,9 @@ export default {
 				emails: {
 					moreEmails: '+{count} e-mail(uri) în plus',
 					noEmail: 'Fără e-mail',
+				},
+				groups: {
+					noGroup: 'Fără grup',
 				},
 			},
 		},
