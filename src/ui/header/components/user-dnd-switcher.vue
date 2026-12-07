@@ -6,7 +6,6 @@
 	>
 		<template #label="{ label }">
 			{{ label }}
-			<wt-hint>{{ t('ui.header.dnd.tooltip') }}</wt-hint>
 		</template>
 	</wt-switcher>
 </template>
