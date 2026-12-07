@@ -1,4 +1,4 @@
-# agent-workspace-app
+﻿# agent-workspace-app
 
 Operator (agent) workspace, built on the current frontend stack: Vue 3 +
 Pinia, Vite, Biome, vitest and Playwright. Served under the `/agent-workspace`
@@ -48,7 +48,7 @@ and should not be carried over wholesale.
 - [ADR-0012](docs/adr/0012-contact-card-communication.md) — the contact card's
   Communication section lists the phones, emails and messengers the contact
   returns, shows a messenger's name as it comes, and a messenger without one as
-  its gateway icon alone.
+  its gateway icon alone; phones and emails are added inline on their tab.
 - [ADR-0013](docs/adr/0013-selecting-an-identified-contact.md) — the agent picks
   one of several identified contacts while the call is active or on hold, the
   link shows at once, a failed one is silent, and CREATE follows the same
@@ -62,6 +62,54 @@ and should not be carried over wholesale.
   platform's auto-answer with the other calls held first (an offline member's
   too), and its own panel searches the contact by the call's number, without
   SELECT.
+- [ADR-0016](docs/adr/0016-transfer-agents-list.md) — the transfer popup's agents
+  list is a ui-datalist table store, one table per tab under one search field
+  that applies on the debounced event, and the known race it leaves open.
+- [ADR-0017](docs/adr/0017-consult-call-is-derived.md) — a Consult call is
+  derived from the call list by its parent, shown as a ringing card until
+  answered, and why it is not stored.
+- [ADR-0018](docs/adr/0018-bridge-is-offered-from-the-live-call.md) — bridging
+  is offered between any two Active calls, from the live one only, with Connect
+  bridging at once and the app closing nothing afterwards.
+- [ADR-0019](docs/adr/0019-right-panel-follows-the-route.md) — the right
+  panel shows what the current route resolves to, a row picked in a table is
+  held in a selection store (a contact, an unknown contact or a number to search
+  by) while the panel is open and the page stays, and each page's container
+  picks its screen and title.
+- [ADR-0020](docs/adr/0020-call-contact-identification.md) — a call's contact
+  is its linked one (or the bridged call's), otherwise the contacts its number
+  finds by the same loose search as `cc-workspaces`; found contacts are shown
+  from the search's answer, so switching between them loads nothing, the only
+  match is linked at once, a failed link or search shows nothing, and a hidden
+  contact is neither searched for nor shown.
+- [ADR-0021](docs/adr/0021-calls-tabs-over-socket-lists.md) — the Offline and
+  Self-assigned tabs are datalist tables over socket lists: offline members are
+  read a page at a time through an adapter and not polled, self-assigned calls
+  are the SDK's own live array, never copied.
+- [ADR-0022](docs/adr/0022-call-history-and-missed.md) — call history and
+  Missed share one API module that reads through `getListPost` to keep variable
+  keys, default to all time worked out per request rather than seeded into the
+  filter; History does not sort by Name.
+- [ADR-0023](docs/adr/0023-communication-info-panel-composition.md) — a
+  communication's info block in the right panel is one component per variant
+  (inbound, outbound call; later chat, email), built from the shared
+  `communication-info-header` and `communication-info-fields` and picked from a
+  `Record`, not rendered from a config.
+- [ADR-0024](docs/adr/0024-work-sans-typography-override.md) — the new Work Sans
+  typography overrides the styleguide's `typo-*` classes locally until the
+  styleguide ships it, keeps the old class names, and falls back to Montserrat
+  for Cyrillic.
+- [ADR-0025](docs/adr/0025-handed-over-call-is-a-hung-up-call.md) — a call the
+  agent transferred away is an ordinary hung-up call, not a status of its own;
+  the SDK marks it so about 0.5 s after a blind transfer, which ends the
+  transfer button.
+- [ADR-0027](docs/adr/0027-transfer-queues-list.md) — the transfer popup's queues
+  list is a table store like the agents list, its selected row is painted by
+  `wt-table`'s `active-row` rather than by a token that does not exist, and a
+  disabled queue is still listed.
+- [ADR-0030](docs/adr/0030-one-locale-key-per-meaning.md) — one locale key per
+  meaning: a text ui-sdk already translates is read from ui-sdk, one shared in
+  the app is one key, and a test with reasoned allow-lists keeps it that way.
 
 ## Language
 
@@ -161,6 +209,44 @@ agent's yet, so there is nothing to link one to.
 **Active call** — a call that is connected, whichever side started it. Any number
 can exist at once, one live and the rest on hold. Derived from the SDK's call
 list; no store of its own.
+
+**Blind transfer** — handing an Active call to a destination (a number, a user,
+a queue, a dialplan) without speaking to it first. The agent is out of the call
+the moment it is sent.
+
+**Consult transfer** — handing an Active call to a destination (a number, an
+agent, a queue) after speaking to it first: the original call is put on hold,
+the agent places a **Consult call** to the destination, and then either bridges
+the two or cancels the consult and goes back to the original call.
+
+**Consult call** — the call to the destination of a Consult transfer, placed
+while the original call is on hold. It is a call of its own, not the original;
+once the destination answers it is an Active call like any other. Until then it
+shows as a ringing card in the call dock, and it is recognised by the original
+call being its parent, not remembered (ADR-0017).
+
+**Bridge** — joining two Active calls to each other so the agent drops out and
+the two parties talk (AC_14.02.07, ADR-0018). It is not a transfer and not part of a
+**Consult transfer** only: it applies to any two Active calls, and is offered
+whenever the agent has more than one (its icon is in the call dock's action bar
+only then, not for a single call). The agent opens it from one call and picks the
+other one in a popup. Afterwards the two connected calls are active and the third
+is dropped; a call that came from a queue goes on to its **Post-processing**
+(BA, not yet seen on a live call).
+
+**Handed-over call** — a call the agent transferred away with a **Blind
+transfer**. For that agent the transfer ends the call (WTEL-8983): it shows as
+hung up in the Call window, with its Post-processing if it has one, and its
+transfer is no longer offered. It has no status of its own, neither open nor
+closed; the receiving agent gets a call that is theirs, not a Handed-over call
+(ADR-0025).
+
+**Transfer popup** — the popup an agent uses to pick where an Active call goes,
+opened from the Call window's top bar or from the call dock. It has a number
+field and four tabs of destinations (Agents, Queues, Users, Dialplans) under one
+search; selecting a row and choosing Blind or Consult starts a **Blind transfer**
+or a **Consult transfer**. Which of the two a row allows depends on its tab. It
+works on one call, the one it was opened for.
 
 **Call window** — the central-area card for one call, the call's counterpart of
 the chat window. It hosts the call while it is an **Active call** and stays on
@@ -316,14 +402,54 @@ or an **IM-stack** contact, which carries only an `imContactId` (a UUID from the
 backend's im-contact-service) and no name. IM is instant messaging; the gateway
 it comes through is its `protocol` (ADR-0012).
 
+**No phone / No chat / No email** — what the Phone number, Chat and Email
+columns of the Contacts and Users tabs show for a contact that cannot be reached
+that way: the column's icon and the text, both disabled. A contact has a chat when
+it has any IM client, named or not: one without a name still counts, it just has
+no name to show. A phone or email record without a value does not count. A user
+without an extension has no phone.
+
+**No group** — what the Contacts tab's Group column shows for a contact in no
+group, or only in groups without a name: the text alone, in the same disabled
+text as "No phone", with no icon and no Counter chip. Never a dash or an empty
+cell, which would read as data that failed to load.
+
+**Counter chip** ("+N", the spec's "чіпс лічильник") — the chip beside the one
+value a table cell shows when a row has several, counting the ones not shown.
+What hovering and clicking it give depends on the column. In the Phone number,
+Chat and Email columns its tooltip names the count ("+N more email(s)") and a
+click opens a menu of the other values. In the Group column its tooltip lists
+every group the contact belongs to, the shown one included, and there is no
+menu. A row with a single value has no Counter chip.
+
 **Identified contact** — a contact the search by a call's number found. There
 can be none, one or several; with several, the right panel shows them one at a
 time. Being identified does not link the contact to the call.
+
+**Contact search** — the agent's own look-up of contacts in the right panel while
+the call is an **Active call**, by Name, Destination (phone or email) or Attribute
+(`key=value`). Its result replaces the identified contacts for as long as it is
+shown, and **Cancel** gives them back. It only shows contacts and links nothing,
+even when it finds one; the agent links the one on screen with SELECT, whether
+the search found one or several (BA). That differs from **Identified contacts**,
+where the only one is linked automatically. A search that finds nothing
+shows "No results were found", whereas no identified contact at all shows the
+Unknown contact card.
 
 **Linked contact** — the contact a call is linked to (`call.setContact`), at
 most one. The only identified contact is linked automatically, one of several
 when the agent selects it. Once there is one, the panel shows it alone instead
 of the identified contacts, whoever linked it (ADR-0013).
+
+**Right panel** — the column beside the central area that shows the contact or
+the communication behind what is open there: the row the agent picked in a
+table, or the call on the Call window. The spec calls it "права панель" (ПП),
+the code calls it the sidebar. Only the agent opens and closes it (ADR-0019).
+
+**Unknown contact** — what the right panel of a table page shows for a row with
+no CRM contact behind it: the row has no linked contact, or the search by its
+number finds none or the contacts are hidden. Not a member's or a schema's
+name, which the panel never shows in a contact's place.
 
 ## Conventions
 

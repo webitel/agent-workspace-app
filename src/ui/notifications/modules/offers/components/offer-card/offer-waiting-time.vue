@@ -4,11 +4,7 @@
         class="offer-waiting-time"
     >
         <div class="offer-waiting-time__row">
-            <span class="typo-caption-bold">
-                {{ t(isCountdown
-                    ? 'ui.notifications.offer.timeToAccept'
-                    : 'ui.notifications.offer.waitingTime') }}
-            </span>
+            <span class="typo-caption-bold">{{ t('ui.reusable.waitTime') }}</span>
             <span class="typo-caption">{{ formatted }}</span>
         </div>
         <div

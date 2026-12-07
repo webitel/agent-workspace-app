@@ -72,7 +72,11 @@ const stubs = {
 		props: [
 			'call',
 		],
-		template: '<div class="actions-stub" />',
+		emits: [
+			'transfer',
+		],
+		template:
+			'<div class="actions-stub"><button class="transfer" @click="$emit(\'transfer\')" /></div>',
 	},
 	TaskTopBarOfferActions: {
 		props: [
@@ -114,7 +118,7 @@ describe('call-top-bar', () => {
 		const text = mountBar(buildCall()).text();
 
 		expect(text).toContain('+12023417842');
-		expect(text).toContain('ui.notifications.offer.queue');
+		expect(text).toContain('objects.queue.queue');
 		expect(text).toContain('Sales');
 	});
 
@@ -129,7 +133,7 @@ describe('call-top-bar', () => {
 			}),
 		).text();
 
-		expect(text).toContain('ui.notifications.offer.unknownContact');
+		expect(text).toContain('ui.reusable.unknownContact');
 		expect(text).not.toContain('Emily Johnson');
 	});
 
@@ -163,6 +167,14 @@ describe('call-top-bar', () => {
 
 		expect(hidden.find('.copy-action').exists()).toBe(false);
 		expect(absent.find('.copy-action').exists()).toBe(false);
+	});
+
+	it('passes on the request to transfer the call', async () => {
+		const bar = mountBar(buildCall());
+
+		await bar.find('.transfer').trigger('click');
+
+		expect(bar.emitted('transfer')).toHaveLength(1);
 	});
 
 	it('offers the call actions while connected, without a timer', () => {

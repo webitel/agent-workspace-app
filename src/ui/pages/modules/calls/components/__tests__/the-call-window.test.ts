@@ -76,7 +76,11 @@ vi.mock(
 			props: [
 				'call',
 			],
-			template: '<div class="top-bar-stub" />',
+			emits: [
+				'transfer',
+			],
+			template:
+				'<div class="top-bar-stub"><button class="transfer" @click="$emit(\'transfer\')" /></div>',
 		},
 	}),
 );
@@ -88,6 +92,7 @@ vi.mock('../../../../components/sidebar-toggle-btn.vue', () => ({
 	},
 }));
 
+import { useCallTransferPopupStore } from '../../../../../call/modules/transfer/store/callTransferPopup';
 import TheCallWindow from '../the-call-window.vue';
 
 let nextId = 1;
@@ -166,6 +171,15 @@ describe('the-call-window', () => {
 		for (const key of Object.keys(callsById)) delete callsById[key];
 	});
 
+	it('opens the transfer popup for its call when the top bar asks to transfer', async () => {
+		callsById['call-1'] = makeCall('call-1', makeTask());
+		const wrapper = mountWindow();
+
+		await wrapper.find('.transfer').trigger('click');
+
+		expect(useCallTransferPopupStore().transferCallId).toBe('call-1');
+	});
+
 	it('opens on Info, with no post-processing tab while there is no form', () => {
 		const call = makeCall('call-1', makeTask());
 		callsById['call-1'] = call;
@@ -210,11 +224,11 @@ describe('the-call-window', () => {
 		const wrapper = mountWindow();
 
 		expect(tabsOf(wrapper).map((tab) => tab.text)).toEqual([
-			'ui.pages.calls.tabs.postProcessing',
-			'ui.pages.calls.tabs.info',
-			'ui.pages.calls.tabs.interaction',
-			'ui.pages.calls.tabs.screenshots',
-			'ui.pages.calls.tabs.contact',
+			'ui.processing.postProcessing.title',
+			'ui.reusable.info',
+			'ui.reusable.interactions',
+			'objects.screenshots',
+			'objects.contact',
 			'ui.pages.calls.tabs.iframe',
 		]);
 	});
