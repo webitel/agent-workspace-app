@@ -317,6 +317,14 @@ thread, so the chats socket's events can be matched to the chat; its text and it
 members are never shown or relied on, and a row shows no message until the first
 read of the Last message answers.
 
+**Quick reply** — a prepared text the agent adds to a chat's draft instead of
+typing it. Quick replies are kept in Admin; which ones an agent gets, and in
+what order, the backend decides. The agent cannot create or change them here —
+only edit the text once it is in the draft. A `${name}` placeholder in it is
+filled from the chat's variables as it is added (the thread's over the task's);
+one the chat has no variable for stays as written. The spec calls them
+"швидкі відповіді".
+
 **Unread chat** — a chat with messages the agent has not seen. The chat backend
 counts them per thread for the agent asking, leaving out their own and system
 messages; the app reads that count once and keeps it from the chats socket

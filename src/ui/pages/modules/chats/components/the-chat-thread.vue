@@ -1,15 +1,20 @@
 <template>
-	<section class="the-chat-thread">
+	<section
+		ref="root"
+		class="the-chat-thread"
+		@keydown.capture="handleKeydown"
+	>
 		<chat-thread
 			v-if="thread"
+			v-model:draft="draft"
 			:thread="thread"
 			:messages="messages"
 			:self-member-id="selfMemberId"
 			:mode="props.mode"
 			:has-more="hasMore"
 			:actions="chatActions"
+			:on-send="quickReplies.isOpen.value ? undefined : chatSession.sendText"
 			@load-more="chatSession.loadMore"
-			@send="chatSession.sendText"
 			@attach="chatSession.sendFiles"
 			@seen="handleSeen"
 		>
@@ -19,7 +24,32 @@
 			>
 				<chat-snooze-button :thread-id="threadId" />
 			</template>
+			<template #actions="{ focus, disabled }">
+				<quick-replies-button
+					:is-open="quickReplies.isOpen.value"
+					:disabled="disabled"
+					@toggle="toggleQuickReplies(focus)"
+				/>
+			</template>
 		</chat-thread>
+
+		<!-- over the message history only, which ui-chats offers no slot for -->
+		<teleport
+			v-if="historyEl"
+			:to="historyEl"
+		>
+			<slide-up-overlay
+				class="the-chat-thread__quick-replies"
+				:is-open="quickReplies.isOpen.value"
+			>
+				<quick-replies-panel
+					ref="quick-replies-panel"
+					:search="quickReplies.search.value"
+					@pick="quickReplies.pick"
+					@close="quickReplies.close"
+				/>
+			</slide-up-overlay>
+		</teleport>
 	</section>
 </template>
 
@@ -33,12 +63,18 @@ import {
 	ChatThreadMode,
 	type MessageModel,
 } from '@webitel/ui-chats/v2';
-import { computed } from 'vue';
+import { computed, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { useRoute } from 'vue-router';
-
 import ChatSnoozeButton from '../../../../../features/chats/components/chat-snooze-button/chat-snooze-button.vue';
 import { useChatSnoozedStore } from '../../../../../features/chats/modules/previews/store/chat-snoozed';
+import QuickRepliesButton from '../../../../../features/chats/modules/quick-replies/components/quick-replies-button.vue';
+import QuickRepliesPanel from '../../../../../features/chats/modules/quick-replies/components/quick-replies-panel.vue';
+import { useQuickReplies } from '../../../../../features/chats/modules/quick-replies/composables/useQuickReplies';
+import { toQuickReplyVariables } from '../../../../../features/chats/modules/quick-replies/scripts/toQuickReplyVariables';
 import { useChatSessionStore } from '../../../../../features/chats/store/chat-session';
+import { useChatVariablesStore } from '../../../../../features/chats/store/chat-variables';
+import { useChatsStore } from '../../../../../features/chats/store/chats';
+import SlideUpOverlay from '../../../../components/slide-up-overlay/slide-up-overlay.vue';
 
 const props = withDefaults(
 	defineProps<{
@@ -76,6 +112,47 @@ const chatActions = [
 	ChatComposerAction.Send,
 ];
 
+// Held here rather than by the composer: the quick replies read and replace it.
+// Dropped with the chat, as the composer's own was.
+const draft = ref('');
+
+const chatsStore = useChatsStore();
+const variablesStore = computed(() => useChatVariablesStore(threadId.value));
+
+// US_3.3. A pick never waits for the thread's variables: it fills from what is
+// known by then, the refresh on opening has usually answered.
+const quickReplies = useQuickReplies({
+	draft,
+	variables: () =>
+		toQuickReplyVariables({
+			taskVariables: chatsStore.getTaskByThreadId(threadId.value)?.variables,
+			threadVariables: variablesStore.value.variables,
+		}),
+	onOpen: () => void variablesStore.value.refresh(),
+});
+
+const root = useTemplateRef<HTMLElement>('root');
+const quickRepliesPanel = useTemplateRef<
+	InstanceType<typeof QuickRepliesPanel>
+>('quick-replies-panel');
+const historyEl = shallowRef<HTMLElement | null>(null);
+
+function toggleQuickReplies(focus: () => void) {
+	historyEl.value =
+		root.value?.querySelector<HTMLElement>('.chat-thread__history') ?? null;
+	quickReplies.toggle(focus);
+}
+
+// while the list is open, the composer's keys drive it (see the panel)
+function handleKeydown(event: KeyboardEvent) {
+	quickRepliesPanel.value?.handleKeydown(event);
+}
+
+watch(threadId, () => {
+	draft.value = '';
+	quickReplies.reset();
+});
+
 // ui-chats never calls SDK methods; the store holds IMessage instances, which
 // can mark themselves read.
 function handleSeen(message: MessageModel) {
@@ -99,5 +176,11 @@ function handleSeen(message: MessageModel) {
 .chat-thread {
 	flex: 1;
 	min-height: 0;
+}
+
+/* the whole history, sliding up from the composer as in cc-workspaces */
+.the-chat-thread__quick-replies {
+	top: 0;
+	right: 0;
 }
 </style>
