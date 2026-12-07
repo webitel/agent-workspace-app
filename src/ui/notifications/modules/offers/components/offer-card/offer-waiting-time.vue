@@ -4,12 +4,12 @@
         class="offer-waiting-time"
     >
         <div class="offer-waiting-time__row">
-            <span class="typo-caption-bold">
+            <span class="ws-typo-caption-bold">
                 {{ t(isCountdown
                     ? 'ui.notifications.offer.timeToAccept'
                     : 'ui.reusable.waitTime') }}
             </span>
-            <span class="typo-caption">{{ formatted }}</span>
+            <span class="ws-typo-caption">{{ formatted }}</span>
         </div>
         <div
             v-if="progress !== undefined"
