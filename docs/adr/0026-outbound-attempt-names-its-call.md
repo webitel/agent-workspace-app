@@ -7,6 +7,11 @@ Date: 2026-11-19
 Accepted. Implemented in [WS-155](https://webitel.atlassian.net/browse/WS-155)
 on `webitel-sdk` 26.4.45, the release that returns the ids.
 
+Matching by elimination is interim. It covers gaps outside the frontend: the
+backend names the call only after the agent answers, and the SDK hides a failed
+web phone dial. Once both are fixed (see *Interim elimination*), elimination is
+removed and a new ADR supersedes this one.
+
 ## Context
 
 An **Outbound attempt** exists before its `Call` does: the call reaches the SDK
@@ -28,9 +33,17 @@ A change to `webitel-sdk` makes `Client.call` resolve with
   id: the SIP Call-ID followed by the from-tag) about 250 ms before the call
   rings. `call.sipId` is a prefix of it. With two tabs dialling, each matched
   only its own call.
-- Without a web phone, `call_invite` returns `callId`, equal to `Call.id`, but
-  only once the agent's own leg answers, so `Ringing` arrives first. Not
-  checked live.
+- Without a web phone (the agent talks on a desk IP phone), `call_invite`
+  returns `callId`, equal to `Call.id`, but only once the agent's own leg
+  answers, so `Ringing` arrives first. Checked live in WS-155: `ringing`
+  came 70 ms after the dial, `active` at 699 ms, the `callId` at 720 ms. The
+  backend runs `call_invite` as a FreeSWITCH originate, which replies only on
+  the SIP 200 OK.
+- An external phone (a custom `cli.phone` whose `call()` returns nothing)
+  resolves without ids. This app never sets one: `cli.phone` is only the SDK's
+  own JsSIP or RPC web phone. The one external phone in the making, the
+  Softphone Companion ([WTEL-10073](https://webitel.atlassian.net/browse/WTEL-10073)),
+  is not released in either workspace.
 
 ## Decision
 
@@ -61,10 +74,32 @@ on a change to the call list only: `webitel-sdk` 26.4.45 sets a call's `id` and
   healthy attempt still loses its call.
 - **A correlation id sent with the dial and returned on the call's events.**
   The web phone path sends only `X-Webitel-Display` / `X-Webitel-Contact-Id`
-  and drops `params.variables`, so it needs backend and SDK work. The ids the
-  dial already has are enough.
+  and drops `params.variables`, so it needs backend and SDK work. The backend
+  rejected it as too costly, and the ids the dial already has are enough.
 - **Linking only after the request resolves.** Without a web phone the id comes
   after the answer, so the card would never show Ringing.
+- **Dropping elimination now.** Rejected for the time being. With a desk IP
+  phone, which agents do use, the card would stay in Dialing until the agent
+  answers, where `main` shows Ringing. A failed web phone dial would leave a
+  card in Dialing until the agent closes it.
+
+## Interim elimination
+
+Review of WS-155 held that frontend logic which guesses is a gap in another
+part of the system, to be fixed where it is. Elimination stays only until:
+
+- **Backend:** `call_invite` returns the call id at once, before the originate
+  is answered (agreed by the backend; it would run the originate separately).
+  How a failed originate then reaches the frontend is still open.
+- **SDK:** `Client.call` reports a failed web phone dial instead of resolving
+  `undefined` (an `error` in `OutboundCallResult`, or a rejection), so the
+  attempt can be cleared with a notification.
+- **External phone:** when the Softphone Companion or any other external phone
+  is wired in, its `call` must return the ids of the call it placed.
+
+Then `linkAttemptsByElimination`, `callIdsClaimedByElimination` and the rule
+that ids take a call back from elimination are removed, and an attempt without
+ids is an error, not a guess.
 
 ## Consequences
 
@@ -72,9 +107,8 @@ on a change to the call list only: `webitel-sdk` 26.4.45 sets a call's `id` and
   rings, until the `callId` arrives. Hanging up in that window ends whichever
   call elimination picked, which can be one dialled elsewhere at the same
   moment.
-- A failed `phone.call()` and an external phone both resolve without ids, so
-  such an attempt can still adopt a foreign call. Telling a failure apart needs
-  an `error` in `OutboundCallResult`.
+- A failed `phone.call()` resolves without ids, so such an attempt can still
+  adopt a foreign call. Telling a failure apart needs the SDK change above.
 - An attempt that has ids but whose call never comes (the web phone session
   fails after the dial) stays in Dialing, with no deadline (see the rejected
   link deadline above). It no longer adopts a foreign call.
