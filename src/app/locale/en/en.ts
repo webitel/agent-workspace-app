@@ -9,9 +9,6 @@ export default {
 				tooltip: 'You will receive calls from queues only',
 			},
 		},
-		clientIdentity: {
-			unknownContact: 'Unknown contact',
-		},
 		chatPreview: {
 			onlyUnread: 'Show only unread chats',
 		},
@@ -31,10 +28,7 @@ export default {
 					call: 'Incoming call request',
 					chat: 'Incoming chat request',
 				},
-				unknownContact: 'Unknown contact',
-				queue: 'Queue',
 				channel: 'Channel',
-				waitingTime: 'Waiting time',
 				accept: 'Accept',
 				decline: 'Decline',
 			},
@@ -46,6 +40,7 @@ export default {
 		reusable: {
 			run: 'Run',
 			nothingToShowHere: 'Nothing to show here',
+			started: 'Started',
 			startedAt: 'Started at',
 			endedAt: 'Ended at',
 			username: 'Username',
@@ -53,6 +48,9 @@ export default {
 			phoneNumber: 'Phone number',
 			waitTime: 'Wait time',
 			select: 'Select',
+			unknownContact: 'Unknown contact',
+			info: 'Info',
+			interactions: 'Interactions',
 		},
 		numpad: {
 			call: 'Call',
@@ -81,12 +79,20 @@ export default {
 				createContact: 'Create a contact',
 				addContacts: 'Add contacts',
 				profile: 'Profile',
-				info: 'Info',
 				groups: 'Groups',
 				attributes: 'Attributes',
 				noAttributes: 'No custom variables defined',
 				communicationOptions: 'Communication options',
 				contactPosition: '{current} of {count} contacts',
+				search: {
+					title: 'Search contact',
+					noResults: 'No results were found',
+					modes: {
+						name: 'Name',
+						destination: 'Destination',
+						variables: 'Attribute',
+					},
+				},
 			},
 		},
 		pages: {
@@ -96,26 +102,16 @@ export default {
 					offline: 'Offline',
 					selfAssigned: 'Self-assigned',
 				},
+				searchByNumber: 'Search by number',
 				tabs: {
-					info: 'Info',
-					postProcessing: 'Post-processing',
-					interaction: 'Interactions',
-					screenshots: 'Screenshots',
-					contact: 'Contact',
 					iframe: 'iFrame',
 				},
 			},
 			chats: {
 				pageTabs: {
-					active: 'Active',
 					closed: 'Closed',
 				},
 				tabs: {
-					chat: 'Chat',
-					info: 'Info',
-					postProcessing: 'Post-processing',
-					interaction: 'Interaction',
-					contact: 'Contact',
 					iframe: 'Iframe',
 				},
 				topBar: {
@@ -149,7 +145,6 @@ export default {
 					},
 					callInfo: {
 						title: 'Information',
-						postprocessing: 'Postprocessing',
 						agentDescription: "Agent's comment",
 					},
 				},
@@ -160,30 +155,54 @@ export default {
 					moreNumbers: '+{count} more number(s)',
 					noPhone: 'No phone',
 				},
-			},
-			tableActionPanel: {
-				variableColumnSelect: {
-					title: 'Select variables columns',
+				chats: {
+					moreChats: '+{count} more chat(s)',
+					noChat: 'No chat',
+				},
+				emails: {
+					moreEmails: '+{count} more email(s)',
+					noEmail: 'No email',
+				},
+				groups: {
+					noGroup: 'No group',
 				},
 			},
 		},
 		call: {
+			ringing: 'Ringing',
 			activeCall: {
 				inCall: 'In call',
 				onHold: 'On hold',
+				hungUp: 'Hung up',
 				actions: {
 					numpad: 'Numpad',
 					mute: 'Mute',
 					hold: 'Hold',
 					camera: 'Camera',
-					message: 'Message',
 					transfer: 'Transfer',
+					bridge: 'Connect calls',
 					hangup: 'End call',
 					openFullView: 'Open full view',
 				},
 			},
+			bridge: {
+				title: 'Bridge calls',
+				connect: 'Connect',
+			},
+			transfer: {
+				title: 'Transfer Call',
+				emptyList: 'Nothing found',
+				columns: {
+					name: 'Name',
+				},
+				phoneLabel: 'Transfer to number',
+				phonePlaceholder: 'Enter phone number',
+				modes: {
+					blind: 'Blind',
+					consult: 'Consult',
+				},
+			},
 			outboundCall: {
-				ringing: 'Ringing',
 				noAnswer: 'No answer',
 				noAnswerDescription:
 					"The recipient's phone did not answer the request.",
@@ -202,6 +221,8 @@ export default {
 			holdToggleFailed:
 				'The call could not be put on hold or resumed. Please try again.',
 			dtmfFailed: 'The digit could not be sent. Please try again.',
+			transferFailed: 'The call could not be transferred. Please try again.',
+			bridgeFailed: 'The calls could not be connected. Please try again.',
 		},
 		websocket: {
 			[DeviceNotAllowPermissionError.id]:

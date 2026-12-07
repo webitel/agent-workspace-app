@@ -7,10 +7,17 @@
 		/>
 		<template v-else-if="!isContactHidden">
 			<contact-identification
-				:contact-ids="contactIds"
+				:contacts="contacts"
 				:is-loading="isLoading"
+				:is-linked-contact-unavailable="isLinkedContactUnavailable"
 				:can-select="isCallActive"
+				:can-search="isCallActive"
+				:can-add-communication="isCallActive"
+				:is-search-active="isSearchActive"
 				@select="selectContact"
+				@changed="reloadContact"
+				@search="search"
+				@cancel-search="cancelSearch"
 			>
 				<template #actions>
 					<wt-button
@@ -45,11 +52,20 @@ const { t } = useI18n();
 
 const content = computed(() => toCallInfoPanelContent(props.call));
 
-const { contactIds, isLoading, isContactHidden, selectContact } =
-	useCallContact(() => props.call);
+const {
+	contacts,
+	isLoading,
+	isContactHidden,
+	isLinkedContactUnavailable,
+	isSearchActive,
+	selectContact,
+	reloadContact,
+	search,
+	cancelSearch,
+} = useCallContact(() => props.call);
 
-// contacts are created and linked only while the call is live, as in
-// cc-workspaces: not while ringing, nor after hangup
+// contacts are created, linked and given phones and emails only while the
+// call is live, as in cc-workspaces: not while ringing, nor after hangup (WS-195)
 const isCallActive = computed(
 	() =>
 		props.call.state === CallActions.Active ||
