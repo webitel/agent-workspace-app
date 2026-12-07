@@ -86,10 +86,7 @@ describe('toCallOfferContent', () => {
 			} as Partial<Call>),
 		);
 
-		expect(content.source).toEqual({
-			label: 'objects.queue.queue',
-			value: 'Support',
-		});
+		expect(content.queueName).toBe('Support');
 	});
 
 	// the field does not exist on the wire yet (WS-16) — the bar stays hidden

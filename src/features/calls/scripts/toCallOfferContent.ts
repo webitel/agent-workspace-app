@@ -57,12 +57,6 @@ export function toCallOfferContent(call: Call): OfferCardContent {
 		kind: OfferKind.Call,
 		name: resolveName(call),
 		identifier: call.hideNumber ? maskNumber(number) : number,
-		source: call.queue?.queue_name
-			? {
-					label: i18n.global.t('objects.queue.queue'),
-					value: call.queue.queue_name,
-				}
-			: undefined,
 		queueName: call.queue?.queue_name || undefined,
 		// `createdAt` is the only wait epoch the SDK surfaces; it undercounts the
 		// real queue wait (WS-16 should expose the queue-join time).

@@ -29,6 +29,7 @@ export default {
 					chat: 'Żądanie czatu przychodzącego',
 				},
 				channel: 'Kanał',
+				timeToAccept: 'Czas na przyjęcie',
 				accept: 'Odbierz',
 				decline: 'Odrzuć',
 			},

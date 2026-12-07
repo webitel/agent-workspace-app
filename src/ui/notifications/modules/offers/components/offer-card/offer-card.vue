@@ -105,7 +105,7 @@ const { t } = useI18n();
 const queueSource = computed<OfferSource | undefined>(() =>
 	content.queueName
 		? {
-				label: t('ui.notifications.offer.queue'),
+				label: t('objects.queue.queue'),
 				value: content.queueName,
 			}
 		: undefined,
