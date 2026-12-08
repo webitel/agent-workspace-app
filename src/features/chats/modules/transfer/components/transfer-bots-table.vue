@@ -17,7 +17,7 @@
 			<div class="transfer-bots-table__cell">
 				<wt-avatar
 					bot
-					size="sm"
+					:size="ComponentSize.SM"
 				/>
 				{{ item.name }}
 			</div>
@@ -39,13 +39,13 @@
 	setup
 	lang="ts"
 >
+import { ComponentSize } from '@webitel/ui-sdk/enums';
 import { storeToRefs } from 'pinia';
 import { computed, onUnmounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { TransferFilterName } from '../../../../../ui/transfer/enums/TransferFilterName.enum';
 import { useTransferBotsDataListStore } from '../store/transferBotsDataList';
 import type { TransferBotRow } from '../types/ChatTransfer.types';
-
-const SEARCH_FILTER_NAME = 'search';
 
 const props = defineProps<{
 	search: string;
@@ -65,7 +65,7 @@ const { dataList, shownHeaders, next, isLoading } = storeToRefs(store);
 // the store's filter watcher once the search filter is added after setupStore
 function applySearch(search: string): void {
 	addFilter({
-		name: SEARCH_FILTER_NAME,
+		name: TransferFilterName.Search,
 		value: search,
 	});
 }

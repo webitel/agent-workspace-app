@@ -91,8 +91,8 @@ import { sanitizeDestination } from '../../../../../features/calls/scripts/sanit
 import { useCallsStore } from '../../../../../features/calls/store/calls';
 import { useCallTransfersStore } from '../../../../../features/calls/store/callTransfers';
 import TransferAgentsTable from '../../../../transfer/components/transfer-agents-table.vue';
+import { TransferTab } from '../../../../transfer/enums/TransferTab.enum';
 import { TransferMode } from '../enums/TransferMode.enum';
-import { TransferTab } from '../enums/TransferTab.enum';
 import { TRANSFER_MODE_BUTTON_COLORS } from '../mappings/transferModeButtonColors';
 import { getTransferActionAvailability } from '../scripts/getTransferActionAvailability';
 import { useCallTransferPopupStore } from '../store/callTransferPopup';

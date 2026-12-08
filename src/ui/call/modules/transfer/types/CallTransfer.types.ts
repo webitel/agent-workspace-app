@@ -1,5 +1,5 @@
+import type { TransferTab } from '../../../../transfer/enums/TransferTab.enum';
 import type { TransferMode } from '../enums/TransferMode.enum';
-import type { TransferTab } from '../enums/TransferTab.enum';
 
 export type TransferDestination =
 	| {

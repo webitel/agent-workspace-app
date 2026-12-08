@@ -45,12 +45,11 @@ import { computed, onUnmounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import UsernameTableCell from '../../pages/components/username-table-cell.vue';
 import type { TransferAgentStatus } from '../enums/TransferAgentStatus.enum';
+import { TransferFilterName } from '../enums/TransferFilterName.enum';
 import { TRANSFER_AGENT_BADGE_COLOR_VARIABLES } from '../mappings/transferAgentStatusColors';
 import { TRANSFER_AGENT_STATUS_LABEL_KEYS } from '../mappings/transferAgentStatusLabelKeys';
 import { useTransferAgentsDataListStore } from '../store/transferAgentsDataList';
 import type { TransferAgentRow } from '../types/TransferAgent.types';
-
-const SEARCH_FILTER_NAME = 'search';
 
 const props = defineProps<{
 	search: string;
@@ -80,7 +79,7 @@ const { dataList, shownHeaders, next, isLoading } = storeToRefs(store);
  */
 function applySearch(search: string): void {
 	addFilter({
-		name: SEARCH_FILTER_NAME,
+		name: TransferFilterName.Search,
 		value: search,
 	});
 }

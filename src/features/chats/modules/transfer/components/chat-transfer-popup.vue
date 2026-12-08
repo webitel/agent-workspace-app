@@ -63,8 +63,8 @@ import { type Component, computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import TransferAgentsTable from '../../../../../ui/transfer/components/transfer-agents-table.vue';
+import { TransferTab } from '../../../../../ui/transfer/enums/TransferTab.enum';
 import { useTransferAgentsDataListStore } from '../../../../../ui/transfer/store/transferAgentsDataList';
-import { ChatTransferTab } from '../enums/ChatTransferTab.enum';
 import { useChatTransfersStore } from '../store/chat-transfers';
 import { useTransferBotsDataListStore } from '../store/transferBotsDataList';
 import TransferBotsTable from './transfer-bots-table.vue';
@@ -82,7 +82,7 @@ const chatTransfersStore = useChatTransfersStore();
 const { dataList: agentRows } = storeToRefs(useTransferAgentsDataListStore());
 const { dataList: botRows } = storeToRefs(useTransferBotsDataListStore());
 
-const activeTab = ref<ChatTransferTab>(ChatTransferTab.Agents);
+const activeTab = ref<TransferTab>(TransferTab.Agents);
 
 // the field's text apart from what the list searches by: the list moves on
 // the debounced `search` event, as in the call transfer popup (ADR-0016)
@@ -93,19 +93,19 @@ const isSubmitting = ref(false);
 
 const tabs = computed<
 	{
-		value: ChatTransferTab;
+		value: TransferTab;
 		text: string;
 		component: Component;
 	}[]
 >(() => [
 	// TODO WS-48-A5: уточнити в аналітика, чи список агентів для чату той самий, що для дзвінка (без фільтра за каналом chat), і чи потрібні channel-статуси (Busy, Offering, Waiting…)
 	{
-		value: ChatTransferTab.Agents,
+		value: TransferTab.Agents,
 		text: t('objects.agent.agent', 2),
 		component: TransferAgentsTable,
 	},
 	{
-		value: ChatTransferTab.Bots,
+		value: TransferTab.Bots,
 		text: t('ui.pages.chats.transfer.bots'),
 		component: TransferBotsTable,
 	},
@@ -120,13 +120,13 @@ const activeTabConfig = computed(
 // row (an agent's user id, a bot's issuer and subject), so it is read from
 // the list the row came from
 const selectedAgent = computed(() =>
-	activeTab.value === ChatTransferTab.Agents
+	activeTab.value === TransferTab.Agents
 		? agentRows.value.find(({ id }) => id === selectedRowId.value)
 		: undefined,
 );
 
 const selectedBot = computed(() =>
-	activeTab.value === ChatTransferTab.Bots
+	activeTab.value === TransferTab.Bots
 		? botRows.value.find(({ id }) => id === selectedRowId.value)
 		: undefined,
 );
@@ -145,7 +145,7 @@ function onSearch(search: string): void {
 }
 
 // a row and a search belong to one list, so switching tabs drops both
-function onTabChange(tab: { value: ChatTransferTab }): void {
+function onTabChange(tab: { value: TransferTab }): void {
 	activeTab.value = tab.value;
 	selectedRowId.value = null;
 	searchInput.value = '';
