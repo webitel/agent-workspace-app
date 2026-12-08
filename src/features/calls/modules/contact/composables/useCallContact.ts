@@ -107,15 +107,13 @@ export function useCallContact(call: MaybeRefOrGetter<Call>) {
 	let pendingContacts: WebitelContactsContact[] = [];
 
 	/**
-	 * Calls whose link is in flight. Kept per call: the panel outlives a call,
-	 * and the SDK's socket requests have no timeout, so a hung link must block
-	 * SELECT only on its own call.
-	 */
-	/**
 	 * @author Oleksandr Palonnyi
-	 * Each in-flight link keeps the contact being linked. A contact created in the
-	 * panel is in no list yet, so without it a socket event that comes before
-	 * `setContact` resolves would load the contact a second time, behind the loader
+	 * The contact being linked, per call whose link is in flight. Kept per call:
+	 * the panel outlives a call, and the SDK's socket requests have no timeout,
+	 * so a hung link must block SELECT only on its own call. The contact is kept
+	 * because one created in the panel is in no list yet: a socket event that
+	 * comes before `setContact` resolves would load it a second time, behind the loader.
+	 * [WS-78](https://webitel.atlassian.net/browse/WS-78) [NWS][FE] US_07.04. Картка Контакту. Знайдено кілька контактів
 	 * [WS-82](https://webitel.atlassian.net/browse/WS-82) [NWS][FE] US_07.06. Картка Контакту. Створити контакт
 	 */
 	const linkingContacts = new Map<string, WebitelContactsContact>();
