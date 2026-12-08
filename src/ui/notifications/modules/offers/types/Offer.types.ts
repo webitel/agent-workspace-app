@@ -17,7 +17,7 @@ export type OfferKind = (typeof OfferKind)[keyof typeof OfferKind];
 /** What the agent can do with an offer; also the in-flight marker's value. */
 export type OfferAction = 'accept' | 'decline';
 
-/** A secondary line rendered as `${label}: ${value}` — `Queue:` / `Channel:`. */
+/** A secondary line rendered as `${label}: ${value}` — `Channel:`, `Queue:`, a variable. */
 export interface OfferSource {
 	label: string;
 	value: string;
@@ -38,20 +38,35 @@ export interface OfferCardContent {
 	additionalContacts?: number;
 	/** Masked phone number (calls) or username (chats). */
 	identifier?: string;
-	/** Queue name (calls) or gateway name (chats). */
+	/** Gateway name — chats only, shown beside the username. */
 	source?: OfferSource;
+	/** Queue the offer came through; heads the variables block. */
+	queueName?: string;
+	/**
+	 * Variables passed on the schema (AC_06.01.01), display-ready. Chats fill
+	 * them with every task variable; narrowing that down is the Flow setting of
+	 * US_06.02 (WS-66 / WS-67). Absent renders no variables.
+	 */
+	variables?: OfferSource[];
 	/** Last customer message — chats only. */
 	body?: string;
 	/**
-	 * Epoch ms the offer was distributed to the agent; the time to accept counts
-	 * down from here (AC_14.01.04). Optional because not every producer has one,
-	 * and a wrong deadline is worse than none — the whole block is hidden instead.
+	 * Epoch ms the customer started waiting; the timer ticks from this. Optional
+	 * because not every channel can supply one: chat tasks expose no queue-entry
+	 * timestamp we trust yet (WS-35), and a wrong number is worse than none —
+	 * the elapsed-wait block is hidden instead.
+	 *
+	 * For a countdown, this is the offer epoch.
 	 */
+	waitingSince?: number;
 	offeredAt?: number;
 	/**
 	 * The team's Call accept timeout in seconds: where the countdown starts and
 	 * the line's denominator. Undefined or 0 means no deadline, and hides the block.
 	 */
+	maxWaitSec?: number;
+	/** Enables a countdown where an accept timeout is available. */
+	isCountdown?: boolean;
 	acceptTimeoutSec?: number;
 }
 

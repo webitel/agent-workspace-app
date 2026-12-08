@@ -1,6 +1,5 @@
 import type { Call } from 'webitel-sdk';
 
-import i18n from '../../../app/locale/i18n';
 import {
 	type OfferCardContent,
 	OfferKind,
@@ -56,5 +55,10 @@ export function toCallOfferContent(call: Call): OfferCardContent {
 		 */
 		offeredAt: call.task?.createdAt,
 		acceptTimeoutSec: call.task?.acceptTimeoutSec,
+		queueName: call.queue?.queue_name || undefined,
+		// `createdAt` is the only wait epoch the SDK surfaces; it undercounts the
+		// real queue wait (WS-16 should expose the queue-join time).
+		waitingSince: call.createdAt,
+		maxWaitSec: resolveMaxWaitSec(call),
 	};
 }
