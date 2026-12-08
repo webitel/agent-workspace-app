@@ -29,6 +29,7 @@ export default {
 					chat: 'Кіріс чат сұрауы',
 				},
 				channel: 'Арна',
+				timeToAccept: 'Қабылдауға уақыт',
 				accept: 'Қабылдау',
 				decline: 'Бас тарту',
 			},
@@ -118,6 +119,10 @@ export default {
 					pin: 'Чатты бекіту',
 					transfer: 'Чатты қайта бағыттау',
 					end: 'Чатты аяқтау',
+				},
+				transfer: {
+					bots: 'Боттар',
+					submit: 'Қайта бағыттау',
 				},
 				closed: {
 					notFound: 'Чат табылмады',
@@ -222,6 +227,9 @@ export default {
 			dtmfFailed: 'Санды жіберу мүмкін болмады. Қайталап көріңіз.',
 			transferFailed: 'Қоңырауды ауыстыру мүмкін болмады. Қайталап көріңіз.',
 			bridgeFailed: 'Қоңырауларды қосу мүмкін болмады. Қайталап көріңіз.',
+		},
+		chats: {
+			transferFailed: 'Чатты қайта бағыттау мүмкін болмады. Қайталап көріңіз.',
 		},
 		websocket: {
 			[DeviceNotAllowPermissionError.id]:

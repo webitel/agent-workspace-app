@@ -29,6 +29,7 @@ export default {
 					chat: 'Żądanie czatu przychodzącego',
 				},
 				channel: 'Kanał',
+				timeToAccept: 'Czas na przyjęcie',
 				accept: 'Odbierz',
 				decline: 'Odrzuć',
 			},
@@ -118,6 +119,10 @@ export default {
 					pin: 'Przypnij czat',
 					transfer: 'Przekieruj czat',
 					end: 'Zakończ czat',
+				},
+				transfer: {
+					bots: 'Boty',
+					submit: 'Przekieruj',
 				},
 				closed: {
 					notFound: 'Nie znaleziono czatu',
@@ -224,6 +229,9 @@ export default {
 			transferFailed:
 				'Nie udało się przekierować połączenia. Spróbuj ponownie.',
 			bridgeFailed: 'Nie udało się połączyć rozmów. Spróbuj ponownie.',
+		},
+		chats: {
+			transferFailed: 'Nie udało się przekierować czatu. Spróbuj ponownie.',
 		},
 		websocket: {
 			[DeviceNotAllowPermissionError.id]:

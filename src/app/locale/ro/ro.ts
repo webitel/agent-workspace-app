@@ -29,6 +29,7 @@ export default {
 					chat: 'Solicitare de chat primit',
 				},
 				channel: 'Canal',
+				timeToAccept: 'Timp pentru acceptare',
 				accept: 'Acceptă',
 				decline: 'Respinge',
 			},
@@ -118,6 +119,10 @@ export default {
 					pin: 'Fixează chatul',
 					transfer: 'Transferă chatul',
 					end: 'Încheie chatul',
+				},
+				transfer: {
+					bots: 'Boți',
+					submit: 'Transferă',
 				},
 				closed: {
 					notFound: 'Chatul nu a fost găsit',
@@ -222,6 +227,9 @@ export default {
 			dtmfFailed: 'Cifra nu a putut fi trimisă. Încearcă din nou.',
 			transferFailed: 'Apelul nu a putut fi transferat. Încearcă din nou.',
 			bridgeFailed: 'Apelurile nu au putut fi conectate. Încearcă din nou.',
+		},
+		chats: {
+			transferFailed: 'Chatul nu a putut fi transferat. Încearcă din nou.',
 		},
 		websocket: {
 			[DeviceNotAllowPermissionError.id]:

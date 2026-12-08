@@ -29,6 +29,7 @@ export default {
 					chat: 'Yêu cầu trò chuyện đến',
 				},
 				channel: 'Kênh',
+				timeToAccept: 'Thời gian để chấp nhận',
 				accept: 'Chấp nhận',
 				decline: 'Từ chối',
 			},
@@ -118,6 +119,10 @@ export default {
 					pin: 'Ghim cuộc trò chuyện',
 					transfer: 'Chuyển cuộc trò chuyện',
 					end: 'Kết thúc cuộc trò chuyện',
+				},
+				transfer: {
+					bots: 'Bot',
+					submit: 'Chuyển',
 				},
 				closed: {
 					notFound: 'Không tìm thấy cuộc trò chuyện',
@@ -222,6 +227,9 @@ export default {
 			dtmfFailed: 'Không thể gửi chữ số. Vui lòng thử lại.',
 			transferFailed: 'Không thể chuyển cuộc gọi. Vui lòng thử lại.',
 			bridgeFailed: 'Không thể kết nối các cuộc gọi. Vui lòng thử lại.',
+		},
+		chats: {
+			transferFailed: 'Không thể chuyển cuộc trò chuyện. Vui lòng thử lại.',
 		},
 		websocket: {
 			[DeviceNotAllowPermissionError.id]:

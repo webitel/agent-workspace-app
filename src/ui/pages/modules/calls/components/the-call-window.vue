@@ -9,22 +9,7 @@
 				:current="{ value: activeTab }"
 				:tabs="tabs"
 				@change="handleTabChange"
-			>
-				<!-- WtTabs has no disabled state; its buttons stay clickable, so the
-				     handler ignores these and the span below greys the label out -->
-				<template
-					v-for="tab in disabledTabs"
-					:key="tab.value"
-					#[tab.value]
-				>
-					<span
-						class="the-call-window__tab--disabled"
-						aria-disabled="true"
-					>
-						{{ tab.text }}
-					</span>
-				</template>
-			</wt-tabs>
+			/>
 			<sidebar-toggle-btn />
 		</div>
 
@@ -134,8 +119,6 @@ const tabs = computed<CallWindowTabItem[]>(() => [
 	},
 ]);
 
-const disabledTabs = computed(() => tabs.value.filter((tab) => tab.disabled));
-
 function handleTabChange(tab: CallWindowTabItem) {
 	if (tab.disabled) return;
 	activeTab.value = tab.value as CallWindowTab;
@@ -212,11 +195,6 @@ watch(hasForm, (value) => {
 
 	flex: 1;
 	min-width: 0;
-}
-
-.the-call-window__tab--disabled {
-	display: block;
-	opacity: 0.4;
 }
 
 .the-call-window__top-bar {

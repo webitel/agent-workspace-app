@@ -65,6 +65,8 @@ const ALLOWED_APP_DUPLICATES: Record<string, string> = {
 		'the iFrame tab is not built yet and may be renamed; its texts wait until then',
 	'ui.call.transfer.columns.name':
 		"an agent's name; ui.sidebar.contact.search.modes.* is a key family read by the search mode id",
+	'ui.pages.chats.transfer.submit':
+		'transferring a chat, not a call: ui.call.activeCall.actions.transfer reads "redirect" or "transfer a call" in uk and vi',
 };
 
 /**

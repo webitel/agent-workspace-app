@@ -29,6 +29,7 @@ export default {
 					chat: 'Запит вхідного чату',
 				},
 				channel: 'Канал',
+				timeToAccept: 'Час на прийняття',
 				accept: 'Прийняти',
 				decline: 'Відхилити',
 			},
@@ -118,6 +119,10 @@ export default {
 					pin: 'Закріпити чат',
 					transfer: 'Перевести чат',
 					end: 'Завершити чат',
+				},
+				transfer: {
+					bots: 'Боти',
+					submit: 'Перевести',
 				},
 				closed: {
 					notFound: 'Чат не знайдено',
@@ -222,6 +227,9 @@ export default {
 			dtmfFailed: 'Не вдалося надіслати цифру. Спробуйте ще раз.',
 			transferFailed: 'Не вдалося переадресувати дзвінок. Спробуйте ще раз.',
 			bridgeFailed: "Не вдалося з'єднати дзвінки. Спробуйте ще раз.",
+		},
+		chats: {
+			transferFailed: 'Не вдалося перевести чат. Спробуйте ще раз.',
 		},
 		websocket: {
 			[DeviceNotAllowPermissionError.id]:

@@ -14,7 +14,9 @@ and should not be carried over wholesale.
 - [ADR-0001](docs/adr/0001-incoming-interaction-offers.md) — incoming call and
   chat offers: the notifications module boundary, the channel-neutral preview
   contract, offers derived from the SDK feeds, and why a field is left absent
-  rather than approximated.
+  rather than approximated. Amended: a chat offer counts down its accept
+  timeout, the queue and the schema's variables are fields of their own, and
+  Accept on a chat keeps the agent where they are.
 - [ADR-0002](docs/adr/0002-offer-sound-and-os-notifications.md) — ringtone vs
   chirp, the cross-tab sound lock, and the notification-only service worker.
 - [ADR-0003](docs/adr/0003-agent-status-transport.md) — agent status is written
@@ -96,7 +98,7 @@ and should not be carried over wholesale.
 - [ADR-0024](docs/adr/0024-work-sans-typography-override.md) — the new Work Sans
   typography overrides the styleguide's `typo-*` classes locally until the
   styleguide ships it, keeps the old class names, and falls back to Montserrat
-  for Cyrillic.
+  for Cyrillic. Superseded by ADR-0031.
 - [ADR-0025](docs/adr/0025-handed-over-call-is-a-hung-up-call.md) — a call the
   agent transferred away is an ordinary hung-up call, not a status of its own;
   the SDK marks it so about 0.5 s after a blind transfer, which ends the
@@ -108,6 +110,13 @@ and should not be carried over wholesale.
 - [ADR-0030](docs/adr/0030-one-locale-key-per-meaning.md) — one locale key per
   meaning: a text ui-sdk already translates is read from ui-sdk, one shared in
   the app is one key, and a test with reasoned allow-lists keeps it that way.
+- [ADR-0031](docs/adr/0031-app-typography-classes-are-ws-typo.md) — the app's
+  Work Sans typography classes are `ws-typo-*`, and the styleguide's `typo-*`,
+  which `wt-*` components use, only get the Work Sans font and keep their sizes.
+- [ADR-0032](docs/adr/0032-creating-a-contact-from-the-right-panel.md) — a
+  contact is created in the right panel: the form checks, the panel saves and
+  decides what follows; a call links it through SELECT's path, only to the call
+  it was made for; phones and emails take their channel's default type.
 
 ## Language
 
@@ -436,8 +445,17 @@ Unknown contact card.
 
 **Linked contact** — the contact a call is linked to (`call.setContact`), at
 most one. The only identified contact is linked automatically, one of several
-when the agent selects it. Once there is one, the panel shows it alone instead
-of the identified contacts, whoever linked it (ADR-0013).
+when the agent selects it, and a contact the agent creates during the call as
+soon as it is saved. Once there is one, the panel shows it alone instead
+of the identified contacts, whoever linked it (ADR-0013, ADR-0032).
+
+**Contact creation** — the agent adding a new CRM contact from the right panel
+with CREATE, in a create form that replaces the panel's contact block
+(US_07.06). It is offered on the Contacts page and while a call is an **Active
+call**. SAVE opens the new contact's card. During a call, SAVE also makes the
+contact the call's **Linked contact**. CANCEL creates nothing (ADR-0032).
+CREATE is offered even when the call already has a Linked contact, and the new
+contact then replaces it.
 
 **Right panel** — the column beside the central area that shows the contact or
 the communication behind what is open there: the row the agent picked in a
