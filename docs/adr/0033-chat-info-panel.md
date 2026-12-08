@@ -1,4 +1,4 @@
-# 32. A chat's info block shows its channel's address, the client's phone before their username, and a timer that runs from acceptance
+# 33. A chat's info block shows its channel's address, the client's phone before their username, and a timer that runs from acceptance
 
 Date: 2026-12-01
 

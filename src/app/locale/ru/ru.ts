@@ -29,6 +29,7 @@ export default {
 					chat: 'Запрос входящего чата',
 				},
 				channel: 'Канал',
+				timeToAccept: 'Время на принятие',
 				accept: 'Принять',
 				decline: 'Отклонить',
 			},
@@ -162,6 +163,9 @@ export default {
 				emails: {
 					moreEmails: '+{count} ещё email',
 					noEmail: 'Нет email',
+				},
+				groups: {
+					noGroup: 'Нет группы',
 				},
 			},
 		},

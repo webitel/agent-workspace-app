@@ -101,7 +101,7 @@ function onBackToDialpad(attemptId: string) {
 .the-numpad-panel {
 	position: fixed;
 	bottom: 0;
-	left: calc(var(--wt-navigation-rail-width) + var(--spacing-xs));
+	left: calc(var(--wt-navigation-rail-width) + var(--spacing-2xs));
 	z-index: 101;
 	display: flex;
 	align-items: flex-end;

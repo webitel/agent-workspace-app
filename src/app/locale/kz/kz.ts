@@ -29,6 +29,7 @@ export default {
 					chat: 'Кіріс чат сұрауы',
 				},
 				channel: 'Арна',
+				timeToAccept: 'Қабылдауға уақыт',
 				accept: 'Қабылдау',
 				decline: 'Бас тарту',
 			},
@@ -162,6 +163,9 @@ export default {
 				emails: {
 					moreEmails: '+{count} email тағы',
 					noEmail: 'Email жоқ',
+				},
+				groups: {
+					noGroup: 'Топ жоқ',
 				},
 			},
 		},

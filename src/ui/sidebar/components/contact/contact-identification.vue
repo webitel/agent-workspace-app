@@ -19,6 +19,7 @@
 		<contact-card
 			v-else-if="identificationMode === ContactIdentificationMode.Single"
 			:contact="contacts[0]"
+			:can-add-communication="canAddCommunication"
 			@changed="emitChanged(contacts[0])"
 		/>
 		<!-- a linked contact that failed to load shows nothing in its place (WS-186) -->
@@ -35,6 +36,7 @@
 			<!-- the found contacts come with every field the card shows: switching loads nothing (WS-186) -->
 			<contact-card
 				:contact="shownContact"
+				:can-add-communication="canAddCommunication"
 				@changed="emitChanged(shownContact)"
 			/>
 		</div>
@@ -97,6 +99,12 @@ const props = defineProps<{
 	 * [WS-76](https://webitel.atlassian.net/browse/WS-76)
 	 */
 	canSearch?: boolean;
+	/**
+	 * whether a phone or an email can be added to the shown contact, linked to
+	 * the call or not; the parent decides, since only an accepted call can add
+	 * [WS-195](https://webitel.atlassian.net/browse/WS-195)
+	 */
+	canAddCommunication?: boolean;
 	/**
 	 * @author Oleksandr Palonnyi
 	 * whether contacts is the agent's search result rather than the identified contacts; an empty one then reads "no results" and Cancel shows

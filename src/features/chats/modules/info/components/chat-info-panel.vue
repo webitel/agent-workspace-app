@@ -20,7 +20,7 @@
 				v-if="content.acceptedAt"
 				#aside
 			>
-				<span class="chat-info-panel__timer typo-heading-6">
+				<span class="chat-info-panel__timer ws-typo-heading-6">
 					{{ duration }}
 				</span>
 			</template>

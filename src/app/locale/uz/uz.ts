@@ -29,6 +29,7 @@ export default {
 					chat: 'Kiruvchi chat soʻrovi',
 				},
 				channel: 'Kanal',
+				timeToAccept: 'Qabul qilish vaqti',
 				accept: 'Qabul qilish',
 				decline: 'Rad etish',
 			},
@@ -162,6 +163,9 @@ export default {
 				emails: {
 					moreEmails: '+{count} ta email yana',
 					noEmail: 'Email yo‘q',
+				},
+				groups: {
+					noGroup: 'Guruh yo‘q',
 				},
 			},
 		},
