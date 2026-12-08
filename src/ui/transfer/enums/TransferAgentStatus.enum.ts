@@ -1,6 +1,6 @@
 import { AgentStatus } from '@webitel/ui-sdk/enums';
 
-import { UserStatus } from '../../../../../features/user-status/enums/UserStatus';
+import { UserStatus } from '../../../features/user-status/enums/UserStatus';
 
 export const TransferAgentStatus = {
 	Online: AgentStatus.ONLINE,

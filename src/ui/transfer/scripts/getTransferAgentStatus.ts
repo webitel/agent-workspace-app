@@ -1,7 +1,7 @@
 import { AgentStatus } from '@webitel/ui-sdk/enums';
 
-import { UserStatus } from '../../../../../features/user-status/enums/UserStatus';
-import { parseUserStatus } from '../../../../../features/user-status/scripts/parseUserStatus';
+import { UserStatus } from '../../../features/user-status/enums/UserStatus';
+import { parseUserStatus } from '../../../features/user-status/scripts/parseUserStatus';
 import { TransferAgentStatus } from '../enums/TransferAgentStatus.enum';
 
 type KnownAgentStatus = (typeof AgentStatus)[keyof typeof AgentStatus];
