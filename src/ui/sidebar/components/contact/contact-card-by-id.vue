@@ -23,11 +23,7 @@ import ContactCard from './contact-card.vue';
  */
 const props = defineProps<{
 	contactId: string;
-	/**
-	 * whether a phone or an email can be added; only the Contacts page turns it
-	 * on, the other panels show the card read-only
-	 * [WS-171](https://webitel.atlassian.net/browse/WS-171)
-	 */
+	/** passed to the Communication section, which documents it */
 	canAddCommunication?: boolean;
 }>();
 
