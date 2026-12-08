@@ -92,10 +92,12 @@ const props = defineProps<{
 	contact: WebitelContactsContact;
 	/**
 	 * @author Polina Sukhorukova
-	 * whether a phone or an email can be added: only on the call panel, while
-	 * the call is accepted; off everywhere else. Turning it off leaves an open
-	 * form open and able to save, as the call panel's CREATE form is
-	 * [WS-195](https://webitel.atlassian.net/browse/WS-195)
+	 * whether a phone or an email can be added: on the call panel while the
+	 * call is accepted, and always on the Contacts page; off everywhere else.
+	 * Turning it off leaves an open form open and able to save, as the call
+	 * panel's CREATE form is
+	 * [WS-195](https://webitel.atlassian.net/browse/WS-195) [FE][NWS] Права панель: до прийняття комунікації можна додати контакту номер телефону та імейл
+	 * [WS-171](https://webitel.atlassian.net/browse/WS-171) [FE][NWS] У мінікартці контакта в блоці Communication у вкладках Phones та Emails не відображається іконка додавання
 	 */
 	canAddCommunication?: boolean;
 }>();

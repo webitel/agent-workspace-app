@@ -60,14 +60,16 @@ renders the card, during a call too. Send message (AC_07.07.06) is not
 rendered. Every row is as tall as one holding an action button, so tabs whose
 rows have none (Messaging, Emails) are spaced like Phones.
 
-**A phone or an email is added only on the call panel, while the call is
-accepted** (`Active` or `Hold`), the same condition as CREATE, SELECT and
-Contact search there. Not while it rings, nor while an outbound call is not yet
-answered, nor after hangup. Any contact the panel shows takes one, linked to the
-call or not: one of several identified contacts, a search result. Every other
-panel that renders the card (Contacts, History, Missed, Offline member,
-Self-assigned call) shows it read-only. The card is told by
-`canAddCommunication`, off unless the call panel turns it on.
+**A phone or an email is added in two places only.** On the Contacts page,
+always, on both its tabs: the contact picked on Contacts, the user's contact
+picked on Users. On the call panel, while the call is accepted (`Active` or
+`Hold`), the same condition as CREATE, SELECT and Contact search there: not
+while it rings, nor while an outbound call is not yet answered, nor after
+hangup. There any contact the panel shows takes one, linked to the call or not:
+one of several identified contacts, a search result. Every other panel that
+renders the card (History, Missed, Offline member, Self-assigned call) shows it
+read-only. The card is told by `canAddCommunication`, off unless one of those
+two panels turns it on.
 
 **It is added inline, on its own tab** (AC_07.07.08–09). An add button sits at
 the right of the tab row on Phones and Emails. On Messaging (AC_07.07.10 is not
