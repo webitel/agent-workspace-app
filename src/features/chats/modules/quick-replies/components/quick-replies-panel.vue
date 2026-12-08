@@ -4,7 +4,7 @@
 			<span class="quick-replies-panel__title">
 				<wt-icon
 					icon="quick-replies"
-					color="info"
+					:color="IconColor.INFO"
 				/>
 				<span class="typo-body-1-bold">
 					{{ t('objects.quickReplies.quickReplies', 1) }}
@@ -80,6 +80,7 @@ import {
 	WtIntersectionObserver,
 	WtLoader,
 } from '@webitel/ui-sdk/components';
+import { IconColor } from '@webitel/ui-sdk/enums';
 import emptyTableDark from '@webitel/ui-sdk/src/modules/TableComponentModule/_internals/assets/empty-table-dark.svg';
 import emptyTableLight from '@webitel/ui-sdk/src/modules/TableComponentModule/_internals/assets/empty-table-light.svg';
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';

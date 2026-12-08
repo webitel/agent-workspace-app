@@ -14,4 +14,9 @@ describe('appendQuickReply', () => {
 			'Дякуємо за звернення!',
 		);
 	});
+
+	it('leaves the draft as it was for an empty reply', () => {
+		expect(appendQuickReply('Добрий день,', '')).toBe('Добрий день,');
+		expect(appendQuickReply('', '')).toBe('');
+	});
 });

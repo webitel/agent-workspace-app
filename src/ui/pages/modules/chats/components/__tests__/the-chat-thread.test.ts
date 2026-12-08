@@ -244,6 +244,27 @@ describe('the-chat-thread', () => {
 			});
 		};
 
+		it('closes when the chat stops being active', async () => {
+			const wrapper = mountThread({
+				mode: 'active',
+			});
+			await withThread(wrapper);
+			expect((await openQuickReplies(wrapper)).exists()).toBe(true);
+
+			// the chat ends: the window passes a new mode to this same instance
+			await wrapper.setProps({
+				mode: 'readonly',
+			});
+
+			expect(
+				wrapper
+					.findComponent({
+						name: 'QuickRepliesPanel',
+					})
+					.exists(),
+			).toBe(false);
+		});
+
 		it('opens over a thread that loads after mounting', async () => {
 			const wrapper = mountThread({
 				mode: 'active',

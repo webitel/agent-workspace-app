@@ -3,9 +3,9 @@
 	<wt-button
 		class="quick-replies-button"
 		icon="quick-replies"
-		color="secondary"
+		:color="ButtonColor.SECONDARY"
 		:variant="props.isOpen ? ButtonVariant.ACTIVE : ButtonVariant.TEXT"
-		size="sm"
+		:size="ComponentSize.SM"
 		:disabled="props.disabled"
 		:title="t('objects.quickReplies.quickReplies', 2)"
 		@mousedown.prevent
@@ -18,7 +18,11 @@
 	lang="ts"
 >
 import { WtButton } from '@webitel/ui-sdk/components';
-import { ButtonVariant } from '@webitel/ui-sdk/enums';
+import {
+	ButtonColor,
+	ButtonVariant,
+	ComponentSize,
+} from '@webitel/ui-sdk/enums';
 import { useI18n } from 'vue-i18n';
 
 const props = defineProps<{

@@ -174,6 +174,16 @@ watch(threadId, () => {
 	quickReplies.reset();
 });
 
+// The chat ending (or turning read-only) swaps the mode on this same instance:
+// the composer goes, so its list goes with it rather than covering the history
+// and filling a draft nothing shows.
+watch(
+	() => props.mode,
+	(mode) => {
+		if (mode !== ChatThreadMode.Active) quickReplies.reset();
+	},
+);
+
 // ui-chats never calls SDK methods; the store holds IMessage instances, which
 // can mark themselves read.
 function handleSeen(message: MessageModel) {
