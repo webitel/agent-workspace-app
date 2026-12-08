@@ -18,19 +18,27 @@
 		</template>
 		<contact-card
 			v-else-if="identificationMode === ContactIdentificationMode.Single"
-			:contact-id="contactIds[0]"
+			:contact="contacts[0]"
+			:can-add-communication="canAddCommunication"
+			@changed="emitChanged(contacts[0])"
 		/>
+		<!-- a linked contact that failed to load shows nothing in its place (WS-186) -->
 		<div
-			v-else
+			v-else-if="identificationMode === ContactIdentificationMode.Multiple"
 			class="contact-identification__multiple"
 		>
 			<found-contacts-navigator
 				:position="shownIndex + 1"
-				:count="contactIds.length"
+				:count="contacts.length"
 				@prev="showPrev"
 				@next="showNext"
 			/>
-			<contact-card :contact-id="shownContactId" />
+			<!-- the found contacts come with every field the card shows: switching loads nothing (WS-186) -->
+			<contact-card
+				:contact="shownContact"
+				:can-add-communication="canAddCommunication"
+				@changed="emitChanged(shownContact)"
+			/>
 		</div>
 		<!-- the parent's own actions (e.g. CREATE) share one row with SELECT -->
 		<div
@@ -48,7 +56,7 @@
 			<wt-button
 				v-if="isSelectShown"
 				:color="ButtonColor.SUCCESS"
-				@click="emit('select', shownContactId)"
+				@click="emit('select', shownContact)"
 			>
 				{{ t('ui.reusable.select') }}
 			</wt-button>
@@ -58,6 +66,7 @@
 
 <script setup lang="ts">
 import { ContactsSearchMode } from '@webitel/api-services/api';
+import type { WebitelContactsContact } from '@webitel/api-services/gen/models';
 import { WtButton } from '@webitel/ui-sdk/components';
 import { ButtonColor } from '@webitel/ui-sdk/enums';
 import emptyFiltersDark from '@webitel/ui-sdk/src/modules/TableComponentModule/_internals/assets/empty-filters-dark.svg';
@@ -74,8 +83,14 @@ import { ContactIdentificationMode } from './enums/ContactIdentificationMode.enu
 import FoundContactsNavigator from './found-contacts-navigator.vue';
 
 const props = defineProps<{
-	contactIds: string[];
+	contacts: WebitelContactsContact[];
 	isLoading?: boolean;
+	/**
+	 * the call is linked to a contact that failed to load: no contact is shown,
+	 * yet it is not the Unknown contact
+	 * [WS-186](https://webitel.atlassian.net/browse/WS-186)
+	 */
+	isLinkedContactUnavailable?: boolean;
 	// whether the shown contact can be chosen; the block itself links nothing
 	canSelect?: boolean;
 	/**
@@ -85,8 +100,14 @@ const props = defineProps<{
 	 */
 	canSearch?: boolean;
 	/**
+	 * whether a phone or an email can be added to the shown contact, linked to
+	 * the call or not; the parent decides, since only an accepted call can add
+	 * [WS-195](https://webitel.atlassian.net/browse/WS-195)
+	 */
+	canAddCommunication?: boolean;
+	/**
 	 * @author Oleksandr Palonnyi
-	 * whether contactIds is the agent's search result rather than the identified contacts; an empty one then reads "no results" and Cancel shows
+	 * whether contacts is the agent's search result rather than the identified contacts; an empty one then reads "no results" and Cancel shows
 	 * [WS-76](https://webitel.atlassian.net/browse/WS-76)
 	 */
 	isSearchActive?: boolean;
@@ -94,7 +115,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
 	select: [
-		contactId: string,
+		contact: WebitelContactsContact,
 	];
 	search: [
 		payload: {
@@ -103,7 +124,19 @@ const emit = defineEmits<{
 		},
 	];
 	cancelSearch: [];
+	/**
+	 * the card added a phone or an email to this contact: the parent, which
+	 * holds the contacts, reloads it
+	 * [WS-186](https://webitel.atlassian.net/browse/WS-186)
+	 */
+	changed: [
+		contactId: string,
+	];
 }>();
+
+function emitChanged(contact: WebitelContactsContact | undefined) {
+	if (contact?.id) emit('changed', contact.id);
+}
 
 const noResultsImage = useThemedImage({
 	light: emptyFiltersLight,
@@ -124,8 +157,10 @@ const { t } = useI18n();
 
 const identificationMode = computed<ContactIdentificationMode>(() => {
 	if (props.isLoading) return ContactIdentificationMode.Loading;
-	if (!props.contactIds.length) return ContactIdentificationMode.NotFound;
-	if (props.contactIds.length === 1) return ContactIdentificationMode.Single;
+	if (props.isLinkedContactUnavailable)
+		return ContactIdentificationMode.LinkedContactUnavailable;
+	if (!props.contacts.length) return ContactIdentificationMode.NotFound;
+	if (props.contacts.length === 1) return ContactIdentificationMode.Single;
 	return ContactIdentificationMode.Multiple;
 });
 
@@ -146,11 +181,16 @@ const isSelectShown = computed(() => {
 
 const shownIndex = ref(0);
 
-const shownContactId = computed(() => props.contactIds[shownIndex.value]);
+const shownContact = computed(() => props.contacts[shownIndex.value]);
 
-// a new result starts from its first contact
+/**
+ * A new result starts from its first contact. A contact reloaded in place
+ * (after the card added a phone or an email) keeps the same ids, so the shown
+ * one stays on screen
+ * [WS-186](https://webitel.atlassian.net/browse/WS-186)
+ */
 watch(
-	() => props.contactIds,
+	() => props.contacts.map(({ id }) => id).join(),
 	() => {
 		shownIndex.value = 0;
 	},

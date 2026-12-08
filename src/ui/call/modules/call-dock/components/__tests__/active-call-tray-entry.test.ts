@@ -1,5 +1,7 @@
 import { mount } from '@vue/test-utils';
+import type { MaybeElementRef } from '@vueuse/core';
 import { describe, expect, it } from 'vitest';
+import { ref } from 'vue';
 
 import type { ActiveCallContent } from '../../types/ActiveCallContent.types';
 import ActiveCallTrayEntry from '../active-call-tray-entry.vue';
@@ -13,15 +15,21 @@ const buildPreview = (
 	answeredAt: Date.now(),
 	isHold: false,
 	isMuted: false,
+	canTransfer: true,
 	dtmfDigits: '',
 	...overrides,
 });
 
-const mountBar = (expanded = false) =>
+const mountBar = (
+	expanded = false,
+	outsideClickIgnoredTargets: MaybeElementRef[] = [],
+) =>
 	mount(ActiveCallTrayEntry, {
 		props: {
 			preview: buildPreview(),
 			expanded,
+			canBridge: false,
+			outsideClickIgnoredTargets,
 		},
 		global: {
 			stubs: {
@@ -93,6 +101,14 @@ describe('active-call-tray-entry', () => {
 		expect(wrapper.emitted('openFullView')).toHaveLength(1);
 	});
 
+	it('passes on openFullView from the dock header', async () => {
+		const wrapper = mountBar(true);
+
+		await wrapper.find('.call-dock__identity .button').trigger('click');
+
+		expect(wrapper.emitted('openFullView')).toHaveLength(1);
+	});
+
 	it('collapses on a click outside the opened dock', async () => {
 		const wrapper = mountBar(true);
 
@@ -104,6 +120,20 @@ describe('active-call-tray-entry', () => {
 				false,
 			],
 		]);
+	});
+
+	it('stays expanded on a click inside an ignored target', async () => {
+		const numpadPanel = document.createElement('div');
+		document.body.append(numpadPanel);
+		const wrapper = mountBar(true, [
+			ref(numpadPanel),
+		]);
+
+		numpadPanel.click();
+		await wrapper.vm.$nextTick();
+
+		expect(wrapper.emitted('update:expanded')).toBeUndefined();
+		numpadPanel.remove();
 	});
 
 	it('emits nothing on an outside click while collapsed', async () => {

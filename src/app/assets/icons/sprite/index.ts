@@ -1,6 +1,8 @@
 import { fillIconsRepository } from '@webitel/ui-sdk';
 import wsChat from './ws-chat.svg?raw';
 import wsChatClock from './ws-chat-clock.svg?raw';
+import wsChatFilled from './ws-chat-filled.svg?raw';
+import wsEndChatFilled from './ws-end-chat-filled.svg?raw';
 import wsInboundCall from './ws-inbound-call.svg?raw';
 import wsMissedCall from './ws-missed-call.svg?raw';
 import wsNavigationCalls from './ws-navigation-calls.svg?raw';
@@ -13,6 +15,7 @@ import wsNavigationTasks from './ws-navigation-tasks.svg?raw';
 import wsOpenFullView from './ws-open-full-view.svg?raw';
 import wsOutboundCall from './ws-outbound-call.svg?raw';
 import wsPlayVideo from './ws-play-video.svg?raw';
+import wsRobot from './ws-robot.svg?raw';
 import wsSidebarClose from './ws-sidebar-close.svg?raw';
 import wsSidebarOpen from './ws-sidebar-open.svg?raw';
 import wtCallNoAnswer from './wt-call-no-answer.svg?raw';
@@ -33,8 +36,11 @@ const icons = {
 	'ws-outbound-call': wsOutboundCall,
 	'ws-play-video': wsPlayVideo,
 	'ws-chat': wsChat,
+	'ws-chat-filled': wsChatFilled,
+	'ws-end-chat-filled': wsEndChatFilled,
 	'wt-call-no-answer': wtCallNoAnswer,
 	'ws-navigation-email': wsNavigationEmail,
+	'ws-robot': wsRobot,
 };
 
 fillIconsRepository({

@@ -9,9 +9,6 @@ export default {
 				tooltip: 'Vei primi apeluri doar din cozi',
 			},
 		},
-		clientIdentity: {
-			unknownContact: 'Contact necunoscut',
-		},
 		chatPreview: {
 			onlyUnread: 'Doar conversațiile necitite',
 		},
@@ -28,13 +25,11 @@ export default {
 		notifications: {
 			offer: {
 				title: {
-					call: 'Apel primit',
-					chat: 'Chat primit',
+					call: 'Solicitare de apel primit',
+					chat: 'Solicitare de chat primit',
 				},
-				unknownContact: 'Contact necunoscut',
-				queue: 'Coadă',
 				channel: 'Canal',
-				waitingTime: 'Timp de așteptare',
+				timeToAccept: 'Timp pentru acceptare',
 				accept: 'Acceptă',
 				decline: 'Respinge',
 			},
@@ -46,15 +41,27 @@ export default {
 		reusable: {
 			run: 'Rulează',
 			nothingToShowHere: 'Nu există nimic de afișat aici',
+			started: 'Început',
 			startedAt: 'Început la',
+			endedAt: 'Încheiat la',
 			username: 'Nume utilizator',
 			message: 'Mesaj',
 			phoneNumber: 'Număr de telefon',
 			waitTime: 'Timp de așteptare',
 			select: 'Selectează',
+			unknownContact: 'Contact necunoscut',
+			info: 'Informații',
+			interactions: 'Interacțiuni',
 		},
 		numpad: {
 			call: 'Apelează',
+		},
+		processing: {
+			postProcessing: {
+				title: 'Post-procesare',
+				extend: 'Prelungește post-procesarea',
+				extensionsLeft: 'Prelungiri rămase: {count}',
+			},
 		},
 		variables: {
 			empty: 'Nu există variabile',
@@ -73,7 +80,6 @@ export default {
 				createContact: 'Creați un contact',
 				addContacts: 'Adăugați contacte',
 				profile: 'Profil',
-				info: 'Informații',
 				groups: 'Grupuri',
 				attributes: 'Atribute',
 				noAttributes: 'Nu sunt definite variabile personalizate',
@@ -97,31 +103,29 @@ export default {
 					offline: 'Offline',
 					selfAssigned: 'Auto-atribuite',
 				},
+				searchByNumber: 'Căutare după număr',
 				tabs: {
-					info: 'Informații',
-					postProcessing: 'Post-procesare',
-					interaction: 'Interacțiuni',
-					screenshots: 'Capturi de ecran',
-					contact: 'Contact',
 					iframe: 'iFrame',
 				},
 			},
 			chats: {
 				pageTabs: {
-					active: 'Active',
+					closed: 'Închise',
 				},
 				tabs: {
-					chat: 'Chat',
-					info: 'Informații',
-					postProcessing: 'Post-procesare',
-					interaction: 'Interacțiune',
-					contact: 'Contact',
 					iframe: 'Iframe',
 				},
 				topBar: {
 					pin: 'Fixează chatul',
 					transfer: 'Transferă chatul',
 					end: 'Încheie chatul',
+				},
+				closed: {
+					notFound: 'Chatul nu a fost găsit',
+					loadError: 'Chatul nu a putut fi încărcat',
+					retry: 'Încearcă din nou',
+					taskVariablesUnavailable:
+						'Variabilele contact center nu sunt disponibile pentru chaturile închise',
 				},
 			},
 			history: {
@@ -142,7 +146,6 @@ export default {
 					},
 					callInfo: {
 						title: 'Informații',
-						postprocessing: 'Postprocesare',
 						agentDescription: 'Comentariul agentului',
 					},
 				},
@@ -153,14 +156,21 @@ export default {
 					moreNumbers: '+{count} număr(e) în plus',
 					noPhone: 'Fără telefon',
 				},
-			},
-			tableActionPanel: {
-				variableColumnSelect: {
-					title: 'Selectează coloanele variabile',
+				chats: {
+					moreChats: '+{count} chat(uri) în plus',
+					noChat: 'Fără chat',
+				},
+				emails: {
+					moreEmails: '+{count} e-mail(uri) în plus',
+					noEmail: 'Fără e-mail',
+				},
+				groups: {
+					noGroup: 'Fără grup',
 				},
 			},
 		},
 		call: {
+			ringing: 'Sună',
 			activeCall: {
 				inCall: 'În apel',
 				onHold: 'În așteptare',
@@ -170,14 +180,30 @@ export default {
 					mute: 'Dezactivează microfonul',
 					hold: 'Pune în așteptare',
 					camera: 'Cameră',
-					message: 'Mesaj',
 					transfer: 'Transferă',
+					bridge: 'Conectează apelurile',
 					hangup: 'Închide apelul',
 					openFullView: 'Deschide vizualizarea completă',
 				},
 			},
+			bridge: {
+				title: 'Conectarea apelurilor',
+				connect: 'Conectează',
+			},
+			transfer: {
+				title: 'Transfer apel',
+				emptyList: 'Nu s-a găsit nimic',
+				columns: {
+					name: 'Nume',
+				},
+				phoneLabel: 'Transfer la numărul',
+				phonePlaceholder: 'Introduceți numărul de telefon',
+				modes: {
+					blind: 'Direct',
+					consult: 'Cu consultare',
+				},
+			},
 			outboundCall: {
-				ringing: 'Sună',
 				noAnswer: 'Niciun răspuns',
 				noAnswerDescription: 'Telefonul destinatarului nu a răspuns la apel.',
 				retryCall: 'Reîncearcă apelul',
@@ -195,6 +221,8 @@ export default {
 			holdToggleFailed:
 				'Apelul nu a putut fi pus în așteptare sau reluat. Încearcă din nou.',
 			dtmfFailed: 'Cifra nu a putut fi trimisă. Încearcă din nou.',
+			transferFailed: 'Apelul nu a putut fi transferat. Încearcă din nou.',
+			bridgeFailed: 'Apelurile nu au putut fi conectate. Încearcă din nou.',
 		},
 		websocket: {
 			[DeviceNotAllowPermissionError.id]:

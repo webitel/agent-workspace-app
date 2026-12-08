@@ -9,9 +9,6 @@ export default {
 				tooltip: 'Siz faqat navbatlardan qo‘ng‘iroqlarni qabul qilasiz',
 			},
 		},
-		clientIdentity: {
-			unknownContact: 'Nomaʼlum kontakt',
-		},
 		chatPreview: {
 			onlyUnread: 'Faqat o‘qilmagan chatlar',
 		},
@@ -28,13 +25,11 @@ export default {
 		notifications: {
 			offer: {
 				title: {
-					call: 'Kiruvchi qoʻngʻiroq',
-					chat: 'Kiruvchi chat',
+					call: 'Kiruvchi qoʻngʻiroq soʻrovi',
+					chat: 'Kiruvchi chat soʻrovi',
 				},
-				unknownContact: 'Nomaʼlum kontakt',
-				queue: 'Navbat',
 				channel: 'Kanal',
-				waitingTime: 'Kutish vaqti',
+				timeToAccept: 'Qabul qilish vaqti',
 				accept: 'Qabul qilish',
 				decline: 'Rad etish',
 			},
@@ -46,15 +41,27 @@ export default {
 		reusable: {
 			run: 'Ishga tushirish',
 			nothingToShowHere: 'Bu yerda hech narsa yoʼq',
-			startedAt: 'Boshlangan',
+			started: 'Boshlangan',
+			startedAt: 'Boshlanish vaqti',
+			endedAt: 'Tugash vaqti',
 			username: 'Foydalanuvchi nomi',
 			message: 'Xabar',
 			phoneNumber: 'Telefon raqami',
 			waitTime: 'Kutish vaqti',
 			select: 'Tanlash',
+			unknownContact: 'Nomaʼlum kontakt',
+			info: 'Maʼlumot',
+			interactions: "O'zaro aloqalar",
 		},
 		numpad: {
 			call: 'Qoʻngʻiroq qilish',
+		},
+		processing: {
+			postProcessing: {
+				title: 'Keyingi ishlov',
+				extend: 'Keyingi ishlovni uzaytirish',
+				extensionsLeft: 'Qolgan uzaytirishlar: {count}',
+			},
 		},
 		variables: {
 			empty: "O'zgaruvchilar yo'q",
@@ -73,7 +80,6 @@ export default {
 				createContact: 'Kontakt yaratish',
 				addContacts: 'Kontaktlarni qoʼshish',
 				profile: 'Profil',
-				info: 'Maʼlumot',
 				groups: 'Guruhlar',
 				attributes: 'Atributlar',
 				noAttributes: 'Maxsus oʼzgaruvchilar belgilanmagan',
@@ -97,31 +103,29 @@ export default {
 					offline: 'Oflayn',
 					selfAssigned: 'Qoʼlda tayinlangan',
 				},
+				searchByNumber: 'Raqam boʼyicha qidirish',
 				tabs: {
-					info: "Ma'lumot",
-					postProcessing: 'Keyingi ishlov',
-					interaction: "O'zaro aloqalar",
-					screenshots: 'Skrinshotlar',
-					contact: 'Kontakt',
 					iframe: 'iFrame',
 				},
 			},
 			chats: {
 				pageTabs: {
-					active: 'Faol',
+					closed: 'Yopilgan',
 				},
 				tabs: {
-					chat: 'Chat',
-					info: "Ma'lumot",
-					postProcessing: 'Keyingi ishlov',
-					interaction: "O'zaro aloqa",
-					contact: 'Kontakt',
 					iframe: 'Iframe',
 				},
 				topBar: {
 					pin: 'Chatni mahkamlash',
 					transfer: 'Chatni yoʻnaltirish',
 					end: 'Chatni tugatish',
+				},
+				closed: {
+					notFound: 'Chat topilmadi',
+					loadError: 'Chatni yuklab boʻlmadi',
+					retry: 'Qayta urinish',
+					taskVariablesUnavailable:
+						'Yopilgan chatlar uchun kontakt-markaz oʻzgaruvchilari mavjud emas',
 				},
 			},
 			history: {
@@ -142,7 +146,6 @@ export default {
 					},
 					callInfo: {
 						title: 'Maʼlumot',
-						postprocessing: 'Keyingi ishlov',
 						agentDescription: 'Operator izohi',
 					},
 				},
@@ -153,14 +156,21 @@ export default {
 					moreNumbers: '+{count} ta raqam yana',
 					noPhone: 'Telefon yo‘q',
 				},
-			},
-			tableActionPanel: {
-				variableColumnSelect: {
-					title: 'O‘zgaruvchilar ustunini tanlash',
+				chats: {
+					moreChats: '+{count} ta chat yana',
+					noChat: 'Chat yo‘q',
+				},
+				emails: {
+					moreEmails: '+{count} ta email yana',
+					noEmail: 'Email yo‘q',
+				},
+				groups: {
+					noGroup: 'Guruh yo‘q',
 				},
 			},
 		},
 		call: {
+			ringing: 'Qoʻngʻiroq qilinmoqda',
 			activeCall: {
 				inCall: 'Suhbatda',
 				onHold: 'Kutishda',
@@ -170,14 +180,30 @@ export default {
 					mute: 'Mikrofonni oʻchirish',
 					hold: 'Kutishga qoʻyish',
 					camera: 'Kamera',
-					message: 'Xabar',
 					transfer: 'Yoʻnaltirish',
+					bridge: 'Qoʻngʻiroqlarni ulash',
 					hangup: 'Qoʻngʻiroqni tugatish',
 					openFullView: 'Toʻliq koʻrinishni ochish',
 				},
 			},
+			bridge: {
+				title: 'Qoʻngʻiroqlarni ulash',
+				connect: 'Ulash',
+			},
+			transfer: {
+				title: 'Qoʻngʻiroqni oʻtkazish',
+				emptyList: 'Hech narsa topilmadi',
+				columns: {
+					name: 'Nomi',
+				},
+				phoneLabel: 'Raqamga oʻtkazish',
+				phonePlaceholder: 'Telefon raqamini kiriting',
+				modes: {
+					blind: 'Toʻgʻridan-toʻgʻri',
+					consult: 'Maslahat bilan',
+				},
+			},
 			outboundCall: {
-				ringing: 'Qoʻngʻiroq qilinmoqda',
 				noAnswer: 'Javob yoʻq',
 				noAnswerDescription: 'Abonent telefoni qoʻngʻiroqqa javob bermadi.',
 				retryCall: 'Qayta qoʻngʻiroq qilish',
@@ -195,6 +221,9 @@ export default {
 			holdToggleFailed:
 				'Qoʻngʻiroqni kutishga qoʻyib yoki davom ettirib boʻlmadi. Qaytadan urinib koʻring.',
 			dtmfFailed: 'Raqamni yuborib boʻlmadi. Qaytadan urinib koʻring.',
+			transferFailed:
+				'Qoʻngʻiroqni oʻtkazib boʻlmadi. Qaytadan urinib koʻring.',
+			bridgeFailed: 'Qoʻngʻiroqlarni ulab boʻlmadi. Qaytadan urinib koʻring.',
 		},
 		websocket: {
 			[DeviceNotAllowPermissionError.id]:

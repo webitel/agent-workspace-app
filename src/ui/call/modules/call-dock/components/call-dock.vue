@@ -7,13 +7,13 @@
 			/>
 
 			<div class="call-dock__identity-info">
-				<span class="call-dock__identity-name typo-body-2-bold">
-					{{ preview.name || t('ui.notifications.offer.unknownContact') }}
+				<span class="call-dock__identity-name ws-typo-body-2-bold">
+					{{ preview.name || t('ui.reusable.unknownContact') }}
 				</span>
 
 				<span
 					v-if="preview.number"
-					class="call-dock__identity-number typo-caption"
+					class="call-dock__identity-number ws-typo-caption"
 				>
 					{{ preview.number }}
 				</span>
@@ -37,10 +37,10 @@
 
 		<p
 			v-if="preview.queueName"
-			class="call-dock__queue typo-caption"
+			class="call-dock__queue ws-typo-caption"
 		>
-			<span class="typo-caption-bold">
-				{{ t('ui.notifications.offer.queue') }}:
+			<span class="ws-typo-caption-bold">
+				{{ t('objects.queue.queue') }}:
 			</span>
 			{{ preview.queueName }}
 		</p>
@@ -70,9 +70,13 @@
 				:is-numpad-open="isNumpadOpen"
 				:is-muted="preview.isMuted"
 				:is-hold="preview.isHold"
+				:can-transfer="preview.canTransfer"
+				:can-bridge="canBridge"
 				@toggle-numpad="isNumpadOpen = !isNumpadOpen"
 				@toggle-mute="emit('toggleMute')"
 				@toggle-hold="emit('toggleHold')"
+				@transfer="emit('transfer')"
+				@bridge="emit('bridge')"
 				@hangup="emit('hangup')"
 			/>
 		</template>
@@ -102,6 +106,7 @@ const props = withDefaults(
 	defineProps<{
 		preview: ActiveCallContent;
 		displayedTime: string;
+		canBridge: boolean;
 		isHungUp?: boolean;
 	}>(),
 	{
@@ -112,6 +117,8 @@ const props = withDefaults(
 const emit = defineEmits<{
 	toggleMute: [];
 	toggleHold: [];
+	transfer: [];
+	bridge: [];
 	hangup: [];
 	openFullView: [];
 	sendDigit: [

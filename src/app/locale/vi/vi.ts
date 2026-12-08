@@ -9,9 +9,6 @@ export default {
 				tooltip: 'Bạn sẽ chỉ nhận cuộc gọi từ hàng đợi',
 			},
 		},
-		clientIdentity: {
-			unknownContact: 'Liên hệ không xác định',
-		},
 		chatPreview: {
 			onlyUnread: 'Chỉ hiện cuộc trò chuyện chưa đọc',
 		},
@@ -28,13 +25,11 @@ export default {
 		notifications: {
 			offer: {
 				title: {
-					call: 'Cuộc gọi đến',
-					chat: 'Trò chuyện đến',
+					call: 'Yêu cầu cuộc gọi đến',
+					chat: 'Yêu cầu trò chuyện đến',
 				},
-				unknownContact: 'Liên hệ không xác định',
-				queue: 'Hàng đợi',
 				channel: 'Kênh',
-				waitingTime: 'Thời gian chờ',
+				timeToAccept: 'Thời gian để chấp nhận',
 				accept: 'Chấp nhận',
 				decline: 'Từ chối',
 			},
@@ -46,15 +41,27 @@ export default {
 		reusable: {
 			run: 'Chạy',
 			nothingToShowHere: 'Không có gì để hiển thị ở đây',
+			started: 'Bắt đầu',
 			startedAt: 'Bắt đầu lúc',
+			endedAt: 'Kết thúc lúc',
 			username: 'Tên người dùng',
 			message: 'Tin nhắn',
 			phoneNumber: 'Số điện thoại',
 			waitTime: 'Thời gian chờ',
 			select: 'Chọn',
+			unknownContact: 'Liên hệ không xác định',
+			info: 'Thông tin',
+			interactions: 'Tương tác',
 		},
 		numpad: {
 			call: 'Gọi',
+		},
+		processing: {
+			postProcessing: {
+				title: 'Xử lý sau',
+				extend: 'Gia hạn xử lý sau',
+				extensionsLeft: 'Số lần gia hạn còn lại: {count}',
+			},
 		},
 		variables: {
 			empty: 'Không có biến',
@@ -73,7 +80,6 @@ export default {
 				createContact: 'Tạo liên hệ',
 				addContacts: 'Thêm liên hệ',
 				profile: 'Hồ sơ',
-				info: 'Thông tin',
 				groups: 'Nhóm',
 				attributes: 'Thuộc tính',
 				noAttributes: 'Chưa xác định biến tùy chỉnh',
@@ -97,31 +103,29 @@ export default {
 					offline: 'Ngoại tuyến',
 					selfAssigned: 'Tự gán',
 				},
+				searchByNumber: 'Tìm theo số',
 				tabs: {
-					info: 'Thông tin',
-					postProcessing: 'Xử lý sau',
-					interaction: 'Tương tác',
-					screenshots: 'Ảnh chụp màn hình',
-					contact: 'Liên hệ',
 					iframe: 'iFrame',
 				},
 			},
 			chats: {
 				pageTabs: {
-					active: 'Đang hoạt động',
+					closed: 'Đã đóng',
 				},
 				tabs: {
-					chat: 'Trò chuyện',
-					info: 'Thông tin',
-					postProcessing: 'Xử lý sau',
-					interaction: 'Tương tác',
-					contact: 'Liên hệ',
 					iframe: 'Iframe',
 				},
 				topBar: {
 					pin: 'Ghim cuộc trò chuyện',
 					transfer: 'Chuyển cuộc trò chuyện',
 					end: 'Kết thúc cuộc trò chuyện',
+				},
+				closed: {
+					notFound: 'Không tìm thấy cuộc trò chuyện',
+					loadError: 'Không thể tải cuộc trò chuyện',
+					retry: 'Thử lại',
+					taskVariablesUnavailable:
+						'Biến của trung tâm liên lạc không khả dụng cho các cuộc trò chuyện đã đóng',
 				},
 			},
 			history: {
@@ -142,7 +146,6 @@ export default {
 					},
 					callInfo: {
 						title: 'Thông tin',
-						postprocessing: 'Xử lý sau cuộc gọi',
 						agentDescription: 'Nhận xét của nhân viên',
 					},
 				},
@@ -153,14 +156,21 @@ export default {
 					moreNumbers: '+{count} số khác',
 					noPhone: 'Không có số điện thoại',
 				},
-			},
-			tableActionPanel: {
-				variableColumnSelect: {
-					title: 'Chọn cột biến',
+				chats: {
+					moreChats: '+{count} chat khác',
+					noChat: 'Không có chat',
+				},
+				emails: {
+					moreEmails: '+{count} email khác',
+					noEmail: 'Không có email',
+				},
+				groups: {
+					noGroup: 'Không có nhóm',
 				},
 			},
 		},
 		call: {
+			ringing: 'Đang đổ chuông',
 			activeCall: {
 				inCall: 'Đang gọi',
 				onHold: 'Đang giữ máy',
@@ -170,14 +180,30 @@ export default {
 					mute: 'Tắt micrô',
 					hold: 'Giữ máy',
 					camera: 'Camera',
-					message: 'Tin nhắn',
 					transfer: 'Chuyển cuộc gọi',
+					bridge: 'Kết nối cuộc gọi',
 					hangup: 'Kết thúc cuộc gọi',
 					openFullView: 'Mở chế độ xem đầy đủ',
 				},
 			},
+			bridge: {
+				title: 'Kết nối cuộc gọi',
+				connect: 'Kết nối',
+			},
+			transfer: {
+				title: 'Chuyển cuộc gọi',
+				emptyList: 'Không tìm thấy gì',
+				columns: {
+					name: 'Tên',
+				},
+				phoneLabel: 'Chuyển đến số',
+				phonePlaceholder: 'Nhập số điện thoại',
+				modes: {
+					blind: 'Chuyển thẳng',
+					consult: 'Chuyển có tham vấn',
+				},
+			},
 			outboundCall: {
-				ringing: 'Đang đổ chuông',
 				noAnswer: 'Không trả lời',
 				noAnswerDescription: 'Điện thoại người nhận không trả lời cuộc gọi.',
 				retryCall: 'Gọi lại',
@@ -195,6 +221,8 @@ export default {
 			holdToggleFailed:
 				'Không thể giữ máy hoặc tiếp tục cuộc gọi. Vui lòng thử lại.',
 			dtmfFailed: 'Không thể gửi chữ số. Vui lòng thử lại.',
+			transferFailed: 'Không thể chuyển cuộc gọi. Vui lòng thử lại.',
+			bridgeFailed: 'Không thể kết nối các cuộc gọi. Vui lòng thử lại.',
 		},
 		websocket: {
 			[DeviceNotAllowPermissionError.id]:
