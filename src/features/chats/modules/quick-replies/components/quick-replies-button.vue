@@ -1,8 +1,8 @@
 <template>
-	<!-- styled as the composer's own attach and emoji buttons -->
+	<!-- styled as the composer's own action buttons (DES-730: 32×32, icon 16) -->
 	<wt-button
 		class="quick-replies-button"
-		icon="chat-quick-response"
+		icon="quick-replies"
 		color="secondary"
 		:variant="props.isOpen ? ButtonVariant.ACTIVE : ButtonVariant.TEXT"
 		size="sm"
@@ -32,3 +32,9 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 </script>
+
+<style scoped>
+.quick-replies-button {
+	flex-shrink: 0;
+}
+</style>

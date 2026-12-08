@@ -1,7 +1,7 @@
 // biome-ignore-all lint/suspicious/noTemplateCurlyInString: `${name}` is the quick replies' placeholder syntax, written literally on purpose
 import { flushPromises, mount } from '@vue/test-utils';
 import { WtEmpty } from '@webitel/ui-sdk/components';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { computed } from 'vue';
 
 const getListMock = vi.fn();
@@ -48,6 +48,12 @@ const mountPanel = (search = '') =>
 		},
 	});
 
+/** Lets the first page land and the held loader give way to it. */
+const settle = async () => {
+	await flushPromises();
+	await vi.advanceTimersByTimeAsync(500);
+};
+
 const key = (wrapper: ReturnType<typeof mountPanel>, keyName: string) => {
 	const event = new KeyboardEvent('keydown', {
 		key: keyName,
@@ -59,6 +65,7 @@ const key = (wrapper: ReturnType<typeof mountPanel>, keyName: string) => {
 
 describe('quick-replies-panel', () => {
 	beforeEach(() => {
+		vi.useFakeTimers();
 		// jsdom lays nothing out, so it has no scrolling into view
 		Element.prototype.scrollIntoView = vi.fn();
 		getListMock.mockReset();
@@ -68,9 +75,38 @@ describe('quick-replies-panel', () => {
 		});
 	});
 
-	it('lists each reply by its name and raw text', async () => {
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	it('holds its loader a moment after the replies arrive', async () => {
 		const wrapper = mountPanel();
 		await flushPromises();
+
+		expect(wrapper.find('.quick-replies-panel__loader').exists()).toBe(true);
+		expect(wrapper.findAll('.quick-replies-panel__item')).toHaveLength(0);
+
+		await settle();
+
+		expect(wrapper.find('.quick-replies-panel__loader').exists()).toBe(false);
+		expect(wrapper.findAll('.quick-replies-panel__item')).toHaveLength(2);
+	});
+
+	it('ignores the arrows while its loader is held', async () => {
+		const wrapper = mountPanel();
+		await flushPromises();
+
+		key(wrapper, 'ArrowDown');
+		await settle();
+
+		expect(
+			wrapper.find('.quick-replies-panel__item--highlighted').exists(),
+		).toBe(false);
+	});
+
+	it('lists each reply by its name and raw text', async () => {
+		const wrapper = mountPanel();
+		await settle();
 
 		const items = wrapper.findAll('.quick-replies-panel__item');
 		expect(items).toHaveLength(2);
@@ -80,7 +116,7 @@ describe('quick-replies-panel', () => {
 
 	it('picks a reply on click', async () => {
 		const wrapper = mountPanel();
-		await flushPromises();
+		await settle();
 
 		await wrapper.findAll('.quick-replies-panel__item')[0].trigger('click');
 
@@ -93,7 +129,7 @@ describe('quick-replies-panel', () => {
 
 	it('closes on the close button', async () => {
 		const wrapper = mountPanel();
-		await flushPromises();
+		await settle();
 
 		await wrapper.find('.quick-replies-panel__close').trigger('click');
 
@@ -102,7 +138,7 @@ describe('quick-replies-panel', () => {
 
 	it('moves the highlight with the arrows and picks it with Enter', async () => {
 		const wrapper = mountPanel();
-		await flushPromises();
+		await settle();
 
 		const down = key(wrapper, 'ArrowDown');
 		key(wrapper, 'ArrowDown');
@@ -128,7 +164,7 @@ describe('quick-replies-panel', () => {
 
 	it('leaves Enter alone while nothing is highlighted', async () => {
 		const wrapper = mountPanel();
-		await flushPromises();
+		await settle();
 
 		const enter = key(wrapper, 'Enter');
 
@@ -138,7 +174,7 @@ describe('quick-replies-panel', () => {
 
 	it('closes on Escape', async () => {
 		const wrapper = mountPanel();
-		await flushPromises();
+		await settle();
 
 		key(wrapper, 'Escape');
 
@@ -151,7 +187,7 @@ describe('quick-replies-panel', () => {
 			next: false,
 		});
 		const wrapper = mountPanel();
-		await flushPromises();
+		await settle();
 
 		expect(wrapper.findComponent(WtEmpty).props('text')).toBe(
 			'objects.quickReplies.quickRepliesEmpty',
@@ -164,7 +200,7 @@ describe('quick-replies-panel', () => {
 			next: false,
 		});
 		const wrapper = mountPanel('zzz');
-		await flushPromises();
+		await settle();
 
 		expect(wrapper.findComponent(WtEmpty).props('text')).toBe(
 			'vocabulary.emptyResultSearch',

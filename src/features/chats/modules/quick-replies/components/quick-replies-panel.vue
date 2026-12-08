@@ -3,7 +3,7 @@
 		<header class="quick-replies-panel__header">
 			<span class="quick-replies-panel__title">
 				<wt-icon
-					icon="chat-quick-response"
+					icon="quick-replies"
 					color="info"
 				/>
 				<span class="typo-body-1-bold">
@@ -24,7 +24,7 @@
 			class="quick-replies-panel__body wt-scrollbar"
 		>
 			<wt-loader
-				v-if="isLoading && !items.length"
+				v-if="isOpening"
 				class="quick-replies-panel__loader"
 			/>
 			<ul
@@ -60,7 +60,7 @@
 				:text="emptyText"
 			/>
 			<wt-intersection-observer
-				v-if="items.length"
+				v-if="!isOpening && items.length"
 				:can-load-more="hasMore && !isLoadingMore"
 				:loading="isLoadingMore"
 				@next="loadMore"
@@ -102,7 +102,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 
-const { items, hasMore, isLoading, isLoadingMore, loadedSearch, loadMore } =
+const { items, hasMore, isOpening, isLoadingMore, loadedSearch, loadMore } =
 	useQuickRepliesList(() => props.search);
 
 const emptyImage = useThemedImage({
@@ -132,7 +132,8 @@ function pick(reply: EngineQuickReply) {
 
 function moveHighlight(step: 1 | -1) {
 	const last = items.value.length - 1;
-	if (last < 0) return;
+	// nothing on screen to move over while the loader is held
+	if (last < 0 || isOpening.value) return;
 	highlighted.value =
 		highlighted.value < 0
 			? 0
@@ -186,7 +187,7 @@ defineExpose({
 	display: flex;
 	height: 100%;
 	flex-direction: column;
-	background: var(--wt-ws-chat-window-colors-root-background);
+	background: var(--content-wrapper-color);
 }
 
 .quick-replies-panel__header {
@@ -211,6 +212,8 @@ defineExpose({
 
 .quick-replies-panel__body {
 	flex: 1;
+	display: flex;
+	flex-direction: column;
 	min-height: 0;
 	overflow-y: auto;
 	padding: 0 var(--spacing-sm) var(--spacing-sm);
@@ -219,6 +222,7 @@ defineExpose({
 .quick-replies-panel__list {
 	display: flex;
 	flex-direction: column;
+	flex-shrink: 0;
 }
 
 .quick-replies-panel__item {
@@ -242,5 +246,9 @@ defineExpose({
 .quick-replies-panel__loader,
 .quick-replies-panel__empty {
 	margin: auto;
+}
+
+.quick-replies-panel__empty {
+	width: 100%;
 }
 </style>

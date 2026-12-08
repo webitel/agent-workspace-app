@@ -77,6 +77,24 @@ describe('useQuickRepliesList', () => {
 		expect(list.isLoading.value).toBe(false);
 	});
 
+	it('holds the opening loader a moment past the first answer', async () => {
+		getListMock.mockResolvedValue({
+			items: [
+				reply(1),
+			],
+			next: false,
+		});
+
+		const { list } = setup();
+		expect(list.isOpening.value).toBe(true);
+		await flushPromises();
+		expect(list.items.value).toHaveLength(1);
+		expect(list.isOpening.value).toBe(true);
+
+		await vi.advanceTimersByTimeAsync(500);
+		expect(list.isOpening.value).toBe(false);
+	});
+
 	it('reloads the first page once typing pauses', async () => {
 		getListMock.mockResolvedValue({
 			items: [],

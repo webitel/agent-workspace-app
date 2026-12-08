@@ -63,7 +63,14 @@ import {
 	ChatThreadMode,
 	type MessageModel,
 } from '@webitel/ui-chats/v2';
-import { computed, ref, shallowRef, useTemplateRef, watch } from 'vue';
+import {
+	computed,
+	onMounted,
+	ref,
+	shallowRef,
+	useTemplateRef,
+	watch,
+} from 'vue';
 import { useRoute } from 'vue-router';
 import ChatSnoozeButton from '../../../../../features/chats/components/chat-snooze-button/chat-snooze-button.vue';
 import { useChatSnoozedStore } from '../../../../../features/chats/modules/previews/store/chat-snoozed';
@@ -137,9 +144,23 @@ const quickRepliesPanel = useTemplateRef<
 >('quick-replies-panel');
 const historyEl = shallowRef<HTMLElement | null>(null);
 
-function toggleQuickReplies(focus: () => void) {
+function findHistory() {
 	historyEl.value =
 		root.value?.querySelector<HTMLElement>('.chat-thread__history') ?? null;
+}
+
+// Found as soon as the history renders, not on the first click: the panel's
+// teleport has to be in place, closed, before it opens, or that first opening
+// mounts it already open and skips the slide-in. The history is there on mount
+// when the chat's thread is already loaded, and appears later when it is not.
+onMounted(findHistory);
+watch(() => thread.value?.id, findHistory, {
+	flush: 'post',
+});
+
+function toggleQuickReplies(focus: () => void) {
+	// the history was rendered anew since (e.g. remounted): find it again
+	if (!historyEl.value?.isConnected) findHistory();
 	quickReplies.toggle(focus);
 }
 

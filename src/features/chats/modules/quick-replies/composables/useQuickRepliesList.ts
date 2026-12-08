@@ -1,5 +1,6 @@
 import { watchDebounced } from '@vueuse/core';
 import type { EngineQuickReply } from '@webitel/api-services/gen/models';
+import { useMinDurationLoader } from '@webitel/ui-sdk/composables';
 import { type MaybeRefOrGetter, ref, shallowRef, toValue } from 'vue';
 
 import { quickRepliesApiModule } from '../api/quickRepliesApiModule';
@@ -11,6 +12,11 @@ export const QUICK_REPLIES_SEARCH_DEBOUNCE = 300;
  * once; a changed search reloads it after a pause in typing. Only the answer to
  * the newest search may land: typing outpaces the server, and an older answer
  * arriving late would show replies for text no longer in the field.
+ *
+ * The list opening is the one load with nothing to show yet. The server usually
+ * answers within a frame or two, which flashes a loader for an instant, so its
+ * loader is held for a moment longer, as the app's other popups do. A changed
+ * search keeps the replies on screen until the new ones land.
  */
 export function useQuickRepliesList(search: MaybeRefOrGetter<string>) {
 	const items = shallowRef<EngineQuickReply[]>([]);
@@ -19,6 +25,7 @@ export function useQuickRepliesList(search: MaybeRefOrGetter<string>) {
 	const isLoadingMore = ref(false);
 	// the search the shown items answer, not the one being typed
 	const loadedSearch = ref('');
+	const { isLoading: isOpening, runWithMinDuration } = useMinDurationLoader();
 
 	let page = 1;
 	let latestRequest = 0;
@@ -78,12 +85,14 @@ export function useQuickRepliesList(search: MaybeRefOrGetter<string>) {
 	watchDebounced(() => toValue(search), loadFirstPage, {
 		debounce: QUICK_REPLIES_SEARCH_DEBOUNCE,
 	});
-	void loadFirstPage();
+	void runWithMinDuration(loadFirstPage);
 
 	return {
 		items,
 		hasMore,
 		isLoading,
+		/** the first page is loading, its loader held against flashing */
+		isOpening,
 		isLoadingMore,
 		loadedSearch,
 		loadMore,
