@@ -1,4 +1,4 @@
-# 33. A chat's info block shows its channel's address, the client's phone before their username, and a timer that runs from acceptance
+# 33. A chat's info block shows its channel's address, the client's phone, username or messenger name, and a timer that runs from acceptance
 
 Date: 2026-12-01
 
@@ -24,7 +24,10 @@ What the spec asks for and what the data and the design give differ in places:
 - **From.** The spec says "the username, else the phone". Since the backend's
   username fix, a Facebook client's username is their page-scoped id (PSID) and
   a WhatsApp client's is their number without the plus (wa_id); neither is for
-  an agent to read. WhatsApp, Viber and portal clients carry a phone.
+  an agent to read. WhatsApp, Viber and portal clients carry a phone. A
+  Telegram account without a @username has its numeric id as its username (the
+  same as the contact's `sub`), and no phone. `cc-workspaces` showed a chat's
+  client by their name only.
 - **The logo table** lists Infobip, WhatsApp, Telegram, Facebook, Messenger,
   Widget and Custom. The backend sends a fixed set of channel types that has no
   Infobip and no Messenger: its Viber BM is the gateway the spec calls Infobip,
@@ -46,10 +49,12 @@ a contact's username or phone.
 
 **Channel shows the address, else the name.**
 
-**From shows the client's phone, else their username**, except on Facebook and
-WhatsApp, whose usernames are not shown. Which of those a client is comes from
-the client's own contact type, not from the thread's channel, so it holds when
-the thread names no channel. A client with neither has no From line.
+**From shows the client's phone, else their username, else the name their
+messenger profile shows.** A username is skipped when it is not for people to
+read: on Facebook and WhatsApp always, and on any channel when it only repeats
+the client's id (`sub`). Which channel a client is on comes from the client's
+own contact type, not from the thread's channel, so it holds when the thread
+names no channel. A client with none of the three has no From line.
 
 **The logo and the title follow the channel's type**, one `Record` per concern
 in `features/chats/scripts/chatChannel.ts`, keyed by every type the backend
@@ -84,6 +89,10 @@ will get theirs later; their window shows no toggle meanwhile.
   several WhatsApp numbers the number is what tells them apart.
 - **Username before phone**, as the spec words it. It would show a Facebook
   client as a row of digits and a WhatsApp client's number without its plus.
+- **No From line for a client with no phone and no readable username**, as the
+  spec has it. A Facebook client and a Telegram client without a @username would
+  show nothing an agent can tell them by, where the messenger's name is what the
+  client sees as themselves.
 - **Locale keys per channel type** for the title. Brands are not translated,
   and every new type would need a key in every locale.
 - **Stopping the timer when the chat ends.** It would read as the chat's
@@ -91,8 +100,9 @@ will get theirs later; their window shows no toggle meanwhile.
 
 ## Consequences
 
-- From differs from the spec's order; agreed with the team, to be confirmed
-  with the BA.
+- From differs from the spec: the phone comes first, and the messenger's name
+  stands in when there is neither; agreed with the team, to be confirmed with
+  the BA. The name is not unique and does not tell two accounts apart.
 - A Facebook gateway created before the backend's fix shows its page id as the
   address until it is saved again.
 - The chat-channel `Record`s duplicate the icon map on the unmerged chat-preview

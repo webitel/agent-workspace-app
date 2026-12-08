@@ -118,8 +118,8 @@ and should not be carried over wholesale.
   decides what follows; a call links it through SELECT's path, only to the call
   it was made for; phones and emails take their channel's default type.
 - [ADR-0033](docs/adr/0033-chat-info-panel.md) — a chat's info block in the
-  right panel: Channel is the chat channel's address, From the client's phone
-  before their username (never a Facebook or WhatsApp username), logo and title
+  right panel: Channel is the chat channel's address, From the client's phone,
+  else a readable username, else their messenger name, logo and title
   by channel type, and a timer from acceptance that runs on through
   post-processing.
 

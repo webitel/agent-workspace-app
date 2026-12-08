@@ -8,7 +8,10 @@ export interface ChatInfoPanelContent {
 	channelType?: ChannelType;
 	/** the chat channel's address, or its name when it has none */
 	channel?: string;
-	/** the client as the messenger knows them: their phone, else their username */
+	/**
+	 * the client as the messenger knows them: their phone, else their readable
+	 * username, else their profile name
+	 */
 	from?: string;
 	queueName?: string;
 	/**

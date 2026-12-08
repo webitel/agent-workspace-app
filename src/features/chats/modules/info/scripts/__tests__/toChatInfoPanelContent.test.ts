@@ -142,7 +142,7 @@ describe('toChatInfoPanelContent', () => {
 		expect(content.from).toBe('emily_j');
 	});
 
-	it("never shows a Facebook client's username, which is their PSID", () => {
+	it("shows a Facebook client's name, never their username, which is their PSID", () => {
 		const content = toChatInfoPanelContent({
 			task: buildTask(),
 			thread: buildThread({
@@ -151,6 +151,7 @@ describe('toChatInfoPanelContent', () => {
 					buildClient({
 						iss: 'facebook',
 						type: 'facebook',
+						name: 'Emily Johnson',
 						username: '24872913746',
 						phone: undefined,
 					}),
@@ -158,16 +159,55 @@ describe('toChatInfoPanelContent', () => {
 			}),
 		});
 
-		expect(content.from).toBeUndefined();
+		expect(content.from).toBe('Emily Johnson');
 	});
 
-	it("never shows a WhatsApp client's username, which is their number", () => {
+	it("shows a WhatsApp client's name, never their username, which is their number", () => {
 		const content = toChatInfoPanelContent({
 			task: buildTask(),
 			thread: buildThread({
 				channel: undefined,
 				members: [
 					buildClient({
+						name: 'Emily Johnson',
+						phone: undefined,
+					}),
+				],
+			}),
+		});
+
+		expect(content.from).toBe('Emily Johnson');
+	});
+
+	it('shows the name when the username only repeats the client id, as a Telegram account without a @username has it', () => {
+		const content = toChatInfoPanelContent({
+			task: buildTask(),
+			thread: buildThread({
+				members: [
+					buildClient({
+						iss: 'telegram_bot',
+						type: 'telegram_bot',
+						name: 'Полина Сухорукова',
+						username: '1707076147',
+						sub: '1707076147',
+						phone: undefined,
+					}),
+				],
+			}),
+		});
+
+		expect(content.from).toBe('Полина Сухорукова');
+	});
+
+	it('has no From when the client has no phone, no readable username and no name', () => {
+		const content = toChatInfoPanelContent({
+			task: buildTask(),
+			thread: buildThread({
+				members: [
+					buildClient({
+						iss: 'facebook',
+						type: 'facebook',
+						username: '24872913746',
 						phone: undefined,
 					}),
 				],
