@@ -29,7 +29,9 @@ let isListening = false;
  * routes mount before the task dock, so on a page load straight into a chat or
  * a call window the always-mounted dock would come out on top
  */
-function findTarget(action: HotkeyAction): HotkeySubscription | undefined {
+function findSubscription(
+	action: HotkeyAction,
+): HotkeySubscription | undefined {
 	const actionSubscriptions = subscriptions.get(action) ?? [];
 
 	return (
@@ -42,12 +44,12 @@ function handleKeydown(event: KeyboardEvent) {
 	const action = getHotkeyAction(event);
 	if (!action) return;
 
-	const target = findTarget(action);
+	const subscription = findSubscription(action);
 	// nobody on screen takes it: the key stays the browser's
-	if (!target) return;
+	if (!subscription) return;
 
 	event.preventDefault();
-	target.handler(event);
+	subscription.handler(event);
 }
 
 /** Listens from the first subscription on, for the page's lifetime. */
