@@ -11,7 +11,7 @@
 </template>
 
 <script setup lang="ts">
-import { WtHint, WtSwitcher } from '@webitel/ui-sdk/components';
+import { WtSwitcher } from '@webitel/ui-sdk/components';
 import { storeToRefs } from 'pinia';
 import { useI18n } from 'vue-i18n';
 import { useUserStatusStore } from '../../../features/user-status/store/userStatus';
