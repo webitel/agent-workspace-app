@@ -52,6 +52,7 @@ export default {
 			unknownContact: 'Contact necunoscut',
 			info: 'Informații',
 			interactions: 'Interacțiuni',
+			moreCount: '+ încă {count}',
 		},
 		numpad: {
 			call: 'Apelează',
@@ -157,15 +158,12 @@ export default {
 			contacts: {
 				phones: {
 					call: 'Apelează {number}',
-					moreNumbers: '+{count} număr(e) în plus',
 					noPhone: 'Fără telefon',
 				},
 				chats: {
-					moreChats: '+{count} chat(uri) în plus',
 					noChat: 'Fără chat',
 				},
 				emails: {
-					moreEmails: '+{count} e-mail(uri) în plus',
 					noEmail: 'Fără e-mail',
 				},
 				groups: {

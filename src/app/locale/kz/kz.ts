@@ -52,6 +52,7 @@ export default {
 			unknownContact: 'Белгісіз контакт',
 			info: 'Ақпарат',
 			interactions: 'Өзара әрекеттер',
+			moreCount: '+ тағы {count}',
 		},
 		numpad: {
 			call: 'Қоңырау шалу',
@@ -157,15 +158,12 @@ export default {
 			contacts: {
 				phones: {
 					call: '{number} нөміріне қоңырау шалу',
-					moreNumbers: '+{count} нөмір тағы',
 					noPhone: 'Телефон жоқ',
 				},
 				chats: {
-					moreChats: '+{count} чат тағы',
 					noChat: 'Чат жоқ',
 				},
 				emails: {
-					moreEmails: '+{count} email тағы',
 					noEmail: 'Email жоқ',
 				},
 				groups: {

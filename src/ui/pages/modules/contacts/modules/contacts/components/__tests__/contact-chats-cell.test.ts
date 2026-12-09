@@ -117,9 +117,7 @@ describe('contact-chats-cell', () => {
 		]);
 
 		expect(wrapper.find('.more-chip').text()).toBe('+2');
-		expect(wrapper.find('.tooltip-text').text()).toBe(
-			'ui.pages.contacts.chats.moreChats',
-		);
+		expect(wrapper.find('.tooltip-text').text()).toBe('ui.reusable.moreCount');
 	});
 
 	it('lists every named client in the menu', () => {

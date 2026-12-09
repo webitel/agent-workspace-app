@@ -52,6 +52,7 @@ export default {
 			unknownContact: 'Невідомий контакт',
 			info: 'Інформація',
 			interactions: 'Взаємодії',
+			moreCount: '+ ще {count}',
 		},
 		numpad: {
 			call: 'Подзвонити',
@@ -157,15 +158,12 @@ export default {
 			contacts: {
 				phones: {
 					call: 'Подзвонити на {number}',
-					moreNumbers: '+{count} ще номер(ів)',
 					noPhone: 'Немає телефону',
 				},
 				chats: {
-					moreChats: '+{count} ще чат(ів)',
 					noChat: 'Немає чату',
 				},
 				emails: {
-					moreEmails: '+{count} ще email',
 					noEmail: 'Немає email',
 				},
 				groups: {
