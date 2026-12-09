@@ -117,6 +117,12 @@ and should not be carried over wholesale.
   contact is created in the right panel: the form checks, the panel saves and
   decides what follows; a call links it through SELECT's path, only to the call
   it was made for; phones and emails take their channel's default type.
+- [ADR-0035](docs/adr/0035-chat-session-is-the-sdk-thread-timeline.md) — a chat
+  session wraps chat-web-sdk's thread timeline, which pages, follows the socket
+  and catches up; the coordinator no longer routes messages to sessions.
+- [ADR-0036](docs/adr/0036-chat-list-rows-from-sdk-thread-previews.md) — a list
+  row's last message and unread count come from one read of the listed threads
+  by id, kept current by chat-web-sdk's thread previews.
 
 ## Language
 
@@ -328,13 +334,13 @@ read of the Last message answers.
 
 **Unread chat** — a chat with messages the agent has not seen. The chat backend
 counts them per thread for the agent asking, leaving out their own and system
-messages; the app reads that count once and keeps it from the chats socket
-(ADR-0011). The chat list can be narrowed to unread chats, and the agent seeing a
+messages; the app reads that count with the listed chats and keeps it from the
+chats socket (ADR-0036). The chat list can be narrowed to unread chats, and the agent seeing a
 chat's messages clears its count here at once. The spec words "read" as the agent
 having opened the chat and clicked its input field (AC_02.03.03); the app counts it
 read as the thread view marks the messages seen, which is what the backend counts.
-Another tab or device reading the chat is not heard of until the unread chats are
-read again. The narrowing control shows once that first read has answered, since
+Another tab or device reading the chat is heard of when the chats socket says the
+agent read it. The narrowing control shows once that first read has answered, since
 before it nothing can be said to be unread.
 
 **Snoozed chat** — a chat the agent has set aside to wait for the client or for

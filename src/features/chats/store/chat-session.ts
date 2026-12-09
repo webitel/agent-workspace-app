@@ -10,6 +10,7 @@ import { defineKeyedStore } from '../../../app/scripts/defineKeyedStore';
 import { useUserinfoStore } from '../../userinfo/stores/userinfoStore';
 import { threadsService } from '../api/chatSdk';
 import { getChatsSocketClient } from '../composables/useChatsSocket';
+import { useChatPreviewsStore } from '../modules/previews/store/chat-previews';
 import { findSelfMemberId } from '../scripts/findSelfMemberId';
 import type { ChatMessage, IThread } from '../types/ChatSession.types';
 import { useChatAccountStore } from './chat-account';
@@ -32,6 +33,7 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 	const snapshot = shallowRef<ThreadTimelineSnapshot | null>(null);
 	const accountStore = useChatAccountStore();
 	const userinfoStore = useUserinfoStore();
+	const previewsStore = useChatPreviewsStore();
 	// the operator's own member in this thread: which side a message is on,
 	// and its delivery ticks
 	const selfMemberId = computed(() =>
@@ -95,6 +97,10 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 					// rules; the view still decides sides by `selfMemberId`
 					self: accountStore.account?.contact,
 					pageSize: PAGE_SIZE,
+					// a read drops the chat's unread count in the list at once
+					previews: {
+						applyRead: previewsStore.applyRead,
+					},
 				}),
 			);
 			await timeline?.load();

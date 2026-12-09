@@ -7,15 +7,13 @@ import {
 import { shallowRef } from 'vue';
 
 import { serviceConfig } from '../api/chatSdk';
-import type { ISocketMessage } from '../types/ChatSession.types';
 
 type ChatsSocketClient = ReturnType<typeof createChatsSocketClient>;
 
-// Module-level singleton: the chats socket is one connection for the whole app,
-// covering every open session. Handlers live in a Set so consumers can add/remove
-// their own callbacks — the SDK exposes no off(), only onMessage().
+// Module-level singleton: the chats socket is one connection for the whole app.
+// Thread timelines and the list's previews subscribe to the client themselves;
+// the handlers here are the app's own, added before the client exists.
 const client = shallowRef<ChatsSocketClient | null>(null);
-const messageHandlers = new Set<(message: ISocketMessage) => void>();
 const tagsChangedHandlers = new Set<
 	(changed: SocketThreadTagsChangedEventPayload) => void
 >();
@@ -52,11 +50,6 @@ export function useChatsSocket() {
 			followBrowserNetwork: true,
 		});
 
-		socketClient.onMessage(ChatsSocketMessage.ThreadMessage, (data) => {
-			messageHandlers.forEach((handler) => {
-				handler(data as ISocketMessage);
-			});
-		});
 		socketClient.onMessage(ChatsSocketMessage.ThreadTagsChanged, (data) => {
 			tagsChangedHandlers.forEach((handler) => {
 				handler(data as SocketThreadTagsChangedEventPayload);
@@ -84,13 +77,6 @@ export function useChatsSocket() {
 		client.value = null;
 	}
 
-	function onThreadMessage(
-		callback: (message: ISocketMessage) => void,
-	): () => void {
-		messageHandlers.add(callback);
-		return () => messageHandlers.delete(callback);
-	}
-
 	/** The agent's own tags on a thread changed: their snooze, or its end. */
 	function onThreadTagsChanged(
 		callback: (changed: SocketThreadTagsChangedEventPayload) => void,
@@ -108,7 +94,6 @@ export function useChatsSocket() {
 	return {
 		connect,
 		disconnect,
-		onThreadMessage,
 		onThreadTagsChanged,
 		onReconnected,
 	};

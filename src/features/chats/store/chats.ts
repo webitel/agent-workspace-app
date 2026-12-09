@@ -30,7 +30,6 @@ export const useChatsStore = defineStore('chats', () => {
 	const { getClient, tasks, isTaskFeedReady } = useWebSocketClient();
 	const {
 		connect: connectChatsSocket,
-		onThreadMessage,
 		onThreadTagsChanged,
 		onReconnected,
 	} = useChatsSocket();
@@ -67,8 +66,10 @@ export const useChatsStore = defineStore('chats', () => {
 		allChatTasks.value.filter(isIncomingChatOffer),
 	);
 
-	// TODO: замінити на реальний підрахунок нових чатів
-	const newChatsCount = computed(() => 5);
+	// the nav badge: listed chats with messages the agent has not read
+	const newChatsCount = computed(
+		() => listedThreadIds.value.filter(previewsStore.isUnread).length,
+	);
 
 	// The route param threadId equals task.thread.id, so the open chat's SDK task
 	// (carrying its processing form) is looked up by thread id. An offered chat is
@@ -267,16 +268,12 @@ export const useChatsStore = defineStore('chats', () => {
 		// which chats are snoozed lives on the chat backend only (ADR-0008)
 		void snoozedStore.load();
 
+		// the list's previews and every session's timeline follow the socket
+		// and catch up after a drop by themselves
 		connectChatsSocket();
-		// every listed chat keeps its last message current, open or not; a
-		// session follows its own thread through its timeline
-		onThreadMessage((message) => previewsStore.receiveMessage(message));
 		onThreadTagsChanged((changed) => snoozedStore.receiveTagsChanged(changed));
 		onReconnected(() => {
-			// the socket was down, so anything written meanwhile was never pushed:
-			// read the list's last messages and the snoozed chats again; every
-			// session's timeline catches up by itself
-			previewsStore.reseed();
+			// the socket was down, so a snooze changed meanwhile was never pushed
 			void snoozedStore.load();
 		});
 	}

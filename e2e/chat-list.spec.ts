@@ -4,6 +4,7 @@ import {
 	chatDistribute,
 	chatTaskFrame,
 	type MockedSocket,
+	serveListedThread,
 } from './fixtures/mocks';
 import { expect, test } from './fixtures/test';
 
@@ -124,6 +125,39 @@ test.describe('chat list', () => {
 
 		await expect(page.locator('.chat-preview')).toHaveCount(3);
 		await expect(page.locator('.chat-unread-filter')).toHaveCount(0);
+	});
+
+	// the chat backend counts each thread's unread messages for the agent; the
+	// list reads them with the listed chats (ADR-0036)
+	test('narrows to the chats the backend counts as unread', async ({
+		page,
+		socket,
+	}) => {
+		for (const [index, unreadCount] of [
+			0,
+			2,
+			0,
+		].entries()) {
+			await serveListedThread(page, {
+				id: `e2e-thread-${index}`,
+				subject: `Client ${index}`,
+				unread_count: unreadCount,
+			});
+		}
+		await openChats(page);
+
+		acceptChats(socket, 3);
+
+		await expect(page.locator('.chat-preview')).toHaveCount(3);
+		await expect(
+			page
+				.locator('.chat-list-tabs .wt-tab', {
+					hasText: 'Active',
+				})
+				.locator('.wt-badge'),
+		).toHaveCount(2);
+		await page.locator('.chat-unread-filter').click();
+		await expect(page.locator('.chat-preview')).toHaveCount(1);
 	});
 
 	test.describe('tabs', () => {
