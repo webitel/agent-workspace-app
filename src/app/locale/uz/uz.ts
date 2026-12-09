@@ -32,7 +32,6 @@ export default {
 				timeToAccept: 'Qabul qilish vaqti',
 				accept: 'Qabul qilish',
 				decline: 'Rad etish',
-				timeToAccept: 'Qabul qilish vaqti',
 			},
 			flows: {
 				runFlowSuccess: 'Sxema muvaffaqiyatli ishga tushirildi',

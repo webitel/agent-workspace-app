@@ -32,7 +32,6 @@ export default {
 				timeToAccept: 'Час на прийняття',
 				accept: 'Прийняти',
 				decline: 'Відхилити',
-				timeToAccept: 'Час на прийняття',
 			},
 			flows: {
 				runFlowSuccess: 'Схема запущена успішно',

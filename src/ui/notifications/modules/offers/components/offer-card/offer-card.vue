@@ -23,10 +23,8 @@
                 :name="content.name"
             />
 
-            <offer-waiting-time
-                :waiting-since="content.waitingSince"
-                :max-wait-sec="content.maxWaitSec"
-                :is-countdown="content.isCountdown"
+            <offer-time-to-accept
+                :offered-at="content.offeredAt"
                 :accept-timeout-sec="content.acceptTimeoutSec"
             />
 
@@ -76,14 +74,13 @@ import OfferIdentity from './offer-identity.vue';
 import OfferKindChip from './offer-kind-chip.vue';
 import OfferLastMessage from './offer-last-message.vue';
 import OfferSourceLine from './offer-source-line.vue';
-import OfferVariables from './offer-variables.vue';
-import OfferWaitingTime from './offer-waiting-time.vue';
 import OfferTimeToAccept from './offer-time-to-accept.vue';
+import OfferVariables from './offer-variables.vue';
 
 /**
  * The offer card from DES-727, composed from the pieces above. It owns the
  * layout: a chat's gateway sits in the identity block, and the queue heads the
- * variables block below the wait bar for both channels.
+ * variables block below the time to accept for both channels.
  */
 const {
 	content,

@@ -5,8 +5,8 @@
         class="offer-time-to-accept"
     >
         <div class="offer-time-to-accept__row">
-            <span class="typo-caption-bold">{{ t('ui.notifications.offer.timeToAccept') }}</span>
-            <span class="typo-caption">{{ formatted }}</span>
+            <span class="ws-typo-caption-bold">{{ t('ui.notifications.offer.timeToAccept') }}</span>
+            <span class="ws-typo-caption">{{ formatted }}</span>
         </div>
         <div class="offer-time-to-accept__track">
             <span
@@ -28,9 +28,9 @@ import { useTimeToAccept } from '../../composables/useTimeToAccept';
 
 /**
  * How long the agent has left to accept the offer, and how much of the team's
- * Call accept timeout has passed (AC_14.01.04). The spec draws one line that
- * fills as the deadline nears, so the fill follows the passed share and its
- * width change is animated.
+ * Call or Chat accept timeout has passed (AC_14.01.04, AC_06.01.05). Both specs
+ * draw one line that fills as the deadline nears, so the fill follows the
+ * passed share and its width change is animated.
  */
 const { offeredAt, acceptTimeoutSec } = defineProps<{
 	offeredAt?: number;

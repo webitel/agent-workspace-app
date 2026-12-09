@@ -2,24 +2,17 @@ import { convertDuration } from '@webitel/ui-sdk/scripts';
 import { computed, type MaybeRefOrGetter, toValue } from 'vue';
 
 import { useElapsedSec } from '../../../../composables/useElapsedSec';
+import { TimeToAcceptLevel } from '../enums/TimeToAcceptLevel.enum';
 
 /**
- * The offer's time to accept (AC_14.01.04): a countdown from the team's Call
- * accept timeout to zero, and how much of that timeout has passed.
+ * The offer's time to accept (AC_14.01.04 for calls, AC_06.01.05 for chats): a
+ * countdown from the team's Call or Chat accept timeout to zero, and how much
+ * of that timeout has passed.
  *
  * The producer passes the absolute `offeredAt`, not a duration, so the
  * countdown stays correct across re-renders and tab sleep without anyone
  * pushing updates.
  */
-
-export const TimeToAcceptLevel = {
-	Low: 'low',
-	Medium: 'medium',
-	High: 'high',
-} as const;
-
-export type TimeToAcceptLevel =
-	(typeof TimeToAcceptLevel)[keyof typeof TimeToAcceptLevel];
 
 export function useTimeToAccept(
 	offeredAt: MaybeRefOrGetter<number | undefined>,

@@ -56,7 +56,7 @@ defineProps<{
     font-weight: 500;
 }
 
-.offer-source-line :deep(.wt-icon) {
+.offer-source-line .wt-icon {
     flex-shrink: 0;
 }
 </style>

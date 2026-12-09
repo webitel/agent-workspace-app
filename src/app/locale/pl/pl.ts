@@ -32,7 +32,6 @@ export default {
 				timeToAccept: 'Czas na przyjęcie',
 				accept: 'Odbierz',
 				decline: 'Odrzuć',
-				timeToAccept: 'Czas na odebranie',
 			},
 			flows: {
 				runFlowSuccess: 'Schemat uruchomiony pomyślnie',

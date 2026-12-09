@@ -32,7 +32,6 @@ export default {
 				timeToAccept: 'Thời gian để chấp nhận',
 				accept: 'Chấp nhận',
 				decline: 'Từ chối',
-				timeToAccept: 'Thời gian chấp nhận',
 			},
 			flows: {
 				runFlowSuccess: 'Khởi chạy sơ đồ thành công',

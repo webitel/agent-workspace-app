@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { effectScope } from 'vue';
 
-import { TimeToAcceptLevel, useTimeToAccept } from '../useTimeToAccept';
+import { TimeToAcceptLevel } from '../../enums/TimeToAcceptLevel.enum';
+import { useTimeToAccept } from '../useTimeToAccept';
 
 /** `onScopeDispose` needs an owning scope, and it lets us assert timer cleanup. */
 function withScope<T>(fn: () => T): [

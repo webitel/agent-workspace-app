@@ -41,24 +41,14 @@ export function toCallOfferContent(call: Call): OfferCardContent {
 		kind: OfferKind.Call,
 		name: resolveName(call),
 		identifier: call.hideNumber ? maskNumber(number) : number,
-		source: call.queue?.queue_name
-			? {
-					label: i18n.global.t('objects.queue.queue'),
-					value: call.queue.queue_name,
-				}
-			: undefined,
-		/**
-		 * The SDK binds the task that distributed the call to it: its `createdAt`
-		 * is the `distribute` frame's timestamp and `acceptTimeoutSec` is the
-		 * team's `team_accept_timeout`. A call with no task (not from a queue) has
-		 * no accept deadline, so the block hides.
-		 */
-		offeredAt: call.task?.createdAt,
-		acceptTimeoutSec: call.task?.acceptTimeoutSec,
 		queueName: call.queue?.queue_name || undefined,
-		// `createdAt` is the only wait epoch the SDK surfaces; it undercounts the
-		// real queue wait (WS-16 should expose the queue-join time).
-		waitingSince: call.createdAt,
-		maxWaitSec: resolveMaxWaitSec(call),
+		/**
+		 * The SDK binds the task that distributed the call to it. Its `offeringAt`
+		 * is when the call was offered to this agent, the epoch chats count from
+		 * too, and `acceptTimeoutSec` is the team's `team_accept_timeout`. A call
+		 * with no task (not from a queue) has no accept deadline, so the block hides.
+		 */
+		offeredAt: call.task?.offeringAt || undefined,
+		acceptTimeoutSec: call.task?.acceptTimeoutSec || undefined,
 	};
 }

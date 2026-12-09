@@ -51,22 +51,16 @@ export interface OfferCardContent {
 	/** Last customer message — chats only. */
 	body?: string;
 	/**
-	 * Epoch ms the customer started waiting; the timer ticks from this. Optional
-	 * because not every channel can supply one: chat tasks expose no queue-entry
-	 * timestamp we trust yet (WS-35), and a wrong number is worse than none —
-	 * the elapsed-wait block is hidden instead.
-	 *
-	 * For a countdown, this is the offer epoch.
+	 * Epoch ms the offer reached the agent; the time to accept counts down from
+	 * here (AC_14.01.04, AC_06.01.05). Optional because not every offer has a
+	 * deadline, and a wrong one is worse than none — the block is hidden instead.
 	 */
-	waitingSince?: number;
 	offeredAt?: number;
 	/**
-	 * The team's Call accept timeout in seconds: where the countdown starts and
-	 * the line's denominator. Undefined or 0 means no deadline, and hides the block.
+	 * The team's Call or Chat accept timeout in seconds: where the countdown
+	 * starts and the line's denominator. Undefined means no deadline, and hides
+	 * the block.
 	 */
-	maxWaitSec?: number;
-	/** Enables a countdown where an accept timeout is available. */
-	isCountdown?: boolean;
 	acceptTimeoutSec?: number;
 }
 

@@ -81,14 +81,7 @@ export function toChatOfferContent(task: Task): OfferCardContent {
 		queueName: task.queue?.name || undefined,
 		variables: resolveVariables(task),
 		body: task.thread?.lastMsg,
-		waitingSince: task.offeringAt || undefined,
-		maxWaitSec: task.acceptTimeoutSec || undefined,
-		isCountdown: true,
-		/**
-		 * The chat card's time to accept belongs to the chat story (AC_06.01.05,
-		 * WS-35), not to WS-32; until it is taken there the block stays hidden.
-		 */
-		offeredAt: undefined,
-		acceptTimeoutSec: undefined,
+		offeredAt: task.offeringAt || undefined,
+		acceptTimeoutSec: task.acceptTimeoutSec || undefined,
 	};
 }
