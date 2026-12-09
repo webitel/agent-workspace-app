@@ -117,6 +117,9 @@ and should not be carried over wholesale.
   contact is created in the right panel: the form checks, the panel saves and
   decides what follows; a call links it through SELECT's path, only to the call
   it was made for; phones and emails take their channel's default type.
+- [ADR-0035](docs/adr/0035-contact-search-ends-by-clearing-the-query.md) — the
+  right panel's contact search has no Cancel: clearing the query ends it and
+  gives the identified contacts back, superseding that part of ADR-0020.
 
 ## Language
 
@@ -436,7 +439,8 @@ time. Being identified does not link the contact to the call.
 **Contact search** — the agent's own look-up of contacts in the right panel while
 the call is an **Active call**, by Name, Destination (phone or email) or Attribute
 (`key=value`). Its result replaces the identified contacts for as long as it is
-shown, and **Cancel** gives them back. It only shows contacts and links nothing,
+shown; clearing the search field gives them back, as there is no Cancel by design
+(ADR-0035). It only shows contacts and links nothing,
 even when it finds one; the agent links the one on screen with SELECT, whether
 the search found one or several (BA). That differs from **Identified contacts**,
 where the only one is linked automatically. A search that finds nothing
