@@ -1,17 +1,19 @@
 <template>
 	<div class="call-top-bar-actions">
 		<!-- not in the MVP: the numpad (AC_13.01.03), video (AC_13.01.05) and the
-		     video call's chat (AC_13.01.07) get stories of their own; the
-		     buttons hold their place -->
-		<wt-button
-			:aria-label="t('ui.call.activeCall.actions.numpad')"
-			color="secondary"
-			icon="numpad"
-			size="sm"
-			variant="text"
-			width-by-content
-			disabled
-		/>
+		     video call's chat (AC_13.01.07) get stories of their own. AC_13.01.01
+		     marks them "not MVP", so their buttons are commented out rather than
+		     shown disabled; restore them when those stories land.
+		     [WS-184](https://webitel.atlassian.net/browse/WS-184) [FE][NWS] Верхня панель активного дзвінка: відображаються кнопки, які не входять в MVP (numpad, камера, повідомлення) -->
+<!--		<wt-button-->
+<!--			:aria-label="t('ui.call.activeCall.actions.numpad')"-->
+<!--			color="secondary"-->
+<!--			icon="numpad"-->
+<!--			size="sm"-->
+<!--			variant="text"-->
+<!--			width-by-content-->
+<!--			disabled-->
+<!--		/>-->
 		<wt-button
 			:aria-label="t('ui.call.activeCall.actions.mute')"
 			:aria-pressed="isMuted"
@@ -22,15 +24,15 @@
 			width-by-content
 			@click="callsStore.toggleMute(call.id)"
 		/>
-		<wt-button
-			:aria-label="t('ui.call.activeCall.actions.camera')"
-			color="secondary"
-			icon="video-cam-off"
-			size="sm"
-			variant="text"
-			width-by-content
-			disabled
-		/>
+<!--		<wt-button-->
+<!--			:aria-label="t('ui.call.activeCall.actions.camera')"-->
+<!--			color="secondary"-->
+<!--			icon="video-cam-off"-->
+<!--			size="sm"-->
+<!--			variant="text"-->
+<!--			width-by-content-->
+<!--			disabled-->
+<!--		/>-->
 		<wt-button
 			:aria-label="t('ui.call.activeCall.actions.hold')"
 			:aria-pressed="call.isHold"
@@ -41,15 +43,15 @@
 			width-by-content
 			@click="callsStore.toggleHold(call.id)"
 		/>
-		<wt-button
-			:aria-label="t('ui.reusable.message')"
-			color="secondary"
-			icon="chat"
-			size="sm"
-			variant="text"
-			width-by-content
-			disabled
-		/>
+<!--		<wt-button-->
+<!--			:aria-label="t('ui.reusable.message')"-->
+<!--			color="secondary"-->
+<!--			icon="chat"-->
+<!--			size="sm"-->
+<!--			variant="text"-->
+<!--			width-by-content-->
+<!--			disabled-->
+<!--		/>-->
 
 		<wt-divider
 			class="call-top-bar-actions__divider"
