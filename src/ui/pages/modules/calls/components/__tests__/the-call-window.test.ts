@@ -136,7 +136,6 @@ const mountWindow = () =>
 type StripTab = {
 	value: string;
 	text: string;
-	disabled?: boolean;
 };
 
 const tabsOf = (wrapper: ReturnType<typeof mountWindow>) =>
@@ -188,10 +187,6 @@ describe('the-call-window', () => {
 
 		expect(tabValues(wrapper)).toEqual([
 			'info',
-			'interaction',
-			'screenshots',
-			'contact',
-			'iframe',
 		]);
 		const info = wrapper.findComponent({
 			name: 'CallInfo',
@@ -226,10 +221,6 @@ describe('the-call-window', () => {
 		expect(tabsOf(wrapper).map((tab) => tab.text)).toEqual([
 			'ui.processing.postProcessing.title',
 			'ui.reusable.info',
-			'ui.reusable.interactions',
-			'objects.screenshots',
-			'objects.contact',
-			'ui.pages.calls.tabs.iframe',
 		]);
 	});
 
@@ -240,10 +231,6 @@ describe('the-call-window', () => {
 
 		expect(tabValues(wrapper)).toEqual([
 			'info',
-			'interaction',
-			'screenshots',
-			'contact',
-			'iframe',
 		]);
 		expect(wrapper.find('.info-stub').exists()).toBe(true);
 	});
@@ -254,30 +241,20 @@ describe('the-call-window', () => {
 		expect(wrapper.find('.the-call-window').exists()).toBe(false);
 	});
 
-	it('marks the tabs whose content is not built yet as disabled, and ignores selecting them', async () => {
-		callsById['call-1'] = makeCall('call-1', makeTask());
+	it('lists only Post-processing and Info, with no placeholders for tabs not built yet', () => {
+		callsById['call-1'] = makeCall(
+			'call-1',
+			makeTask({
+				withForm: true,
+			}),
+		);
+
 		const wrapper = mountWindow();
 
-		expect(
-			tabsOf(wrapper)
-				.filter((tab) => tab.disabled)
-				.map((tab) => tab.value),
-		).toEqual([
-			'interaction',
-			'screenshots',
-			'contact',
-			'iframe',
+		expect(tabValues(wrapper)).toEqual([
+			'processing',
+			'info',
 		]);
-
-		for (const value of [
-			'interaction',
-			'screenshots',
-			'contact',
-			'iframe',
-		]) {
-			await selectTab(wrapper, value);
-			expect(wrapper.find('.info-stub').exists()).toBe(true);
-		}
 	});
 
 	it('adds the post-processing tab when a form arrives mid-call, without switching to it', async () => {
@@ -292,10 +269,6 @@ describe('the-call-window', () => {
 		expect(tabValues(wrapper)).toEqual([
 			'processing',
 			'info',
-			'interaction',
-			'screenshots',
-			'contact',
-			'iframe',
 		]);
 		expect(showsForm(wrapper)).toBe(false);
 
