@@ -5,6 +5,9 @@ Date: 2026-10-06
 ## Status
 
 Accepted. Implemented alongside [WS-63](https://webitel.atlassian.net/browse/WS-63).
+Amended by [ADR-0035](./0035-chat-session-is-the-sdk-thread-timeline.md): a
+session follows the socket and catches up through chat-web-sdk's thread
+timeline, and its ticks move live.
 
 ## Context
 

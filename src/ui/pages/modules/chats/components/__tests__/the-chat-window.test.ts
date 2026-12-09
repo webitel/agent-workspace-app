@@ -675,10 +675,12 @@ describe('the-chat-window', () => {
 			expect(chatThread().props('thread')).toMatchObject({
 				id: 'thread-2',
 			});
+			// a left thread's history, in chat-web-sdk's one message shape
 			expect(chatThread().props('messages')).toEqual([
-				{
+				expect.objectContaining({
 					id: 'm-2',
-				},
+					threadId: 'thread-2',
+				}),
 			]);
 			expect(chatThread().props('mode')).toBe('readonly');
 		});

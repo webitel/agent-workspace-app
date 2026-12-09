@@ -4,6 +4,7 @@
 			v-if="thread"
 			:thread="thread"
 			:messages="messages"
+			:read-states="readStates"
 			:self-member-id="selfMemberId"
 			:mode="props.mode"
 			:has-more="hasMore"
@@ -31,7 +32,6 @@ import {
 	ChatComposerAction,
 	ChatThread,
 	ChatThreadMode,
-	type MessageModel,
 } from '@webitel/ui-chats/v2';
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
@@ -58,6 +58,7 @@ const threadId = computed(() => route.params.threadId as string);
 const chatSession = computed(() => useChatSessionStore(threadId.value));
 const thread = computed(() => chatSession.value.thread);
 const messages = computed(() => chatSession.value.messages);
+const readStates = computed(() => chatSession.value.readStates);
 const hasMore = computed(() => chatSession.value.hasMore);
 const selfMemberId = computed(() => chatSession.value.selfMemberId);
 
@@ -76,17 +77,12 @@ const chatActions = [
 	ChatComposerAction.Send,
 ];
 
-// ui-chats never calls SDK methods. Read through the thread: a history message
-// may carry no threadId, and then its own markRead() rejects.
-function handleSeen(message: MessageModel) {
-	if (!message.id) return;
-	thread.value
-		?.markRead({
-			id: message.id,
-		})
-		.catch(() => {
-			// a read receipt is not worth an error banner; the next one catches up
-		});
+// ui-chats never calls SDK methods. The timeline reads up to its newest
+// message on the server (the one seen may still be sending), once per message.
+function handleSeen() {
+	chatSession.value.markRead().catch(() => {
+		// a read receipt is not worth an error banner; the next one catches up
+	});
 }
 </script>
 
