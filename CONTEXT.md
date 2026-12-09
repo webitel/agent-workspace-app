@@ -117,6 +117,10 @@ and should not be carried over wholesale.
   contact is created in the right panel: the form checks, the panel saves and
   decides what follows; a call links it through SELECT's path, only to the call
   it was made for; phones and emails take their channel's default type.
+- [ADR-0033](docs/adr/0033-hotkeys-are-taken-by-components.md) — hotkeys are
+  taken by the components on screen through `useHotkey`, Alt and the physical
+  key only, and a press goes to one subscriber: the latest regular one, else a
+  fallback.
 - [ADR-0035](docs/adr/0035-contact-search-ends-by-clearing-the-query.md) — the
   right panel's contact search has no Cancel: clearing the query ends it and
   gives the identified contacts back, superseding that part of ADR-0020.
@@ -471,6 +475,19 @@ the code calls it the sidebar. Only the agent opens and closes it (ADR-0019).
 no CRM contact behind it: the row has no linked contact, or the search by its
 number finds none or the contacts are hidden. Not a member's or a schema's
 name, which the panel never shows in a contact's place.
+
+**Hotkey** — an Alt key combination (Option on macOS) that does what a button
+on screen does, without the agent reaching for the mouse. It works whatever
+field has focus. Enter, Shift+Enter and "/" are not hotkeys: they belong to the
+field they are typed in (ADR-0033).
+
+**Hotkey target** — the interaction a hotkey acts on, which the spec calls
+"активна взаємодія". It is not an **Active call**: it can be a chat, an
+**Offer**, or a call already on hold. For accepting, it is the Offer whose window
+is open, otherwise the oldest Offer card. For the rest, it is what the central
+area shows (the call in the Call window, or the chat, or an Offer's window, which
+is then declined rather than ended), and failing that the one call that is live.
+A hotkey with no target does nothing.
 
 ## Conventions
 
