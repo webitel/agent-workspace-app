@@ -1,12 +1,5 @@
-import { hotkeyBindings } from '../config/hotkeyBindings.config';
 import type { HotkeyAction } from '../enums/HotkeyAction.enum';
-
-const actionByCode = new Map(
-	Object.entries(hotkeyBindings).map(([action, code]) => [
-		code,
-		action as HotkeyAction,
-	]),
-);
+import { hotkeyActionByCode } from '../mappings/hotkeyBindings';
 
 /**
  * @author Polina Sukhorukova
@@ -26,5 +19,5 @@ export function getHotkeyAction(
 	}
 	if (event.repeat || event.isComposing) return undefined;
 
-	return actionByCode.get(event.code);
+	return hotkeyActionByCode.get(event.code);
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { hotkeyBindings } from '../../config/hotkeyBindings.config';
 import { HotkeyAction } from '../../enums/HotkeyAction.enum';
+import { hotkeyBindings } from '../../mappings/hotkeyBindings';
 import { getHotkeyAction } from '../getHotkeyAction';
 
 const press = (init: KeyboardEventInit) => new KeyboardEvent('keydown', init);

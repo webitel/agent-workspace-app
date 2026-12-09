@@ -12,3 +12,11 @@ import { HotkeyAction } from '../enums/HotkeyAction.enum';
 export const hotkeyBindings: Record<HotkeyAction, string> = {
 	[HotkeyAction.ToggleNumpad]: 'KeyN',
 };
+
+/** The same bindings the other way round, to look a key press up by its code. */
+export const hotkeyActionByCode = new Map(
+	Object.entries(hotkeyBindings).map(([action, code]) => [
+		code,
+		action as HotkeyAction,
+	]),
+);
