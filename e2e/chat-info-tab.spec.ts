@@ -404,16 +404,16 @@ test.describe('chat info tab', () => {
 			'Contact',
 			'Iframe',
 		]);
-		await expect(windowTabs.locator('[aria-disabled="true"]')).toHaveCount(3);
+		await expect(windowTabs.locator('.wt-tab:disabled')).toHaveCount(3);
 
 		for (const name of [
 			'Interactions',
 			'Contact',
 			'Iframe',
 		]) {
-			// the button still takes the click; the window just ignores it
-			await tab(page, name).click();
-			await expect(tab(page, 'Chat')).toHaveClass(/wt-tab--highlight/);
+			// WtTabs disables the button itself, so it cannot be picked
+			await expect(tab(page, name)).toBeDisabled();
 		}
+		await expect(tab(page, 'Chat')).toHaveClass(/wt-tab--highlight/);
 	});
 });

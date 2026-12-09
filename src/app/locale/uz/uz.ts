@@ -29,6 +29,7 @@ export default {
 					chat: 'Kiruvchi chat soʻrovi',
 				},
 				channel: 'Kanal',
+				timeToAccept: 'Qabul qilish vaqti',
 				accept: 'Qabul qilish',
 				decline: 'Rad etish',
 			},
@@ -119,6 +120,10 @@ export default {
 					transfer: 'Chatni yoʻnaltirish',
 					end: 'Chatni tugatish',
 				},
+				transfer: {
+					bots: 'Botlar',
+					submit: 'Yoʻnaltirish',
+				},
 				closed: {
 					notFound: 'Chat topilmadi',
 					loadError: 'Chatni yuklab boʻlmadi',
@@ -162,6 +167,9 @@ export default {
 				emails: {
 					moreEmails: '+{count} ta email yana',
 					noEmail: 'Email yo‘q',
+				},
+				groups: {
+					noGroup: 'Guruh yo‘q',
 				},
 			},
 		},
@@ -220,6 +228,9 @@ export default {
 			transferFailed:
 				'Qoʻngʻiroqni oʻtkazib boʻlmadi. Qaytadan urinib koʻring.',
 			bridgeFailed: 'Qoʻngʻiroqlarni ulab boʻlmadi. Qaytadan urinib koʻring.',
+		},
+		chats: {
+			transferFailed: 'Chatni yoʻnaltirib boʻlmadi. Qaytadan urinib koʻring.',
 		},
 		websocket: {
 			[DeviceNotAllowPermissionError.id]:

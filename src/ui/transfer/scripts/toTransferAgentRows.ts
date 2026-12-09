@@ -1,6 +1,6 @@
 import type { EngineAgent } from '@webitel/api-services/gen/models';
 
-import type { TransferAgentRow } from '../types/CallTransfer.types';
+import type { TransferAgentRow } from '../types/TransferAgent.types';
 import { getTransferAgentStatus } from './getTransferAgentStatus';
 
 /**
@@ -22,6 +22,7 @@ export function toTransferAgentRows(agents: EngineAgent[]): TransferAgentRow[] {
 							agentStatus: agent.status,
 							presenceStatus: agent.userPresenceStatus?.status,
 						}),
+						userId: agent.user?.id,
 					},
 				]
 			: [],

@@ -29,6 +29,7 @@ export default {
 					chat: 'Solicitud de chat entrante',
 				},
 				channel: 'Canal',
+				timeToAccept: 'Tiempo para aceptar',
 				accept: 'Aceptar',
 				decline: 'Rechazar',
 			},
@@ -119,6 +120,10 @@ export default {
 					transfer: 'Transferir chat',
 					end: 'Finalizar chat',
 				},
+				transfer: {
+					bots: 'Bots',
+					submit: 'Transferir',
+				},
 				closed: {
 					notFound: 'Chat no encontrado',
 					loadError: 'No se pudo cargar el chat',
@@ -162,6 +167,9 @@ export default {
 				emails: {
 					moreEmails: '+{count} correo(s) electrónico(s) más',
 					noEmail: 'Sin correo electrónico',
+				},
+				groups: {
+					noGroup: 'Sin grupo',
 				},
 			},
 		},
@@ -220,6 +228,9 @@ export default {
 			dtmfFailed: 'No se pudo enviar el dígito. Inténtalo de nuevo.',
 			transferFailed: 'No se pudo transferir la llamada. Inténtalo de nuevo.',
 			bridgeFailed: 'No se pudieron conectar las llamadas. Inténtalo de nuevo.',
+		},
+		chats: {
+			transferFailed: 'No se pudo transferir el chat. Inténtalo de nuevo.',
 		},
 		websocket: {
 			[DeviceNotAllowPermissionError.id]:

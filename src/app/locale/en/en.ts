@@ -25,10 +25,11 @@ export default {
 		notifications: {
 			offer: {
 				title: {
-					call: 'Incoming call request',
-					chat: 'Incoming chat request',
+					call: 'Incoming Call Request',
+					chat: 'Incoming Chat Request',
 				},
 				channel: 'Channel',
+				timeToAccept: 'Time to accept',
 				accept: 'Accept',
 				decline: 'Decline',
 			},
@@ -119,6 +120,10 @@ export default {
 					transfer: 'Transfer chat',
 					end: 'End chat',
 				},
+				transfer: {
+					bots: 'Bots',
+					submit: 'Transfer',
+				},
 				closed: {
 					notFound: 'Chat not found',
 					loadError: "Couldn't load the chat",
@@ -162,6 +167,9 @@ export default {
 				emails: {
 					moreEmails: '+{count} more email(s)',
 					noEmail: 'No email',
+				},
+				groups: {
+					noGroup: 'No group',
 				},
 			},
 		},
@@ -220,6 +228,9 @@ export default {
 			dtmfFailed: 'The digit could not be sent. Please try again.',
 			transferFailed: 'The call could not be transferred. Please try again.',
 			bridgeFailed: 'The calls could not be connected. Please try again.',
+		},
+		chats: {
+			transferFailed: 'The chat could not be transferred. Please try again.',
 		},
 		websocket: {
 			[DeviceNotAllowPermissionError.id]:

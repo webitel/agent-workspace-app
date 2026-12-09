@@ -1,15 +1,21 @@
 import { mount } from '@vue/test-utils';
+import { ComponentSize } from '@webitel/ui-sdk/enums';
 import { describe, expect, it } from 'vitest';
 
 import EmptyStateBlock from '../../../../components/empty-state-block/empty-state-block.vue';
 import ContactPanelEmpty from '../contact-panel-empty.vue';
 
-const mountPanel = (slots: Record<string, string> = {}) =>
+const DEFAULT_PROPS = {
+	title: 'Select a contact',
+	text: 'Choose a record',
+};
+
+const mountPanel = (
+	slots: Record<string, string> = {},
+	props: Record<string, unknown> = DEFAULT_PROPS,
+) =>
 	mount(ContactPanelEmpty, {
-		props: {
-			title: 'Select a contact',
-			text: 'Choose a record',
-		},
+		props,
 		slots,
 		global: {
 			stubs: {
@@ -24,6 +30,31 @@ describe('contact-panel-empty', () => {
 
 		expect(block.props('title')).toBe('Select a contact');
 		expect(block.props('text')).toBe('Choose a record');
+	});
+
+	it('mounts without a title and a text', () => {
+		const block = mountPanel({}, {}).findComponent(EmptyStateBlock);
+
+		expect(block.props('title')).toBeUndefined();
+		expect(block.props('text')).toBeUndefined();
+	});
+
+	it('gives the image the xs size by default', () => {
+		const block = mountPanel().findComponent(EmptyStateBlock);
+
+		expect(block.props('imageSize')).toBe(ComponentSize.XS);
+	});
+
+	it('passes a given image size through to the empty state block', () => {
+		const block = mountPanel(
+			{},
+			{
+				...DEFAULT_PROPS,
+				imageSize: ComponentSize.XXS,
+			},
+		).findComponent(EmptyStateBlock);
+
+		expect(block.props('imageSize')).toBe(ComponentSize.XXS);
 	});
 
 	/**

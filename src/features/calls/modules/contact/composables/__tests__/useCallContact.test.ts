@@ -159,17 +159,16 @@ describe('useCallContact', () => {
 		expect(isLoading.value).toBe(false);
 	});
 
-	it('shows the agent search over an unavailable linked contact, and gives it back on cancel', async () => {
+	it('shows the agent search over an unavailable linked contact, and gives it back once the query is cleared', async () => {
 		get.mockRejectedValue(new Error('forbidden'));
-		const { contacts, isLinkedContactUnavailable, search, cancelSearch } =
-			setup(
-				buildCall({
-					contact: {
-						id: 42,
-						hide: false,
-					},
-				}),
-			);
+		const { contacts, isLinkedContactUnavailable, search } = setup(
+			buildCall({
+				contact: {
+					id: 42,
+					hide: false,
+				},
+			}),
+		);
 		await flushPromises();
 
 		getList.mockResolvedValueOnce(found('31'));
@@ -183,7 +182,10 @@ describe('useCallContact', () => {
 			'31',
 		]);
 
-		cancelSearch();
+		await search({
+			query: '',
+			searchMode: ContactsSearchMode.NAME,
+		});
 
 		expect(isLinkedContactUnavailable.value).toBe(true);
 	});
@@ -483,6 +485,36 @@ describe('useCallContact', () => {
 			]);
 		});
 
+		it('loads nothing when the link of a contact in no list comes from the socket before setContact resolves', async () => {
+			getList.mockResolvedValue(found());
+			const linking = createDeferred<object>();
+			const call = buildCall({
+				setContact: vi.fn().mockReturnValue(linking.promise),
+			});
+
+			const { contacts, isLoading, selectContact } = setup(call);
+			await flushPromises();
+			const link = selectContact(buildContact('42'));
+			call.contact = {
+				id: 42,
+				hide: false,
+			};
+			await nextTick();
+
+			expect(get).not.toHaveBeenCalled();
+			expect(isLoading.value).toBe(false);
+			expect(ids(contacts)).toEqual([
+				'42',
+			]);
+
+			linking.resolve({});
+			await link;
+
+			expect(ids(contacts)).toEqual([
+				'42',
+			]);
+		});
+
 		it('keeps the found contacts when linking fails', async () => {
 			getList.mockResolvedValue(found('15', '16'));
 			const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -726,11 +758,9 @@ describe('useCallContact', () => {
 			expect(isSearchActive.value).toBe(false);
 		});
 
-		it('goes back to the identified contacts on cancel', async () => {
+		it('goes back to the identified contacts once the query is cleared', async () => {
 			getList.mockResolvedValueOnce(found('15', '16'));
-			const { contacts, isSearchActive, search, cancelSearch } = setup(
-				buildCall(),
-			);
+			const { contacts, isSearchActive, search } = setup(buildCall());
 			await flushPromises();
 			getList.mockResolvedValueOnce(found('31'));
 			await search({
@@ -738,7 +768,10 @@ describe('useCallContact', () => {
 				searchMode: ContactsSearchMode.NAME,
 			});
 
-			cancelSearch();
+			await search({
+				query: '',
+				searchMode: ContactsSearchMode.NAME,
+			});
 
 			expect(isSearchActive.value).toBe(false);
 			expect(ids(contacts)).toEqual([
@@ -916,10 +949,11 @@ describe('useCallContact', () => {
 			});
 		});
 
-		it('puts the reloaded contact in the agent search result too, and keeps it after Cancel', async () => {
+		it('puts the reloaded contact in the agent search result too, and keeps it once the query is cleared', async () => {
 			getList.mockResolvedValueOnce(found('15', '16'));
-			const { contacts, isSearchActive, search, cancelSearch, reloadContact } =
-				setup(buildCall());
+			const { contacts, isSearchActive, search, reloadContact } = setup(
+				buildCall(),
+			);
 			await flushPromises();
 			getList.mockResolvedValueOnce(found('16', '31'));
 			await search({
@@ -940,7 +974,10 @@ describe('useCallContact', () => {
 				buildContact('31'),
 			]);
 
-			cancelSearch();
+			await search({
+				query: '',
+				searchMode: ContactsSearchMode.NAME,
+			});
 
 			expect(contacts.value).toEqual([
 				buildContact('15'),
