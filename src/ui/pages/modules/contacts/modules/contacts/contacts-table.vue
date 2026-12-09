@@ -26,9 +26,7 @@
 			</template>
 
 			<template #groups="{ item }">
-				<table-cell-info
-					:items="getGroupItems(item)"
-				/>
+				<contact-groups-cell :groups="item.groups?.data" />
 			</template>
 
 			<template #phones="{ item }">
@@ -51,15 +49,14 @@
 </template>
 
 <script setup lang="ts">
-import type { WebitelContactsContact } from '@webitel/api-services/gen/models';
 import { WtTable } from '@webitel/ui-sdk/components';
 import { storeToRefs } from 'pinia';
 import { ref } from 'vue';
 import { useSidebarSelectionStore } from '../../../../../sidebar/store/sidebar-selection';
-import TableCellInfo from '../../../../components/table-cell-info.vue';
 import UsernameTableCell from '../../../../components/username-table-cell.vue';
 import ContactChatsCell from './components/contact-chats-cell.vue';
 import ContactEmailsCell from './components/contact-emails-cell.vue';
+import ContactGroupsCell from './components/contact-groups-cell.vue';
 import ContactPhonesCell from './components/contact-phones-cell.vue';
 import type { useContactsDataListStore } from './store/contacts';
 
@@ -84,10 +81,6 @@ const onLoading = async () => {
 	if (isInitializing.value || isLoading.value || !next.value) return;
 	await appendToDataList();
 };
-
-function getGroupItems(item: WebitelContactsContact) {
-	return item.groups?.data?.map(({ group }) => group).filter(Boolean) ?? [];
-}
 
 initialize().finally(() => {
 	isInitializing.value = false;

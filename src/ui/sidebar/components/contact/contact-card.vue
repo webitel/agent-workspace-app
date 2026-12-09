@@ -29,10 +29,7 @@ import ContactCardInfo from './contact-card-info.vue';
  */
 defineProps<{
 	contact: WebitelContactsContact;
-	/**
-	 * whether a phone or an email can be added; only the call panel turns it on
-	 * [WS-195](https://webitel.atlassian.net/browse/WS-195)
-	 */
+	/** passed to the Communication section, which documents it */
 	canAddCommunication?: boolean;
 }>();
 

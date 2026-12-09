@@ -24,6 +24,7 @@ vi.mock('../../../../../app/composables/useThemedImage', async () => {
 
 import { ContactsSearchMode } from '@webitel/api-services/api';
 import type { WebitelContactsContact } from '@webitel/api-services/gen/models';
+import { ComponentSize } from '@webitel/ui-sdk/enums';
 import emptyFiltersLight from '@webitel/ui-sdk/src/modules/TableComponentModule/_internals/assets/empty-filters-light.svg';
 import ContactCard from '../contact-card.vue';
 import ContactCardUnknown from '../contact-card-unknown.vue';
@@ -213,7 +214,7 @@ describe('contact-identification', () => {
 			});
 
 			const empty = wrapper.findComponent(ContactPanelEmpty);
-			expect(empty.props('width')).toBe('64');
+			expect(empty.props('imageSize')).toBe(ComponentSize.XXS);
 			expect(empty.props('title')).toBeUndefined();
 		});
 

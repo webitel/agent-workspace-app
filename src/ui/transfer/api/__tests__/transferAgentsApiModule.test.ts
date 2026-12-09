@@ -42,7 +42,7 @@ describe('transferAgentsApiModule', () => {
 		expect(getListMock.mock.calls[0][0].notUserId).toBeUndefined();
 	});
 
-	it('always requests the presence status', async () => {
+	it('always requests the presence status and the user', async () => {
 		await transferAgentsApiModule.getList({
 			fields: [
 				'id',
@@ -52,6 +52,7 @@ describe('transferAgentsApiModule', () => {
 		expect(getListMock.mock.calls[0][0].fields).toEqual([
 			'id',
 			'user_presence_status',
+			'user',
 		]);
 	});
 });

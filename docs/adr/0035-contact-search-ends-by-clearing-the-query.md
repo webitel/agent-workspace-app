@@ -1,4 +1,4 @@
-# 31. The contact search has no Cancel: clearing the query ends it
+# 35. The contact search has no Cancel: clearing the query ends it
 
 Date: 2026-12-02
 

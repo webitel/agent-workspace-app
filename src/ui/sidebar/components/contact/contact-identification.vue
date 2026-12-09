@@ -12,7 +12,7 @@
 				v-if="isSearchActive"
 				:image="noResultsImage"
 				:text="t('ui.sidebar.contact.search.noResults')"
-				width="64"
+				:image-size="ComponentSize.XXS"
 			/>
 			<contact-card-unknown v-else />
 		</template>
@@ -61,7 +61,7 @@
 import { ContactsSearchMode } from '@webitel/api-services/api';
 import type { WebitelContactsContact } from '@webitel/api-services/gen/models';
 import { WtButton } from '@webitel/ui-sdk/components';
-import { ButtonColor } from '@webitel/ui-sdk/enums';
+import { ButtonColor, ComponentSize } from '@webitel/ui-sdk/enums';
 import emptyFiltersDark from '@webitel/ui-sdk/src/modules/TableComponentModule/_internals/assets/empty-filters-dark.svg';
 import emptyFiltersLight from '@webitel/ui-sdk/src/modules/TableComponentModule/_internals/assets/empty-filters-light.svg';
 import { computed, ref, watch } from 'vue';

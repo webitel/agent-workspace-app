@@ -2,16 +2,15 @@
 	<section class="empty-state-block">
 		<wt-image
 			:src="image"
-			:width="width"
+			:size="imageSize"
 			alt=""
 		/>
 
 		<div class="empty-state-block__info">
-			<h3 class="empty-state-block__title typo-heading-4">
+			<h3 class="empty-state-block__title ws-typo-heading-4">
 				{{ title }}
 			</h3>
-
-			<p class="empty-state-block__text typo-body-1">
+			<p class="empty-state-block__text ws-typo-body-1">
 				{{ text }}
 			</p>
 		</div>
@@ -26,11 +25,13 @@
 </template>
 
 <script setup lang="ts">
+import type { ComponentSize } from '@webitel/ui-sdk/enums';
+
 defineProps<{
 	image: string;
 	title?: string;
 	text?: string;
-	width?: string;
+	imageSize?: ComponentSize;
 }>();
 
 const slots = defineSlots<{

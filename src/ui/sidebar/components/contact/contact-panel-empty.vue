@@ -3,7 +3,7 @@
 		:image="image ?? emptyContact"
 		:title="title"
 		:text="text"
-		:width="width"
+		:image-size="imageSize"
 	>
 		<template
 			v-if="slots.actions"
@@ -15,6 +15,7 @@
 </template>
 
 <script setup lang="ts">
+import { ComponentSize } from '@webitel/ui-sdk/enums';
 import emptyContact from '../../../../app/assets/ws-empty-contact.svg';
 import EmptyStateBlock from '../../../components/empty-state-block/empty-state-block.vue';
 
@@ -23,10 +24,10 @@ withDefaults(
 		title?: string;
 		text?: string;
 		image?: string;
-		width?: string;
+		imageSize?: ComponentSize;
 	}>(),
 	{
-		width: '88',
+		imageSize: ComponentSize.XS,
 	},
 );
 

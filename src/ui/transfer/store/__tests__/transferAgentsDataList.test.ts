@@ -11,7 +11,7 @@ vi.mock('@webitel/api-services/api', () => ({
 	},
 }));
 
-vi.mock('../../../../../../features/userinfo/stores/userinfoStore', () => ({
+vi.mock('../../../../features/userinfo/stores/userinfoStore', () => ({
 	useUserinfoStore: () => ({
 		userId: 'me',
 	}),

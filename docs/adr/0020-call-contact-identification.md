@@ -12,7 +12,7 @@ found contacts is ADR-0013, which made `useCallContact` the one owner of this
 logic. The number search is reused by the table pages' panels (ADR-0014,
 ADR-0015, Missed).
 
-Partly superseded by ADR-0031: the agent's search has no Cancel, it ends when
+Partly superseded by ADR-0035: the agent's search has no Cancel, it ends when
 the agent clears the query.
 
 ## Context

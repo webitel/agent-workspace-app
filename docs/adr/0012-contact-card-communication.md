@@ -60,14 +60,16 @@ renders the card, during a call too. Send message (AC_07.07.06) is not
 rendered. Every row is as tall as one holding an action button, so tabs whose
 rows have none (Messaging, Emails) are spaced like Phones.
 
-**A phone or an email is added only on the call panel, while the call is
-accepted** (`Active` or `Hold`), the same condition as CREATE, SELECT and
-Contact search there. Not while it rings, nor while an outbound call is not yet
-answered, nor after hangup. Any contact the panel shows takes one, linked to the
-call or not: one of several identified contacts, a search result. Every other
-panel that renders the card (Contacts, History, Missed, Offline member,
-Self-assigned call) shows it read-only. The card is told by
-`canAddCommunication`, off unless the call panel turns it on.
+**A phone or an email is added in two places only.** On the Contacts page,
+always, on both its tabs: the contact picked on Contacts, the user's contact
+picked on Users. On the call panel, while the call is accepted (`Active` or
+`Hold`), the same condition as CREATE, SELECT and Contact search there: not
+while it rings, nor while an outbound call is not yet answered, nor after
+hangup. There any contact the panel shows takes one, linked to the call or not:
+one of several identified contacts, a search result. Every other panel that
+renders the card (History, Missed, Offline member, Self-assigned call) shows it
+read-only. The card is told by `canAddCommunication`, off unless one of those
+two panels turns it on.
 
 **It is added inline, on its own tab** (AC_07.07.08–09). An add button sits at
 the right of the tab row on Phones and Emails. On Messaging (AC_07.07.10 is not
@@ -87,9 +89,12 @@ The rules are CRM's, and so is the way they are checked: the form runs
 `contactPhoneSchema` / `contactEmailSchema` from api-services through regle's
 `useRegleSchema` (`autoDirty`), as CRM's forms do, so the app depends on
 `@regle/schemas` directly. A value and a type are required, an email must look
-like one, a phone number has no format. Save stays disabled until they pass,
-and the value field shows its error under it once typed in; the type select
-shows none, since a picked type cannot be cleared. The error texts come from
+like one, a phone number has no format. Save stays disabled until they pass.
+The value field shows its error under it only while something is typed in, so
+a malformed email is marked; an empty value, never typed or cleared, is not
+filled yet rather than wrong and shows nothing, as in cc-workspaces (CRM's
+popup marks it as required). The type select shows no error either, since a
+picked type cannot be cleared. The error texts come from
 ui-sdk's `configureZod`, set up in `main.ts` as in CRM; for a malformed email
 it gives the raw `invalid_format`, exactly as CRM does, until ui-sdk handles
 that issue. The record goes through `PhonesAPI.add` /

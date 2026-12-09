@@ -1,4 +1,5 @@
 import { mount } from '@vue/test-utils';
+import { ComponentSize } from '@webitel/ui-sdk/enums';
 import { describe, expect, it } from 'vitest';
 
 import EmptyStateBlock from '../../../../components/empty-state-block/empty-state-block.vue';
@@ -11,7 +12,7 @@ const DEFAULT_PROPS = {
 
 const mountPanel = (
 	slots: Record<string, string> = {},
-	props: Record<string, string> = DEFAULT_PROPS,
+	props: Record<string, unknown> = DEFAULT_PROPS,
 ) =>
 	mount(ContactPanelEmpty, {
 		props,
@@ -38,22 +39,22 @@ describe('contact-panel-empty', () => {
 		expect(block.props('text')).toBeUndefined();
 	});
 
-	it('gives the image a width of 88 by default', () => {
+	it('gives the image the xs size by default', () => {
 		const block = mountPanel().findComponent(EmptyStateBlock);
 
-		expect(block.props('width')).toBe('88');
+		expect(block.props('imageSize')).toBe(ComponentSize.XS);
 	});
 
-	it('passes a given width through to the empty state block', () => {
+	it('passes a given image size through to the empty state block', () => {
 		const block = mountPanel(
 			{},
 			{
 				...DEFAULT_PROPS,
-				width: '120',
+				imageSize: ComponentSize.XXS,
 			},
 		).findComponent(EmptyStateBlock);
 
-		expect(block.props('width')).toBe('120');
+		expect(block.props('imageSize')).toBe(ComponentSize.XXS);
 	});
 
 	/**

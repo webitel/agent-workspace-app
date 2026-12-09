@@ -29,6 +29,7 @@ export default {
 					chat: 'Запрос входящего чата',
 				},
 				channel: 'Канал',
+				timeToAccept: 'Время на принятие',
 				accept: 'Принять',
 				decline: 'Отклонить',
 			},
@@ -119,6 +120,10 @@ export default {
 					transfer: 'Перевести чат',
 					end: 'Завершить чат',
 				},
+				transfer: {
+					bots: 'Боты',
+					submit: 'Перевести',
+				},
 				closed: {
 					notFound: 'Чат не найден',
 					loadError: 'Не удалось загрузить чат',
@@ -162,6 +167,9 @@ export default {
 				emails: {
 					moreEmails: '+{count} ещё email',
 					noEmail: 'Нет email',
+				},
+				groups: {
+					noGroup: 'Нет группы',
 				},
 			},
 		},
@@ -219,6 +227,9 @@ export default {
 			dtmfFailed: 'Не удалось отправить цифру. Попробуйте ещё раз.',
 			transferFailed: 'Не удалось перевести звонок. Попробуйте ещё раз.',
 			bridgeFailed: 'Не удалось соединить звонки. Попробуйте ещё раз.',
+		},
+		chats: {
+			transferFailed: 'Не удалось перевести чат. Попробуйте ещё раз.',
 		},
 		websocket: {
 			[DeviceNotAllowPermissionError.id]:
