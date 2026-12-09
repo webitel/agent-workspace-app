@@ -1,4 +1,4 @@
-import { hotkeyBindings } from '../config/hotkeyBindings';
+import { hotkeyBindings } from '../config/hotkeyBindings.config';
 import type { HotkeyAction } from '../enums/HotkeyAction.enum';
 
 const actionByCode = new Map(

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { hotkeyBindings } from '../../config/hotkeyBindings';
+import { hotkeyBindings } from '../../config/hotkeyBindings.config';
 import { HotkeyAction } from '../../enums/HotkeyAction.enum';
 import { getHotkeyAction } from '../getHotkeyAction';
 
