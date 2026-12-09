@@ -1,43 +1,99 @@
 import { createTestingPinia } from '@pinia/testing';
 import { flushPromises } from '@vue/test-utils';
+import { ChatsSocketMessage } from '@webitel/chat-web-sdk';
 import { setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const fetchMessageHistoryMock = vi.fn();
+import { createFakeChatsSocketClient } from '../../../../__tests__/helpers/fakeChatsSocketClient';
+
+const fetchThreadsMock = vi.fn();
 
 vi.mock('../../../../api/chatSdk', () => ({
-	messagesService: {
-		fetchMessageHistory: (...args: unknown[]) =>
-			fetchMessageHistoryMock(...args),
+	accountService: {
+		getAccount: vi.fn().mockResolvedValue({
+			contact: {
+				sub: '42',
+				iss: 'webitel',
+			},
+		}),
 	},
+	threadsService: {
+		fetchThreads: (...args: unknown[]) => fetchThreadsMock(...args),
+		fetchCounters: vi.fn(),
+	},
+}));
+
+let socket = createFakeChatsSocketClient();
+let socketConnected = true;
+
+vi.mock('../../../../composables/useChatsSocket', () => ({
+	getChatsSocketClient: () => (socketConnected ? socket.asClient() : null),
 }));
 
 import { useChatPreviewsStore } from '../chat-previews';
 
-const buildMessage = (overrides: Record<string, unknown> = {}) =>
-	({
-		id: 'm1',
-		threadId: 't1',
-		body: 'hello',
-		createdAt: '1000',
-		sender: {
-			id: 'member-client',
-			contact: {
-				sub: 'client-1',
-				iss: 'telegram',
-			},
-		},
-		...overrides,
-	}) as never;
+const CLIENT = {
+	id: 'member-client',
+	contact: {
+		sub: 'client-1',
+		iss: 'telegram',
+	},
+};
 
-// the history endpoint answers newest first
-const historyPage = (...messages: unknown[]) => ({
-	items: messages,
+// a thread's newest message as the threads endpoint returns it
+const restMessage = (id: string, seq: number, overrides: object = {}) => ({
+	id,
+	seq: String(seq),
+	type: 1,
+	body: `text of ${id}`,
+	createdAt: String(seq * 1000),
+	sender: CLIENT,
+	...overrides,
 });
+
+// a thread as `fetchThreads` returns it
+const thread = (
+	id: string,
+	lastMsg?: object,
+	unreadCount = 0,
+): Record<string, unknown> => ({
+	id,
+	lastMsg,
+	unreadCount,
+	members: [
+		CLIENT,
+	],
+});
+
+// a message as the socket pushes it
+const socketMessage = (
+	id: string,
+	seq: number,
+	overrides: object = {},
+	threadId = 't1',
+) => ({
+	id,
+	threadId,
+	seq,
+	type: 'text',
+	body: `text of ${id}`,
+	createdAt: seq * 1000,
+	sender: CLIENT,
+	...overrides,
+});
+
+/** The threads endpoint holds these threads, and answers for the ids asked. */
+const serveThreads = (...threads: Record<string, unknown>[]) => {
+	fetchThreadsMock.mockImplementation(async ({ ids }: { ids: string[] }) => ({
+		items: threads.filter((served) => ids.includes(served.id as string)),
+	}));
+};
 
 describe('chat-previews store', () => {
 	beforeEach(() => {
-		fetchMessageHistoryMock.mockReset();
+		fetchThreadsMock.mockReset();
+		socket = createFakeChatsSocketClient();
+		socketConnected = true;
 		setActivePinia(
 			createTestingPinia({
 				stubActions: false,
@@ -46,84 +102,61 @@ describe('chat-previews store', () => {
 		);
 	});
 
-	describe('unread', () => {
-		// nothing in the app fills the counts yet, so the filter built on them has
-		// to stay out of sight until something does
-		it('holds no unread data until a count is set', () => {
-			const store = useChatPreviewsStore();
-
-			expect(store.hasUnreadData).toBe(false);
-			expect(store.isUnread('t1')).toBe(false);
-		});
-
-		it('tells a chat with unread messages from one without', () => {
-			const store = useChatPreviewsStore();
-
-			store.setUnreadCount('t1', 3);
-			store.setUnreadCount('t2', 0);
-
-			expect(store.hasUnreadData).toBe(true);
-			expect(store.isUnread('t1')).toBe(true);
-			expect(store.isUnread('t2')).toBe(false);
-			expect(store.isUnread('t3')).toBe(false);
-		});
-	});
-
 	describe('seeding', () => {
-		it('reads the newest messages of a chat once it is listed', async () => {
-			fetchMessageHistoryMock.mockResolvedValue(historyPage(buildMessage()));
+		it('reads every newly listed chat in one request', async () => {
+			serveThreads(
+				thread('t1', restMessage('m1', 1)),
+				thread('t2', restMessage('m2', 2)),
+			);
 			const store = useChatPreviewsStore();
 
-			store.sync([
-				't1',
-			]);
-			await flushPromises();
-
-			expect(fetchMessageHistoryMock).toHaveBeenCalledWith('t1', {
-				size: 10,
-			});
-			expect(store.lastMessages.t1).toMatchObject({
-				id: 'm1',
-				body: 'hello',
-				at: 1000,
-				senderContact: {
-					sub: 'client-1',
-					iss: 'telegram',
-				},
-			});
-		});
-
-		it('does not read a chat again while it stays listed', async () => {
-			fetchMessageHistoryMock.mockResolvedValue(historyPage(buildMessage()));
-			const store = useChatPreviewsStore();
-
-			store.sync([
-				't1',
-			]);
 			store.sync([
 				't1',
 				't2',
 			]);
 			await flushPromises();
 
-			expect(
-				fetchMessageHistoryMock.mock.calls.filter(([id]) => id === 't1'),
-			).toHaveLength(1);
+			expect(fetchThreadsMock).toHaveBeenCalledExactlyOnceWith({
+				ids: [
+					't1',
+					't2',
+				],
+				size: 2,
+			});
+			expect(store.lastMessages.t1).toEqual({
+				id: 'm1',
+				body: 'text of m1',
+				at: 1000,
+				senderContact: CLIENT.contact,
+			});
+			expect(store.lastMessages.t2?.id).toBe('m2');
 		});
 
-		// system notices sit on top of a fresh chat; the real last message is below
-		it('looks past system notices for the real last message', async () => {
-			fetchMessageHistoryMock.mockResolvedValue(
-				historyPage(
-					buildMessage({
-						id: 'notice',
+		it('does not read a chat again while it stays listed', async () => {
+			serveThreads(thread('t1', restMessage('m1', 1)));
+			const store = useChatPreviewsStore();
+			store.sync([
+				't1',
+			]);
+			await flushPromises();
+
+			store.sync([
+				't1',
+			]);
+			await flushPromises();
+
+			expect(fetchThreadsMock).toHaveBeenCalledOnce();
+		});
+
+		it('shows no system notice as the last message', async () => {
+			serveThreads(
+				thread(
+					't1',
+					restMessage('m1', 1, {
+						type: 4,
 						system: {
-							memberJoined: {},
+							type: 'transferred',
 						},
-					}),
-					buildMessage({
-						id: 'm0',
-						body: 'real',
 					}),
 				),
 			);
@@ -134,163 +167,203 @@ describe('chat-previews store', () => {
 			]);
 			await flushPromises();
 
-			expect(store.lastMessages.t1.id).toBe('m0');
+			expect(store.lastMessages.t1).toBeUndefined();
 		});
 
 		it('leaves the chat without a last message when the read fails, and retries on the next sync', async () => {
-			fetchMessageHistoryMock.mockRejectedValueOnce(new Error('boom'));
+			fetchThreadsMock.mockRejectedValueOnce(new Error('offline'));
 			const store = useChatPreviewsStore();
-
 			store.sync([
 				't1',
 			]);
 			await flushPromises();
 			expect(store.lastMessages.t1).toBeUndefined();
 
-			fetchMessageHistoryMock.mockResolvedValue(historyPage(buildMessage()));
+			serveThreads(thread('t1', restMessage('m1', 1)));
 			store.sync([
 				't1',
 			]);
 			await flushPromises();
 
-			expect(store.lastMessages.t1.id).toBe('m1');
+			expect(store.lastMessages.t1?.id).toBe('m1');
+		});
+
+		it('waits for the chats socket before it reads', async () => {
+			socketConnected = false;
+			const store = useChatPreviewsStore();
+
+			store.sync([
+				't1',
+			]);
+			await flushPromises();
+
+			expect(fetchThreadsMock).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('unread', () => {
+		it('holds no unread data before the chats are read', () => {
+			const store = useChatPreviewsStore();
+
+			expect(store.hasUnreadData).toBe(false);
+			expect(store.isUnread('t1')).toBe(false);
+		});
+
+		it('takes each chat’s unread count from the server', async () => {
+			serveThreads(
+				thread('t1', restMessage('m1', 1), 2),
+				thread('t2', restMessage('m2', 2), 0),
+			);
+			const store = useChatPreviewsStore();
+
+			store.sync([
+				't1',
+				't2',
+			]);
+			await flushPromises();
+
+			expect(store.hasUnreadData).toBe(true);
+			expect(store.unreadByThread).toEqual({
+				t1: 2,
+				t2: 0,
+			});
+			expect(store.isUnread('t1')).toBe(true);
+			expect(store.isUnread('t2')).toBe(false);
+		});
+
+		it('counts a live message from the client as unread', async () => {
+			serveThreads(thread('t1', restMessage('m1', 1), 0));
+			const store = useChatPreviewsStore();
+			store.sync([
+				't1',
+			]);
+			await flushPromises();
+
+			socket.emit(ChatsSocketMessage.ThreadMessage, socketMessage('m2', 2));
+
+			expect(store.unreadByThread.t1).toBe(1);
+		});
+
+		it('drops the unread count once the agent read the chat', async () => {
+			serveThreads(thread('t1', restMessage('m1', 1), 3));
+			const store = useChatPreviewsStore();
+			store.sync([
+				't1',
+			]);
+			await flushPromises();
+
+			store.applyRead('t1');
+
+			expect(store.isUnread('t1')).toBe(false);
 		});
 	});
 
 	describe('socket', () => {
-		beforeEach(() => {
-			fetchMessageHistoryMock.mockResolvedValue(historyPage());
-		});
-
-		it('takes a newer message for a listed chat', async () => {
+		const listedChat = async () => {
+			serveThreads(thread('t1', restMessage('m1', 1)));
 			const store = useChatPreviewsStore();
 			store.sync([
 				't1',
 			]);
 			await flushPromises();
+			return store;
+		};
 
-			store.receiveMessage(
-				buildMessage({
-					id: 'm2',
-					body: 'newer',
-					createdAt: '2000',
-				}),
-			);
+		it('takes a newer message for a listed chat', async () => {
+			const store = await listedChat();
+
+			socket.emit(ChatsSocketMessage.ThreadMessage, socketMessage('m2', 2));
 
 			expect(store.lastMessages.t1).toMatchObject({
 				id: 'm2',
-				body: 'newer',
+				body: 'text of m2',
+				at: 2000,
 			});
 		});
 
-		// the agent is in threads the list does not show (offers, closed chats)
 		it('ignores a thread the list does not show', async () => {
-			const store = useChatPreviewsStore();
-			store.sync([
-				't1',
-			]);
-			await flushPromises();
+			const store = await listedChat();
 
-			store.receiveMessage(
-				buildMessage({
-					threadId: 'other',
-				}),
+			socket.emit(
+				ChatsSocketMessage.ThreadMessage,
+				socketMessage('other', 2, {}, 't9'),
 			);
 
-			expect(store.lastMessages.other).toBeUndefined();
+			expect(store.lastMessages.t9).toBeUndefined();
 		});
 
 		it('applies an edit of the last message', async () => {
-			const store = useChatPreviewsStore();
-			store.sync([
-				't1',
-			]);
-			await flushPromises();
-			store.receiveMessage(buildMessage());
+			const store = await listedChat();
 
-			store.receiveMessage(
-				buildMessage({
-					body: 'edited',
-				}),
-			);
+			socket.emit(ChatsSocketMessage.MessageEdited, {
+				id: 'm1',
+				threadId: 't1',
+				body: 'edited',
+				type: 'text',
+				createdAt: 1000,
+				editedAt: 5000,
+			});
 
-			expect(store.lastMessages.t1.body).toBe('edited');
+			expect(store.lastMessages.t1?.body).toBe('edited');
 		});
 
-		it('does not let the edit of an older message replace the last one', async () => {
-			const store = useChatPreviewsStore();
-			store.sync([
-				't1',
-			]);
-			await flushPromises();
-			store.receiveMessage(
-				buildMessage({
-					id: 'm2',
-					createdAt: '2000',
-				}),
-			);
+		it('keeps a deleted last message in place, without its text', async () => {
+			const store = await listedChat();
 
-			store.receiveMessage(
-				buildMessage({
-					id: 'm1',
-					body: 'edited old',
-					createdAt: '1000',
-				}),
-			);
+			socket.emit(ChatsSocketMessage.MessageDeleted, {
+				id: 'm1',
+				threadId: 't1',
+				createdAt: 1000,
+				deletedAt: 5000,
+			});
 
-			expect(store.lastMessages.t1.id).toBe('m2');
+			expect(store.lastMessages.t1?.id).toBe('m1');
+			expect(store.lastMessages.t1?.body).toBeUndefined();
 		});
 
-		it('does not let a system notice replace the last message', async () => {
-			const store = useChatPreviewsStore();
-			store.sync([
-				't1',
-			]);
-			await flushPromises();
-			store.receiveMessage(buildMessage());
+		it('keeps the message before a system notice', async () => {
+			const store = await listedChat();
 
-			store.receiveMessage(
-				buildMessage({
-					id: 'notice',
-					createdAt: '3000',
+			socket.emit(
+				ChatsSocketMessage.ThreadMessage,
+				socketMessage('notice', 2, {
+					type: 'system',
 					system: {
-						memberJoined: {},
+						type: 'member_added',
 					},
 				}),
 			);
 
-			expect(store.lastMessages.t1.id).toBe('m1');
+			expect(store.lastMessages.t1?.id).toBe('m1');
 		});
 
-		// a slow seed must not clobber what the socket already delivered
-		it('keeps a socket message that beat a slow seed', async () => {
-			let resolveSeed: (page: unknown) => void = () => {};
-			fetchMessageHistoryMock.mockReturnValue(
+		it('keeps a socket message that beat a slow read', async () => {
+			let answer: (page: unknown) => void = () => {};
+			fetchThreadsMock.mockReturnValue(
 				new Promise((resolve) => {
-					resolveSeed = resolve;
+					answer = resolve;
 				}),
 			);
 			const store = useChatPreviewsStore();
 			store.sync([
 				't1',
 			]);
+			socket.emit(ChatsSocketMessage.ThreadMessage, socketMessage('m2', 2));
 
-			store.receiveMessage(
-				buildMessage({
-					id: 'm2',
-					createdAt: '2000',
-				}),
-			);
-			resolveSeed(historyPage(buildMessage()));
+			answer({
+				items: [
+					thread('t1', restMessage('m1', 1)),
+				],
+			});
 			await flushPromises();
 
-			expect(store.lastMessages.t1.id).toBe('m2');
+			expect(store.lastMessages.t1?.id).toBe('m2');
 		});
 	});
 
 	describe('leaving the list', () => {
 		it('forgets a chat that is no longer listed, and reads it afresh if it returns', async () => {
-			fetchMessageHistoryMock.mockResolvedValue(historyPage(buildMessage()));
+			serveThreads(thread('t1', restMessage('m1', 1)));
 			const store = useChatPreviewsStore();
 			store.sync([
 				't1',
@@ -299,76 +372,15 @@ describe('chat-previews store', () => {
 
 			store.sync([]);
 			expect(store.lastMessages.t1).toBeUndefined();
+			expect(store.isUnread('t1')).toBe(false);
 
 			store.sync([
 				't1',
 			]);
 			await flushPromises();
 
-			expect(fetchMessageHistoryMock).toHaveBeenCalledTimes(2);
-			expect(store.lastMessages.t1.id).toBe('m1');
-		});
-
-		it('drops the answer of a read that outlived its chat', async () => {
-			let resolveSeed: (page: unknown) => void = () => {};
-			fetchMessageHistoryMock.mockReturnValue(
-				new Promise((resolve) => {
-					resolveSeed = resolve;
-				}),
-			);
-			const store = useChatPreviewsStore();
-			store.sync([
-				't1',
-			]);
-
-			store.sync([]);
-			resolveSeed(historyPage(buildMessage()));
-			await flushPromises();
-
-			expect(store.lastMessages.t1).toBeUndefined();
-		});
-	});
-
-	describe('reseeding', () => {
-		it('reads every listed chat again', async () => {
-			fetchMessageHistoryMock.mockResolvedValueOnce(
-				historyPage(buildMessage()),
-			);
-			const store = useChatPreviewsStore();
-			store.sync([
-				't1',
-			]);
-			await flushPromises();
-			fetchMessageHistoryMock.mockResolvedValueOnce(
-				historyPage(
-					buildMessage({
-						id: 'm2',
-						body: 'written while the socket was down',
-						createdAt: '2000',
-					}),
-				),
-			);
-
-			store.reseed();
-			await flushPromises();
-
-			expect(fetchMessageHistoryMock).toHaveBeenCalledTimes(2);
-			expect(store.lastMessages.t1?.id).toBe('m2');
-		});
-
-		it('does not read a chat the list no longer shows', async () => {
-			fetchMessageHistoryMock.mockResolvedValue(historyPage(buildMessage()));
-			const store = useChatPreviewsStore();
-			store.sync([
-				't1',
-			]);
-			await flushPromises();
-			store.sync([]);
-
-			store.reseed();
-			await flushPromises();
-
-			expect(fetchMessageHistoryMock).toHaveBeenCalledOnce();
+			expect(fetchThreadsMock).toHaveBeenCalledTimes(2);
+			expect(store.lastMessages.t1?.id).toBe('m1');
 		});
 	});
 });

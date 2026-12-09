@@ -258,12 +258,13 @@ describe('chat-session store', () => {
 		it('stays uninitialized and leaves the socket when the history read fails', async () => {
 			fetchMessageHistoryMock.mockRejectedValue(new Error('offline'));
 			const store = useChatSessionStore('chat-1');
+			const beforeLoad = socket.subscriberCount();
 
 			await store.load();
 
 			expect(store.error).toBeInstanceOf(Error);
 			expect(store.initialized).toBe(false);
-			expect(socket.subscriberCount()).toBe(0);
+			expect(socket.subscriberCount()).toBe(beforeLoad);
 		});
 
 		it('loads again after a failed load', async () => {
@@ -640,12 +641,15 @@ describe('chat-session store', () => {
 		});
 
 		it('stops following the thread over the socket', async () => {
+			// the list's previews follow the socket too, and outlive a session
+			useChatSessionStore('chat-1');
+			const beforeLoad = socket.subscriberCount();
 			await loadedStore();
-			expect(socket.subscriberCount()).toBeGreaterThan(0);
+			expect(socket.subscriberCount()).toBeGreaterThan(beforeLoad);
 
 			disposeChatSession('chat-1');
 
-			expect(socket.subscriberCount()).toBe(0);
+			expect(socket.subscriberCount()).toBe(beforeLoad);
 		});
 
 		it("disposes the chat's variables store with it", () => {

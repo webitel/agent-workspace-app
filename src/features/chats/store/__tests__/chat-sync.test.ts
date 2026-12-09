@@ -52,7 +52,7 @@ let holdSessionHistory: Promise<void> | null = null;
 
 const fetchThreadMock = vi.fn();
 const sessionHistoryMock = vi.fn();
-const previewHistoryMock = vi.fn();
+const fetchThreadsMock = vi.fn();
 
 vi.mock('../../api/chatSdk', () => ({
 	serviceConfig: {},
@@ -66,18 +66,13 @@ vi.mock('../../api/chatSdk', () => ({
 	},
 	threadsService: {
 		fetchThread: (...args: unknown[]) => fetchThreadMock(...args),
-		// no chat is snoozed here
-		fetchThreads: vi.fn().mockResolvedValue({
-			items: [],
-			next: false,
-		}),
+		fetchThreads: (...args: unknown[]) => fetchThreadsMock(...args),
+		fetchCounters: vi.fn(),
 		locateVariables: vi.fn().mockResolvedValue({
 			variables: {},
 		}),
 	},
-	messagesService: {
-		fetchMessageHistory: (...args: unknown[]) => previewHistoryMock(...args),
-	},
+	messagesService: {},
 }));
 
 // --- SDK socket client -------------------------------------------------------
@@ -186,8 +181,15 @@ describe('chat session and chat previews, together', () => {
 		olderPages.clear();
 		holdSessionHistory = null;
 		sdkSocket.current = null;
-		previewHistoryMock.mockImplementation(async (threadId: string) => ({
-			items: histories.get(threadId) ?? [],
+		// the list's previews read threads by id, each with its newest message;
+		// no chat is snoozed here
+		fetchThreadsMock.mockImplementation(async (params: { ids?: string[] }) => ({
+			items: (params.ids ?? []).map((threadId) => ({
+				id: threadId,
+				lastMsg: histories.get(threadId)?.[0],
+				unreadCount: 0,
+			})),
+			next: false,
 		}));
 		fetchThreadMock.mockImplementation(async (threadId: string) => ({
 			id: threadId,
@@ -393,7 +395,13 @@ describe('chat session and chat previews, together', () => {
 			reportReconnected();
 			await flushPromises();
 
-			expect(useChatPreviewsStore().lastMessages.t1?.id).toBe('m2');
+			// the previews re-read their threads after a short gathering delay
+			await vi.waitFor(
+				() => expect(useChatPreviewsStore().lastMessages.t1?.id).toBe('m2'),
+				{
+					timeout: 3_000,
+				},
+			);
 			expect(messageIds('t1')).toEqual([
 				'm1',
 				'm2',

@@ -6,7 +6,9 @@ const buildMessage = (overrides: Record<string, unknown> = {}) =>
 	({
 		id: 'm1',
 		body: 'hello',
-		createdAt: '1760000000000',
+		threadId: 't1',
+		type: 'text',
+		createdAt: 1760000000000,
 		sender: {
 			id: 'member-client',
 			contact: {
@@ -55,26 +57,24 @@ describe('toLastMessage', () => {
 		expect(lastMessage?.body).toBeUndefined();
 	});
 
-	it.each([
-		[
-			undefined,
-		],
-		[
-			'',
-		],
-		[
-			'not-a-number',
-		],
-		[
-			'0',
-		],
-	])('drops an unusable timestamp: %s', (createdAt) => {
+	// chat-web-sdk gives 0 when the message carried no time
+	it('drops a missing timestamp', () => {
 		expect(
 			toLastMessage(
 				buildMessage({
-					createdAt,
+					createdAt: 0,
 				}),
 			)?.at,
+		).toBeUndefined();
+	});
+
+	it('shows no text for a deleted message, even if it still carries some', () => {
+		expect(
+			toLastMessage(
+				buildMessage({
+					deleted: true,
+				}),
+			)?.body,
 		).toBeUndefined();
 	});
 

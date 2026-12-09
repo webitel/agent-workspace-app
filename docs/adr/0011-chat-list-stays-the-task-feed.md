@@ -7,6 +7,9 @@ Date: 2026-10-29
 Accepted. Implemented by [WS-55](https://webitel.atlassian.net/browse/WS-55); the
 backend side is [WS-54](https://webitel.atlassian.net/browse/WS-54). Builds on
 [ADR-0008](0008-snoozed-chats-split-the-task-feed.md), which it leaves standing.
+Amended by [ADR-0036](0036-chat-list-rows-from-sdk-thread-previews.md): a row's
+last message and unread count come from one read of the listed threads by id,
+kept current by chat-web-sdk's thread previews.
 
 ## Context
 
