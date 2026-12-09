@@ -37,6 +37,10 @@ export default {
 				runFlowSuccess: 'Schema a fost lansată cu succes',
 				runFlowError: 'Eroare la rularea schemei',
 			},
+			connectionQuality: {
+				low: 'În timpul apelului a fost detectată o calitate scăzută a rețelei',
+				medium: 'În timpul apelului au fost detectate întârzieri în rețea',
+			},
 		},
 		reusable: {
 			run: 'Rulează',

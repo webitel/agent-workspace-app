@@ -37,6 +37,10 @@ export default {
 				runFlowSuccess: 'Sxema muvaffaqiyatli ishga tushirildi',
 				runFlowError: 'Sxemani ishga tushirib boʻlmadi',
 			},
+			connectionQuality: {
+				low: 'Qoʻngʻiroq vaqtida tarmoq sifati pastligi aniqlandi',
+				medium: 'Qoʻngʻiroq vaqtida tarmoqda kechikishlar aniqlandi',
+			},
 		},
 		reusable: {
 			run: 'Ishga tushirish',

@@ -37,6 +37,10 @@ export default {
 				runFlowSuccess: 'Esquema lanzado con éxito',
 				runFlowError: 'Error al ejecutar el esquema',
 			},
+			connectionQuality: {
+				low: 'Se detectó una baja calidad de red durante la llamada',
+				medium: 'Se detectaron retrasos de red durante la llamada',
+			},
 		},
 		reusable: {
 			run: 'Ejecutar',
