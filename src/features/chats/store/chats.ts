@@ -184,20 +184,16 @@ export const useChatsStore = defineStore('chats', () => {
 	 * Offers are derived from the task feed rather than pushed, so a chat leaves
 	 * the card on every exit — accepted, declined, abandoned, redistributed —
 	 * without enumerating task actions. Diffing is by id because the SDK mutates
-	 * `Task` objects in place.
+	 * `Task` objects in place; `reconcile` does the diff.
 	 */
 	function subscribeToOffers() {
 		const register = () =>
 			watch(
 				incomingOffers,
 				(offers) => {
-					offersStore.retainOnly(
+					offersStore.reconcile(
 						OfferKind.Chat,
-						offers.map((task) => String(task.id)),
-					);
-
-					for (const task of offers) {
-						offersStore.notify({
+						offers.map((task) => ({
 							// the task owns the offer's lifecycle; the thread id is only
 							// needed for navigation, and may not be there at all
 							id: String(task.id),
@@ -207,8 +203,8 @@ export const useChatsStore = defineStore('chats', () => {
 							onBodyClick: task.thread?.id
 								? () => openChat(task.thread?.id as string)
 								: undefined,
-						});
-					}
+						})),
+					);
 				},
 				{
 					deep: true,

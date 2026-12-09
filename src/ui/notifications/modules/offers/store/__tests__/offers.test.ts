@@ -493,6 +493,53 @@ describe('useOffersStore', () => {
 		});
 	});
 
+	describe('reconcile', () => {
+		it('offers what is new and dismisses what left the feed', () => {
+			const store = useOffersStore();
+
+			store.notify(buildOffer('call-1'));
+
+			store.reconcile(OfferKind.Call, [
+				buildOffer('call-2'),
+			]);
+
+			expect(store.offers.map(({ id }) => id)).toEqual([
+				'call-2',
+			]);
+		});
+
+		it('keeps an offer that is still in the feed as it was', () => {
+			const store = useOffersStore();
+			const offer = buildOffer('call-1');
+
+			store.notify(offer);
+			store.reconcile(OfferKind.Call, [
+				buildOffer('call-1'),
+			]);
+
+			expect(store.offers).toEqual([
+				offer,
+			]);
+			expect(osNotifications.show).toHaveBeenCalledTimes(1);
+		});
+
+		it("leaves another channel's offers alone", () => {
+			const store = useOffersStore();
+
+			store.notify({
+				...buildOffer('chat-1'),
+				content: buildContent({
+					kind: OfferKind.Chat,
+				}),
+			});
+			store.reconcile(OfferKind.Call, []);
+
+			expect(store.offers.map(({ id }) => id)).toEqual([
+				'chat-1',
+			]);
+		});
+	});
+
 	it('ignores dismissing an unknown interaction', () => {
 		const store = useOffersStore();
 

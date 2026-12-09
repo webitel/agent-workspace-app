@@ -16,6 +16,7 @@ const buildCall = (overrides: Partial<Call> = {}): Call =>
 			offeringAt: 1_700_000_000_000,
 			acceptTimeoutSec: 30,
 		},
+		variables: {},
 		...overrides,
 	}) as unknown as Call;
 
@@ -90,6 +91,31 @@ describe('toCallOfferContent', () => {
 		);
 
 		expect(content.queueName).toBe('Support');
+	});
+
+	// ADR-0009: the call's own payload, not its queue task's variables
+	it("lists the call's variables, not its task's", () => {
+		const content = toCallOfferContent(
+			buildCall({
+				variables: {
+					orderId: '42',
+				},
+				task: {
+					offeringAt: 1_700_000_000_000,
+					acceptTimeoutSec: 30,
+					variables: {
+						queueOnly: 'x',
+					},
+				},
+			} as unknown as Partial<Call>),
+		);
+
+		expect(content.variables).toEqual([
+			{
+				label: 'orderId',
+				value: '42',
+			},
+		]);
 	});
 
 	// a call that did not come from a queue has no task, so no accept deadline

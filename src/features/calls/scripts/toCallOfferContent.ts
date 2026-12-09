@@ -4,6 +4,7 @@ import {
 	type OfferCardContent,
 	OfferKind,
 } from '../../../ui/notifications/modules/offers/types/Offer.types';
+import { toOfferVariables } from '../../variables/scripts/toOfferVariables';
 
 /**
  * Maps an SDK `Call` onto the channel-neutral offer card content contract. Everything the
@@ -42,6 +43,14 @@ export function toCallOfferContent(call: Call): OfferCardContent {
 		name: resolveName(call),
 		identifier: call.hideNumber ? maskNumber(number) : number,
 		queueName: call.queue?.queue_name || undefined,
+		/**
+		 * The flow's variables on the call, the same set the call's Info tab
+		 * shows (ADR-0009), so the card and the window agree. The SDK types them
+		 * as a Map but assigns the event payload, a plain object.
+		 */
+		variables: toOfferVariables(
+			call.variables as unknown as Record<string, unknown> | undefined,
+		),
 		/**
 		 * The SDK binds the task that distributed the call to it. Its `offeringAt`
 		 * is when the call was offered to this agent, the epoch chats count from

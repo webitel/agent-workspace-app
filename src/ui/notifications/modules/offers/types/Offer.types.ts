@@ -44,7 +44,8 @@ export interface OfferCardContent {
 	queueName?: string;
 	/**
 	 * Variables passed on the schema (AC_06.01.01), display-ready. Chats fill
-	 * them with every task variable; narrowing that down is the Flow setting of
+	 * them with every task variable, calls with every call variable (the set
+	 * the call's Info tab shows); narrowing that down is the Flow setting of
 	 * US_06.02 (WS-66 / WS-67). Absent renders no variables.
 	 */
 	variables?: OfferSource[];
