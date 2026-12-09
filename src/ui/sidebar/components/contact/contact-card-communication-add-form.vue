@@ -7,7 +7,7 @@
 			v-model="draft[valueField]"
 			:label="valueLabel"
 			:placeholder="valueLabel"
-			:regle-validation="r$.$fields[valueField]"
+			:regle-validation="valueValidation"
 		/>
 
 		<wt-single-select
@@ -103,6 +103,17 @@ const draft = ref<NewCommunication>({
 const { r$ } = useRegleSchema(draft, communicationSchema(props.tab), {
 	autoDirty: true,
 });
+
+/**
+ * @author Polina Sukhorukova
+ * The value field shows its error only once something is typed in: an empty
+ * value, never typed or cleared, is not filled yet rather than wrong, and only
+ * keeps save disabled, as in cc-workspaces
+ * [WS-200](https://webitel.atlassian.net/browse/WS-200)
+ */
+const valueValidation = computed(() =>
+	draft.value[valueField] ? r$.$fields[valueField] : undefined,
+);
 
 const valueLabel = computed(() =>
 	props.tab === 'phones'

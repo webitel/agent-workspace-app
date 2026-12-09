@@ -10,6 +10,7 @@
 
 		<contact-card-communication
 			:contact="contact"
+			:can-add-communication="canAddCommunication"
 			@changed="emit('changed')"
 		/>
 	</div>
@@ -28,6 +29,8 @@ import ContactCardInfo from './contact-card-info.vue';
  */
 defineProps<{
 	contact: WebitelContactsContact;
+	/** passed to the Communication section, which documents it */
+	canAddCommunication?: boolean;
 }>();
 
 const emit = defineEmits<{
