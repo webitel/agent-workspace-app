@@ -17,7 +17,7 @@
 		</template>
 
 		<template #more-tooltip="{ count }">
-			{{ t('ui.pages.contacts.phones.moreNumbers', { count }) }}
+			{{ t('ui.reusable.moreCount',{ count }) }}
 		</template>
 	</communication-cell-list>
 

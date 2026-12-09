@@ -52,6 +52,7 @@ export default {
 			unknownContact: 'Nomaʼlum kontakt',
 			info: 'Maʼlumot',
 			interactions: "O'zaro aloqalar",
+			moreCount: '+ yana {count}',
 		},
 		numpad: {
 			call: 'Qoʻngʻiroq qilish',
@@ -157,15 +158,12 @@ export default {
 			contacts: {
 				phones: {
 					call: '{number} raqamiga qo‘ng‘iroq qilish',
-					moreNumbers: '+{count} ta raqam yana',
 					noPhone: 'Telefon yo‘q',
 				},
 				chats: {
-					moreChats: '+{count} ta chat yana',
 					noChat: 'Chat yo‘q',
 				},
 				emails: {
-					moreEmails: '+{count} ta email yana',
 					noEmail: 'Email yo‘q',
 				},
 				groups: {

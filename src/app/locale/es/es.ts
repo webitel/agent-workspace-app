@@ -52,6 +52,7 @@ export default {
 			unknownContact: 'Contacto desconocido',
 			info: 'Información',
 			interactions: 'Interacciones',
+			moreCount: '+ {count} más',
 		},
 		numpad: {
 			call: 'Llamar',
@@ -157,15 +158,12 @@ export default {
 			contacts: {
 				phones: {
 					call: 'Llamar al {number}',
-					moreNumbers: '+{count} número(s) más',
 					noPhone: 'Sin teléfono',
 				},
 				chats: {
-					moreChats: '+{count} chat(s) más',
 					noChat: 'Sin chat',
 				},
 				emails: {
-					moreEmails: '+{count} correo(s) electrónico(s) más',
 					noEmail: 'Sin correo electrónico',
 				},
 				groups: {
