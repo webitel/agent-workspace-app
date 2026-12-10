@@ -9,22 +9,7 @@
 				:current="{ value: activeTab }"
 				:tabs="tabs"
 				@change="handleTabChange"
-			>
-				<!-- WtTabs has no disabled state; its buttons stay clickable, so the
-				     handler ignores these and the span below greys the label out -->
-				<template
-					v-for="tab in disabledTabs"
-					:key="tab.value"
-					#[tab.value]
-				>
-					<span
-						class="the-call-window__tab--disabled"
-						aria-disabled="true"
-					>
-						{{ tab.text }}
-					</span>
-				</template>
-			</wt-tabs>
+			/>
 			<sidebar-toggle-btn />
 		</div>
 
@@ -32,6 +17,7 @@
 
 		<call-top-bar
 			class="the-call-window__top-bar"
+			@transfer="callTransferPopupStore.open(callId)"
 			:call="call"
 		/>
 
@@ -58,6 +44,7 @@ import CallInfo from '../../../../../features/calls/modules/info/components/call
 import { useCallsStore } from '../../../../../features/calls/store/calls';
 import TheProcessingForm from '../../../../../features/processing/components/the-processing-form.vue';
 import { useProcessingStore } from '../../../../../features/processing/store/processing';
+import { useCallTransferPopupStore } from '../../../../call/modules/transfer/store/callTransferPopup';
 import SidebarToggleBtn from '../../../components/sidebar-toggle-btn.vue';
 
 type CallWindowTab = 'info' | 'processing';
@@ -72,6 +59,7 @@ interface CallWindowTabItem {
 const { t } = useI18n();
 const route = useRoute();
 const callsStore = useCallsStore();
+const callTransferPopupStore = useCallTransferPopupStore();
 const callId = computed(() => route.params.callId as string);
 
 const call = computed(() => callsStore.getCallById(callId.value));
@@ -101,27 +89,27 @@ const tabs = computed<CallWindowTabItem[]>(() => [
 		? [
 				{
 					value: 'processing',
-					text: t('ui.pages.calls.tabs.postProcessing'),
+					text: t('ui.processing.postProcessing.title'),
 				},
 			]
 		: []),
 	{
 		value: 'info',
-		text: t('ui.pages.calls.tabs.info'),
+		text: t('ui.reusable.info'),
 	},
 	{
 		value: 'interaction',
-		text: t('ui.pages.calls.tabs.interaction'),
+		text: t('ui.reusable.interactions'),
 		disabled: true,
 	},
 	{
 		value: 'screenshots',
-		text: t('ui.pages.calls.tabs.screenshots'),
+		text: t('objects.screenshots', 2),
 		disabled: true,
 	},
 	{
 		value: 'contact',
-		text: t('ui.pages.calls.tabs.contact'),
+		text: t('objects.contact'),
 		disabled: true,
 	},
 	{
@@ -130,8 +118,6 @@ const tabs = computed<CallWindowTabItem[]>(() => [
 		disabled: true,
 	},
 ]);
-
-const disabledTabs = computed(() => tabs.value.filter((tab) => tab.disabled));
 
 function handleTabChange(tab: CallWindowTabItem) {
 	if (tab.disabled) return;
@@ -209,11 +195,6 @@ watch(hasForm, (value) => {
 
 	flex: 1;
 	min-width: 0;
-}
-
-.the-call-window__tab--disabled {
-	display: block;
-	opacity: 0.4;
 }
 
 .the-call-window__top-bar {

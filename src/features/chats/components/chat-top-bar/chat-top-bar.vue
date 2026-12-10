@@ -3,11 +3,19 @@
 		class="chat-top-bar"
 		:name="header.name"
 		:subtitle="header.queueName"
-		:subtitle-label="t('ui.notifications.offer.queue')"
+		:subtitle-label="t('objects.queue.queue')"
 	>
 		<template #leading>
+			<!-- an offered chat rings like the offer card (АС_05.01.03); once
+			     accepted it is a live chat again -->
 			<wt-icon
-				color="success"
+				v-if="isOffered"
+				:color="IconColor.INFO"
+				icon="bell"
+			/>
+			<wt-icon
+				v-else
+				:color="IconColor.SUCCESS"
 				icon="ws-chat-clock"
 			/>
 			<wt-avatar
@@ -34,8 +42,8 @@
 				@decline="offersStore.decline(offerId)"
 			/>
 			<template v-else>
-				<!-- not in the MVP: pinning a chat (AC_03.01.01 p.6) and Е6's transfer
-				     flow; the buttons hold their place -->
+				<!-- not in the MVP: pinning a chat (AC_03.01.01 p.6); the button
+				     holds its place -->
 				<wt-button
 					:aria-label="t('ui.pages.chats.topBar.pin')"
 					color="secondary"
@@ -56,7 +64,8 @@
 					color="transfer"
 					icon="chat-transfer--filled"
 					size="sm"
-					disabled
+					:disabled="!threadId || isPostProcessing"
+					@click="isTransferPopupOpen = true"
 				/>
 				<wt-tooltip v-if="!isPostProcessing">
 					<template #activator>
@@ -73,12 +82,19 @@
 					</template>
 					{{ t('ui.pages.chats.topBar.end') }}
 				</wt-tooltip>
+
+				<chat-transfer-popup
+					v-if="isTransferPopupOpen && threadId"
+					:thread-id="threadId"
+					@close="isTransferPopupOpen = false"
+				/>
 			</template>
 		</template>
 	</task-top-bar>
 </template>
 
 <script setup lang="ts">
+import { IconColor } from '@webitel/ui-sdk/enums';
 import { eventBus } from '@webitel/ui-sdk/scripts';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -88,6 +104,7 @@ import TaskTopBar from '../../../../ui/task-top-bar/task-top-bar.vue';
 import TaskTopBarOfferActions from '../../../../ui/task-top-bar/task-top-bar-offer-actions.vue';
 import PostProcessingTimer from '../../../processing/components/post-processing-timer.vue';
 import { useProcessingStore } from '../../../processing/store/processing';
+import ChatTransferPopup from '../../modules/transfer/components/chat-transfer-popup.vue';
 import { toChatHeader } from '../../scripts/toChatHeader';
 import { useChatsStore } from '../../store/chats';
 
@@ -109,18 +126,29 @@ const isPostProcessing = computed(
 	() => useProcessingStore(props.task).isPostProcessing,
 );
 
+// the thread is what is transferred; the task only carries its id
+const threadId = computed(() => props.task.thread?.id);
+const isTransferPopupOpen = ref(false);
+
 // Stays on after the request resolves: the backend flips the task's state only
 // later, and a second click in between would fire against a chat already ending.
 const isEnding = ref(false);
 
-// One bar serves every chat the window shows; a pending end is not the next
-// chat's.
+// One bar serves every chat the window shows; a pending end or an open
+// transfer popup is not the next chat's.
 watch(
 	() => props.task.id,
 	() => {
 		isEnding.value = false;
+		isTransferPopupOpen.value = false;
 	},
 );
+
+// a chat that went into post-processing has nothing left to transfer, so a
+// popup opened before that is closed
+watch(isPostProcessing, (isProcessing) => {
+	if (isProcessing) isTransferPopupOpen.value = false;
+});
 
 async function end() {
 	isEnding.value = true;

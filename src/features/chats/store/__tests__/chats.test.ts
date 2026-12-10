@@ -25,10 +25,13 @@ const agent = ref<object | undefined>(undefined);
 const offers = {
 	initialize: vi.fn(),
 	// biome-ignore lint/suspicious/noExplicitAny: test double for the store action
-	notify: vi.fn() as any,
+	reconcile: vi.fn() as any,
 	dismiss: vi.fn(),
-	retainOnly: vi.fn(),
 };
+
+/** The offers the store handed over on the last feed change. */
+// biome-ignore lint/suspicious/noExplicitAny: test double for the store action
+const lastOffers = (): any[] => offers.reconcile.mock.lastCall?.[1] ?? [];
 
 vi.mock('../../../../ui/notifications/modules/offers/store/offers', () => ({
 	useOffersStore: () => offers,
@@ -199,7 +202,7 @@ describe('chats store', () => {
 	/**
 	 * The store watches a module-level `tasks` ref. Without disposing, every
 	 * previous test's store keeps watching it, so a later mutation fires all of
-	 * them and `notify.mock.calls[0]` belongs to a stale store.
+	 * them and `reconcile.mock.lastCall` belongs to a stale store.
 	 */
 	let pinia: ReturnType<typeof createTestingPinia> | null = null;
 
@@ -506,8 +509,8 @@ describe('chats store', () => {
 			];
 			await nextTick();
 
-			expect(offers.notify).toHaveBeenCalledTimes(1);
-			expect(offers.notify.mock.calls[0][0].id).toBe('1');
+			expect(lastOffers()).toHaveLength(1);
+			expect(lastOffers()[0].id).toBe('1');
 		});
 
 		/**
@@ -526,10 +529,10 @@ describe('chats store', () => {
 			tasks.value[0].bridgedAt = 2;
 			await nextTick();
 
-			expect(offers.retainOnly).toHaveBeenLastCalledWith('chat', []);
+			expect(offers.reconcile).toHaveBeenLastCalledWith('chat', []);
 		});
 
-		it('accepts the chat and opens it', async () => {
+		it('accepts the chat without opening it', async () => {
 			const store = useChatsStore();
 			store.initialize();
 
@@ -539,10 +542,10 @@ describe('chats store', () => {
 			];
 			await nextTick();
 
-			await offers.notify.mock.calls[0][0].onAccept();
+			await lastOffers()[0].onAccept();
 
 			expect(offer.accept).toHaveBeenCalledTimes(1);
-			expect(store.isOpen('thread-1')).toBe(true);
+			expect(store.isOpen('thread-1')).toBe(false);
 		});
 
 		it('declines without opening the chat', async () => {
@@ -555,7 +558,7 @@ describe('chats store', () => {
 			];
 			await nextTick();
 
-			await offers.notify.mock.calls[0][0].onDecline();
+			await lastOffers()[0].onDecline();
 
 			expect(offer.decline).toHaveBeenCalledTimes(1);
 			expect(store.isOpen('thread-1')).toBe(false);
@@ -572,7 +575,7 @@ describe('chats store', () => {
 			];
 			await nextTick();
 
-			offers.notify.mock.calls[0][0].onBodyClick();
+			lastOffers()[0].onBodyClick();
 
 			expect(offer.accept).not.toHaveBeenCalled();
 			expect(store.isOpen('thread-1')).toBe(true);
@@ -587,7 +590,7 @@ describe('chats store', () => {
 			];
 			await nextTick();
 
-			expect(offers.notify.mock.calls[0][0].onBodyClick).toBeUndefined();
+			expect(lastOffers()[0].onBodyClick).toBeUndefined();
 		});
 	});
 

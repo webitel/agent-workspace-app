@@ -9,9 +9,6 @@ export default {
 				tooltip: 'Będziesz otrzymywać połączenia tylko z kolejek',
 			},
 		},
-		clientIdentity: {
-			unknownContact: 'Nieznany kontakt',
-		},
 		chatPreview: {
 			onlyUnread: 'Tylko nieprzeczytane czaty',
 		},
@@ -28,13 +25,11 @@ export default {
 		notifications: {
 			offer: {
 				title: {
-					call: 'Połączenie przychodzące',
-					chat: 'Czat przychodzący',
+					call: 'Żądanie połączenia przychodzącego',
+					chat: 'Żądanie czatu przychodzącego',
 				},
-				unknownContact: 'Nieznany kontakt',
-				queue: 'Kolejka',
 				channel: 'Kanał',
-				waitingTime: 'Czas oczekiwania',
+				timeToAccept: 'Czas na przyjęcie',
 				accept: 'Odbierz',
 				decline: 'Odrzuć',
 			},
@@ -46,15 +41,28 @@ export default {
 		reusable: {
 			run: 'Uruchom',
 			nothingToShowHere: 'Nie ma tu nic do wyświetlenia',
-			startedAt: 'Rozpoczęto',
+			started: 'Rozpoczęto',
+			startedAt: 'Czas rozpoczęcia',
+			endedAt: 'Czas zakończenia',
 			username: 'Nazwa użytkownika',
 			message: 'Wiadomość',
 			phoneNumber: 'Numer telefonu',
 			waitTime: 'Czas oczekiwania',
 			select: 'Wybierz',
+			unknownContact: 'Nieznany kontakt',
+			info: 'Informacje',
+			interactions: 'Interakcje',
+			moreCount: '+ {count} więcej',
 		},
 		numpad: {
 			call: 'Zadzwoń',
+		},
+		processing: {
+			postProcessing: {
+				title: 'Przetwarzanie końcowe',
+				extend: 'Przedłuż przetwarzanie końcowe',
+				extensionsLeft: 'Pozostałe przedłużenia: {count}',
+			},
 		},
 		variables: {
 			empty: 'Brak zmiennych',
@@ -73,12 +81,20 @@ export default {
 				createContact: 'Utwórz kontakt',
 				addContacts: 'Dodaj kontakty',
 				profile: 'Profil',
-				info: 'Informacje',
 				groups: 'Grupy',
 				attributes: 'Atrybuty',
 				noAttributes: 'Brak zdefiniowanych zmiennych niestandardowych',
 				communicationOptions: 'Opcje komunikacji',
 				contactPosition: '{current} z {count} kontaktów',
+				search: {
+					title: 'Szukaj kontaktu',
+					noResults: 'Nie znaleziono wyników',
+					modes: {
+						name: 'Nazwa',
+						destination: 'Numer lub e-mail',
+						variables: 'Atrybut',
+					},
+				},
 			},
 		},
 		pages: {
@@ -88,31 +104,33 @@ export default {
 					offline: 'Offline',
 					selfAssigned: 'Ręcznie przypisane',
 				},
+				searchByNumber: 'Szukaj po numerze',
 				tabs: {
-					info: 'Informacje',
-					postProcessing: 'Przetwarzanie końcowe',
-					interaction: 'Interakcje',
-					screenshots: 'Zrzuty ekranu',
-					contact: 'Kontakt',
 					iframe: 'iFrame',
 				},
 			},
 			chats: {
 				pageTabs: {
-					active: 'Aktywne',
+					closed: 'Zamknięte',
 				},
 				tabs: {
-					chat: 'Czat',
-					info: 'Informacje',
-					postProcessing: 'Przetwarzanie końcowe',
-					interaction: 'Interakcja',
-					contact: 'Kontakt',
 					iframe: 'Iframe',
 				},
 				topBar: {
 					pin: 'Przypnij czat',
 					transfer: 'Przekieruj czat',
 					end: 'Zakończ czat',
+				},
+				transfer: {
+					bots: 'Boty',
+					submit: 'Przekieruj',
+				},
+				closed: {
+					notFound: 'Nie znaleziono czatu',
+					loadError: 'Nie udało się załadować czatu',
+					retry: 'Spróbuj ponownie',
+					taskVariablesUnavailable:
+						'Zmienne contact center są niedostępne dla zamkniętych czatów',
 				},
 			},
 			history: {
@@ -133,7 +151,6 @@ export default {
 					},
 					callInfo: {
 						title: 'Informacje',
-						postprocessing: 'Przetwarzanie końcowe',
 						agentDescription: 'Komentarz agenta',
 					},
 				},
@@ -141,33 +158,54 @@ export default {
 			contacts: {
 				phones: {
 					call: 'Zadzwoń na {number}',
-					moreNumbers: '+{count} numer(ów) więcej',
 					noPhone: 'Brak telefonu',
 				},
-			},
-			tableActionPanel: {
-				variableColumnSelect: {
-					title: 'Wybierz kolumny zmiennych',
+				chats: {
+					noChat: 'Brak czatu',
+				},
+				emails: {
+					noEmail: 'Brak e-maila',
+				},
+				groups: {
+					noGroup: 'Brak grupy',
 				},
 			},
 		},
 		call: {
+			ringing: 'Dzwonienie',
 			activeCall: {
 				inCall: 'W rozmowie',
 				onHold: 'Wstrzymane',
+				hungUp: 'Rozłączono',
 				actions: {
 					numpad: 'Klawiatura',
 					mute: 'Wycisz',
 					hold: 'Wstrzymaj',
 					camera: 'Kamera',
-					message: 'Wiadomość',
 					transfer: 'Przekieruj',
+					bridge: 'Połącz rozmowy',
 					hangup: 'Zakończ połączenie',
 					openFullView: 'Otwórz pełny widok',
 				},
 			},
+			bridge: {
+				title: 'Łączenie rozmów',
+				connect: 'Połącz',
+			},
+			transfer: {
+				title: 'Przekieruj połączenie',
+				emptyList: 'Nic nie znaleziono',
+				columns: {
+					name: 'Nazwa',
+				},
+				phoneLabel: 'Przekieruj na numer',
+				phonePlaceholder: 'Wpisz numer telefonu',
+				modes: {
+					blind: 'Bez konsultacji',
+					consult: 'Z konsultacją',
+				},
+			},
 			outboundCall: {
-				ringing: 'Dzwonienie',
 				noAnswer: 'Brak odpowiedzi',
 				noAnswerDescription: 'Telefon odbiorcy nie odpowiedział na połączenie.',
 				retryCall: 'Ponów połączenie',
@@ -186,6 +224,12 @@ export default {
 			holdToggleFailed:
 				'Nie udało się wstrzymać ani wznowić połączenia. Spróbuj ponownie.',
 			dtmfFailed: 'Nie udało się wysłać cyfry. Spróbuj ponownie.',
+			transferFailed:
+				'Nie udało się przekierować połączenia. Spróbuj ponownie.',
+			bridgeFailed: 'Nie udało się połączyć rozmów. Spróbuj ponownie.',
+		},
+		chats: {
+			transferFailed: 'Nie udało się przekierować czatu. Spróbuj ponownie.',
 		},
 		websocket: {
 			[DeviceNotAllowPermissionError.id]:

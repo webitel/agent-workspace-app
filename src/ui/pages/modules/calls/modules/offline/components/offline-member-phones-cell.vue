@@ -1,16 +1,9 @@
 <template>
 	<div class="offline-member-phones-cell">
 		<template v-if="firstCommunication">
-			<wt-button
-				class="offline-member-phones-cell__call"
-				icon="call--filled"
-				:size="ComponentSize.SM"
-				:color="ButtonColor.SUCCESS"
-				:icon-color="IconColor.SUCCESS"
-				:variant="ButtonVariant.TEXT"
+			<phone-call-button
+				:number="firstCommunication.destination"
 				:loading="loading"
-				:aria-label="t('ui.pages.contacts.phones.call', { number: firstCommunication.destination })"
-				width-by-content
 				@click="call(firstCommunication)"
 			/>
 			<span class="offline-member-phones-cell__number">{{ firstCommunication.destination }}</span>
@@ -32,7 +25,7 @@
 								+{{ otherCommunicationsCount }}
 							</wt-chip>
 						</template>
-						{{ t('ui.pages.contacts.phones.moreNumbers', { count: otherCommunicationsCount }) }}
+						{{ t('ui.reusable.moreCount',{ count: otherCommunicationsCount }) }}
 					</wt-tooltip>
 				</template>
 
@@ -49,27 +42,26 @@
 			</wt-context-menu>
 		</template>
 
-		<span v-else>{{ t('ui.pages.contacts.phones.noPhone') }}</span>
+		<span
+			v-else
+			class="offline-member-phones-cell__empty ws-typo-body-2"
+		>
+			{{ t('ui.pages.contacts.phones.noPhone') }}
+		</span>
 	</div>
 </template>
 
 <script setup lang="ts">
 import {
-	WtButton,
 	WtChip,
 	WtContextMenu,
 	WtIcon,
 	WtTooltip,
 } from '@webitel/ui-sdk/components';
-import {
-	ButtonColor,
-	ButtonVariant,
-	ChipColor,
-	ComponentSize,
-	IconColor,
-} from '@webitel/ui-sdk/enums';
+import { ChipColor, ComponentSize, IconColor } from '@webitel/ui-sdk/enums';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import PhoneCallButton from '../../../../../../components/phone-call-button/phone-call-button.vue';
 import type { OfflineMemberCommunication } from '../types/OfflineMember.types';
 
 const props = defineProps<{
@@ -138,8 +130,8 @@ function onCommunicationOptionClick({
 	gap: var(--spacing-xs);
 }
 
-.offline-member-phones-cell__call {
-	flex-shrink: 0;
+.offline-member-phones-cell__empty {
+	color: var(--text-disabled-color);
 }
 
 .offline-member-phones-cell__more {

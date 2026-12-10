@@ -312,16 +312,16 @@ test.describe('closed chats', () => {
 				'Chat',
 				'Info',
 				'Post-processing',
-				'Interaction',
+				'Interactions',
 				'Contact',
 				'Iframe',
 			]);
 			await expect(
-				page.locator('.the-chat-window [aria-disabled="true"]'),
+				page.locator('.the-chat-window .wt-tab:disabled'),
 			).toHaveCount(4);
 
-			// the button still takes the click; the window just ignores it
-			await windowTab(page, 'Post-processing').click();
+			// WtTabs disables the button itself, so it cannot be picked
+			await expect(windowTab(page, 'Post-processing')).toBeDisabled();
 			await expect(windowTab(page, 'Chat')).toHaveClass(/wt-tab--highlight/);
 			await expect(page.locator('.chat-history')).toBeVisible();
 		});

@@ -13,7 +13,7 @@
             <template #aside>
                 <time
                     v-if="time"
-                    class="chat-preview__time typo-caption"
+                    class="chat-preview__time ws-typo-caption"
                 >
                     {{ time }}
                 </time>
@@ -30,6 +30,7 @@
             :text="preview.lastMessage.body"
             :sender="preview.lastMessage.sender"
             :name="preview.name"
+            :is-unread="previewsStore.isUnread(threadId)"
         />
         <chat-preview-footer
             v-if="preview.queueName"

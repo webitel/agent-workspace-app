@@ -9,9 +9,6 @@ export default {
 				tooltip: 'Ви будете отримувати дзвінки тільки з черг',
 			},
 		},
-		clientIdentity: {
-			unknownContact: 'Невідомий контакт',
-		},
 		chatPreview: {
 			onlyUnread: 'Лише непрочитані чати',
 		},
@@ -29,13 +26,11 @@ export default {
 		notifications: {
 			offer: {
 				title: {
-					call: 'Вхідний дзвінок',
-					chat: 'Вхідний чат',
+					call: 'Запит вхідного дзвінка',
+					chat: 'Запит вхідного чату',
 				},
-				unknownContact: 'Невідомий контакт',
-				queue: 'Черга',
 				channel: 'Канал',
-				waitingTime: 'Час очікування',
+				timeToAccept: 'Час на прийняття',
 				accept: 'Прийняти',
 				decline: 'Відхилити',
 			},
@@ -47,6 +42,7 @@ export default {
 		reusable: {
 			run: 'Запустити',
 			nothingToShowHere: 'Тут нічого немає',
+			started: 'Розпочато',
 			startedAt: 'Початок',
 			endedAt: 'Завершено',
 			username: "Ім'я користувача",
@@ -54,14 +50,18 @@ export default {
 			phoneNumber: 'Номер телефону',
 			waitTime: 'Час очікування',
 			select: 'Обрати',
+			unknownContact: 'Невідомий контакт',
+			info: 'Інформація',
+			interactions: 'Взаємодії',
+			moreCount: '+ ще {count}',
 		},
 		numpad: {
-			call: 'Зателефонувати',
+			call: 'Подзвонити',
 		},
 		processing: {
 			postProcessing: {
-				title: 'Постобробка',
-				extend: 'Продовжити постобробку',
+				title: 'Пост-обробка',
+				extend: 'Продовжити пост-обробку',
 				extensionsLeft: 'Залишилось продовжень: {count}',
 			},
 		},
@@ -77,17 +77,25 @@ export default {
 				},
 				selectOrCreateContact: {
 					title: 'Виберіть контакт або створіть новий',
-					text: 'Виберіть контакт зі списку, щоб переглянути його дані, або створіть новий.',
+					text: 'Виберіть контакт зі списку для перегляду деталей або створіть новий.',
 				},
 				createContact: 'Створити контакт',
 				addContacts: 'Додати контакти',
 				profile: 'Профіль',
-				info: 'Інформація',
 				groups: 'Групи',
 				attributes: 'Атрибути',
 				noAttributes: 'Користувацькі змінні не задано',
 				communicationOptions: "Способи зв'язку",
 				contactPosition: 'Контакт {current} з {count}',
+				search: {
+					title: 'Пошук контакту',
+					noResults: 'Результатів не знайдено',
+					modes: {
+						name: "Ім'я",
+						destination: 'Номер або email',
+						variables: 'Атрибут',
+					},
+				},
 			},
 		},
 		pages: {
@@ -97,32 +105,26 @@ export default {
 					offline: 'Офлайн',
 					selfAssigned: 'Самостійно призначені',
 				},
+				searchByNumber: 'Пошук за номером',
 				tabs: {
-					info: 'Інфо',
-					postProcessing: 'Постобробка',
-					interaction: 'Взаємодії',
-					screenshots: 'Скріншоти',
-					contact: 'Контакт',
 					iframe: 'iFrame',
 				},
 			},
 			chats: {
 				pageTabs: {
-					active: 'Активні',
 					closed: 'Закриті',
 				},
 				tabs: {
-					chat: 'Чат',
-					info: 'Інфо',
-					postProcessing: 'Постобробка',
-					interaction: 'Взаємодія',
-					contact: 'Контакт',
 					iframe: 'Iframe',
 				},
 				topBar: {
 					pin: 'Закріпити чат',
 					transfer: 'Перевести чат',
 					end: 'Завершити чат',
+				},
+				transfer: {
+					bots: 'Боти',
+					submit: 'Перевести',
 				},
 				closed: {
 					notFound: 'Чат не знайдено',
@@ -150,45 +152,65 @@ export default {
 					},
 					callInfo: {
 						title: 'Інформація',
-						postprocessing: 'Постобробка',
 						agentDescription: 'Коментар оператора',
 					},
 				},
 			},
 			contacts: {
 				phones: {
-					call: 'Зателефонувати на {number}',
-					moreNumbers: '+{count} ще номер(ів)',
+					call: 'Подзвонити на {number}',
 					noPhone: 'Немає телефону',
 				},
-			},
-			tableActionPanel: {
-				variableColumnSelect: {
-					title: 'Вибрати колонки зі змінними',
+				chats: {
+					noChat: 'Немає чату',
+				},
+				emails: {
+					noEmail: 'Немає email',
+				},
+				groups: {
+					noGroup: 'Немає групи',
 				},
 			},
 		},
 		call: {
+			ringing: 'Виклик',
 			activeCall: {
 				inCall: 'У розмові',
 				onHold: 'На утриманні',
+				hungUp: 'Завершено',
 				actions: {
 					numpad: 'Клавіатура',
 					mute: 'Вимкнути мікрофон',
 					hold: 'Утримання',
 					camera: 'Камера',
-					message: 'Повідомлення',
 					transfer: 'Переадресація',
+					bridge: "З'єднати дзвінки",
 					hangup: 'Завершити дзвінок',
 					openFullView: 'Відкрити повний вигляд',
 				},
 			},
+			bridge: {
+				title: "З'єднання дзвінків",
+				connect: "З'єднати",
+			},
+			transfer: {
+				title: 'Переведення дзвінка',
+				emptyList: 'Нічого не знайдено',
+				columns: {
+					name: "Ім'я",
+				},
+				phoneLabel: 'Перевести на номер',
+				phonePlaceholder: 'Введіть номер телефону',
+				modes: {
+					blind: 'Сліпий',
+					consult: 'Консультативний',
+				},
+			},
 			outboundCall: {
-				ringing: 'Виклик',
 				noAnswer: 'Немає відповіді',
-				noAnswerDescription: 'Телефон абонента не відповів на виклик.',
+				noAnswerDescription: 'Телефон одержувача не відповів на запит.',
 				retryCall: 'Повторити дзвінок',
-				backToDialpad: 'Назад до набору номера',
+				backToDialpad: 'Повернутися до набору номера',
 			},
 			direction: {
 				[CallDirection.Inbound]: 'Вхідний дзвінок',
@@ -202,6 +224,11 @@ export default {
 			holdToggleFailed:
 				'Не вдалося поставити дзвінок на утримання або зняти з нього. Спробуйте ще раз.',
 			dtmfFailed: 'Не вдалося надіслати цифру. Спробуйте ще раз.',
+			transferFailed: 'Не вдалося переадресувати дзвінок. Спробуйте ще раз.',
+			bridgeFailed: "Не вдалося з'єднати дзвінки. Спробуйте ще раз.",
+		},
+		chats: {
+			transferFailed: 'Не вдалося перевести чат. Спробуйте ще раз.',
 		},
 		websocket: {
 			[DeviceNotAllowPermissionError.id]:
