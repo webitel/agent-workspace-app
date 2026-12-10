@@ -42,7 +42,8 @@ import { useElapsedSec } from '../../../../../ui/composables/useElapsedSec';
 import CommunicationInfoFields from '../../../../../ui/sidebar/components/communication-info/communication-info-fields.vue';
 import CommunicationInfoHeader from '../../../../../ui/sidebar/components/communication-info/communication-info-header.vue';
 import type { CommunicationInfoField } from '../../../../../ui/sidebar/components/communication-info/types/CommunicationInfoField.types';
-import { toChannelBrand, toChannelIcon } from '../../../scripts/chatChannel';
+import { ChatChannelBrand } from '../../../enums/ChatChannelBrand.enum';
+import { ChatChannelIcon } from '../../../enums/ChatChannelIcon.enum';
 import type { ChatInfoPanelContent } from '../types/ChatInfoPanelContent.types';
 
 const props = defineProps<{
@@ -52,12 +53,17 @@ const props = defineProps<{
 const { t } = useI18n();
 
 // a channel of no known type is still a chat
-const icon = computed(() => toChannelIcon(props.content.channelType) ?? 'chat');
+const icon = computed(
+	() =>
+		(props.content.channelType && ChatChannelIcon[props.content.channelType]) ||
+		'chat',
+);
 
 // "WhatsApp Chat"; a widget, a portal or a custom gateway is just "Chat"
 const title = computed(() => {
 	const chat = t('objects.chat.chat', 1);
-	const brand = toChannelBrand(props.content.channelType);
+	const brand =
+		props.content.channelType && ChatChannelBrand[props.content.channelType];
 	return brand ? `${brand} ${chat}` : chat;
 });
 

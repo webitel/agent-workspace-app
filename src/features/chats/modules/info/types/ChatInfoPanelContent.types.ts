@@ -1,11 +1,11 @@
-import type { ChannelType } from '../../../scripts/chatChannel';
+import type { ChatChannelType } from '../../../enums/ChatChannelType.enum';
 
 /**
  * The chat as the right panel's info block shows it (US_06.03). Absent values
  * are `undefined`, so the block hides the line instead of drawing an empty one.
  */
 export interface ChatInfoPanelContent {
-	channelType?: ChannelType;
+	channelType?: ChatChannelType;
 	/** the chat channel's address, or its name when it has none */
 	channel?: string;
 	/**

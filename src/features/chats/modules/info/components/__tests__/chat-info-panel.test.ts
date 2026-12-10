@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import CommunicationInfoFields from '../../../../../../ui/sidebar/components/communication-info/communication-info-fields.vue';
 import CommunicationInfoHeader from '../../../../../../ui/sidebar/components/communication-info/communication-info-header.vue';
-import { ChannelType } from '../../../../scripts/chatChannel';
+import { ChatChannelType } from '../../../../enums/ChatChannelType.enum';
 import type { ChatInfoPanelContent } from '../../types/ChatInfoPanelContent.types';
 import ChatInfoPanel from '../chat-info-panel.vue';
 
@@ -14,7 +14,7 @@ const ACCEPTED_AT = 1_700_000_020_000;
 const buildContent = (
 	overrides: Partial<ChatInfoPanelContent> = {},
 ): ChatInfoPanelContent => ({
-	channelType: ChannelType.ThreadChannelTypeWhatsapp,
+	channelType: ChatChannelType.ThreadChannelTypeWhatsapp,
 	channel: '+18005550192',
 	from: '+12023417842',
 	queueName: 'Support',
@@ -69,10 +69,42 @@ describe('chat-info-panel', () => {
 		});
 	});
 
+	it('draws Viber BM with the Infobip logo and titles it as Viber (AC_06.03.02)', () => {
+		const wrapper = mountPanel(
+			buildContent({
+				channelType: ChatChannelType.ThreadChannelTypeViberBm,
+			}),
+		);
+
+		expect(wrapper.findComponent(CommunicationInfoHeader).props()).toEqual({
+			icon: 'messenger-infobip',
+			color: IconColor.CHAT,
+			title: 'Viber objects.chat.chat',
+		});
+	});
+
+	it('titles both Telegram gateways as Telegram', () => {
+		const titleOf = (channelType: ChatChannelType) =>
+			mountPanel(
+				buildContent({
+					channelType,
+				}),
+			)
+				.findComponent(CommunicationInfoHeader)
+				.props('title');
+
+		expect(titleOf(ChatChannelType.ThreadChannelTypeTelegramBot)).toBe(
+			'Telegram objects.chat.chat',
+		);
+		expect(titleOf(ChatChannelType.ThreadChannelTypeTelegramApp)).toBe(
+			'Telegram objects.chat.chat',
+		);
+	});
+
 	it('titles a chat of no messenger just as a chat', () => {
 		const wrapper = mountPanel(
 			buildContent({
-				channelType: ChannelType.ThreadChannelTypeWidget,
+				channelType: ChatChannelType.ThreadChannelTypeWidget,
 			}),
 		);
 

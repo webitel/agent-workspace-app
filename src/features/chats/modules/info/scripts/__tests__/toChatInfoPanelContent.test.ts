@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Task } from 'webitel-sdk';
 
-import { ChannelType } from '../../../../scripts/chatChannel';
+import { ChatChannelType } from '../../../../enums/ChatChannelType.enum';
 import type { IThread } from '../../../../types/ChatSession.types';
 import { toChatInfoPanelContent } from '../toChatInfoPanelContent';
 
@@ -41,7 +41,7 @@ const buildThread = (overrides: Record<string, unknown> = {}): IThread =>
 	({
 		id: 'thread-1',
 		channel: {
-			type: ChannelType.ThreadChannelTypeWhatsapp,
+			type: ChatChannelType.ThreadChannelTypeWhatsapp,
 			name: 'WA gateway',
 			address: '+18005550192',
 		},
@@ -87,7 +87,7 @@ describe('toChatInfoPanelContent', () => {
 				thread: buildThread(),
 			}),
 		).toEqual({
-			channelType: ChannelType.ThreadChannelTypeWhatsapp,
+			channelType: ChatChannelType.ThreadChannelTypeWhatsapp,
 			channel: '+18005550192',
 			from: '+12023417842',
 			queueName: 'Support',
@@ -115,7 +115,7 @@ describe('toChatInfoPanelContent', () => {
 			task: buildTask(),
 			thread: buildThread({
 				channel: {
-					type: ChannelType.ThreadChannelTypeWidget,
+					type: ChatChannelType.ThreadChannelTypeWidget,
 					name: 'Site widget',
 				},
 			}),

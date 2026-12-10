@@ -1,7 +1,8 @@
 import type { Task } from 'webitel-sdk';
 
-import { ChannelType, toChatChannelType } from '../../../scripts/chatChannel';
+import { ChatChannelType } from '../../../enums/ChatChannelType.enum';
 import { findClientContact } from '../../../scripts/findClientContact';
+import { toChatChannelType } from '../../../scripts/toChatChannelType';
 import type { IThread } from '../../../types/ChatSession.types';
 import type { ChatInfoPanelContent } from '../types/ChatInfoPanelContent.types';
 
@@ -10,9 +11,9 @@ const TRANSFER_QUEUE_NAME = 'transfer';
 
 // Types whose username is not for people to read: Facebook's is the page-scoped
 // id (PSID), WhatsApp's the phone number without its plus (wa_id).
-const UNREADABLE_USERNAME_TYPES: ReadonlySet<ChannelType> = new Set([
-	ChannelType.ThreadChannelTypeFacebook,
-	ChannelType.ThreadChannelTypeWhatsapp,
+const UNREADABLE_USERNAME_TYPES: ReadonlySet<ChatChannelType> = new Set([
+	ChatChannelType.ThreadChannelTypeFacebook,
+	ChatChannelType.ThreadChannelTypeWhatsapp,
 ]);
 
 /**

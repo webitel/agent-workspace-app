@@ -57,7 +57,8 @@ own contact type, not from the thread's channel, so it holds when the thread
 names no channel. A client with none of the three has no From line.
 
 **The logo and the title follow the channel's type**, one `Record` per concern
-in `features/chats/scripts/chatChannel.ts`, keyed by every type the backend
+in `features/chats/enums/` (`ChatChannelIcon`, `ChatChannelBrand`), keyed by
+every type the backend
 sends, so a new type fails the typecheck until it has an entry. Viber BM is
 drawn with the Infobip logo. The title is the messenger's brand, a constant
 rather than a locale key since a brand reads the same in every language,
