@@ -63,6 +63,11 @@ export default {
 				extend: 'Przedłuż przetwarzanie końcowe',
 				extensionsLeft: 'Pozostałe przedłużenia: {count}',
 			},
+			reporting: {
+				isSuccess: 'Czy zadanie zakończyło się sukcesem?',
+				nextDistributeAtTitle: 'Zaplanować następne zadanie?',
+				nextDistributeAt: 'Czas następnego zadania',
+			},
 		},
 		variables: {
 			empty: 'Brak zmiennych',

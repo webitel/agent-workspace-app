@@ -63,6 +63,11 @@ export default {
 				extend: 'Gia hạn xử lý sau',
 				extensionsLeft: 'Số lần gia hạn còn lại: {count}',
 			},
+			reporting: {
+				isSuccess: 'Nhiệm vụ này có thành công không?',
+				nextDistributeAtTitle: 'Lên lịch nhiệm vụ tiếp theo?',
+				nextDistributeAt: 'Thời gian nhiệm vụ tiếp theo',
+			},
 		},
 		variables: {
 			empty: 'Không có biến',

@@ -63,6 +63,11 @@ export default {
 				extend: 'Extend post-processing',
 				extensionsLeft: 'Extensions left: {count}',
 			},
+			reporting: {
+				isSuccess: 'Was this task successful?',
+				nextDistributeAtTitle: 'Schedule next task?',
+				nextDistributeAt: 'Next task time',
+			},
 		},
 		variables: {
 			empty: 'No variables',

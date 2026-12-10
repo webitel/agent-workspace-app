@@ -63,6 +63,11 @@ export default {
 				extend: 'Продовжити пост-обробку',
 				extensionsLeft: 'Залишилось продовжень: {count}',
 			},
+			reporting: {
+				isSuccess: 'Задача була успішна?',
+				nextDistributeAtTitle: 'Запланувати наступну задачу?',
+				nextDistributeAt: 'Час наступної задачі',
+			},
 		},
 		variables: {
 			empty: 'Змінних немає',
