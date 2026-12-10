@@ -4,7 +4,7 @@
 			:data="dataList"
 			:headers="shownHeaders"
 			:lazy="true"
-			:selected="selected"
+			:selectable="false"
 			:on-loading="onLoading"
 			data-key="id"
 			sortable
@@ -14,10 +14,20 @@
 			@sort="(column, order) => updateSort(column, order)"
 			@column-resize="columnResize"
 			@column-reorder="columnReorder"
-			@update:selected="updateSelected"
 		>
 			<template #name="{ item }">
-				<username-table-cell :name="item.name" />
+				<username-table-cell
+					:name="item.name"
+					clickable
+					@click="selectContactOrUnknown(item.crmContactId)"
+				/>
+			</template>
+
+			<template #source="{ item }">
+				<chat-source-table-cell
+					:type="item.sourceType"
+					:name="item.source"
+				/>
 			</template>
 
 			<template #startedAt="{ item }">
@@ -32,7 +42,7 @@
 				<wt-icon-btn
 					icon="ws-chat"
 					:size="ComponentSize.SM"
-					color="chat"
+					:color="IconColor.CHAT"
 					@click="chatsStore.openChat(item.id)"
 				/>
 			</template>
@@ -42,28 +52,36 @@
 
 <script setup lang="ts">
 import { WtTable } from '@webitel/ui-sdk/components';
-import { ComponentSize, FormatDateMode } from '@webitel/ui-sdk/enums';
+import {
+	ComponentSize,
+	FormatDateMode,
+	IconColor,
+} from '@webitel/ui-sdk/enums';
 import { convertDuration } from '@webitel/ui-sdk/scripts';
 import { formatDate } from '@webitel/ui-sdk/utils';
 import { storeToRefs } from 'pinia';
 import { ref } from 'vue';
 import { useChatsStore } from '../../../../../../features/chats/store/chats';
+import { useSidebarSelectionStore } from '../../../../../sidebar/store/sidebar-selection';
 import UsernameTableCell from '../../../../components/username-table-cell.vue';
+import ChatSourceTableCell from '../../components/chat-source-table-cell.vue';
 import { useActiveChatsDataListStore } from './store/active-chats';
 
 const store = useActiveChatsDataListStore();
 const chatsStore = useChatsStore();
 
+// The panel shows CRM contacts only: a thread with no contact picked by an
+// operator opens as an unknown contact (ADR-0019)
+const { selectContactOrUnknown } = useSidebarSelectionStore();
+
 const {
 	initialize,
 	appendToDataList,
 	updateSort,
-	updateSelected,
 	columnResize,
 	columnReorder,
 } = store;
-const { dataList, selected, shownHeaders, next, isLoading } =
-	storeToRefs(store);
+const { dataList, shownHeaders, next, isLoading } = storeToRefs(store);
 
 const isInitializing = ref(true);
 

@@ -10,7 +10,10 @@ import type { ApiModule } from '@webitel/api-services/api/types';
 import type { WebitelImApiGatewayV1Thread } from '@webitel/api-services/gen/models';
 import { getWebitelImApiGatewayV1Threadmanagement } from '@webitel/api-services/gen-wire';
 
+import type { ChatChannelType } from '../../../../../../../features/chats/enums/ChatChannelType.enum';
 import { findClientContact } from '../../../../../../../features/chats/scripts/findClientContact';
+import { toChatChannelType } from '../../../../../../../features/chats/scripts/toChatChannelType';
+import { toReadableUsername } from '../../../../../../../features/chats/scripts/toReadableUsername';
 
 const DEFAULT_SORT = '+created_at';
 
@@ -33,17 +36,29 @@ const API_FIELDS = [
 	'members',
 	'last_msg',
 	'channel',
+	'queue',
+	'crm_contact_id',
 ];
 
 export interface ActiveChatRow {
 	id: string;
+	/**
+	 * The client's messenger name, else their username if a person can read
+	 * it, else their phone (AC_02.06.02). The spec puts the identified CRM
+	 * contact's name first, which the thread does not carry.
+	 */
 	name: string;
 	username: string;
-	/** The gate or application the client reached the thread through. */
+	/** The name of the gate or application the client reached the thread through. */
 	source: string;
+	/** The type of that channel, which picks its logo; absent when unknown. */
+	sourceType?: ChatChannelType;
+	queue: string;
 	message: string;
 	startedAt: number;
 	duration: number;
+	/** The CRM contact an operator picked for the thread, if one did. */
+	crmContactId?: string;
 }
 
 /**
@@ -57,12 +72,15 @@ const toActiveChatRow =
 
 		return {
 			id: thread.id ?? '',
-			name: client?.name || client?.username || '',
+			name: client?.name || toReadableUsername(client) || client?.phone || '',
 			username: client?.username ?? '',
 			source: thread.channel?.name ?? '',
+			sourceType: toChatChannelType(thread.channel?.type),
+			queue: thread.queue?.name ?? '',
 			message: thread.lastMsg?.body ?? '',
 			startedAt,
 			duration: Math.floor((loadedAt - startedAt) / 1000),
+			crmContactId: thread.crmContactId || undefined,
 		};
 	};
 
