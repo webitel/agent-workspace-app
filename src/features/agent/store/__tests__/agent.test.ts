@@ -58,6 +58,23 @@ describe('useAgentStore', () => {
 			expect(store.status).toBe('online');
 		});
 
+		it('exposes the activity type and the pause cause from the websocket session', () => {
+			agent.value = agentSession({
+				onlineSkill: {
+					id: 7,
+					name: 'Manual outbound calls',
+				},
+				statusPayload: 'Lunch',
+			});
+			const store = useAgentStore();
+
+			expect(store.onlineSkill).toEqual({
+				id: 7,
+				name: 'Manual outbound calls',
+			});
+			expect(store.statusPayload).toBe('Lunch');
+		});
+
 		it('reports no status while the agent session is absent', () => {
 			agent.value = undefined;
 			const store = useAgentStore();
