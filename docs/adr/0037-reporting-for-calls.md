@@ -35,7 +35,7 @@ hold them, and `task.postProcessData`, where `cc-workspaces` keeps them, is an
 untyped field the SDK does not read.
 
 **The request keeps `cc-workspaces`' shape.** The time of the next call goes as
-`nextDistributeAt`, in naive UTC (WTEL-8323), which is what works in production,
+`nextDistributeAt`, in naive UTC (WTEL-8323): the backend reads that name,
 although the SDK's `Reporting` type names it `next_distribute_at`. It is sent
 only for a failure on a member call, which is all the form shows it for;
 `cc-workspaces` sent it whenever its switch was on.
@@ -60,8 +60,9 @@ as they are.
 - Not known: whether `cc_reporting` releases the task at once or the task waits
   for the deadline. The window works either way: a released task closes it,
   otherwise Edit is offered.
-- Not known which name the backend reads for the next call's time: the request
-  follows `cc-workspaces` rather than the SDK type.
+- The backend reads the next call's time as `nextDistributeAt` (checked on a
+  live queue). The SDK's `Reporting` type is wrong about the name, so the
+  request is cast to it.
 - The next call's default time is an hour from when the agent first opens the
   tab, which can be during the call. Sent much later, it can already be past.
-  `cc-workspaces` behaves the same.
+  Kept as in `cc-workspaces` on purpose.
