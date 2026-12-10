@@ -4,9 +4,8 @@ import i18n from '../../../app/locale/i18n';
 import {
 	type OfferCardContent,
 	OfferKind,
-	type OfferSource,
 } from '../../../ui/notifications/modules/offers/types/Offer.types';
-import { formatVariableValue } from '../../variables/scripts/formatVariableValue';
+import { toOfferVariables } from '../../variables/scripts/toOfferVariables';
 
 /**
  * The call-center adds the gateway to the thread it pushes with a chat task,
@@ -56,22 +55,6 @@ function resolveSource(task: Task): OfferCardContent['source'] {
 		: undefined;
 }
 
-/**
- * The schema's variables, in the order the task holds them; the SDK has
- * already dropped the call-center's own `cc_*` keys. Every one is shown until
- * US_06.02 (WS-66) lets Flow pick which reach the card. None is no variables
- * block at all (AC_06.01.06).
- */
-function resolveVariables(task: Task): OfferSource[] | undefined {
-	const variables = Object.entries(task.variables ?? {}).map(
-		([key, value]) => ({
-			label: key,
-			value: formatVariableValue(value),
-		}),
-	);
-	return variables.length ? variables : undefined;
-}
-
 export function toChatOfferContent(task: Task): OfferCardContent {
 	return {
 		kind: OfferKind.Chat,
@@ -79,10 +62,14 @@ export function toChatOfferContent(task: Task): OfferCardContent {
 		identifier: resolveIdentifier(task),
 		source: resolveSource(task),
 		queueName: task.queue?.name || undefined,
-		variables: resolveVariables(task),
+		/**
+		 * The schema's variables; the SDK has already dropped the call-center's
+		 * own `cc_*` keys. Every one is shown until US_06.02 (WS-66) lets Flow
+		 * pick which reach the card.
+		 */
+		variables: toOfferVariables(task.variables),
 		body: task.thread?.lastMsg,
-		waitingSince: task.offeringAt || undefined,
-		maxWaitSec: task.acceptTimeoutSec || undefined,
-		isCountdown: true,
+		offeredAt: task.offeringAt || undefined,
+		acceptTimeoutSec: task.acceptTimeoutSec || undefined,
 	};
 }

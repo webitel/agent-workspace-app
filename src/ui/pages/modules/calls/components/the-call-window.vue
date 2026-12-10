@@ -79,7 +79,7 @@ const isPostProcessing = computed(() =>
 /**
  * @author Oleksandr Palonnyi
  * A queue with post-processing but no form schema still needs the tab: the
- * agent finishes with Reporting there instead (ADR-0036). The SDK allows it
+ * agent finishes with Reporting there instead (ADR-0037). The SDK allows it
  * from the call's answer on, as cc-workspaces showed it. The queue's form flag
  * (`task.hasForm`), not the form itself, rules it out: a queue with a schema
  * sends its form later (on bridge, mid-call, between two forms), and Reporting
@@ -153,7 +153,7 @@ function handleTabChange(tab: CallWindowTabItem) {
  * @author Oleksandr Palonnyi
  * keep-alive preserves each panel (form input, table sort) across switches;
  * leaving the window altogether keeps the input too, since it lives on the SDK
- * form (ADR-0004, AC_13.02.04) or in the attempt's reporting store (ADR-0036).
+ * form (ADR-0004, AC_13.02.04) or in the attempt's reporting store (ADR-0037).
  * [WS-205](https://webitel.atlassian.net/browse/WS-205) [FE][NWS] Не відображається вкладка Post-processing, якщо в черзі увімкнено постобробку без схеми постобробки
  */
 const currentTab = computed(() => {

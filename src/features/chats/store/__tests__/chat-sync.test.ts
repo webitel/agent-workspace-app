@@ -135,9 +135,8 @@ vi.mock('../../../../app/api/socket/composables/useWebSocketClient', () => ({
 vi.mock('../../../../ui/notifications/modules/offers/store/offers', () => ({
 	useOffersStore: () => ({
 		initialize: vi.fn(),
-		notify: vi.fn(),
+		reconcile: vi.fn(),
 		dismiss: vi.fn(),
-		retainOnly: vi.fn(),
 	}),
 }));
 

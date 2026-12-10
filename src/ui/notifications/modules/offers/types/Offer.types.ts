@@ -44,31 +44,25 @@ export interface OfferCardContent {
 	queueName?: string;
 	/**
 	 * Variables passed on the schema (AC_06.01.01), display-ready. Chats fill
-	 * them with every task variable; narrowing that down is the Flow setting of
+	 * them with every task variable, calls with every call variable (the set
+	 * the call's Info tab shows); narrowing that down is the Flow setting of
 	 * US_06.02 (WS-66 / WS-67). Absent renders no variables.
 	 */
 	variables?: OfferSource[];
 	/** Last customer message — chats only. */
 	body?: string;
 	/**
-	 * Epoch ms the customer started waiting; the timer ticks from this. Optional
-	 * because not every channel can supply one: chat tasks expose no queue-entry
-	 * timestamp we trust yet (WS-35), and a wrong number is worse than none —
-	 * the elapsed-wait block is hidden instead.
-	 *
-	 * For a countdown, this is the offer epoch.
+	 * Epoch ms the offer reached the agent; the time to accept counts down from
+	 * here (AC_14.01.04, AC_06.01.05). Optional because not every offer has a
+	 * deadline, and a wrong one is worse than none — the block is hidden instead.
 	 */
-	waitingSince?: number;
+	offeredAt?: number;
 	/**
-	 * Queue "Max wait time" in seconds, the progress bar denominator. Undefined
-	 * until the backend exposes it (WS-16 / WS-35) — the bar hides, the counter
-	 * still runs.
-	 *
-	 * For a countdown, this is the accept timeout in seconds.
+	 * The team's Call or Chat accept timeout in seconds: where the countdown
+	 * starts and the line's denominator. Undefined means no deadline, and hides
+	 * the block.
 	 */
-	maxWaitSec?: number;
-	/** Enables a countdown where an accept timeout is available. */
-	isCountdown?: boolean;
+	acceptTimeoutSec?: number;
 }
 
 export interface Offer {

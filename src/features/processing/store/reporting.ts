@@ -14,7 +14,7 @@ export const NEXT_CALL_DEFAULT_DELAY_MS = 60 * 60 * 1000;
  * Reporting has no form on the SDK task to keep its values, unlike a
  * processing form (ADR-0004), so this store keeps them for one attempt. It
  * lives as long as the task, so leaving the Call window keeps what the agent
- * filled in (ADR-0036).
+ * filled in (ADR-0037).
  * [WS-205](https://webitel.atlassian.net/browse/WS-205) [FE][NWS] Не відображається вкладка Post-processing, якщо в черзі увімкнено постобробку без схеми постобробки
  */
 const reportingStores = defineKeyedStore(
