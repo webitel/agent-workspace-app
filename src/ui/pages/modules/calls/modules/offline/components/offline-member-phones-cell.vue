@@ -25,7 +25,7 @@
 								+{{ otherCommunicationsCount }}
 							</wt-chip>
 						</template>
-						{{ t('ui.pages.contacts.phones.moreNumbers', { count: otherCommunicationsCount }) }}
+						{{ t('ui.reusable.moreCount',{ count: otherCommunicationsCount }) }}
 					</wt-tooltip>
 				</template>
 

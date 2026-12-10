@@ -52,6 +52,7 @@ export default {
 			unknownContact: 'Liên hệ không xác định',
 			info: 'Thông tin',
 			interactions: 'Tương tác',
+			moreCount: '+ {count} khác',
 		},
 		numpad: {
 			call: 'Gọi',
@@ -120,6 +121,10 @@ export default {
 					transfer: 'Chuyển cuộc trò chuyện',
 					end: 'Kết thúc cuộc trò chuyện',
 				},
+				transfer: {
+					bots: 'Bot',
+					submit: 'Chuyển',
+				},
 				closed: {
 					notFound: 'Không tìm thấy cuộc trò chuyện',
 					loadError: 'Không thể tải cuộc trò chuyện',
@@ -153,15 +158,12 @@ export default {
 			contacts: {
 				phones: {
 					call: 'Gọi {number}',
-					moreNumbers: '+{count} số khác',
 					noPhone: 'Không có số điện thoại',
 				},
 				chats: {
-					moreChats: '+{count} chat khác',
 					noChat: 'Không có chat',
 				},
 				emails: {
-					moreEmails: '+{count} email khác',
 					noEmail: 'Không có email',
 				},
 				groups: {
@@ -223,6 +225,9 @@ export default {
 			dtmfFailed: 'Không thể gửi chữ số. Vui lòng thử lại.',
 			transferFailed: 'Không thể chuyển cuộc gọi. Vui lòng thử lại.',
 			bridgeFailed: 'Không thể kết nối các cuộc gọi. Vui lòng thử lại.',
+		},
+		chats: {
+			transferFailed: 'Không thể chuyển cuộc trò chuyện. Vui lòng thử lại.',
 		},
 		websocket: {
 			[DeviceNotAllowPermissionError.id]:

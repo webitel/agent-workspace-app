@@ -117,7 +117,14 @@ and should not be carried over wholesale.
   contact is created in the right panel: the form checks, the panel saves and
   decides what follows; a call links it through SELECT's path, only to the call
   it was made for; phones and emails take their channel's default type.
-- [ADR-0033](docs/adr/0033-chat-info-panel.md) — a chat's info block in the
+- [ADR-0033](docs/adr/0033-hotkeys-are-taken-by-components.md) — hotkeys are
+  taken by the components on screen through `useHotkey`, Alt and the physical
+  key only, and a press goes to one subscriber: the latest regular one, else a
+  fallback.
+- [ADR-0035](docs/adr/0035-contact-search-ends-by-clearing-the-query.md) — the
+  right panel's contact search has no Cancel: clearing the query ends it and
+  gives the identified contacts back, superseding that part of ADR-0020.
+- [ADR-0036](docs/adr/0036-chat-info-panel.md) — a chat's info block in the
   right panel: Channel is the chat channel's address, From the client's phone,
   else a readable username, else their messenger name, logo and title
   by channel type, and a timer from acceptance that runs on through
@@ -441,7 +448,8 @@ cell, which would read as data that failed to load.
 **Counter chip** ("+N", the spec's "чіпс лічильник") — the chip beside the one
 value a table cell shows when a row has several, counting the ones not shown.
 What hovering and clicking it give depends on the column. In the Phone number,
-Chat and Email columns its tooltip names the count ("+N more email(s)") and a
+Chat and Email columns its tooltip names the count, the same text in all three
+("+ N more", «+ ще N»: no channel word, so no plural or case to inflect), and a
 click opens a menu of the other values. In the Group column its tooltip lists
 every group the contact belongs to, the shown one included, and there is no
 menu. A row with a single value has no Counter chip.
@@ -453,7 +461,8 @@ time. Being identified does not link the contact to the call.
 **Contact search** — the agent's own look-up of contacts in the right panel while
 the call is an **Active call**, by Name, Destination (phone or email) or Attribute
 (`key=value`). Its result replaces the identified contacts for as long as it is
-shown, and **Cancel** gives them back. It only shows contacts and links nothing,
+shown; clearing the search field gives them back, as there is no Cancel by design
+(ADR-0035). It only shows contacts and links nothing,
 even when it finds one; the agent links the one on screen with SELECT, whether
 the search found one or several (BA). That differs from **Identified contacts**,
 where the only one is linked automatically. A search that finds nothing
@@ -484,6 +493,19 @@ the code calls it the sidebar. Only the agent opens and closes it (ADR-0019).
 no CRM contact behind it: the row has no linked contact, or the search by its
 number finds none or the contacts are hidden. Not a member's or a schema's
 name, which the panel never shows in a contact's place.
+
+**Hotkey** — an Alt key combination (Option on macOS) that does what a button
+on screen does, without the agent reaching for the mouse. It works whatever
+field has focus. Enter, Shift+Enter and "/" are not hotkeys: they belong to the
+field they are typed in (ADR-0033).
+
+**Hotkey target** — the interaction a hotkey acts on, which the spec calls
+"активна взаємодія". It is not an **Active call**: it can be a chat, an
+**Offer**, or a call already on hold. For accepting, it is the Offer whose window
+is open, otherwise the oldest Offer card. For the rest, it is what the central
+area shows (the call in the Call window, or the chat, or an Offer's window, which
+is then declined rather than ended), and failing that the one call that is live.
+A hotkey with no target does nothing.
 
 ## Conventions
 

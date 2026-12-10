@@ -166,6 +166,16 @@ describe('the-contacts-panel', () => {
 		expect(getTitle(wrapper)).toBe('ui.sidebar.contact.profile');
 	});
 
+	it('lets the agent add phones and emails to the selected contact (WS-171)', async () => {
+		const wrapper = mountPanel();
+
+		await selectContact('1');
+
+		expect(
+			wrapper.findComponent(ContactCardById).props('canAddCommunication'),
+		).toBe(true);
+	});
+
 	it('closes the create form when a new contact is selected', async () => {
 		const wrapper = mountPanel();
 		await openCreateForm(wrapper);

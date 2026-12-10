@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { toTransferAgentRows } from '../toTransferAgentRows';
 
 describe('toTransferAgentRows', () => {
-	it('maps the name, the team and the status of an agent', () => {
+	it('maps the name, the team, the status and the user of an agent', () => {
 		expect(
 			toTransferAgentRows([
 				{
@@ -16,6 +16,9 @@ describe('toTransferAgentRows', () => {
 					userPresenceStatus: {
 						status: 'sip',
 					},
+					user: {
+						id: '42',
+					},
 				},
 			]),
 		).toEqual([
@@ -24,11 +27,12 @@ describe('toTransferAgentRows', () => {
 				name: 'John Doe',
 				teamName: 'Support',
 				status: 'online',
+				userId: '42',
 			},
 		]);
 	});
 
-	it('keeps a row for an agent without a name, a team or a status', () => {
+	it('keeps a row for an agent without a name, a team, a status or a user', () => {
 		expect(
 			toTransferAgentRows([
 				{
@@ -41,6 +45,7 @@ describe('toTransferAgentRows', () => {
 				name: '',
 				teamName: undefined,
 				status: undefined,
+				userId: undefined,
 			},
 		]);
 	});
@@ -62,6 +67,7 @@ describe('toTransferAgentRows', () => {
 				name: 'Jane Roe',
 				teamName: undefined,
 				status: undefined,
+				userId: undefined,
 			},
 		]);
 	});

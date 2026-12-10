@@ -21,22 +21,7 @@
 					:current="{ value: activeTab }"
 					:tabs="tabs"
 					@change="handleTabChange"
-				>
-					<!-- WtTabs has no disabled state; its buttons stay clickable, so the
-					     handler ignores these and the span below greys the label out -->
-					<template
-						v-for="tab in disabledTabs"
-						:key="tab.value"
-						#[tab.value]
-					>
-						<span
-							class="the-chat-window__tab--disabled"
-							aria-disabled="true"
-						>
-							{{ tab.text }}
-						</span>
-					</template>
-				</wt-tabs>
+				/>
 				<!-- the panel shows a chat with a task only (closed and internal chats come later) -->
 				<sidebar-toggle-btn v-if="task" />
 			</div>
@@ -205,8 +190,6 @@ const tabs = computed<ChatWindowTabItem[]>(() => [
 	},
 ]);
 
-const disabledTabs = computed(() => tabs.value.filter((tab) => tab.disabled));
-
 function handleTabChange(tab: ChatWindowTabItem) {
 	if (tab.disabled) return;
 	activeTab.value = tab.value as ChatWindowTab;
@@ -317,11 +300,6 @@ watch(hasForm, (value) => {
 
 	flex: 1;
 	min-width: 0;
-}
-
-.the-chat-window__tab--disabled {
-	display: block;
-	opacity: 0.4;
 }
 
 .the-chat-window__loader,

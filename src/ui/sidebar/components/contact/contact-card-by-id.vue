@@ -4,6 +4,7 @@
 		<contact-card
 			v-else-if="contact"
 			:contact="contact"
+			:can-add-communication="canAddCommunication"
 			@changed="reload"
 		/>
 	</div>
@@ -22,6 +23,8 @@ import ContactCard from './contact-card.vue';
  */
 const props = defineProps<{
 	contactId: string;
+	/** passed to the Communication section, which documents it */
+	canAddCommunication?: boolean;
 }>();
 
 const { contact, isLoading, reload } = useContact(toRef(props, 'contactId'));

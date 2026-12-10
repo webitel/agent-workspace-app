@@ -52,6 +52,7 @@ export default {
 			unknownContact: 'Неизвестный контакт',
 			info: 'Информация',
 			interactions: 'Взаимодействия',
+			moreCount: '+ еще {count}',
 		},
 		numpad: {
 			call: 'Позвонить',
@@ -120,6 +121,10 @@ export default {
 					transfer: 'Перевести чат',
 					end: 'Завершить чат',
 				},
+				transfer: {
+					bots: 'Боты',
+					submit: 'Перевести',
+				},
 				closed: {
 					notFound: 'Чат не найден',
 					loadError: 'Не удалось загрузить чат',
@@ -153,15 +158,12 @@ export default {
 			contacts: {
 				phones: {
 					call: 'Позвонить на {number}',
-					moreNumbers: '+{count} ещё номер(ов)',
 					noPhone: 'Нет телефона',
 				},
 				chats: {
-					moreChats: '+{count} ещё чат(ов)',
 					noChat: 'Нет чата',
 				},
 				emails: {
-					moreEmails: '+{count} ещё email',
 					noEmail: 'Нет email',
 				},
 				groups: {
@@ -223,6 +225,9 @@ export default {
 			dtmfFailed: 'Не удалось отправить цифру. Попробуйте ещё раз.',
 			transferFailed: 'Не удалось перевести звонок. Попробуйте ещё раз.',
 			bridgeFailed: 'Не удалось соединить звонки. Попробуйте ещё раз.',
+		},
+		chats: {
+			transferFailed: 'Не удалось перевести чат. Попробуйте ещё раз.',
 		},
 		websocket: {
 			[DeviceNotAllowPermissionError.id]:

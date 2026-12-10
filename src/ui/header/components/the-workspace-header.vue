@@ -5,6 +5,8 @@
 			:logo-href="startPageHref"
 		/>
 		<wt-dark-mode-switcher @changed-mode="setTheme" />
+    <user-dnd-switcher />
+    <agent-status-select />
 		
 		<!--@author Polina Sukhorukova
 		comment for temporary removing
@@ -15,23 +17,21 @@
 		<wt-chip :color="isPhoneReg ? 'success' : 'primary'">
 			{{ t('ui.header.sip') }}
 		</wt-chip>
-		<user-dnd-switcher />
-		<agent-status-select />
 		<wt-call-media-metric
 			:quality="level"
 			show-tooltip
 		/>
-      <wt-app-navigator
-        :current-app="currentApp"
-        :apps="apps"
-        :dark-mode="darkMode"
-      />
-      <wt-header-actions
-        :user="userInfo"
-        :build-info="buildInfo"
-        @settings="openSettings"
-        @logout="logoutUser"
-      />
+    <wt-app-navigator
+      :current-app="currentApp"
+      :apps="apps"
+      :dark-mode="darkMode"
+    />
+    <wt-header-actions
+      :user="userInfo"
+      :build-info="buildInfo"
+      @settings="openSettings"
+      @logout="logoutUser"
+    />
 	</wt-app-header>
 </template>
 
@@ -142,7 +142,7 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.wt-dark-mode-switcher {
+.agent-status-select {
 	margin-right: auto;
 }
 </style>

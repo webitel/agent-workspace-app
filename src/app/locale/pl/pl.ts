@@ -52,6 +52,7 @@ export default {
 			unknownContact: 'Nieznany kontakt',
 			info: 'Informacje',
 			interactions: 'Interakcje',
+			moreCount: '+ {count} więcej',
 		},
 		numpad: {
 			call: 'Zadzwoń',
@@ -120,6 +121,10 @@ export default {
 					transfer: 'Przekieruj czat',
 					end: 'Zakończ czat',
 				},
+				transfer: {
+					bots: 'Boty',
+					submit: 'Przekieruj',
+				},
 				closed: {
 					notFound: 'Nie znaleziono czatu',
 					loadError: 'Nie udało się załadować czatu',
@@ -153,15 +158,12 @@ export default {
 			contacts: {
 				phones: {
 					call: 'Zadzwoń na {number}',
-					moreNumbers: '+{count} numer(ów) więcej',
 					noPhone: 'Brak telefonu',
 				},
 				chats: {
-					moreChats: '+{count} czat(ów) więcej',
 					noChat: 'Brak czatu',
 				},
 				emails: {
-					moreEmails: '+{count} e-mail(i) więcej',
 					noEmail: 'Brak e-maila',
 				},
 				groups: {
@@ -225,6 +227,9 @@ export default {
 			transferFailed:
 				'Nie udało się przekierować połączenia. Spróbuj ponownie.',
 			bridgeFailed: 'Nie udało się połączyć rozmów. Spróbuj ponownie.',
+		},
+		chats: {
+			transferFailed: 'Nie udało się przekierować czatu. Spróbuj ponownie.',
 		},
 		websocket: {
 			[DeviceNotAllowPermissionError.id]:

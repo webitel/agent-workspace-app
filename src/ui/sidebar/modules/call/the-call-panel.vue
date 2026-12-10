@@ -21,7 +21,6 @@
 				@select="selectContact"
 				@changed="reloadContact"
 				@search="search"
-				@cancel-search="cancelSearch"
 			>
 				<template #actions>
 					<wt-button
@@ -70,7 +69,6 @@ const {
 	selectContact,
 	reloadContact,
 	search,
-	cancelSearch,
 } = useCallContact(() => props.call);
 
 const { isSaving, createContact } = useContactCreation();
