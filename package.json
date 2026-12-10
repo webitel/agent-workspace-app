@@ -53,14 +53,14 @@
 		"zod": "^4.6.7"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "2.4.16",
+		"@biomejs/biome": "2.6.10",
 		"@pinia/testing": "^1.0.3",
-		"@playwright/test": "^1.55.1",
+		"@playwright/test": "^1.65.2",
 		"@types/node": "^25.9.2",
 		"@vitejs/plugin-vue": "^6.x",
 		"@vitest/coverage-v8": "^4.1.12",
-		"@vue/test-utils": "^2.4.6",
-		"@vue/tsconfig": "^0.8.1",
+		"@vue/test-utils": "^2.6.0",
+		"@vue/tsconfig": "^0.9.1",
 		"clipboard-copy": "^4.0.1",
 		"husky": "^9.1.7",
 		"jsdom": "^27.0.0",
@@ -68,10 +68,10 @@
 		"npm-run-all2": "^8.0.4",
 		"typescript": "~5.9.x",
 		"typescript-plugin-css-modules": "^5.x",
-		"vite": "^8.3.5",
+		"vite": "^8.4.1",
 		"vite-plugin-vue-devtools": "^8.1.x",
 		"vitest": "^4.1.12",
-		"vue-tsc": "^3.1.0"
+		"vue-tsc": "^3.4.1"
 	},
 	"overrides": {
 		"vue-router": "^5.1.x",
