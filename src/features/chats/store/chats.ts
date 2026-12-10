@@ -268,7 +268,7 @@ export const useChatsStore = defineStore('chats', () => {
 		// say too (ADR-0011)
 		void previewsStore.loadUnread();
 		// resolved here for the same reason; it reads its first page once the
-		// task feed has arrived (ADR-0012)
+		// task feed has arrived (ADR-0037)
 		const chatListStore = useChatListStore();
 
 		connectChatsSocket();

@@ -11,7 +11,7 @@ import { expect, test } from './fixtures/test';
 /**
  * The chat list's Active tab (US_02.01): the chats the agent has accepted,
  * read page by page from the chat backend's thread list and loaded on scroll
- * (ADR-0012), searchable and narrowable to unread. Also its tab indicators
+ * (ADR-0037), searchable and narrowable to unread. Also its tab indicators
  * (US_02.12) and the Snoozed tab (US_02.02), fed by the chat backend's snoozed
  * threads (ADR-0008) and unread chats (ADR-0011).
  */
@@ -45,7 +45,7 @@ const threadIndex = (threadId: string) =>
 	Number(threadId.replace('e2e-thread-', ''));
 
 /**
- * The chat backend's thread list as the chat list reads it (ADR-0012): a page
+ * The chat backend's thread list as the chat list reads it (ADR-0037): a page
  * of the asked threads, split by the snoozed tag, searched by the client's name
  * and narrowed to unread, the chat accepted last first. Without `ids` it
  * answers every thread it knows of, as the snoozed and unread reads ask.
@@ -102,16 +102,31 @@ async function threadList(
 				.sort((a, b) => threadIndex(b) - threadIndex(a));
 
 			const size = Number(params.get('size') ?? 20);
-			const start = (Number(params.get('page') ?? 1) - 1) * size;
+			// keyset as the backend reads it: after the cursor's sort value
+			const after = params.get('cursor.value');
+			const rest =
+				after === null
+					? matching
+					: matching.filter((id) => threadIndex(id) < Number(after));
+			const items = rest.slice(0, size);
+			const last = items.at(-1);
+			const next = rest.length > size;
 			await route.fulfill({
 				status: 200,
 				contentType: 'application/json',
 				body: JSON.stringify({
-					items: matching.slice(start, start + size).map((id) => ({
+					items: items.map((id) => ({
 						id,
 						unread_count: unread[id],
 					})),
-					next: start + size < matching.length,
+					next,
+					next_cursor:
+						next && last
+							? {
+									id: last,
+									value: String(threadIndex(last)),
+								}
+							: undefined,
 				}),
 			});
 		},
@@ -175,7 +190,7 @@ test.describe('chat list', () => {
 		await expect(rows(page)).toHaveCount(1);
 		const lastPage = requests.filter(isListPage).at(-1);
 		expect(lastPage?.get('q')).toBe('client 2');
-		expect(lastPage?.get('page')).toBe('1');
+		expect(lastPage?.has('cursor.id')).toBe(false);
 	});
 
 	test('lists every chat again once the search is cleared', async ({
@@ -214,10 +229,11 @@ test.describe('chat list', () => {
 			const pages = requests
 				.filter(isListPage)
 				.filter((params) => params.get('q') === 'client');
-			expect(pages.map((params) => params.get('page'))).toEqual([
-				'1',
-				'2',
-				'3',
+			// the first page has no cursor, each next one starts after the last
+			expect(pages.map((params) => params.has('cursor.id'))).toEqual([
+				false,
+				true,
+				true,
 			]);
 			// every page is scoped to the agent's chats
 			expect(queryList(pages[0], 'ids')).toHaveLength(45);

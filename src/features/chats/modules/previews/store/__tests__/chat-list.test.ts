@@ -80,6 +80,7 @@ vi.mock('../../api/fetchChatListPage', () => ({
 }));
 
 import type { IMessage } from '../../../../types/ChatSession.types';
+import type { ChatListCursor } from '../../api/fetchChatListPage';
 import { ChatListTab } from '../../enums/ChatListTab.enum';
 import { useChatListStore } from '../chat-list';
 
@@ -99,13 +100,13 @@ function answerPage({
 	threadIds,
 	query,
 	onlyUnread,
-	page,
+	cursor,
 }: {
 	tab: ChatListTab;
 	threadIds: string[];
 	query: string;
 	onlyUnread: boolean;
-	page: number;
+	cursor: ChatListCursor | null;
 }) {
 	const asked = new Set(threadIds);
 	const rows = backend.order.filter(
@@ -115,12 +116,24 @@ function answerPage({
 			(!query || backend.matching?.has(id)) &&
 			(!onlyUnread || (unreadByThread.value[id] ?? 0) > 0),
 	);
-	const start = (page - 1) * PAGE_SIZE;
+	// keyset like the backend: after the cursor's sort value (its place in
+	// `backend.order`), so a chat leaving does not shift the next page
+	const rest = cursor
+		? rows.filter((id) => backend.order.indexOf(id) > Number(cursor.value))
+		: rows;
+	const page = rest.slice(0, PAGE_SIZE);
+	const last = page.at(-1);
 	return Promise.resolve({
-		threads: rows.slice(start, start + PAGE_SIZE).map((id) => ({
+		threads: page.map((id) => ({
 			id,
 		})),
-		next: start + PAGE_SIZE < rows.length,
+		nextCursor:
+			rest.length > PAGE_SIZE && last
+				? {
+						id: last,
+						value: String(backend.order.indexOf(last)),
+					}
+				: null,
 	});
 }
 
@@ -246,6 +259,21 @@ describe('chat-list store', () => {
 			expect(fetchChatListPageMock).toHaveBeenCalledTimes(2);
 		});
 
+		// WMSG-515: a shown chat that leaves must not hide the first chat of the
+		// next page
+		it('reads on after the last chat read when a shown one leaves', async () => {
+			const store = await listOf('t1', 't2', 't3');
+			chatTaskList.value = buildChats('t2', 't3');
+			await flushPromises();
+
+			await store.loadNext();
+
+			expect(shown(store)).toEqual([
+				't2',
+				't3',
+			]);
+		});
+
 		it('scopes every page to the listed chats', async () => {
 			await listOf('t1', 't2');
 
@@ -256,7 +284,7 @@ describe('chat-list store', () => {
 						't1',
 						't2',
 					],
-					page: 1,
+					cursor: null,
 				}),
 			);
 		});
@@ -368,7 +396,7 @@ describe('chat-list store', () => {
 			expect(fetchChatListPageMock).toHaveBeenLastCalledWith(
 				expect.objectContaining({
 					query: 'anna',
-					page: 1,
+					cursor: null,
 				}),
 			);
 			expect(shown(store)).toEqual([
@@ -432,7 +460,7 @@ describe('chat-list store', () => {
 						id: 't3',
 					},
 				],
-				next: false,
+				nextCursor: null,
 			});
 			await flushPromises();
 
@@ -456,7 +484,7 @@ describe('chat-list store', () => {
 			expect(fetchChatListPageMock).toHaveBeenLastCalledWith(
 				expect.objectContaining({
 					onlyUnread: true,
-					page: 1,
+					cursor: null,
 				}),
 			);
 			expect(shown(store)).toEqual([
@@ -666,7 +694,7 @@ describe('chat-list store', () => {
 
 			expect(fetchChatListPageMock).toHaveBeenLastCalledWith(
 				expect.objectContaining({
-					page: 1,
+					cursor: null,
 				}),
 			);
 			expect(shown(store)).toEqual([

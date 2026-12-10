@@ -4,7 +4,13 @@ import { type ChatListPage, createChatListPages } from '../chat-list-pages';
 
 const page = (threadIds: string[], next = false): ChatListPage => ({
 	threadIds,
-	next,
+	// a page that goes on stops at its last chat
+	nextCursor: next
+		? {
+				id: threadIds.at(-1) ?? '',
+				value: '1',
+			}
+		: null,
 });
 
 describe('createChatListPages', () => {
@@ -42,10 +48,13 @@ describe('createChatListPages', () => {
 
 		expect(loadPage.mock.calls).toEqual([
 			[
-				1,
+				null,
 			],
 			[
-				2,
+				{
+					id: 't2',
+					value: '1',
+				},
 			],
 		]);
 		expect(pages.threadIds.value).toEqual([
@@ -99,7 +108,7 @@ describe('createChatListPages', () => {
 
 		await pages.loadFirst();
 
-		expect(loadPage).toHaveBeenLastCalledWith(1);
+		expect(loadPage).toHaveBeenLastCalledWith(null);
 		expect(pages.threadIds.value).toEqual([
 			't9',
 		]);
@@ -203,7 +212,10 @@ describe('createChatListPages', () => {
 		expect(pages.isLoading.value).toBe(false);
 
 		await pages.loadNext();
-		expect(loadPage).toHaveBeenLastCalledWith(2);
+		expect(loadPage).toHaveBeenLastCalledWith({
+			id: 't1',
+			value: '1',
+		});
 		expect(pages.error.value).toBeNull();
 		expect(pages.threadIds.value).toEqual([
 			't1',

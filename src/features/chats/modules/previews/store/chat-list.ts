@@ -3,7 +3,10 @@ import { computed, ref, watch } from 'vue';
 
 import { useChatsStore } from '../../../store/chats';
 import type { IMessage } from '../../../types/ChatSession.types';
-import { fetchChatListPage } from '../api/fetchChatListPage';
+import {
+	type ChatListCursor,
+	fetchChatListPage,
+} from '../api/fetchChatListPage';
 import { ChatListTab } from '../enums/ChatListTab.enum';
 import { useChatActiveStore } from './chat-active';
 import { createChatListPages } from './chat-list-pages';
@@ -14,7 +17,7 @@ import { useChatSnoozedStore } from './chat-snoozed';
  * Which tab of the chat list is open and what it shows, with each tab's count
  * for its indicator (US_02.12). Which chats are listed is the task feed's to
  * say; which of them a tab shows, in what order, is read from the chat backend
- * a page at a time and kept in order from the sockets (ADR-0012). Also hands the
+ * a page at a time and kept in order from the sockets (ADR-0037). Also hands the
  * agent's chats to the previews, which keep a last message for each.
  */
 export const useChatListStore = defineStore('chat-list', () => {
@@ -36,22 +39,23 @@ export const useChatListStore = defineStore('chat-list', () => {
 	 * the previews; a row whose task left the feed while the page was in flight
 	 * is dropped.
 	 */
-	const loadPageOf = (tab: ChatListTab) => async (page: number) => {
-		const { threads, next } = await fetchChatListPage({
-			tab,
-			threadIds: listedThreadIds.value,
-			query: query.value,
-			onlyUnread: activeStore.isFilteringUnread,
-			page,
-		});
-		for (const thread of threads) previewsStore.receiveThread(thread);
-		return {
-			threadIds: threads
-				.map((thread) => thread.id)
-				.filter((threadId) => listed.value.has(threadId)),
-			next,
+	const loadPageOf =
+		(tab: ChatListTab) => async (cursor: ChatListCursor | null) => {
+			const { threads, nextCursor } = await fetchChatListPage({
+				tab,
+				threadIds: listedThreadIds.value,
+				query: query.value,
+				onlyUnread: activeStore.isFilteringUnread,
+				cursor,
+			});
+			for (const thread of threads) previewsStore.receiveThread(thread);
+			return {
+				threadIds: threads
+					.map((thread) => thread.id)
+					.filter((threadId) => listed.value.has(threadId)),
+				nextCursor,
+			};
 		};
-	};
 
 	// kept out of the store's state, where pinia would unwrap their refs
 	const activePages = createChatListPages(loadPageOf(ChatListTab.Active));
@@ -136,7 +140,7 @@ export const useChatListStore = defineStore('chat-list', () => {
 
 	/**
 	 * A message moves its chat to the top of Active, as a fresh read sorted by
-	 * activity would (ADR-0012). The agent's own messages count too; system
+	 * activity would (ADR-0037). The agent's own messages count too; system
 	 * notices do not. A snoozed chat stays put: if the message unsnoozes it, the
 	 * tags change moves it.
 	 */
@@ -161,7 +165,7 @@ export const useChatListStore = defineStore('chat-list', () => {
 				],
 				query: '',
 				onlyUnread: false,
-				page: 1,
+				cursor: null,
 			});
 			for (const thread of threads) previewsStore.receiveThread(thread);
 			if (!threads.length) void previewsStore.seed(threadId);

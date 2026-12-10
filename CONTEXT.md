@@ -44,7 +44,7 @@ and should not be carried over wholesale.
   not return.
 - [ADR-0011](docs/adr/0011-chat-list-stays-the-task-feed.md) — the chat list
   stays the task feed (call-center chats only), with unread read from the thread
-  list, and search over the tasks on the client.
+  list; its paging and search are superseded by ADR-0037.
 - [ADR-0012](docs/adr/0012-contact-card-communication.md) — the contact card's
   Communication section lists the phones, emails and messengers the contact
   returns, shows a messenger's name as it comes, and a messenger without one as
@@ -129,6 +129,10 @@ and should not be carried over wholesale.
   else a readable username, else their messenger name, logo and title
   by channel type, and a timer from acceptance that runs on through
   post-processing.
+- [ADR-0037](docs/adr/0037-chat-list-pages-from-threads-scoped-by-tasks.md) —
+  the chat list's tabs are read a page at a time from the thread list, scoped by
+  `ids` to the agent's tasks, sorted newest message first and paged by the
+  backend's cursor; the sockets keep the read pages in order.
 
 ## Language
 
@@ -322,7 +326,7 @@ the top-right corner. Calls and chats share one design.
 **Chat list** — the left panel of the Chats section: the agent's call-center chats
 (their tasks), on an Active and a Snoozed tab. It is paged from the chat backend's
 thread list, scoped to those chats, and loads more on scroll; the backend's search
-(by member, subject or variables) narrows it (ADR-0012). Internal chats, which have
+(by member, subject or variables) narrows it (ADR-0037). Internal chats, which have
 a thread and no task, are not in it; they are reached from the chats table
 (ADR-0011).
 

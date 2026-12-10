@@ -5,17 +5,27 @@ import { ChatListTab } from '../enums/ChatListTab.enum';
 
 export const CHAT_LIST_PAGE_SIZE = 20;
 
-// the spec gives the left panel no order; newest activity first is assumed
-// (ADR-0012), to be confirmed against what `updated_at` follows
-const CHAT_LIST_SORT = '-updated_at';
+// newest message first: the order the sockets keep too, a message moving its
+// chat to the top. The backend builds its cursor on this sort (WMSG-515)
+const CHAT_LIST_SORT = '-last_msg_at';
 
 // a row is drawn from its task; the thread brings only what the task lacks
 const CHAT_LIST_FIELDS = [
 	'id',
-	'updated_at',
 	'last_msg',
 	'unread_count',
 ];
+
+/**
+ * Where a page of the chat list stopped: its last chat and that chat's sort
+ * value as of the read. Handed back unchanged for the next page, so a chat
+ * leaving the tab meanwhile does not shift it (WMSG-515).
+ */
+export interface ChatListCursor {
+	id: string;
+	/** missing when the chat has no value to sort by */
+	value?: string;
+}
 
 export interface ChatListPageQuery {
 	tab: ChatListTab;
@@ -23,32 +33,51 @@ export interface ChatListPageQuery {
 	threadIds: string[];
 	query: string;
 	onlyUnread: boolean;
-	/** 1-based. */
-	page: number;
+	/** Where the previous page stopped; `null` reads the first one. */
+	cursor: ChatListCursor | null;
 }
 
 export interface ChatListPageResult {
 	threads: IThread[];
-	next: boolean;
+	/** Where this page stopped; `null` when it is the last one. */
+	nextCursor: ChatListCursor | null;
 }
+
+// the backend leaves the cursor out on the last page; one without an id
+// could not be handed back
+const toNextCursor = (
+	next: boolean | undefined,
+	cursor:
+		| {
+				id?: string;
+				value?: string;
+		  }
+		| undefined,
+): ChatListCursor | null =>
+	next && cursor?.id
+		? {
+				id: cursor.id,
+				value: cursor.value,
+			}
+		: null;
 
 /**
  * Reads one page of a chat list tab from the chat backend, scoped to the
- * agent's call-center chats (ADR-0012).
+ * agent's call-center chats (ADR-0037).
  */
 export async function fetchChatListPage({
 	tab,
 	threadIds,
 	query,
 	onlyUnread,
-	page,
+	cursor,
 }: ChatListPageQuery): Promise<ChatListPageResult> {
 	// without ids the backend answers every thread of the agent, internal ones
 	// included, so an agent with no chats is answered here
 	if (!threadIds.length)
 		return {
 			threads: [],
-			next: false,
+			nextCursor: null,
 		};
 
 	const isSnoozedTab = tab === ChatListTab.Snoozed;
@@ -56,7 +85,7 @@ export async function fetchChatListPage({
 		ThreadTag.Snoozed,
 	];
 
-	const { items, next } = await threadsService.fetchThreads({
+	const { items, next, nextCursor } = await threadsService.fetchThreads({
 		ids: threadIds,
 		tags: isSnoozedTab ? snoozed : undefined,
 		excludeTags: isSnoozedTab ? undefined : snoozed,
@@ -65,12 +94,13 @@ export async function fetchChatListPage({
 		q: query || undefined,
 		sort: CHAT_LIST_SORT,
 		fields: CHAT_LIST_FIELDS,
-		page,
 		size: CHAT_LIST_PAGE_SIZE,
+		cursorId: cursor?.id,
+		cursorValue: cursor?.value,
 	});
 
 	return {
 		threads: items ?? [],
-		next: Boolean(next),
+		nextCursor: toNextCursor(next, nextCursor),
 	};
 }

@@ -295,7 +295,7 @@ describe('chats store', () => {
 
 			reconnectedHandler?.();
 
-			// the open tab is read again from its first page (ADR-0012)
+			// the open tab is read again from its first page (ADR-0037)
 			expect(reloadListMock).toHaveBeenCalledOnce();
 			expect(catchUpMock).toHaveBeenCalledTimes(2);
 		});

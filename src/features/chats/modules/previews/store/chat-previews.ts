@@ -27,7 +27,7 @@ const UNREAD_PAGE_SIZE = 100;
  * chat, opened or not.
  *
  * A chat's last message comes with the page of the chat list that shows it
- * (ADR-0012), or from a single history request when the page brings none, and
+ * (ADR-0037), or from a single history request when the page brings none, and
  * is kept current from the chats socket. Its unread count is read once for every
  * chat that has any, refreshed by each page, and kept from the socket
  * (ADR-0011).

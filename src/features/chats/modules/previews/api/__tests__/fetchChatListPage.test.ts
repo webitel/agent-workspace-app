@@ -18,7 +18,7 @@ const query = (overrides: Record<string, unknown> = {}) => ({
 	],
 	query: '',
 	onlyUnread: false,
-	page: 1,
+	cursor: null,
 	...overrides,
 });
 
@@ -34,21 +34,17 @@ describe('fetchChatListPage', () => {
 	});
 
 	it('scopes every page to the listed chats, in pages of the list size', async () => {
-		await fetchChatListPage(
-			query({
-				page: 3,
-			}),
-		);
+		await fetchChatListPage(query());
 
 		expect(sentParams()).toMatchObject({
 			ids: [
 				't1',
 				't2',
 			],
-			page: 3,
 			size: CHAT_LIST_PAGE_SIZE,
-			sort: '-updated_at',
+			sort: '-last_msg_at',
 		});
+		expect(sentParams().cursorId).toBeUndefined();
 		expect(sentParams().fields).toEqual(
 			expect.arrayContaining([
 				'id',
@@ -56,6 +52,22 @@ describe('fetchChatListPage', () => {
 				'unread_count',
 			]),
 		);
+	});
+
+	it('reads on from where the previous page stopped', async () => {
+		await fetchChatListPage(
+			query({
+				cursor: {
+					id: 't1',
+					value: 'm-9',
+				},
+			}),
+		);
+
+		expect(sentParams()).toMatchObject({
+			cursorId: 't1',
+			cursorValue: 'm-9',
+		});
 	});
 
 	it('leaves snoozed chats out of the Active tab', async () => {
@@ -122,11 +134,11 @@ describe('fetchChatListPage', () => {
 		expect(fetchThreadsMock).not.toHaveBeenCalled();
 		expect(result).toEqual({
 			threads: [],
-			next: false,
+			nextCursor: null,
 		});
 	});
 
-	it('hands the threads back with whether more follow', async () => {
+	it('hands the threads back with where the next page starts', async () => {
 		fetchThreadsMock.mockResolvedValue({
 			items: [
 				{
@@ -134,6 +146,10 @@ describe('fetchChatListPage', () => {
 				},
 			],
 			next: true,
+			nextCursor: {
+				id: 't1',
+				value: 'm-9',
+			},
 		});
 
 		await expect(fetchChatListPage(query())).resolves.toEqual({
@@ -142,7 +158,10 @@ describe('fetchChatListPage', () => {
 					id: 't1',
 				},
 			],
-			next: true,
+			nextCursor: {
+				id: 't1',
+				value: 'm-9',
+			},
 		});
 	});
 
@@ -152,7 +171,19 @@ describe('fetchChatListPage', () => {
 		});
 
 		await expect(fetchChatListPage(query())).resolves.toMatchObject({
-			next: false,
+			nextCursor: null,
+		});
+	});
+
+	// reading on without a cursor would read the first page again
+	it('reads a next page without a cursor as the last page', async () => {
+		fetchThreadsMock.mockResolvedValue({
+			items: [],
+			next: true,
+		});
+
+		await expect(fetchChatListPage(query())).resolves.toMatchObject({
+			nextCursor: null,
 		});
 	});
 });
