@@ -63,6 +63,11 @@ export default {
 				extend: 'Продлить пост-обработку',
 				extensionsLeft: 'Осталось продлений: {count}',
 			},
+			reporting: {
+				isSuccess: 'Была ли задача успешной?',
+				nextDistributeAtTitle: 'Запланировать следующую задачу?',
+				nextDistributeAt: 'Время следующей задачи',
+			},
 		},
 		variables: {
 			empty: 'Переменных нет',

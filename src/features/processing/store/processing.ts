@@ -14,6 +14,7 @@ import type {
 } from '../types/ProcessingForm.types';
 import { formattingFormBeforeSend } from '../utils/formattingFormBeforeSend';
 import { initFormValues } from '../utils/initFormValues';
+import { disposeReporting } from './reporting';
 
 type AttemptId = Task['id'];
 
@@ -161,8 +162,8 @@ export function disposeProcessing(attemptId: AttemptId) {
 }
 
 /**
- * Each attempt's processing store lives exactly as long as its task, whatever
- * the channel: disposed once the task leaves the SDK feed (the SDK drops it at
+ * Each attempt's processing and reporting stores live exactly as long as its
+ * task, whatever the channel: disposed once the task leaves the SDK feed (the SDK drops it at
  * wrap time), never by a component, which may be showing another attempt by
  * then. Started once, at workspace bootstrap; returns the watcher's stop.
  */
@@ -172,7 +173,9 @@ export function watchProcessingDisposal() {
 		() => (tasks.value ?? []).map((task) => task.id),
 		(ids, previousIds = []) => {
 			for (const id of previousIds) {
-				if (!ids.includes(id)) disposeProcessing(id);
+				if (ids.includes(id)) continue;
+				disposeProcessing(id);
+				disposeReporting(id);
 			}
 		},
 	);

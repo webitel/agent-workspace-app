@@ -43,6 +43,7 @@ import CallTopBar from '../../../../../features/calls/components/call-top-bar/ca
 import CallInfo from '../../../../../features/calls/modules/info/components/call-info/call-info.vue';
 import { useCallsStore } from '../../../../../features/calls/store/calls';
 import TheProcessingForm from '../../../../../features/processing/components/the-processing-form.vue';
+import TheReporting from '../../../../../features/processing/components/the-reporting.vue';
 import { useProcessingStore } from '../../../../../features/processing/store/processing';
 import { useCallTransferPopupStore } from '../../../../call/modules/transfer/store/callTransferPopup';
 import SidebarToggleBtn from '../../../components/sidebar-toggle-btn.vue';
@@ -75,17 +76,41 @@ const isPostProcessing = computed(() =>
 	Boolean(processing.value?.isPostProcessing),
 );
 
-// Post-processing is where an unfinished form belongs; otherwise the variables.
+/**
+ * @author Oleksandr Palonnyi
+ * A queue with post-processing but no form schema still needs the tab: the
+ * agent finishes with Reporting there instead (ADR-0037). The SDK allows it
+ * from the call's answer on, as cc-workspaces showed it. The queue's form flag
+ * (`task.hasForm`), not the form itself, rules it out: a queue with a schema
+ * sends its form later (on bridge, mid-call, between two forms), and Reporting
+ * must not stand in for it meanwhile.
+ * [WS-205](https://webitel.atlassian.net/browse/WS-205) [FE][NWS] Не відображається вкладка Post-processing, якщо в черзі увімкнено постобробку без схеми постобробки
+ */
+const canReport = computed(
+	() => !task.value?.hasForm && Boolean(call.value?.allowReporting),
+);
+const hasProcessingTab = computed(() => hasForm.value || canReport.value);
+
+/**
+ * @author Oleksandr Palonnyi
+ * Post-processing is where an unfinished form or report belongs; otherwise
+ * the variables.
+ * [WS-205](https://webitel.atlassian.net/browse/WS-205) [FE][NWS] Не відображається вкладка Post-processing, якщо в черзі увімкнено постобробку без схеми постобробки
+ */
 const defaultTab = (): CallWindowTab =>
-	hasForm.value && isPostProcessing.value ? 'processing' : 'info';
+	hasProcessingTab.value && isPostProcessing.value ? 'processing' : 'info';
 
 const activeTab = ref<CallWindowTab>(defaultTab());
 
-// The strip follows Figma (DES-711): Post-processing, Info, then the tabs whose
-// content is not built yet. Only Post-processing comes and goes with the form,
-// and a form arriving mid-call does not pull the agent away from Info.
+/**
+ * @author Oleksandr Palonnyi
+ * The strip follows Figma (DES-711): Post-processing, Info, then the tabs whose
+ * content is not built yet. Only Post-processing comes and goes, with the form
+ * or Reporting, and neither arriving mid-call pulls the agent away from Info.
+ * [WS-205](https://webitel.atlassian.net/browse/WS-205) [FE][NWS] Не відображається вкладка Post-processing, якщо в черзі увімкнено постобробку без схеми постобробки
+ */
 const tabs = computed<CallWindowTabItem[]>(() => [
-	...(hasForm.value
+	...(hasProcessingTab.value
 		? [
 				{
 					value: 'processing',
@@ -124,13 +149,17 @@ function handleTabChange(tab: CallWindowTabItem) {
 	activeTab.value = tab.value as CallWindowTab;
 }
 
-// keep-alive preserves each panel (form input, table sort) across switches;
-// leaving the window altogether keeps the input too, since it lives on the SDK
-// form (ADR-0004, AC_13.02.04).
+/**
+ * @author Oleksandr Palonnyi
+ * keep-alive preserves each panel (form input, table sort) across switches;
+ * leaving the window altogether keeps the input too, since it lives on the SDK
+ * form (ADR-0004, AC_13.02.04) or in the attempt's reporting store (ADR-0037).
+ * [WS-205](https://webitel.atlassian.net/browse/WS-205) [FE][NWS] Не відображається вкладка Post-processing, якщо в черзі увімкнено постобробку без схеми постобробки
+ */
 const currentTab = computed(() => {
 	if (activeTab.value === 'processing' && task.value) {
 		return {
-			is: TheProcessingForm,
+			is: hasForm.value ? TheProcessingForm : TheReporting,
 			props: {
 				task: task.value,
 			},
@@ -144,22 +173,35 @@ const currentTab = computed(() => {
 	};
 });
 
-// Opening a call lands on its form when it is already in post-processing.
+/**
+ * @author Oleksandr Palonnyi
+ * Opening a call lands on its form or Reporting when it is already in
+ * post-processing.
+ * [WS-205](https://webitel.atlassian.net/browse/WS-205) [FE][NWS] Не відображається вкладка Post-processing, якщо в черзі увімкнено постобробку без схеми постобробки
+ */
 watch(callId, () => {
 	activeTab.value = defaultTab();
 });
 
-// The call ending with a form waiting — or a form landing once it has ended —
-// is the cue to fill it in.
+/**
+ * @author Oleksandr Palonnyi
+ * The call ending with a form or report waiting — or a form landing once it
+ * has ended — is the cue to fill it in.
+ * [WS-205](https://webitel.atlassian.net/browse/WS-205) [FE][NWS] Не відображається вкладка Post-processing, якщо в черзі увімкнено постобробку без схеми постобробки
+ */
 watch(
-	() => hasForm.value && isPostProcessing.value,
+	() => hasProcessingTab.value && isPostProcessing.value,
 	(value) => {
 		if (value) activeTab.value = 'processing';
 	},
 );
 
-// Nothing left to show on the tab once the form is gone.
-watch(hasForm, (value) => {
+/**
+ * @author Oleksandr Palonnyi
+ * Nothing left to show on the tab once the form and Reporting are gone.
+ * [WS-205](https://webitel.atlassian.net/browse/WS-205) [FE][NWS] Не відображається вкладка Post-processing, якщо в черзі увімкнено постобробку без схеми постобробки
+ */
+watch(hasProcessingTab, (value) => {
 	if (!value && activeTab.value === 'processing') activeTab.value = 'info';
 });
 </script>

@@ -63,6 +63,11 @@ export default {
 				extend: 'Кейінгі өңдеуді ұзарту',
 				extensionsLeft: 'Қалған ұзартулар: {count}',
 			},
+			reporting: {
+				isSuccess: 'Тапсырма сәтті болды ма?',
+				nextDistributeAtTitle: 'Келесі тапсырманы жоспарлайсыз ба?',
+				nextDistributeAt: 'Келесі тапсырманың уақыты',
+			},
 		},
 		variables: {
 			empty: 'Айнымалылар жоқ',

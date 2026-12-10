@@ -12,6 +12,7 @@ import {
 	useProcessingStore,
 	watchProcessingDisposal,
 } from '../processing';
+import { useReportingStore } from '../reporting';
 
 // the SDK task feed, every channel
 const feed = ref<
@@ -401,6 +402,27 @@ describe('processing store', () => {
 
 			expect(store(chat)).not.toBe(chatProcessing);
 			expect(store(call)).not.toBe(callProcessing);
+			stop();
+		});
+
+		it("disposes a call's reporting store once its task leaves the feed", async () => {
+			const call = makeTask(null);
+			const reporting = useReportingStore(call as unknown as Task);
+			const stop = watchProcessingDisposal();
+
+			feed.value = [
+				{
+					id: call.id,
+					channel: 'call',
+				},
+			];
+			await nextTick();
+			expect(useReportingStore(call as unknown as Task)).toBe(reporting);
+
+			feed.value = [];
+			await nextTick();
+
+			expect(useReportingStore(call as unknown as Task)).not.toBe(reporting);
 			stop();
 		});
 
