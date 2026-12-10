@@ -64,6 +64,7 @@ import { computed, ref, useTemplateRef } from 'vue';
 import { useRouter } from 'vue-router';
 
 import { OutboundCallStatus } from '../../../features/calls/enums/OutboundCallStatus.enum';
+import { canTransferCall } from '../../../features/calls/scripts/canTransferCall';
 import { isActiveCall } from '../../../features/calls/scripts/isActiveCall';
 import { toActiveCallContent } from '../../../features/calls/scripts/toActiveCallContent';
 import { toOutboundCallPreview } from '../../../features/calls/scripts/toOutboundCallPreview';
@@ -75,6 +76,8 @@ import PostProcessingCallBar from '../../call/modules/call-dock/components/post-
 import type { ActiveCallContent } from '../../call/modules/call-dock/types/ActiveCallContent.types';
 import TransferPopup from '../../call/modules/transfer/components/transfer-popup.vue';
 import { useCallTransferPopupStore } from '../../call/modules/transfer/store/callTransferPopup';
+import { useHotkey } from '../../hotkeys/composables/useHotkey';
+import { HotkeyAction } from '../../hotkeys/enums/HotkeyAction.enum';
 import TheNumpadPanel from '../../numpad/components/the-numpad-panel.vue';
 import { CallsRouteName } from '../../pages/modules/calls/enums/CallsRouteName.enum';
 import { useTaskDockStore } from '../store/task-dock';
@@ -174,6 +177,63 @@ function openCallWindow(callId: string) {
 		},
 	});
 }
+
+/**
+ * @author Polina Sukhorukova
+ * The live call is the Active call not on hold; the app keeps at most one. A
+ * call still ringing out is not one (an outbound attempt, a Consult call not yet
+ * answered), and with every call on hold there is none
+ * [WS-164](https://webitel.atlassian.net/browse/WS-164) [NWS][FE] Додати Hotkey у Новий воркспейс
+ */
+const liveCall = computed(() =>
+	callsStore.activeCalls.find((call) => !call.isHold),
+);
+
+/**
+ * @author Polina Sukhorukova
+ * The dock stands in for the call hotkeys while the central area shows no call
+ * or chat window that takes them: Alt+E, Alt+M, Alt+H and Alt+T act on the live
+ * call, as its pill's buttons do. Fallbacks, so an open window always comes first
+ * (ADR-0033)
+ * [WS-164](https://webitel.atlassian.net/browse/WS-164) [NWS][FE] Додати Hotkey у Новий воркспейс
+ */
+const fallback = {
+	fallback: true,
+};
+useHotkey(
+	HotkeyAction.End,
+	() => {
+		if (liveCall.value) onHangup(liveCall.value.id);
+	},
+	fallback,
+);
+useHotkey(
+	HotkeyAction.ToggleMute,
+	() => {
+		if (liveCall.value) callsStore.toggleMute(liveCall.value.id);
+	},
+	fallback,
+);
+useHotkey(
+	HotkeyAction.ToggleHold,
+	() => {
+		if (liveCall.value) callsStore.toggleHold(liveCall.value.id);
+	},
+	fallback,
+);
+// toggles, like cc-workspaces: a popup open for any call is closed
+useHotkey(
+	HotkeyAction.ToggleTransfer,
+	() => {
+		const call = liveCall.value;
+		if (callTransferPopupStore.isOpenTransferPopup) {
+			callTransferPopupStore.close();
+		} else if (call && canTransferCall(call)) {
+			callTransferPopupStore.open(call.id);
+		}
+	},
+	fallback,
+);
 </script>
 
 <style scoped>

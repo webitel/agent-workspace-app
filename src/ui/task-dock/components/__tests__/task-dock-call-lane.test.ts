@@ -1,14 +1,33 @@
 import { createTestingPinia } from '@pinia/testing';
-import { mount } from '@vue/test-utils';
+import { enableAutoUnmount, mount } from '@vue/test-utils';
 import WebitelUI from '@webitel/ui-sdk';
 import { eventBus } from '@webitel/ui-sdk/scripts';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { defineComponent, h, ref } from 'vue';
 import type { Call } from 'webitel-sdk';
 
+import { useCallsStore } from '../../../../features/calls/store/calls';
+import { useCallTransferPopupStore } from '../../../call/modules/transfer/store/callTransferPopup';
+import { useHotkey } from '../../../hotkeys/composables/useHotkey';
+import { HotkeyAction } from '../../../hotkeys/enums/HotkeyAction.enum';
 import { useNumpadStore } from '../../../numpad/store/numpad';
 import { useTaskDockStore } from '../../store/task-dock';
 import TaskDockCallLane from '../task-dock-call-lane.vue';
+
+// a lane left mounted would stay subscribed to the hotkeys of the next test
+enableAutoUnmount(afterEach);
+
+// not bubbling: the hotkeys listen in the capture phase, and the sounds'
+// unlock-on-first-key listener, which jsdom has no AudioContext for, does not
+const pressAlt = (code: string) => {
+	const event = new KeyboardEvent('keydown', {
+		code,
+		altKey: true,
+		cancelable: true,
+	});
+	document.body.dispatchEvent(event);
+	return event;
+};
 
 const calls = ref<Call[]>([]);
 const push = vi.fn();
@@ -330,5 +349,103 @@ describe('task-dock-call-lane', () => {
 		await wrapper.vm.$nextTick();
 
 		expect(wrapper.find('.the-numpad-panel').exists()).toBe(true);
+	});
+
+	describe('hotkeys on the live call (WS-164)', () => {
+		const heldAndLive = () => [
+			buildCall({
+				id: 'held',
+				isHold: true,
+			}),
+			buildCall({
+				id: 'live',
+				allowTransfer: true,
+			} as Partial<Call>),
+		];
+
+		const spyOnCalls = () => {
+			const store = useCallsStore();
+			return {
+				hangup: vi.spyOn(store, 'hangup').mockResolvedValue(undefined),
+				toggleMute: vi.spyOn(store, 'toggleMute').mockResolvedValue(undefined),
+				toggleHold: vi.spyOn(store, 'toggleHold').mockResolvedValue(undefined),
+			};
+		};
+
+		it('ends, mutes and holds the live call, not the held one', () => {
+			calls.value = heldAndLive();
+			mountCallLane();
+			const { hangup, toggleMute, toggleHold } = spyOnCalls();
+
+			pressAlt('KeyM');
+			pressAlt('KeyH');
+			pressAlt('KeyE');
+
+			expect(toggleMute).toHaveBeenCalledExactlyOnceWith('live');
+			expect(toggleHold).toHaveBeenCalledExactlyOnceWith('live');
+			expect(hangup).toHaveBeenCalledExactlyOnceWith('live');
+		});
+
+		it('opens the transfer popup for the live call on Alt+T and closes it on the next', () => {
+			calls.value = heldAndLive();
+			mountCallLane();
+			const popup = useCallTransferPopupStore();
+
+			pressAlt('KeyT');
+			expect(popup.transferCallId).toBe('live');
+
+			pressAlt('KeyT');
+			expect(popup.isOpenTransferPopup).toBe(false);
+		});
+
+		it('does nothing while every call is on hold', () => {
+			calls.value = [
+				buildCall({
+					id: 'held',
+					isHold: true,
+				}),
+			];
+			mountCallLane();
+			const { toggleHold } = spyOnCalls();
+
+			pressAlt('KeyH');
+
+			expect(toggleHold).not.toHaveBeenCalled();
+		});
+
+		it('does nothing with a call that is still ringing', () => {
+			calls.value = [
+				buildCall({
+					id: 'ringing',
+					answeredAt: 0,
+				}),
+			];
+			mountCallLane();
+			const { hangup } = spyOnCalls();
+
+			pressAlt('KeyE');
+
+			expect(hangup).not.toHaveBeenCalled();
+		});
+
+		it('gives way to a window that took the hotkey, even one mounted first', () => {
+			const fromWindow = vi.fn();
+			mount(
+				defineComponent({
+					setup() {
+						useHotkey(HotkeyAction.End, fromWindow);
+						return () => h('div');
+					},
+				}),
+			);
+			calls.value = heldAndLive();
+			mountCallLane();
+			const { hangup } = spyOnCalls();
+
+			pressAlt('KeyE');
+
+			expect(fromWindow).toHaveBeenCalledOnce();
+			expect(hangup).not.toHaveBeenCalled();
+		});
 	});
 });
