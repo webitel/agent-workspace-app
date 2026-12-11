@@ -2,7 +2,7 @@ import { acceptHMRUpdate, defineStore } from 'pinia';
 import { computed, ref, watch } from 'vue';
 
 import { useChatsStore } from '../../../store/chats';
-import type { IMessage } from '../../../types/ChatSession.types';
+import type { ISocketMessage } from '../../../types/ChatSession.types';
 import {
 	type ChatListCursor,
 	fetchChatListPage,
@@ -144,7 +144,7 @@ export const useChatListStore = defineStore('chat-list', () => {
 	 * notices do not. A snoozed chat stays put: if the message unsnoozes it, the
 	 * tags change moves it.
 	 */
-	function receiveMessage(message: IMessage) {
+	function receiveMessage(message: ISocketMessage) {
 		const threadId = message.threadId;
 		if (!threadId || message.system) return;
 		if (!listed.value.has(threadId) || snoozedStore.isSnoozed(threadId)) return;

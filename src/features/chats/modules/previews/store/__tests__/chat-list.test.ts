@@ -79,7 +79,7 @@ vi.mock('../../api/fetchChatListPage', () => ({
 	fetchChatListPage: (...args: unknown[]) => fetchChatListPageMock(...args),
 }));
 
-import type { IMessage } from '../../../../types/ChatSession.types';
+import type { ISocketMessage } from '../../../../types/ChatSession.types';
 import type { ChatListCursor } from '../../api/fetchChatListPage';
 import { ChatListTab } from '../../enums/ChatListTab.enum';
 import { useChatListStore } from '../chat-list';
@@ -153,7 +153,7 @@ const message = (threadId: string, overrides: Record<string, unknown> = {}) =>
 		id: `m-${threadId}`,
 		threadId,
 		...overrides,
-	}) as unknown as IMessage;
+	}) as unknown as ISocketMessage;
 
 async function listOf(...threadIds: string[]) {
 	chatTaskList.value = buildChats(...threadIds);

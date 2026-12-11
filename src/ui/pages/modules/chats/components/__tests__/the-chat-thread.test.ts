@@ -243,7 +243,13 @@ describe('the-chat-thread', () => {
 	// the list's unread count follows what the agent has seen
 	it('tells the chat list the chat has been seen', async () => {
 		const wrapper = mountThread();
-		await withThread(wrapper);
+		const store = await withThread(wrapper);
+		store.thread = {
+			id: 'chat-1',
+			members: [],
+			markRead: vi.fn().mockResolvedValue(undefined),
+		} as never;
+		await wrapper.vm.$nextTick();
 		markReadMock.mockClear();
 
 		await chatThread(wrapper).vm.$emit('seen', {
