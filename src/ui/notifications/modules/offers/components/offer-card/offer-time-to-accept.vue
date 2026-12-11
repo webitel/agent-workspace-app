@@ -5,8 +5,8 @@
         class="offer-time-to-accept"
     >
         <div class="offer-time-to-accept__row">
-            <span class="ws-typo-caption-bold">{{ t('ui.notifications.offer.timeToAccept') }}</span>
-            <span class="ws-typo-caption">{{ formatted }}</span>
+            <span class="ws-typo-body-1-bold">{{ t('ui.notifications.offer.timeToAccept') }}</span>
+            <span class="ws-typo-body-1">{{ formatted }}</span>
         </div>
         <div class="offer-time-to-accept__track">
             <span

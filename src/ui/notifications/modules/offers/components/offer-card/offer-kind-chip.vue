@@ -3,11 +3,13 @@
         class="offer-kind-chip"
         :color="ChipColor.INFO"
     >
-        <wt-icon
-            icon="bell"
-            :size="ComponentSize.SM"
-        />
-        {{ t(`ui.notifications.offer.title.${kind}`) }}
+        <span class="offer-kind-chip__content ws-typo-body-1-bold">
+            <wt-icon
+                icon="ws-bell-filled"
+                :size="ComponentSize.SM"
+            />
+            {{ t(`ui.notifications.offer.title.${kind}`) }}
+        </span>
     </wt-chip>
 </template>
 
@@ -15,7 +17,7 @@
     setup
     lang="ts"
 >
-import { WtChip, WtIcon } from '@webitel/ui-sdk/components';
+import { WtChip } from '@webitel/ui-sdk/components';
 import { ChipColor, ComponentSize } from '@webitel/ui-sdk/enums';
 import { useI18n } from 'vue-i18n';
 
@@ -30,7 +32,7 @@ const { t } = useI18n();
 </script>
 
 <style scoped>
-.offer-kind-chip {
+.offer-kind-chip__content {
     display: flex;
     gap: var(--spacing-xs);
     align-items: center;
