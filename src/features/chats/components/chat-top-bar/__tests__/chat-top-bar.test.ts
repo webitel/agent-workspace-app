@@ -1,5 +1,5 @@
 import { createTestingPinia } from '@pinia/testing';
-import { flushPromises, mount } from '@vue/test-utils';
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick, reactive } from 'vue';
 
@@ -35,6 +35,21 @@ vi.mock('vue-i18n', async (importOriginal) => ({
 import { useOffersStore } from '../../../../../ui/notifications/modules/offers/store/offers';
 import type { Offer } from '../../../../../ui/notifications/modules/offers/types/Offer.types';
 import ChatTopBar from '../chat-top-bar.vue';
+
+// a bar left mounted would stay subscribed to the hotkeys of the next test
+enableAutoUnmount(afterEach);
+
+// not bubbling: the hotkeys listen in the capture phase, and the offer sounds'
+// unlock-on-first-key listener, which jsdom has no AudioContext for, does not
+const pressAlt = (code: string) => {
+	const event = new KeyboardEvent('keydown', {
+		code,
+		altKey: true,
+		cancelable: true,
+	});
+	document.body.dispatchEvent(event);
+	return event;
+};
 
 let nextId = 1;
 
@@ -223,6 +238,34 @@ describe('chat-top-bar', () => {
 			expect(decline).toHaveBeenCalledWith(String(task.id));
 		});
 
+		it('declines the offer on Alt+E, without ending anything', async () => {
+			const task = makeTask();
+			await mountOfferedBar(task);
+			const decline = vi
+				.spyOn(useOffersStore(), 'decline')
+				.mockResolvedValue(undefined);
+
+			pressAlt('KeyE');
+
+			expect(decline).toHaveBeenCalledWith(String(task.id));
+			expect(endChatMock).not.toHaveBeenCalled();
+		});
+
+		it('opens no transfer on Alt+T', async () => {
+			const wrapper = await mountOfferedBar(
+				makeTask({
+					thread: {
+						id: 'thread-1',
+					},
+				}),
+			);
+
+			pressAlt('KeyT');
+			await nextTick();
+
+			expect(transferPopup(wrapper).exists()).toBe(false);
+		});
+
 		it('gives way to the chat actions once the offer is gone', async () => {
 			const wrapper = await mountOfferedBar();
 
@@ -313,6 +356,76 @@ describe('chat-top-bar', () => {
 			await nextTick();
 
 			expect(transferPopup(wrapper).exists()).toBe(false);
+		});
+
+		it('opens the transfer popup on Alt+T and closes it on the next', async () => {
+			const wrapper = mountBar(makeThreadTask());
+
+			pressAlt('KeyT');
+			await nextTick();
+			expect(transferPopup(wrapper).attributes('data-thread-id')).toBe(
+				'thread-1',
+			);
+
+			pressAlt('KeyT');
+			await nextTick();
+			expect(transferPopup(wrapper).exists()).toBe(false);
+		});
+
+		it('keeps Alt+T, with nothing to open, for a chat that cannot be transferred', async () => {
+			const wrapper = mountBar(makeTask());
+
+			const event = pressAlt('KeyT');
+			await nextTick();
+
+			expect(transferPopup(wrapper).exists()).toBe(false);
+			expect(event.defaultPrevented).toBe(true);
+		});
+	});
+
+	describe('Alt+E (WS-164)', () => {
+		it('ends the chat, as the End button does', async () => {
+			const task = makeTask();
+			endChatMock.mockResolvedValue(undefined);
+			mountBar(task);
+
+			pressAlt('KeyE');
+			await flushPromises();
+
+			expect(endChatMock).toHaveBeenCalledWith(task);
+		});
+
+		it('does not end the chat twice while it is ending', async () => {
+			endChatMock.mockResolvedValue(undefined);
+			mountBar(makeTask());
+
+			pressAlt('KeyE');
+			pressAlt('KeyE');
+			await flushPromises();
+
+			expect(endChatMock).toHaveBeenCalledOnce();
+		});
+
+		it('keeps the press in post-processing, with nothing to end', async () => {
+			const task = makeTask();
+			mountBar(task);
+			task.state = 'processing';
+			task.totalProcessingSec = 100;
+			task.processingTimeoutAt = NOW + 59_000;
+			await nextTick();
+
+			const event = pressAlt('KeyE');
+
+			expect(endChatMock).not.toHaveBeenCalled();
+			// taken, so it never reaches the live call in the dock
+			expect(event.defaultPrevented).toBe(true);
+		});
+
+		it('leaves Alt+M and Alt+H to the live call', () => {
+			mountBar(makeTask());
+
+			expect(pressAlt('KeyM').defaultPrevented).toBe(false);
+			expect(pressAlt('KeyH').defaultPrevented).toBe(false);
 		});
 	});
 
