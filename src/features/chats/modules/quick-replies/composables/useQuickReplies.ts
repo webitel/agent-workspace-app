@@ -1,6 +1,5 @@
 import { computed, nextTick, type Ref, ref } from 'vue';
 
-import { appendQuickReply } from '../scripts/appendQuickReply';
 import { fillQuickReplyVariables } from '../scripts/fillQuickReplyVariables';
 import { toQuickReplySearch } from '../scripts/toQuickReplySearch';
 
@@ -53,10 +52,16 @@ export function useQuickReplies({
 	}
 
 	function pick(text: string) {
-		draft.value = appendQuickReply(
+		const reply = fillQuickReplyVariables(text, variables());
+		// added at the end of the draft the list was opened on, a space between,
+		// as in cc-workspaces; what was typed to search is dropped. Admin requires
+		// a reply's text but the API's type does not: an empty one adds nothing
+		draft.value = [
 			draftOnOpen.value,
-			fillQuickReplyVariables(text, variables()),
-		);
+			reply,
+		]
+			.filter(Boolean)
+			.join(' ');
 		isOpen.value = false;
 		// after the field has rendered the new draft, so the caret lands at its end
 		void nextTick(() => focusComposer?.());

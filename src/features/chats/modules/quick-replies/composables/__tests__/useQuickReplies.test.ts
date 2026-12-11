@@ -63,6 +63,26 @@ describe('useQuickReplies', () => {
 		expect(focus).toHaveBeenCalledOnce();
 	});
 
+	it('puts the reply alone in a draft opened empty', () => {
+		const { draft, focus, quickReplies } = setup();
+
+		quickReplies.open(focus);
+		draft.value = 'дяк';
+		quickReplies.pick('Дякуємо за звернення!');
+
+		expect(draft.value).toBe('Дякуємо за звернення!');
+	});
+
+	it('adds nothing, not even a space, for an empty reply', () => {
+		const { draft, focus, quickReplies } = setup('Добрий день,');
+
+		quickReplies.open(focus);
+		draft.value = 'Добрий день, дяк';
+		quickReplies.pick('');
+
+		expect(draft.value).toBe('Добрий день,');
+	});
+
 	it('leaves the field as it reads when closed without a pick', () => {
 		const { draft, focus, quickReplies } = setup('Добрий день,');
 
