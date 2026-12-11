@@ -6,7 +6,7 @@
 		/>
 		<wt-dark-mode-switcher @changed-mode="setTheme" />
     <user-dnd-switcher />
-    <div class="workspace-header__status">
+    <div class="the-workspace-header__status">
       <agent-status-select />
       <agent-status-type-chip />
     </div>
@@ -151,7 +151,7 @@ onMounted(async () => {
  * the status type chip is not always there, so the push to the right sits on
  * the wrapper rather than on whichever control happens to be last
  */
-.workspace-header__status {
+.the-workspace-header__status {
 	display: flex;
 	align-items: center;
 	gap: var(--wt-app-header-content-gap);
