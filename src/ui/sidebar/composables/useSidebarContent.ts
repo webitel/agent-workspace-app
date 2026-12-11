@@ -1,11 +1,14 @@
 import { type ComputedRef, computed } from 'vue';
 import { type RouteLocationNormalizedLoaded, useRoute } from 'vue-router';
 import { useCallsStore } from '../../../features/calls/store/calls';
+import { useChatsStore } from '../../../features/chats/store/chats';
 import { CallsPageTab } from '../../pages/modules/calls/enums/CallsPageTab.enum';
 import { CallsRouteName } from '../../pages/modules/calls/enums/CallsRouteName.enum';
+import { ChatsRouteName } from '../../pages/modules/chats/enums/ChatsRouteName.enum';
 import { ContactsPageTab } from '../../pages/modules/contacts/enums/ContactsPageTab.enum';
 import { HistoryPageTab } from '../../pages/modules/history/enums/HistoryPageTab.enum';
 import TheCallPanel from '../modules/call/the-call-panel.vue';
+import TheChatPanel from '../modules/chat/the-chat-panel.vue';
 import TheContactsPanel from '../modules/contacts/the-contacts-panel.vue';
 import TheHistoryPanel from '../modules/history/the-history-panel.vue';
 import TheMissedCallPanel from '../modules/missed-call/the-missed-call-panel.vue';
@@ -40,6 +43,20 @@ const sidebarContentByRouteName: Partial<
 	[CallsPageTab.Offline]: () => ({
 		component: TheOfflineMemberPanel,
 	}),
+	// A chat with no task (a closed or an internal chat) has no panel yet.
+	[ChatsRouteName.ChatWindow]: (route) => {
+		const threadId = route.params.threadId as string;
+		const task = useChatsStore().getTaskByThreadId(threadId);
+		return task
+			? {
+					component: TheChatPanel,
+					props: {
+						task,
+						threadId,
+					},
+				}
+			: null;
+	},
 	[CallsRouteName.CallWindow]: (route) => {
 		const call = useCallsStore().getCallById(route.params.callId as string);
 		return call
