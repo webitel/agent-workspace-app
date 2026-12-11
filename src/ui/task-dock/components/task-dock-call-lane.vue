@@ -180,59 +180,66 @@ function openCallWindow(callId: string) {
 
 /**
  * @author Polina Sukhorukova
- * The live call is the Active call not on hold; the app keeps at most one. A
- * call still ringing out is not one (an outbound attempt, a Consult call not yet
- * answered), and with every call on hold there is none
+ * The call the dock's hotkeys act on: the live call, the Active call not on
+ * hold, of which the app keeps at most one; with none live, the only call on
+ * hold, so Alt+E still ends a call the agent has put on hold (BA). With several
+ * on hold and none live there is no telling which one is meant, and there is
+ * none. A call still ringing out is never one (an outbound attempt, a Consult
+ * call not yet answered)
  * [WS-164](https://webitel.atlassian.net/browse/WS-164) [NWS][FE] Додати Hotkey у Новий воркспейс
  */
-const liveCall = computed(() =>
-	callsStore.activeCalls.find((call) => !call.isHold),
-);
+const dockHotkeyCall = computed(() => {
+	const { activeCalls } = callsStore;
+	const liveCall = activeCalls.find((call) => !call.isHold);
+	if (liveCall) return liveCall;
+
+	return activeCalls.length === 1 ? activeCalls[0] : undefined;
+});
 
 /**
  * @author Polina Sukhorukova
  * The dock stands in for the call hotkeys while the central area shows no call
- * or chat window that takes them: Alt+E, Alt+M, Alt+H and Alt+T act on the live
- * call, as its pill's buttons do. Fallbacks, so an open window always comes first
+ * or chat window that takes them: Alt+E, Alt+M, Alt+H and Alt+T act on
+ * `dockHotkeyCall`, as its pill's buttons do. Fallbacks, so an open window always comes first
  * (ADR-0033)
  * [WS-164](https://webitel.atlassian.net/browse/WS-164) [NWS][FE] Додати Hotkey у Новий воркспейс
  */
-const fallback = {
+const fallbackOptions = {
 	fallback: true,
 };
 useHotkey(
 	HotkeyAction.End,
 	() => {
-		if (liveCall.value) onHangup(liveCall.value.id);
+		if (dockHotkeyCall.value) onHangup(dockHotkeyCall.value.id);
 	},
-	fallback,
+	fallbackOptions,
 );
 useHotkey(
 	HotkeyAction.ToggleMute,
 	() => {
-		if (liveCall.value) callsStore.toggleMute(liveCall.value.id);
+		if (dockHotkeyCall.value) callsStore.toggleMute(dockHotkeyCall.value.id);
 	},
-	fallback,
+	fallbackOptions,
 );
 useHotkey(
 	HotkeyAction.ToggleHold,
 	() => {
-		if (liveCall.value) callsStore.toggleHold(liveCall.value.id);
+		if (dockHotkeyCall.value) callsStore.toggleHold(dockHotkeyCall.value.id);
 	},
-	fallback,
+	fallbackOptions,
 );
 // toggles, like cc-workspaces: a popup open for any call is closed
 useHotkey(
 	HotkeyAction.ToggleTransfer,
 	() => {
-		const call = liveCall.value;
+		const call = dockHotkeyCall.value;
 		if (callTransferPopupStore.isOpenTransferPopup) {
 			callTransferPopupStore.close();
 		} else if (call && canTransferCall(call)) {
 			callTransferPopupStore.open(call.id);
 		}
 	},
-	fallback,
+	fallbackOptions,
 );
 </script>
 

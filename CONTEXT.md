@@ -486,7 +486,8 @@ field they are typed in (ADR-0033).
 **Offer**, or a call already on hold. For accepting, it is the Offer whose window
 is open, otherwise the oldest Offer card. For the rest, it is the call in the
 Call window, whatever the hotkey; the chat in the chat window, for ending and
-transferring only; otherwise the one call that is live. An Offer's window is
+transferring only; otherwise the live call, or the only call on hold (with
+several on hold and none live, there is none). An Offer's window is
 declined rather than ended. A hotkey whose target cannot do it at that moment
 (a call already hung up, a closed chat) does nothing.
 

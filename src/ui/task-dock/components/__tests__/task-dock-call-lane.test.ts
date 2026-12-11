@@ -351,7 +351,7 @@ describe('task-dock-call-lane', () => {
 		expect(wrapper.find('.the-numpad-panel').exists()).toBe(true);
 	});
 
-	describe('hotkeys on the live call (WS-164)', () => {
+	describe("hotkeys on the dock's call (WS-164)", () => {
 		const heldAndLive = () => [
 			buildCall({
 				id: 'held',
@@ -398,19 +398,51 @@ describe('task-dock-call-lane', () => {
 			expect(popup.isOpenTransferPopup).toBe(false);
 		});
 
-		it('does nothing while every call is on hold', () => {
+		it('acts on the only call on hold when none is live', () => {
 			calls.value = [
 				buildCall({
 					id: 'held',
 					isHold: true,
+					allowTransfer: true,
+				} as Partial<Call>),
+			];
+			mountCallLane();
+			const { hangup, toggleMute, toggleHold } = spyOnCalls();
+
+			const popup = useCallTransferPopupStore();
+
+			pressAlt('KeyM');
+			pressAlt('KeyH');
+			pressAlt('KeyT');
+			expect(popup.transferCallId).toBe('held');
+			// closed before it renders: the popup's tables are not mounted here
+			pressAlt('KeyT');
+			pressAlt('KeyE');
+
+			expect(toggleMute).toHaveBeenCalledExactlyOnceWith('held');
+			expect(toggleHold).toHaveBeenCalledExactlyOnceWith('held');
+			expect(hangup).toHaveBeenCalledExactlyOnceWith('held');
+		});
+
+		it('does nothing with several calls on hold and none live', () => {
+			calls.value = [
+				buildCall({
+					id: 'held-1',
+					isHold: true,
+				}),
+				buildCall({
+					id: 'held-2',
+					isHold: true,
 				}),
 			];
 			mountCallLane();
-			const { toggleHold } = spyOnCalls();
+			const { hangup, toggleHold } = spyOnCalls();
 
 			pressAlt('KeyH');
+			pressAlt('KeyE');
 
 			expect(toggleHold).not.toHaveBeenCalled();
+			expect(hangup).not.toHaveBeenCalled();
 		});
 
 		it('does nothing with a call that is still ringing', () => {

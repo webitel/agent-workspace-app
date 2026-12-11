@@ -45,6 +45,7 @@ const header = computed(() => toClosedChatHeader(props.thread));
  * so the agent reading it never hangs up or transfers the live call (ADR-0033)
  * [WS-164](https://webitel.atlassian.net/browse/WS-164) [NWS][FE] Додати Hotkey у Новий воркспейс
  */
-useHotkey(HotkeyAction.End, () => {});
-useHotkey(HotkeyAction.ToggleTransfer, () => {});
+const keepFromLiveCall = () => {};
+useHotkey(HotkeyAction.End, keepFromLiveCall);
+useHotkey(HotkeyAction.ToggleTransfer, keepFromLiveCall);
 </script>
