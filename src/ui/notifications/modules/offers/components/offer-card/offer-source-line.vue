@@ -1,6 +1,6 @@
 <template>
     <p
-        class="offer-source-line ws-typo-caption"
+        class="offer-source-line ws-typo-body-1"
         :title="source.value"
     >
         <wt-icon

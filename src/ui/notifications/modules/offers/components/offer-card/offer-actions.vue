@@ -53,16 +53,18 @@ const { t } = useI18n();
 
 const isChat = computed(() => kind === OfferKind.Chat);
 
-const acceptIcon = computed(() => (isChat.value ? 'ws-chat-filled' : 'call'));
+const acceptIcon = computed(() =>
+	isChat.value ? 'ws-chat-filled' : 'call-ringing--filled',
+);
 const declineIcon = computed(() =>
-	isChat.value ? 'ws-end-chat-filled' : 'call-end',
+	isChat.value ? 'ws-end-chat-filled' : 'call-end--filled',
 );
 </script>
 
 <style scoped>
 .offer-actions {
     display: flex;
-    gap: var(--spacing-sm);
+    gap: var(--wt-ws-incoming-interaction-preview-sizes-root-gap);
     width: 100%;
 }
 
