@@ -1,10 +1,10 @@
 import type { Call } from 'webitel-sdk';
 
-import i18n from '../../../app/locale/i18n';
 import {
 	type OfferCardContent,
 	OfferKind,
 } from '../../../ui/notifications/modules/offers/types/Offer.types';
+import { toOfferVariables } from '../../variables/scripts/toOfferVariables';
 
 /**
  * Maps an SDK `Call` onto the channel-neutral offer card content contract. Everything the
@@ -35,22 +35,6 @@ function resolveName(call: Call): string | undefined {
 	return call.displayName || undefined;
 }
 
-/**
- * Not on `QueueParameters` yet — WS-16 is expected to add it. Read defensively so
- * the progress bar starts working the moment the field appears on the wire.
- */
-function resolveMaxWaitSec(call: Call): number | undefined {
-	const queue = call.queue as
-		| (typeof call.queue & {
-				max_wait_time?: number;
-		  })
-		| null;
-	const maxWaitTime = queue?.max_wait_time;
-	return typeof maxWaitTime === 'number' && maxWaitTime > 0
-		? maxWaitTime
-		: undefined;
-}
-
 export function toCallOfferContent(call: Call): OfferCardContent {
 	const number = call.displayNumber;
 
@@ -58,15 +42,22 @@ export function toCallOfferContent(call: Call): OfferCardContent {
 		kind: OfferKind.Call,
 		name: resolveName(call),
 		identifier: call.hideNumber ? maskNumber(number) : number,
-		source: call.queue?.queue_name
-			? {
-					label: i18n.global.t('objects.queue.queue'),
-					value: call.queue.queue_name,
-				}
-			: undefined,
-		// `createdAt` is the only wait epoch the SDK surfaces; it undercounts the
-		// real queue wait (WS-16 should expose the queue-join time).
-		waitingSince: call.createdAt,
-		maxWaitSec: resolveMaxWaitSec(call),
+		queueName: call.queue?.queue_name || undefined,
+		/**
+		 * The flow's variables on the call, the same set the call's Info tab
+		 * shows (ADR-0009), so the card and the window agree. The SDK types them
+		 * as a Map but assigns the event payload, a plain object.
+		 */
+		variables: toOfferVariables(
+			call.variables as unknown as Record<string, unknown> | undefined,
+		),
+		/**
+		 * The SDK binds the task that distributed the call to it. Its `offeringAt`
+		 * is when the call was offered to this agent, the epoch chats count from
+		 * too, and `acceptTimeoutSec` is the team's `team_accept_timeout`. A call
+		 * with no task (not from a queue) has no accept deadline, so the block hides.
+		 */
+		offeredAt: call.task?.offeringAt || undefined,
+		acceptTimeoutSec: call.task?.acceptTimeoutSec || undefined,
 	};
 }

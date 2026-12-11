@@ -29,12 +29,17 @@ export default {
 					chat: 'Solicitud de chat entrante',
 				},
 				channel: 'Canal',
+				timeToAccept: 'Tiempo para aceptar',
 				accept: 'Aceptar',
 				decline: 'Rechazar',
 			},
 			flows: {
 				runFlowSuccess: 'Esquema lanzado con éxito',
 				runFlowError: 'Error al ejecutar el esquema',
+			},
+			connectionQuality: {
+				low: 'Se detectó una baja calidad de red durante la llamada',
+				medium: 'Se detectaron retrasos de red durante la llamada',
 			},
 		},
 		reusable: {
@@ -51,6 +56,7 @@ export default {
 			unknownContact: 'Contacto desconocido',
 			info: 'Información',
 			interactions: 'Interacciones',
+			moreCount: '+ {count} más',
 		},
 		numpad: {
 			call: 'Llamar',
@@ -119,6 +125,10 @@ export default {
 					transfer: 'Transferir chat',
 					end: 'Finalizar chat',
 				},
+				transfer: {
+					bots: 'Bots',
+					submit: 'Transferir',
+				},
 				closed: {
 					notFound: 'Chat no encontrado',
 					loadError: 'No se pudo cargar el chat',
@@ -152,15 +162,12 @@ export default {
 			contacts: {
 				phones: {
 					call: 'Llamar al {number}',
-					moreNumbers: '+{count} número(s) más',
 					noPhone: 'Sin teléfono',
 				},
 				chats: {
-					moreChats: '+{count} chat(s) más',
 					noChat: 'Sin chat',
 				},
 				emails: {
-					moreEmails: '+{count} correo(s) electrónico(s) más',
 					noEmail: 'Sin correo electrónico',
 				},
 				groups: {
@@ -223,6 +230,9 @@ export default {
 			dtmfFailed: 'No se pudo enviar el dígito. Inténtalo de nuevo.',
 			transferFailed: 'No se pudo transferir la llamada. Inténtalo de nuevo.',
 			bridgeFailed: 'No se pudieron conectar las llamadas. Inténtalo de nuevo.',
+		},
+		chats: {
+			transferFailed: 'No se pudo transferir el chat. Inténtalo de nuevo.',
 		},
 		websocket: {
 			[DeviceNotAllowPermissionError.id]:

@@ -187,14 +187,17 @@ watch(
 	},
 );
 
-// ui-chats never calls SDK methods; the store holds IMessage instances, which
-// can mark themselves read.
+// ui-chats never calls SDK methods. Read through the thread: a history message
+// may carry no threadId, and then its own markRead() rejects.
 function handleSeen(message: MessageModel) {
-	void (
-		message as MessageModel & {
-			markRead?: () => Promise<void>;
-		}
-	).markRead?.();
+	if (!message.id) return;
+	thread.value
+		?.markRead({
+			id: message.id,
+		})
+		.catch(() => {
+			// a read receipt is not worth an error banner; the next one catches up
+		});
 }
 </script>
 

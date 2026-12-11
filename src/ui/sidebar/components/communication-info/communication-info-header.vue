@@ -13,12 +13,12 @@
 			/>
 		</span>
 		<div class="communication-info-header__heading">
-			<span class="communication-info-header__title typo-body-1-bold">
+			<span class="communication-info-header__title ws-typo-body-1-bold">
 				{{ title }}
 			</span>
 			<span
 				v-if="slots.subtitle"
-				class="communication-info-header__subtitle typo-body-1"
+				class="communication-info-header__subtitle ws-typo-body-1"
 			>
 				<slot name="subtitle" />
 			</span>
@@ -82,6 +82,16 @@ const slots = defineSlots<{
 
 .communication-info-header--info .communication-info-header__icon {
 	background: var(--wt-ws-details-sidebar-interaction-icon-colors-outbound-call-background);
+}
+
+.communication-info-header--chat {
+	border-top-color: var(--wt-ws-details-sidebar-indicator-colors-chat-color);
+}
+
+/* the design fills a chat's icon box like an inbound call's: the styleguide has
+   no chat token for it, so it borrows the inbound call's, as the success box does */
+.communication-info-header--chat .communication-info-header__icon {
+	background: var(--wt-ws-details-sidebar-interaction-icon-colors-inbound-call-background);
 }
 
 .communication-info-header__icon {

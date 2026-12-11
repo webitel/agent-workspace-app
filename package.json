@@ -33,7 +33,7 @@
 		"@regle/schemas": "^1.x",
 		"@vueuse/core": "^14.x",
 		"@webitel/api-services": "~26.12",
-		"@webitel/chat-web-sdk": "^0.0.23",
+		"@webitel/chat-web-sdk": "^0.0.25",
 		"@webitel/styleguide": "~26.12",
 		"@webitel/ui-chats": "~26.12",
 		"@webitel/ui-datalist": "~26.12",
@@ -49,7 +49,8 @@
 		"vue": "^3.5.x",
 		"vue-i18n": "^11.4.5",
 		"vue-router": "^5.1.x",
-		"webitel-sdk": "^26.4.46"
+		"webitel-sdk": "^26.4.46",
+		"zod": "^4.6.7"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.4.16",
@@ -76,7 +77,7 @@
 		"vue-router": "^5.1.x",
 		"axios": "^1.17.0",
 		"decode-uri-component": "^0.5.1",
-		"@webitel/chat-web-sdk": "^0.0.23",
+		"@webitel/chat-web-sdk": "^0.0.25",
 		"webitel-sdk": {
 			"query-string": "9.5.1"
 		}

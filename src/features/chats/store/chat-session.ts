@@ -8,6 +8,7 @@ import { findSelfMemberId } from '../scripts/findSelfMemberId';
 import { mergeMessages } from '../scripts/mergeMessages';
 import type {
 	IMessage,
+	ISocketMessage,
 	IThread,
 	MessageHistorySearchResult,
 } from '../types/ChatSession.types';
@@ -189,7 +190,13 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 	// existing message by id (edits, and the echo of our own send), otherwise
 	// appends. Ignores foreign threads defensively — the coordinator already
 	// routes by threadId, but the payload may carry an unexpected one.
-	function receiveMessage(message: IMessage) {
+	//
+	// The socket's shape is not the history's (numeric times, string `type`,
+	// files without `fileId`), yet both are held in one list as history
+	// messages. WS-218 moves the session onto the SDK timeline, which keeps
+	// both as one `ChatMessage`; until then the live copy is held as it is.
+	function receiveMessage(socketMessage: ISocketMessage) {
+		const message = socketMessage as unknown as IMessage;
 		if (message.threadId && message.threadId !== chatId) return;
 		const isKnown = messages.value.some(
 			(existing) => existing.id === message.id,

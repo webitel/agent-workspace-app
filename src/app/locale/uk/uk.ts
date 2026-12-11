@@ -29,12 +29,17 @@ export default {
 					chat: 'Запит вхідного чату',
 				},
 				channel: 'Канал',
+				timeToAccept: 'Час на прийняття',
 				accept: 'Прийняти',
 				decline: 'Відхилити',
 			},
 			flows: {
 				runFlowSuccess: 'Схема запущена успішно',
 				runFlowError: 'Не вдалося запустити схему',
+			},
+			connectionQuality: {
+				low: 'Виявлено низьку якість мережі під час дзвінка',
+				medium: 'Під час дзвінка було виявлено затримки в мережі',
 			},
 		},
 		reusable: {
@@ -51,6 +56,7 @@ export default {
 			unknownContact: 'Невідомий контакт',
 			info: 'Інформація',
 			interactions: 'Взаємодії',
+			moreCount: '+ ще {count}',
 		},
 		numpad: {
 			call: 'Подзвонити',
@@ -119,6 +125,10 @@ export default {
 					transfer: 'Перевести чат',
 					end: 'Завершити чат',
 				},
+				transfer: {
+					bots: 'Боти',
+					submit: 'Перевести',
+				},
 				closed: {
 					notFound: 'Чат не знайдено',
 					loadError: 'Не вдалося завантажити чат',
@@ -152,15 +162,12 @@ export default {
 			contacts: {
 				phones: {
 					call: 'Подзвонити на {number}',
-					moreNumbers: '+{count} ще номер(ів)',
 					noPhone: 'Немає телефону',
 				},
 				chats: {
-					moreChats: '+{count} ще чат(ів)',
 					noChat: 'Немає чату',
 				},
 				emails: {
-					moreEmails: '+{count} ще email',
 					noEmail: 'Немає email',
 				},
 				groups: {
@@ -222,6 +229,9 @@ export default {
 			dtmfFailed: 'Не вдалося надіслати цифру. Спробуйте ще раз.',
 			transferFailed: 'Не вдалося переадресувати дзвінок. Спробуйте ще раз.',
 			bridgeFailed: "Не вдалося з'єднати дзвінки. Спробуйте ще раз.",
+		},
+		chats: {
+			transferFailed: 'Не вдалося перевести чат. Спробуйте ще раз.',
 		},
 		websocket: {
 			[DeviceNotAllowPermissionError.id]:

@@ -142,9 +142,7 @@ describe('contact-emails-cell', () => {
 		]);
 
 		expect(wrapper.find('.more-chip').text()).toBe('+2');
-		expect(wrapper.find('.tooltip-text').text()).toBe(
-			'ui.pages.contacts.emails.moreEmails',
-		);
+		expect(wrapper.find('.tooltip-text').text()).toBe('ui.reusable.moreCount');
 	});
 
 	it('lists every address in the menu, skipping records without one', () => {

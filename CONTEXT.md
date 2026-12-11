@@ -14,7 +14,9 @@ and should not be carried over wholesale.
 - [ADR-0001](docs/adr/0001-incoming-interaction-offers.md) — incoming call and
   chat offers: the notifications module boundary, the channel-neutral preview
   contract, offers derived from the SDK feeds, and why a field is left absent
-  rather than approximated.
+  rather than approximated. Amended: a chat offer counts down its accept
+  timeout, the queue and the schema's variables are fields of their own, and
+  Accept on a chat keeps the agent where they are.
 - [ADR-0002](docs/adr/0002-offer-sound-and-os-notifications.md) — ringtone vs
   chirp, the cross-tab sound lock, and the notification-only service worker.
 - [ADR-0003](docs/adr/0003-agent-status-transport.md) — agent status is written
@@ -96,7 +98,7 @@ and should not be carried over wholesale.
 - [ADR-0024](docs/adr/0024-work-sans-typography-override.md) — the new Work Sans
   typography overrides the styleguide's `typo-*` classes locally until the
   styleguide ships it, keeps the old class names, and falls back to Montserrat
-  for Cyrillic.
+  for Cyrillic. Superseded by ADR-0031.
 - [ADR-0025](docs/adr/0025-handed-over-call-is-a-hung-up-call.md) — a call the
   agent transferred away is an ordinary hung-up call, not a status of its own;
   the SDK marks it so about 0.5 s after a blind transfer, which ends the
@@ -108,6 +110,25 @@ and should not be carried over wholesale.
 - [ADR-0030](docs/adr/0030-one-locale-key-per-meaning.md) — one locale key per
   meaning: a text ui-sdk already translates is read from ui-sdk, one shared in
   the app is one key, and a test with reasoned allow-lists keeps it that way.
+- [ADR-0031](docs/adr/0031-app-typography-classes-are-ws-typo.md) — the app's
+  Work Sans typography classes are `ws-typo-*`, and the styleguide's `typo-*`,
+  which `wt-*` components use, only get the Work Sans font and keep their sizes.
+- [ADR-0032](docs/adr/0032-creating-a-contact-from-the-right-panel.md) — a
+  contact is created in the right panel: the form checks, the panel saves and
+  decides what follows; a call links it through SELECT's path, only to the call
+  it was made for; phones and emails take their channel's default type.
+- [ADR-0033](docs/adr/0033-hotkeys-are-taken-by-components.md) — hotkeys are
+  taken by the components on screen through `useHotkey`, Alt and the physical
+  key only, and a press goes to one subscriber: the latest regular one, else a
+  fallback.
+- [ADR-0035](docs/adr/0035-contact-search-ends-by-clearing-the-query.md) — the
+  right panel's contact search has no Cancel: clearing the query ends it and
+  gives the identified contacts back, superseding that part of ADR-0020.
+- [ADR-0036](docs/adr/0036-chat-info-panel.md) — a chat's info block in the
+  right panel: Channel is the chat channel's address, From the client's phone,
+  else a readable username, else their messenger name, logo and title
+  by channel type, and a timer from acceptance that runs on through
+  post-processing.
 
 ## Language
 
@@ -151,6 +172,18 @@ the chat route's param.
 offered it to this agent, carries its processing form and ends in
 post-processing. One thread can see several tasks over its life (a transfer is a
 new attempt).
+
+**Chat channel** — what the client reaches a thread through: a messenger gateway
+(a WhatsApp number, a Telegram bot, a Facebook page) or a widget / portal
+application. It has a type, a name and, for a messenger gateway, an address. The
+type (WhatsApp, Telegram, Instagram…) decides the logo and how the chat is titled.
+The name is that one gateway's (or application's) own. The address is the
+gateway's public face to the client: the WhatsApp business number, the Facebook
+page name, the Viber BM sender name; a widget or portal has none. A tenant can
+run several gateways of one type, so neither the name nor the address is ever
+stood in for by the type. Viber BM is the gateway the spec calls Infobip. Not the task's
+`channel`, which is only the interaction kind (`im` for every chat). An internal
+chat has no chat channel.
 
 **Task variables** and **thread variables** — the two places a chat keeps
 variables, and not the same set. Task variables are attached by the queue when it
@@ -423,7 +456,8 @@ cell, which would read as data that failed to load.
 **Counter chip** ("+N", the spec's "чіпс лічильник") — the chip beside the one
 value a table cell shows when a row has several, counting the ones not shown.
 What hovering and clicking it give depends on the column. In the Phone number,
-Chat and Email columns its tooltip names the count ("+N more email(s)") and a
+Chat and Email columns its tooltip names the count, the same text in all three
+("+ N more", «+ ще N»: no channel word, so no plural or case to inflect), and a
 click opens a menu of the other values. In the Group column its tooltip lists
 every group the contact belongs to, the shown one included, and there is no
 menu. A row with a single value has no Counter chip.
@@ -435,7 +469,8 @@ time. Being identified does not link the contact to the call.
 **Contact search** — the agent's own look-up of contacts in the right panel while
 the call is an **Active call**, by Name, Destination (phone or email) or Attribute
 (`key=value`). Its result replaces the identified contacts for as long as it is
-shown, and **Cancel** gives them back. It only shows contacts and links nothing,
+shown; clearing the search field gives them back, as there is no Cancel by design
+(ADR-0035). It only shows contacts and links nothing,
 even when it finds one; the agent links the one on screen with SELECT, whether
 the search found one or several (BA). That differs from **Identified contacts**,
 where the only one is linked automatically. A search that finds nothing
@@ -444,18 +479,41 @@ Unknown contact card.
 
 **Linked contact** — the contact a call is linked to (`call.setContact`), at
 most one. The only identified contact is linked automatically, one of several
-when the agent selects it. Once there is one, the panel shows it alone instead
-of the identified contacts, whoever linked it (ADR-0013).
+when the agent selects it, and a contact the agent creates during the call as
+soon as it is saved. Once there is one, the panel shows it alone instead
+of the identified contacts, whoever linked it (ADR-0013, ADR-0032).
+
+**Contact creation** — the agent adding a new CRM contact from the right panel
+with CREATE, in a create form that replaces the panel's contact block
+(US_07.06). It is offered on the Contacts page and while a call is an **Active
+call**. SAVE opens the new contact's card. During a call, SAVE also makes the
+contact the call's **Linked contact**. CANCEL creates nothing (ADR-0032).
+CREATE is offered even when the call already has a Linked contact, and the new
+contact then replaces it.
 
 **Right panel** — the column beside the central area that shows the contact or
 the communication behind what is open there: the row the agent picked in a
-table, or the call on the Call window. The spec calls it "права панель" (ПП),
+table, the call on the Call window, or the chat in the chat window (for now one
+with a task only). The spec calls it "права панель" (ПП),
 the code calls it the sidebar. Only the agent opens and closes it (ADR-0019).
 
 **Unknown contact** — what the right panel of a table page shows for a row with
 no CRM contact behind it: the row has no linked contact, or the search by its
 number finds none or the contacts are hidden. Not a member's or a schema's
 name, which the panel never shows in a contact's place.
+
+**Hotkey** — an Alt key combination (Option on macOS) that does what a button
+on screen does, without the agent reaching for the mouse. It works whatever
+field has focus. Enter, Shift+Enter and "/" are not hotkeys: they belong to the
+field they are typed in (ADR-0033).
+
+**Hotkey target** — the interaction a hotkey acts on, which the spec calls
+"активна взаємодія". It is not an **Active call**: it can be a chat, an
+**Offer**, or a call already on hold. For accepting, it is the Offer whose window
+is open, otherwise the oldest Offer card. For the rest, it is what the central
+area shows (the call in the Call window, or the chat, or an Offer's window, which
+is then declined rather than ended), and failing that the one call that is live.
+A hotkey with no target does nothing.
 
 ## Conventions
 

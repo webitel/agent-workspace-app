@@ -29,12 +29,17 @@ export default {
 					chat: 'Solicitare de chat primit',
 				},
 				channel: 'Canal',
+				timeToAccept: 'Timp pentru acceptare',
 				accept: 'Acceptă',
 				decline: 'Respinge',
 			},
 			flows: {
 				runFlowSuccess: 'Schema a fost lansată cu succes',
 				runFlowError: 'Eroare la rularea schemei',
+			},
+			connectionQuality: {
+				low: 'În timpul apelului a fost detectată o calitate scăzută a rețelei',
+				medium: 'În timpul apelului au fost detectate întârzieri în rețea',
 			},
 		},
 		reusable: {
@@ -51,6 +56,7 @@ export default {
 			unknownContact: 'Contact necunoscut',
 			info: 'Informații',
 			interactions: 'Interacțiuni',
+			moreCount: '+ încă {count}',
 		},
 		numpad: {
 			call: 'Apelează',
@@ -119,6 +125,10 @@ export default {
 					transfer: 'Transferă chatul',
 					end: 'Încheie chatul',
 				},
+				transfer: {
+					bots: 'Boți',
+					submit: 'Transferă',
+				},
 				closed: {
 					notFound: 'Chatul nu a fost găsit',
 					loadError: 'Chatul nu a putut fi încărcat',
@@ -152,15 +162,12 @@ export default {
 			contacts: {
 				phones: {
 					call: 'Apelează {number}',
-					moreNumbers: '+{count} număr(e) în plus',
 					noPhone: 'Fără telefon',
 				},
 				chats: {
-					moreChats: '+{count} chat(uri) în plus',
 					noChat: 'Fără chat',
 				},
 				emails: {
-					moreEmails: '+{count} e-mail(uri) în plus',
 					noEmail: 'Fără e-mail',
 				},
 				groups: {
@@ -222,6 +229,9 @@ export default {
 			dtmfFailed: 'Cifra nu a putut fi trimisă. Încearcă din nou.',
 			transferFailed: 'Apelul nu a putut fi transferat. Încearcă din nou.',
 			bridgeFailed: 'Apelurile nu au putut fi conectate. Încearcă din nou.',
+		},
+		chats: {
+			transferFailed: 'Chatul nu a putut fi transferat. Încearcă din nou.',
 		},
 		websocket: {
 			[DeviceNotAllowPermissionError.id]:

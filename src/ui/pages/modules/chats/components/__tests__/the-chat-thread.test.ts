@@ -1,5 +1,5 @@
 import { createTestingPinia } from '@pinia/testing';
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -222,17 +222,43 @@ describe('the-chat-thread', () => {
 		expect(chatThread(wrapper).props('mode')).toBe('active');
 	});
 
-	it('marks a seen message read', async () => {
+	it('reads the thread up to a seen message', async () => {
 		const wrapper = mountThread();
-		await withThread(wrapper);
+		const store = await withThread(wrapper);
 		const markRead = vi.fn().mockResolvedValue(undefined);
+		store.thread = {
+			id: 'chat-1',
+			members: [],
+			markRead,
+		} as never;
+		await wrapper.vm.$nextTick();
+
+		// a history message has no threadId, so its own markRead would reject
+		await chatThread(wrapper).vm.$emit('seen', {
+			id: 'm1',
+		});
+
+		expect(markRead).toHaveBeenCalledExactlyOnceWith({
+			id: 'm1',
+		});
+	});
+
+	it('does not surface a failed read', async () => {
+		const wrapper = mountThread();
+		const store = await withThread(wrapper);
+		store.thread = {
+			id: 'chat-1',
+			members: [],
+			markRead: vi.fn().mockRejectedValue(new Error('offline')),
+		} as never;
+		await wrapper.vm.$nextTick();
 
 		await chatThread(wrapper).vm.$emit('seen', {
 			id: 'm1',
-			markRead,
 		});
+		await flushPromises();
 
-		expect(markRead).toHaveBeenCalledOnce();
+		expect(wrapper.exists()).toBe(true);
 	});
 
 	// US_3.3: the list opens over the history, which it finds once rendered
