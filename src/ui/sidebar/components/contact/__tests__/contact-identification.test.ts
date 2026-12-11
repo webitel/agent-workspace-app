@@ -55,6 +55,7 @@ type BlockProps = {
 	canSearch?: boolean;
 	canAddCommunication?: boolean;
 	isSearchActive?: boolean;
+	isUnlinked?: boolean;
 };
 
 const mountBlock = (props: BlockProps, slots: Record<string, string> = {}) =>
@@ -288,6 +289,33 @@ describe('contact-identification', () => {
 
 		expect(findCard(wrapper).props('contact').id).toBe('101');
 		expect(findSwitcher(wrapper).exists()).toBe(false);
+		expect(findSelectButton(wrapper).exists()).toBe(false);
+	});
+
+	it('offers select for the only match when it is a candidate nobody linked', async () => {
+		const wrapper = mountBlock({
+			contacts: buildContacts('101'),
+			canSelect: true,
+			isUnlinked: true,
+		});
+
+		await findSelectButton(wrapper).trigger('click');
+
+		expect(wrapper.emitted('select')).toEqual([
+			[
+				expect.objectContaining({
+					id: '101',
+				}),
+			],
+		]);
+	});
+
+	it('offers no select for an unlinked only match without canSelect', () => {
+		const wrapper = mountBlock({
+			contacts: buildContacts('101'),
+			isUnlinked: true,
+		});
+
 		expect(findSelectButton(wrapper).exists()).toBe(false);
 	});
 

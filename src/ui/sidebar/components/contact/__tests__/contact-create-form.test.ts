@@ -56,10 +56,17 @@ vi.mock('@webitel/ui-sdk/components', () => ({
 import { useUserinfoStore } from '../../../../../features/userinfo/stores/userinfoStore';
 import ContactCreateForm from '../contact-create-form.vue';
 
-const mountForm = (isSaving = false) =>
+const mountForm = (
+	isSaving = false,
+	initialDraft?: {
+		name?: string;
+		phoneNumber?: string;
+	},
+) =>
 	mount(ContactCreateForm, {
 		props: {
 			isSaving,
+			initialDraft,
 		},
 	});
 
@@ -209,6 +216,28 @@ describe('contact-create-form', () => {
 		const wrapper = mountForm();
 
 		expect(cancelButton(wrapper).props('disabled')).toBe(false);
+	});
+
+	it('starts with the name and phone it is given, which the agent can change', async () => {
+		const wrapper = mountForm(false, {
+			name: 'Jane Doe',
+			phoneNumber: '+380501234567',
+		});
+
+		expect(fieldLabeled(wrapper, 'reusable.name').props('modelValue')).toBe(
+			'Jane Doe',
+		);
+		expect(
+			fieldLabeled(wrapper, 'ui.reusable.phoneNumber').props('modelValue'),
+		).toBe('+380501234567');
+
+		await typeInto(wrapper, 'reusable.name', 'Jane Smith');
+		await saveButton(wrapper).trigger('click');
+
+		expect(wrapper.emitted('submit')?.[0]?.[0]).toMatchObject({
+			name: 'Jane Smith',
+			phoneNumber: '+380501234567',
+		});
 	});
 
 	it('hands over what was typed on SAVE', async () => {
