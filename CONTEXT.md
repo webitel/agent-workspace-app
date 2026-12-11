@@ -136,6 +136,11 @@ and should not be carried over wholesale.
 `break_out`. It lives on the websocket agent session and decides whether work is
 distributed to them.
 
+**Status type** — what an agent's current Agent status is about: the activity
+type when Online, the pause cause on Pause, "Break out" on break out. Offline
+has none, and neither has an Online status without an activity type or a Pause
+without a cause. The header shows it beside the status select.
+
 **User status** — a user's presence: `sip`, `web`, `dnd`, `busy`. It lives
 behind REST `/presence` and backs the header's DnD switcher.
 
