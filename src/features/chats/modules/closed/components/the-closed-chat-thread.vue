@@ -17,6 +17,7 @@
 	setup
 	lang="ts"
 >
+import { toChatMessage } from '@webitel/chat-web-sdk';
 import { ChatThread, ChatThreadMode } from '@webitel/ui-chats/v2';
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
@@ -35,7 +36,15 @@ const userinfoStore = useUserinfoStore();
 // storeToRefs would stay pinned to the first chat's store.
 const closedChat = computed(() => useClosedChatStore(threadId.value));
 const thread = computed(() => closedChat.value.thread);
-const messages = computed(() => closedChat.value.messages);
+// the history renders chat-web-sdk's one message shape; a left thread has no
+// timeline, so its pages are converted here
+const messages = computed(() =>
+	closedChat.value.messages.map((message) =>
+		toChatMessage(message, {
+			threadId: threadId.value,
+		}),
+	),
+);
 const hasMore = computed(() => closedChat.value.hasMore);
 // the agent's own messages are still told from the client's after they left
 const selfMemberId = computed(() =>

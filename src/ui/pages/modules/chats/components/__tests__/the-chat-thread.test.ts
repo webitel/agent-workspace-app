@@ -32,6 +32,7 @@ vi.mock('@webitel/ui-chats/v2', () => ({
 		props: [
 			'thread',
 			'messages',
+			'readStates',
 			'selfMemberId',
 			'mode',
 			'hasMore',
@@ -143,16 +144,23 @@ describe('the-chat-thread', () => {
 		expect(chatThread(wrapper).exists()).toBe(false);
 	});
 
-	it('passes the store’s thread, messages and paging state through', async () => {
+	it('passes the store’s thread, messages, read positions and paging state through', async () => {
 		const wrapper = mountThread();
 		const store = await withThread(wrapper);
-		store.messages = [
+		// computed in the store; the testing pinia lets a test set them
+		const writable = store as unknown as Record<string, unknown>;
+		writable.messages = [
 			{
 				id: 'm1',
 				body: 'hello',
 			},
-		] as never;
-		store.olderCursor = 'cursor-1';
+		];
+		writable.readStates = {
+			'm-client': {
+				readUpToSeq: 1,
+			},
+		};
+		writable.hasMore = true;
 		await wrapper.vm.$nextTick();
 
 		expect(chatThread(wrapper).props('thread')).toMatchObject({
@@ -163,6 +171,11 @@ describe('the-chat-thread', () => {
 				id: 'm1',
 			}),
 		]);
+		expect(chatThread(wrapper).props('readStates')).toEqual({
+			'm-client': {
+				readUpToSeq: 1,
+			},
+		});
 		expect(chatThread(wrapper).props('hasMore')).toBe(true);
 		expect(chatThread(wrapper).props('actions')).toEqual([
 			'attach',
@@ -191,36 +204,22 @@ describe('the-chat-thread', () => {
 		expect(chatThread(wrapper).props('mode')).toBe('active');
 	});
 
-	it('reads the thread up to a seen message', async () => {
+	it('reads the thread when the operator sees its newest message', async () => {
 		const wrapper = mountThread();
 		const store = await withThread(wrapper);
-		const markRead = vi.fn().mockResolvedValue(undefined);
-		store.thread = {
-			id: 'chat-1',
-			members: [],
-			markRead,
-		} as never;
-		await wrapper.vm.$nextTick();
+		vi.mocked(store.markRead).mockResolvedValue(undefined);
 
-		// a history message has no threadId, so its own markRead would reject
 		await chatThread(wrapper).vm.$emit('seen', {
 			id: 'm1',
 		});
 
-		expect(markRead).toHaveBeenCalledExactlyOnceWith({
-			id: 'm1',
-		});
+		expect(store.markRead).toHaveBeenCalledOnce();
 	});
 
 	it('does not surface a failed read', async () => {
 		const wrapper = mountThread();
 		const store = await withThread(wrapper);
-		store.thread = {
-			id: 'chat-1',
-			members: [],
-			markRead: vi.fn().mockRejectedValue(new Error('offline')),
-		} as never;
-		await wrapper.vm.$nextTick();
+		vi.mocked(store.markRead).mockRejectedValue(new Error('offline'));
 
 		await chatThread(wrapper).vm.$emit('seen', {
 			id: 'm1',

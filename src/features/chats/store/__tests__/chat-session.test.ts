@@ -1,11 +1,15 @@
 import { createTestingPinia } from '@pinia/testing';
 import { flushPromises } from '@vue/test-utils';
+import { ChatsSocketMessage } from '@webitel/chat-web-sdk';
 import { getActivePinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { createFakeChatsSocketClient } from '../../__tests__/helpers/fakeChatsSocketClient';
 
 const fetchThreadMock = vi.fn();
 const fetchMessageHistoryMock = vi.fn();
 const sendMessageMock = vi.fn();
+const markReadMock = vi.fn();
 
 vi.mock('../../api/chatSdk', () => ({
 	accountService: {
@@ -23,6 +27,13 @@ vi.mock('../../api/chatSdk', () => ({
 	messagesService: {},
 }));
 
+let socket = createFakeChatsSocketClient();
+let socketConnected = true;
+
+vi.mock('../../composables/useChatsSocket', () => ({
+	getChatsSocketClient: () => (socketConnected ? socket.asClient() : null),
+}));
+
 import { useUserinfoStore } from '../../../userinfo/stores/userinfoStore';
 import { useChatAccountStore } from '../chat-account';
 import {
@@ -34,15 +45,31 @@ import {
 } from '../chat-session';
 import { useChatVariablesStore } from '../chat-variables';
 
-// minimal SDK-shaped fakes
-const message = (id: string) =>
+// a history message as REST returns it: string seq and time
+const message = (id: string, seq: number, body = `text of ${id}`) => ({
+	id,
+	threadId: 'chat-1',
+	seq: String(seq),
+	createdAt: String(seq * 1000),
+	body,
+});
+
+// the same message as the socket pushes it: numeric seq and time
+const socketMessage = (id: string, seq: number, body = `text of ${id}`) => ({
+	id,
+	threadId: 'chat-1',
+	seq,
+	createdAt: seq * 1000,
+	body,
+});
+
+const thread = (overrides: object = {}) =>
 	({
-		id,
-	}) as never;
-const thread = () =>
-	({
+		id: 'chat-1',
 		fetchMessageHistory: fetchMessageHistoryMock,
 		sendMessage: sendMessageMock,
+		markRead: markReadMock,
+		...overrides,
 	}) as never;
 
 // A File whose `type` drives images-vs-documents classification in sendFiles.
@@ -52,8 +79,12 @@ const file = (name: string, mime: string) =>
 		type: mime,
 	}) as never;
 
-const historyPage = (ids: string[], nextCursorId: string | null) => ({
-	items: ids.map(message),
+// newest first, as the history endpoint answers
+const historyPage = (
+	messages: ReturnType<typeof message>[],
+	nextCursorId: string | null,
+) => ({
+	items: messages,
 	nextCursor: nextCursorId
 		? {
 				id: nextCursorId,
@@ -61,14 +92,19 @@ const historyPage = (ids: string[], nextCursorId: string | null) => ({
 		: undefined,
 });
 
-// a message with a send time, for cases where order by time matters
-const timedMessage = (id: string, at: number, body?: string) =>
-	({
-		id,
-		threadId: 'chat-1',
-		createdAt: String(at),
-		body,
-	}) as never;
+const shownIds = (store: ReturnType<typeof useChatSessionStore>) =>
+	store.messages.map((shown) => shown.id);
+
+const loadedStore = async (
+	messages = [
+		message('m1', 1),
+	],
+) => {
+	fetchMessageHistoryMock.mockResolvedValue(historyPage(messages, null));
+	const store = useChatSessionStore('chat-1');
+	await store.load();
+	return store;
+};
 
 describe('chat-session store', () => {
 	beforeEach(() => {
@@ -78,20 +114,24 @@ describe('chat-session store', () => {
 				createSpy: vi.fn,
 			}),
 		);
+		// the session registry is module state, shared by every test
+		retainChatSessions(new Set());
+		socket = createFakeChatsSocketClient();
+		socketConnected = true;
 		fetchThreadMock.mockReset();
 		fetchMessageHistoryMock.mockReset();
 		sendMessageMock.mockReset();
+		markReadMock.mockReset();
 		fetchThreadMock.mockResolvedValue(thread());
 	});
 
 	describe('load', () => {
-		it('fetches thread then first history page and stores it oldest->newest', async () => {
-			// API returns newest->oldest (DESC); the store reverses it to ASC.
+		it('fetches the thread, then its newest page, oldest to newest', async () => {
 			fetchMessageHistoryMock.mockResolvedValue(
 				historyPage(
 					[
-						'm2',
-						'm1',
+						message('m2', 2),
+						message('m1', 1),
 					],
 					'cursor-older',
 				),
@@ -104,36 +144,48 @@ describe('chat-session store', () => {
 			expect(fetchMessageHistoryMock).toHaveBeenCalledWith({
 				size: 30,
 			});
-			expect(store.messages.map((message) => message.id)).toEqual([
+			expect(shownIds(store)).toEqual([
 				'm1',
 				'm2',
 			]);
-			expect(store.olderCursor).toBe('cursor-older');
 			expect(store.hasMore).toBe(true);
 			expect(store.initialized).toBe(true);
 			expect(store.isLoading).toBe(false);
 		});
 
-		it('resolves the operator’s own member from the logged-in account', async () => {
-			fetchThreadMock.mockResolvedValue({
-				...(thread() as object),
-				members: [
-					{
-						id: 'm-client',
-						contact: {
-							sub: 'client-1',
-							iss: 'telegram',
-						},
-					},
-					{
-						id: 'm-agent',
-						contact: {
-							sub: '42',
-							iss: 'webitel',
-						},
-					},
-				],
+		it('gives every message chat-web-sdk’s one shape, numeric seq and time', async () => {
+			const store = await loadedStore([
+				message('m1', 7),
+			]);
+
+			expect(store.messages[0]).toMatchObject({
+				id: 'm1',
+				seq: 7,
+				createdAt: 7000,
 			});
+		});
+
+		it('resolves the operator’s own member from the logged-in account', async () => {
+			fetchThreadMock.mockResolvedValue(
+				thread({
+					members: [
+						{
+							id: 'm-client',
+							contact: {
+								sub: 'client-1',
+								iss: 'telegram',
+							},
+						},
+						{
+							id: 'm-agent',
+							contact: {
+								sub: '42',
+								iss: 'webitel',
+							},
+						},
+					],
+				}),
+			);
 			fetchMessageHistoryMock.mockResolvedValue(historyPage([], null));
 			// the chats store loads the account at startup; the session only reads it
 			await useChatAccountStore().load();
@@ -146,25 +198,26 @@ describe('chat-session store', () => {
 		});
 
 		it('resolves the operator’s own member by the user id while the account is unknown', async () => {
-			fetchThreadMock.mockResolvedValue({
-				...(thread() as object),
-				members: [
-					{
-						id: 'm-colleague',
-						contact: {
-							sub: '7',
-							iss: 'webitel',
+			fetchThreadMock.mockResolvedValue(
+				thread({
+					members: [
+						{
+							id: 'm-colleague',
+							contact: {
+								sub: '7',
+								iss: 'webitel',
+							},
 						},
-					},
-					{
-						id: 'm-agent',
-						contact: {
-							sub: '42',
-							iss: 'webitel',
+						{
+							id: 'm-agent',
+							contact: {
+								sub: '42',
+								iss: 'webitel',
+							},
 						},
-					},
-				],
-			});
+					],
+				}),
+			);
 			fetchMessageHistoryMock.mockResolvedValue(historyPage([], null));
 			// the account is never loaded here, as when its request failed
 			useUserinfoStore().userId = '42';
@@ -176,41 +229,21 @@ describe('chat-session store', () => {
 			expect(store.selfMemberId).toBe('m-agent');
 		});
 
-		it('reports no more history when response has no nextCursor', async () => {
-			fetchMessageHistoryMock.mockResolvedValue(
-				historyPage(
-					[
-						'm1',
-					],
-					null,
-				),
-			);
-			const store = useChatSessionStore('chat-1');
+		it('reports no more history when a short page has no next cursor', async () => {
+			const store = await loadedStore();
 
-			await store.load();
-
-			expect(store.olderCursor).toBeNull();
 			expect(store.hasMore).toBe(false);
 		});
 
 		it('is idempotent across repeated calls', async () => {
-			fetchMessageHistoryMock.mockResolvedValue(
-				historyPage(
-					[
-						'm1',
-					],
-					null,
-				),
-			);
-			const store = useChatSessionStore('chat-1');
+			const store = await loadedStore();
 
-			await store.load();
 			await store.load();
 
 			expect(fetchThreadMock).toHaveBeenCalledOnce();
 		});
 
-		it('captures error and stays uninitialized on failure', async () => {
+		it('captures the error and stays uninitialized when the thread read fails', async () => {
 			const failure = new Error('boom');
 			fetchThreadMock.mockRejectedValue(failure);
 			const store = useChatSessionStore('chat-1');
@@ -220,6 +253,49 @@ describe('chat-session store', () => {
 			expect(store.error).toBe(failure);
 			expect(store.initialized).toBe(false);
 			expect(store.isLoading).toBe(false);
+		});
+
+		it('stays uninitialized and leaves the socket when the history read fails', async () => {
+			fetchMessageHistoryMock.mockRejectedValue(new Error('offline'));
+			const store = useChatSessionStore('chat-1');
+
+			await store.load();
+
+			expect(store.error).toBeInstanceOf(Error);
+			expect(store.initialized).toBe(false);
+			expect(socket.subscriberCount()).toBe(0);
+		});
+
+		it('loads again after a failed load', async () => {
+			fetchThreadMock.mockRejectedValueOnce(new Error('boom'));
+			const store = useChatSessionStore('chat-1');
+			await store.load();
+			fetchMessageHistoryMock.mockResolvedValue(
+				historyPage(
+					[
+						message('m1', 1),
+					],
+					null,
+				),
+			);
+
+			await store.load();
+
+			expect(store.initialized).toBe(true);
+			expect(store.error).toBeNull();
+			expect(shownIds(store)).toEqual([
+				'm1',
+			]);
+		});
+
+		it('fails without a connected chats socket', async () => {
+			socketConnected = false;
+			const store = useChatSessionStore('chat-1');
+
+			await store.load();
+
+			expect(store.error).toBeInstanceOf(Error);
+			expect(fetchThreadMock).not.toHaveBeenCalled();
 		});
 
 		it('keeps a message the socket delivered while the first page was in flight', async () => {
@@ -233,22 +309,18 @@ describe('chat-session store', () => {
 
 			const loading = store.load();
 			await flushPromises();
-			store.receiveMessage({
-				id: 'm2',
-				threadId: 'chat-1',
-				createdAt: '2000',
-			} as never);
-			answer({
-				items: [
-					{
-						id: 'm1',
-						createdAt: '1000',
-					},
-				],
-			});
+			socket.emit(ChatsSocketMessage.ThreadMessage, socketMessage('m2', 2));
+			answer(
+				historyPage(
+					[
+						message('m1', 1),
+					],
+					null,
+				),
+			);
 			await loading;
 
-			expect(store.messages.map((shown) => shown.id)).toEqual([
+			expect(shownIds(store)).toEqual([
 				'm1',
 				'm2',
 			]);
@@ -256,38 +328,36 @@ describe('chat-session store', () => {
 	});
 
 	describe('loadMore', () => {
-		it('pages older messages via keyset cursor, reverses to ASC and prepends the block', async () => {
-			// Both pages arrive newest->oldest (DESC). First page: m4 (newest), m3.
+		it('reads the page before the oldest message shown and puts it in front', async () => {
 			fetchMessageHistoryMock.mockResolvedValueOnce(
 				historyPage(
 					[
-						'm4',
-						'm3',
+						message('m4', 4),
+						message('m3', 3),
 					],
 					'cursor-older',
 				),
 			);
 			const store = useChatSessionStore('chat-1');
 			await store.load();
-
-			// Older page: m2 (newer), m1 (oldest) — both older than the loaded block.
 			fetchMessageHistoryMock.mockResolvedValueOnce(
 				historyPage(
 					[
-						'm2',
-						'm1',
+						message('m2', 2),
+						message('m1', 1),
 					],
 					null,
 				),
 			);
+
 			await store.loadMore();
 
 			expect(fetchMessageHistoryMock).toHaveBeenLastCalledWith({
 				size: 30,
-				cursorId: 'cursor-older',
+				cursorId: 'm3',
 				cursorBefore: false,
 			});
-			expect(store.messages.map((message) => message.id)).toEqual([
+			expect(shownIds(store)).toEqual([
 				'm1',
 				'm2',
 				'm3',
@@ -296,17 +366,8 @@ describe('chat-session store', () => {
 			expect(store.hasMore).toBe(false);
 		});
 
-		it('does nothing when there is no older cursor', async () => {
-			fetchMessageHistoryMock.mockResolvedValue(
-				historyPage(
-					[
-						'm1',
-					],
-					null,
-				),
-			);
-			const store = useChatSessionStore('chat-1');
-			await store.load();
+		it('does nothing when there is no older history', async () => {
+			const store = await loadedStore();
 			fetchMessageHistoryMock.mockClear();
 
 			await store.loadMore();
@@ -317,16 +378,7 @@ describe('chat-session store', () => {
 
 	describe('refreshThread', () => {
 		it('re-reads the thread and keeps the history', async () => {
-			fetchMessageHistoryMock.mockResolvedValue(
-				historyPage(
-					[
-						'm1',
-					],
-					null,
-				),
-			);
-			const store = useChatSessionStore('chat-1');
-			await store.load();
+			const store = await loadedStore();
 			const refreshed = thread();
 			fetchThreadMock.mockResolvedValue(refreshed);
 
@@ -335,7 +387,7 @@ describe('chat-session store', () => {
 			expect(fetchThreadMock).toHaveBeenCalledTimes(2);
 			expect(fetchMessageHistoryMock).toHaveBeenCalledOnce();
 			expect(store.thread).toBe(refreshed);
-			expect(store.messages.map((shown) => shown.id)).toEqual([
+			expect(shownIds(store)).toEqual([
 				'm1',
 			]);
 		});
@@ -349,16 +401,7 @@ describe('chat-session store', () => {
 		});
 
 		it('keeps the last thread when the read fails', async () => {
-			fetchMessageHistoryMock.mockResolvedValue(
-				historyPage(
-					[
-						'm1',
-					],
-					null,
-				),
-			);
-			const store = useChatSessionStore('chat-1');
-			await store.load();
+			const store = await loadedStore();
 			const loaded = store.thread;
 			const failure = new Error('offline');
 			fetchThreadMock.mockRejectedValue(failure);
@@ -370,369 +413,119 @@ describe('chat-session store', () => {
 		});
 	});
 
-	describe('catchUp', () => {
-		const ids = (store: ReturnType<typeof useChatSessionStore>) =>
-			store.messages.map((shown) => shown.id);
+	describe('following the thread over the socket', () => {
+		it('appends a new message', async () => {
+			const store = await loadedStore();
 
-		it('merges a page that overlaps the history and keeps the older pages', async () => {
-			fetchMessageHistoryMock.mockResolvedValueOnce({
-				items: [
-					timedMessage('m2', 2000),
-					timedMessage('m1', 1000),
-				],
-				nextCursor: {
-					id: 'cursor-older',
-				},
-			});
-			const store = useChatSessionStore('chat-1');
-			await store.load();
-			fetchMessageHistoryMock.mockResolvedValueOnce({
-				items: [
-					timedMessage('m3', 3000),
-					timedMessage('m2', 2000),
-				],
-				nextCursor: {
-					id: 'cursor-m2',
-				},
-			});
+			socket.emit(ChatsSocketMessage.ThreadMessage, socketMessage('m2', 2));
 
-			await store.catchUp();
-
-			expect(ids(store)).toEqual([
+			expect(shownIds(store)).toEqual([
 				'm1',
 				'm2',
-				'm3',
-			]);
-			expect(store.olderCursor).toBe('cursor-older');
-		});
-
-		// more than a page was written while the socket was down
-		it('replaces the history when the page does not overlap it', async () => {
-			fetchMessageHistoryMock.mockResolvedValueOnce({
-				items: [
-					timedMessage('m1', 1000),
-				],
-				nextCursor: {
-					id: 'cursor-older',
-				},
-			});
-			const store = useChatSessionStore('chat-1');
-			await store.load();
-			fetchMessageHistoryMock.mockResolvedValueOnce({
-				items: [
-					timedMessage('m40', 40_000),
-					timedMessage('m39', 39_000),
-				],
-				nextCursor: {
-					id: 'cursor-m39',
-				},
-			});
-
-			await store.catchUp();
-
-			expect(ids(store)).toEqual([
-				'm39',
-				'm40',
-			]);
-			expect(store.olderCursor).toBe('cursor-m39');
-		});
-
-		it('keeps a live edit that arrived during the read over the page’s older copy', async () => {
-			fetchMessageHistoryMock.mockResolvedValueOnce({
-				items: [
-					timedMessage('m1', 1000),
-				],
-			});
-			const store = useChatSessionStore('chat-1');
-			await store.load();
-			let answer: (page: unknown) => void = () => {};
-			fetchMessageHistoryMock.mockReturnValueOnce(
-				new Promise((resolve) => {
-					answer = resolve;
-				}),
-			);
-
-			const catchingUp = store.catchUp();
-			await flushPromises();
-			store.receiveMessage(timedMessage('m2', 2000, 'edited'));
-			answer({
-				items: [
-					timedMessage('m2', 2000, 'original'),
-					timedMessage('m1', 1000),
-				],
-			});
-			await catchingUp;
-
-			expect(store.messages.at(-1)).toEqual(timedMessage('m2', 2000, 'edited'));
-		});
-
-		it('keeps a live edit of a message already on screen over the page’s older copy', async () => {
-			fetchMessageHistoryMock.mockResolvedValueOnce({
-				items: [
-					timedMessage('m1', 1000, 'original'),
-				],
-			});
-			const store = useChatSessionStore('chat-1');
-			await store.load();
-			let answer: (page: unknown) => void = () => {};
-			fetchMessageHistoryMock.mockReturnValueOnce(
-				new Promise((resolve) => {
-					answer = resolve;
-				}),
-			);
-
-			const catchingUp = store.catchUp();
-			await flushPromises();
-			store.receiveMessage(timedMessage('m1', 1000, 'edited'));
-			answer({
-				items: [
-					timedMessage('m1', 1000, 'original'),
-				],
-			});
-			await catchingUp;
-
-			expect(store.messages).toEqual([
-				timedMessage('m1', 1000, 'edited'),
 			]);
 		});
 
-		// an older page answering after the history was replaced would sit on
-		// top of the new page, with the messages between them never read
-		it('drops an older page that answers after a catch-up replaced the history', async () => {
-			fetchMessageHistoryMock.mockResolvedValueOnce({
-				items: [
-					timedMessage('m31', 31_000),
-					timedMessage('m30', 30_000),
-				],
-				nextCursor: {
-					id: 'cursor-m30',
-				},
-			});
-			const store = useChatSessionStore('chat-1');
-			await store.load();
-			let answerOlder: (page: unknown) => void = () => {};
-			fetchMessageHistoryMock.mockReturnValueOnce(
-				new Promise((resolve) => {
-					answerOlder = resolve;
-				}),
-			);
-			const loadingMore = store.loadMore();
-			fetchMessageHistoryMock.mockResolvedValueOnce({
-				items: [
-					timedMessage('m99', 99_000),
-					timedMessage('m98', 98_000),
-				],
-				nextCursor: {
-					id: 'cursor-m98',
-				},
+		it('ignores a message of another chat', async () => {
+			const store = await loadedStore();
+
+			socket.emit(ChatsSocketMessage.ThreadMessage, {
+				...socketMessage('other', 2),
+				threadId: 'chat-2',
 			});
 
-			await store.catchUp();
-			answerOlder({
-				items: [
-					timedMessage('m29', 29_000),
-					timedMessage('m28', 28_000),
-				],
-				nextCursor: {
-					id: 'cursor-m28',
-				},
-			});
-			await loadingMore;
-
-			expect(ids(store)).toEqual([
-				'm98',
-				'm99',
-			]);
-			expect(store.olderCursor).toBe('cursor-m98');
-		});
-
-		it('does not page back while a catch-up is reading', async () => {
-			fetchMessageHistoryMock.mockResolvedValueOnce({
-				items: [
-					timedMessage('m31', 31_000),
-					timedMessage('m30', 30_000),
-				],
-				nextCursor: {
-					id: 'cursor-m30',
-				},
-			});
-			const store = useChatSessionStore('chat-1');
-			await store.load();
-			let answer: (page: unknown) => void = () => {};
-			fetchMessageHistoryMock.mockReturnValueOnce(
-				new Promise((resolve) => {
-					answer = resolve;
-				}),
-			);
-			fetchMessageHistoryMock.mockResolvedValueOnce({
-				items: [
-					timedMessage('m29', 29_000),
-					timedMessage('m28', 28_000),
-				],
-				nextCursor: {
-					id: 'cursor-m28',
-				},
-			});
-
-			const catchingUp = store.catchUp();
-			await flushPromises();
-			await store.loadMore();
-			answer({
-				items: [
-					timedMessage('m99', 99_000),
-					timedMessage('m98', 98_000),
-				],
-				nextCursor: {
-					id: 'cursor-m98',
-				},
-			});
-			await catchingUp;
-
-			expect(ids(store)).toEqual([
-				'm98',
-				'm99',
-			]);
-			expect(store.olderCursor).toBe('cursor-m98');
-		});
-
-		it('does nothing before the first load', async () => {
-			const store = useChatSessionStore('chat-1');
-
-			await store.catchUp();
-
-			expect(fetchThreadMock).not.toHaveBeenCalled();
-		});
-
-		it('keeps what is on screen when the read fails', async () => {
-			fetchMessageHistoryMock.mockResolvedValueOnce({
-				items: [
-					timedMessage('m1', 1000),
-				],
-			});
-			const store = useChatSessionStore('chat-1');
-			await store.load();
-			const failure = new Error('offline');
-			fetchThreadMock.mockRejectedValueOnce(failure);
-
-			await store.catchUp();
-
-			expect(ids(store)).toEqual([
+			expect(shownIds(store)).toEqual([
 				'm1',
 			]);
-			expect(store.error).toBe(failure);
 		});
-	});
 
-	describe('appendMessage', () => {
-		it('appends an incoming message to the tail', async () => {
+		it('keeps live read positions apart from the thread', async () => {
+			const store = await loadedStore();
+
+			socket.emit(ChatsSocketMessage.MessageStatus, {
+				threadId: 'chat-1',
+				status: 'read',
+				member: {
+					id: 'm-client',
+				},
+				upToSeq: 1,
+			});
+
+			expect(store.readStates['m-client']?.readUpToSeq).toBe(1);
+		});
+
+		it('reads the newest page again once the socket is back', async () => {
+			const store = await loadedStore();
 			fetchMessageHistoryMock.mockResolvedValue(
 				historyPage(
 					[
-						'm1',
+						message('m2', 2),
+						message('m1', 1),
 					],
 					null,
 				),
 			);
-			const store = useChatSessionStore('chat-1');
-			await store.load();
 
-			store.appendMessage(message('m2'));
+			socket.reconnect();
+			await flushPromises();
 
-			expect(store.messages.map((message) => message.id)).toEqual([
+			expect(shownIds(store)).toEqual([
 				'm1',
 				'm2',
 			]);
 		});
 	});
-
-	describe('receiveMessage', () => {
-		// message carrying a threadId + optional marker field to prove replacement
-		const threadMessage = (id: string, threadId: string, body?: string) =>
-			({
-				id,
-				threadId,
-				body,
-			}) as never;
-
-		const loadedChat1 = async () => {
-			fetchMessageHistoryMock.mockResolvedValue(
-				historyPage(
-					[
-						'm1',
-					],
-					null,
-				),
-			);
-			const store = useChatSessionStore('chat-1');
-			await store.load();
-			return store;
-		};
-
-		it('appends a new live message to the tail', async () => {
-			const store = await loadedChat1();
-
-			store.receiveMessage(threadMessage('m2', 'chat-1'));
-
-			expect(store.messages.map((message) => message.id)).toEqual([
-				'm1',
-				'm2',
-			]);
-		});
-
-		it('replaces an existing message by id in place (edit / own echo)', async () => {
-			const store = await loadedChat1();
-			store.receiveMessage(threadMessage('m2', 'chat-1', 'original'));
-
-			store.receiveMessage(threadMessage('m2', 'chat-1', 'edited'));
-
-			expect(store.messages.map((message) => message.id)).toEqual([
-				'm1',
-				'm2',
-			]);
-			const replaced = store.messages.find((message) => message.id === 'm2');
-			expect(
-				(
-					replaced as {
-						body?: string;
-					}
-				).body,
-			).toBe('edited');
-		});
-
-		it('ignores a message whose threadId is a different chat', async () => {
-			const store = await loadedChat1();
-
-			store.receiveMessage(threadMessage('other', 'chat-2'));
-
-			expect(store.messages.map((message) => message.id)).toEqual([
-				'm1',
-			]);
-		});
-	});
-
-	const loadedStore = async () => {
-		fetchMessageHistoryMock.mockResolvedValue(
-			historyPage(
-				[
-					'm1',
-				],
-				null,
-			),
-		);
-		const store = useChatSessionStore('chat-1');
-		await store.load();
-		return store;
-	};
 
 	describe('sendText', () => {
 		it('sends the trimmed body through the thread', async () => {
+			sendMessageMock.mockResolvedValue({
+				id: 'm2',
+			});
 			const store = await loadedStore();
 
 			await store.sendText('  hello  ');
 
-			expect(sendMessageMock).toHaveBeenCalledWith({
+			expect(sendMessageMock).toHaveBeenCalledWith(
+				{
+					body: 'hello',
+				},
+				expect.objectContaining({
+					sendId: expect.any(String),
+				}),
+			);
+		});
+
+		it('shows the message at once, while it is sending', async () => {
+			let confirm: (response: unknown) => void = () => {};
+			sendMessageMock.mockReturnValue(
+				new Promise((resolve) => {
+					confirm = resolve;
+				}),
+			);
+			const store = await loadedStore();
+
+			const sending = store.sendText('hello');
+			await flushPromises();
+
+			expect(store.messages.at(-1)).toMatchObject({
 				body: 'hello',
+				status: 'sending',
 			});
+			confirm({
+				id: 'm2',
+			});
+			await sending;
+		});
+
+		it('takes a failed message off the screen and rejects, so the composer keeps the text', async () => {
+			const failure = new Error('offline');
+			sendMessageMock.mockRejectedValue(failure);
+			const store = await loadedStore();
+
+			await expect(store.sendText('hello')).rejects.toBe(failure);
+
+			expect(shownIds(store)).toEqual([
+				'm1',
+			]);
 		});
 
 		it('does nothing for blank text', async () => {
@@ -754,6 +547,9 @@ describe('chat-session store', () => {
 
 	describe('sendFiles', () => {
 		it('classifies an all-image batch as images', async () => {
+			sendMessageMock.mockResolvedValue({
+				id: 'm2',
+			});
 			const store = await loadedStore();
 			const files = [
 				file('a.png', 'image/png'),
@@ -762,16 +558,22 @@ describe('chat-session store', () => {
 
 			await store.sendFiles(files, 'caption');
 
-			expect(sendMessageMock).toHaveBeenCalledWith({
-				body: 'caption',
-				attachments: {
-					type: 'images',
-					files,
+			expect(sendMessageMock).toHaveBeenCalledWith(
+				{
+					body: 'caption',
+					attachments: {
+						type: 'images',
+						files,
+					},
 				},
-			});
+				expect.anything(),
+			);
 		});
 
 		it('classifies a mixed batch as documents', async () => {
+			sendMessageMock.mockResolvedValue({
+				id: 'm2',
+			});
 			const store = await loadedStore();
 			const files = [
 				file('a.png', 'image/png'),
@@ -780,13 +582,16 @@ describe('chat-session store', () => {
 
 			await store.sendFiles(files);
 
-			expect(sendMessageMock).toHaveBeenCalledWith({
-				body: undefined,
-				attachments: {
-					type: 'documents',
-					files,
+			expect(sendMessageMock).toHaveBeenCalledWith(
+				{
+					body: undefined,
+					attachments: {
+						type: 'documents',
+						files,
+					},
 				},
-			});
+				expect.anything(),
+			);
 		});
 
 		it('does nothing for an empty file list', async () => {
@@ -798,23 +603,49 @@ describe('chat-session store', () => {
 		});
 	});
 
+	describe('markRead', () => {
+		it('reads the thread up to its newest message, once', async () => {
+			markReadMock.mockResolvedValue(undefined);
+			const store = await loadedStore([
+				message('m2', 2),
+				message('m1', 1),
+			]);
+
+			await store.markRead();
+			await store.markRead();
+
+			expect(markReadMock).toHaveBeenCalledOnce();
+			expect(markReadMock).toHaveBeenCalledWith({
+				id: 'm2',
+			});
+		});
+
+		it('does nothing before the first load', async () => {
+			const store = useChatSessionStore('chat-1');
+
+			await store.markRead();
+
+			expect(markReadMock).not.toHaveBeenCalled();
+		});
+	});
+
 	describe('disposeChatSession', () => {
 		it('disposes the store and clears its pinia state entry', async () => {
-			fetchMessageHistoryMock.mockResolvedValue(
-				historyPage(
-					[
-						'm1',
-					],
-					null,
-				),
-			);
-			const store = useChatSessionStore('chat-1');
-			await store.load();
+			await loadedStore();
 			expect(getActivePinia()?.state.value['chat:chat-1']).toBeDefined();
 
 			disposeChatSession('chat-1');
 
 			expect(getActivePinia()?.state.value['chat:chat-1']).toBeUndefined();
+		});
+
+		it('stops following the thread over the socket', async () => {
+			await loadedStore();
+			expect(socket.subscriberCount()).toBeGreaterThan(0);
+
+			disposeChatSession('chat-1');
+
+			expect(socket.subscriberCount()).toBe(0);
 		});
 
 		it("disposes the chat's variables store with it", () => {
@@ -832,16 +663,7 @@ describe('chat-session store', () => {
 		});
 
 		it('gives a fresh uninitialized store when a chat is reopened', async () => {
-			fetchMessageHistoryMock.mockResolvedValue(
-				historyPage(
-					[
-						'm1',
-					],
-					null,
-				),
-			);
-			const first = useChatSessionStore('chat-1');
-			await first.load();
+			const first = await loadedStore();
 			expect(first.initialized).toBe(true);
 
 			disposeChatSession('chat-1');
