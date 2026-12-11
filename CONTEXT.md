@@ -183,7 +183,8 @@ page name, the Viber BM sender name; a widget or portal has none. A tenant can
 run several gateways of one type, so neither the name nor the address is ever
 stood in for by the type. Viber BM is the gateway the spec calls Infobip. Not the task's
 `channel`, which is only the interaction kind (`im` for every chat). An internal
-chat has no chat channel.
+chat has no chat channel. The chats tables call it Source and show its logo and
+name, the name alone for a type without a logo.
 
 **Task variables** and **thread variables** — the two places a chat keeps
 variables, and not the same set. Task variables are attached by the queue when it

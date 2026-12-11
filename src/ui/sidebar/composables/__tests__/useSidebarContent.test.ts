@@ -3,9 +3,11 @@ import { reactive } from 'vue';
 
 import { CallsPageTab } from '../../../pages/modules/calls/enums/CallsPageTab.enum';
 import { CallsRouteName } from '../../../pages/modules/calls/enums/CallsRouteName.enum';
+import { ChatsPageTab } from '../../../pages/modules/chats/enums/ChatsPageTab.enum';
 import { ChatsRouteName } from '../../../pages/modules/chats/enums/ChatsRouteName.enum';
 import { ContactsPageTab } from '../../../pages/modules/contacts/enums/ContactsPageTab.enum';
 import { HistoryPageTab } from '../../../pages/modules/history/enums/HistoryPageTab.enum';
+import TheActiveChatsPanel from '../../modules/active-chats/the-active-chats-panel.vue';
 import TheCallPanel from '../../modules/call/the-call-panel.vue';
 import TheChatPanel from '../../modules/chat/the-chat-panel.vue';
 import TheContactsPanel from '../../modules/contacts/the-contacts-panel.vue';
@@ -99,6 +101,15 @@ describe('useSidebarContent', () => {
 
 		expect(content.value).toEqual({
 			component: TheOfflineMemberPanel,
+		});
+	});
+
+	it('returns the active chats panel for the Chats active tab', () => {
+		route.name = ChatsPageTab.Active;
+		const { content } = useSidebarContent();
+
+		expect(content.value).toEqual({
+			component: TheActiveChatsPanel,
 		});
 	});
 

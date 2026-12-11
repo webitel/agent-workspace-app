@@ -8,6 +8,7 @@ vi.mock('@webitel/api-services/gen-wire', () => ({
 	}),
 }));
 
+import { ChatChannelType } from '../../../../../../../../features/chats/enums/ChatChannelType.enum';
 import { activeChatsApiModule } from '../activeChatsApiModule';
 
 const NOW = 1790947800000;
@@ -50,6 +51,11 @@ const thread = (overrides: Record<string, unknown> = {}) => ({
 		name: 'Support bot',
 		type: 'THREAD_CHANNEL_TYPE_WHATSAPP',
 	},
+	queue: {
+		id: '472',
+		name: 'Support',
+	},
+	crm_contact_id: 'contact-7',
 	...overrides,
 });
 
@@ -95,6 +101,8 @@ describe('activeChatsApiModule.getList', () => {
 					'members',
 					'last_msg',
 					'channel',
+					'queue',
+					'crm_contact_id',
 				],
 			});
 		});
@@ -132,6 +140,14 @@ describe('activeChatsApiModule.getList', () => {
 				'-created_at',
 				'-created_at',
 			],
+			[
+				'+channel_name',
+				'+channel_name',
+			],
+			[
+				'-queue_name',
+				'-queue_name',
+			],
 		])('maps sort %s to %s', async (sort, apiSort) => {
 			await getList({
 				sort,
@@ -157,9 +173,12 @@ describe('activeChatsApiModule.getList', () => {
 						name: 'John Doe',
 						username: 'john',
 						source: 'Support bot',
+						sourceType: ChatChannelType.ThreadChannelTypeWhatsapp,
+						queue: 'Support',
 						message: 'Hello',
 						startedAt: CREATED_AT,
 						duration: 90,
+						crmContactId: 'contact-7',
 					},
 				],
 				next: true,
@@ -183,6 +202,67 @@ describe('activeChatsApiModule.getList', () => {
 			const { items } = await getList();
 
 			expect(items[0].name).toBe('john');
+		});
+
+		it('falls back to the phone when the client has neither a name nor a username', async () => {
+			respond({
+				items: [
+					thread({
+						members: [
+							member({
+								sub: 'client',
+								phone: '+12023417842',
+							}),
+						],
+					}),
+				],
+			});
+
+			const { items } = await getList();
+
+			expect(items[0].name).toBe('+12023417842');
+		});
+
+		// a WhatsApp username is the number without its plus
+		it('skips a username a person cannot read for the phone', async () => {
+			respond({
+				items: [
+					thread({
+						members: [
+							member({
+								sub: 'client',
+								iss: 'whatsapp',
+								type: 'whatsapp',
+								username: '12023417842',
+								phone: '+12023417842',
+							}),
+						],
+					}),
+				],
+			});
+
+			const { items } = await getList();
+
+			expect(items[0]).toMatchObject({
+				name: '+12023417842',
+				username: '12023417842',
+			});
+		});
+
+		it('leaves the queue empty and has no CRM contact when the thread has neither', async () => {
+			respond({
+				items: [
+					thread({
+						queue: undefined,
+						crm_contact_id: undefined,
+					}),
+				],
+			});
+
+			const { items } = await getList();
+
+			expect(items[0].queue).toBe('');
+			expect(items[0].crmContactId).toBeUndefined();
 		});
 
 		it('leaves client fields empty when there is no client', async () => {
@@ -223,6 +303,7 @@ describe('activeChatsApiModule.getList', () => {
 			const { items } = await getList();
 
 			expect(items[0].source).toBe('');
+			expect(items[0].sourceType).toBeUndefined();
 		});
 
 		it('returns an empty list when the response has no items', async () => {
