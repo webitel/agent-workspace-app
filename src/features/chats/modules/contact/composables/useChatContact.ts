@@ -1,29 +1,21 @@
-import {
-	ContactsAPI,
-	type ContactsSearchMode,
-} from '@webitel/api-services/api';
+import { ContactsAPI } from '@webitel/api-services/api';
 import {
 	EngineSystemSettingName,
 	type WebitelContactsContact,
 } from '@webitel/api-services/gen/models';
 import { WebitelImApiGatewayV1CrmContactSource as CrmContactSource } from '@webitel/api-services/gen-wire/models';
 import { computed, type MaybeRefOrGetter, ref, toValue, watch } from 'vue';
-
-import { CONTACT_FIELDS } from '../../../../calls/modules/contact/constants/contactFields';
+import { useContactSearch } from '../../../../../ui/sidebar/components/contact/composables/useContactSearch';
+import { CONTACT_FIELDS } from '../../../../../ui/sidebar/components/contact/constants/contactFields';
 import {
 	createContactReloader,
 	replaceContact,
-} from '../../../../calls/modules/contact/scripts/createContactReloader';
+} from '../../../../../ui/sidebar/components/contact/scripts/createContactReloader';
 import { useSystemSettingsStore } from '../../../../system-settings/store/systemSettings';
 import {
 	loadThreadContactCandidates,
 	setThreadCrmContact,
 } from '../api/threadCrmContact';
-
-type SearchMode = (typeof ContactsSearchMode)[keyof typeof ContactsSearchMode];
-
-// the same cap as a call's search
-const FOUND_CONTACTS_MAX_COUNT = 100;
 
 /** the contacts of these ids, in this order: the backend's, verified first */
 async function loadContactsInOrder(
@@ -67,11 +59,8 @@ export function useChatContact(threadId: MaybeRefOrGetter<string>) {
 	 */
 	const hasBoundContactFailed = ref(false);
 
-	// null until the agent searches; an empty list is a search that found nothing
-	const searchedContacts = ref<WebitelContactsContact[] | null>(null);
-	const isSearching = ref(false);
-
-	const isSearchActive = computed(() => searchedContacts.value !== null);
+	const { searchedContacts, isSearching, isSearchActive, resetSearch, search } =
+		useContactSearch();
 
 	// the agent's search replaces the identified contacts while it is active
 	const contacts = computed(
@@ -95,14 +84,6 @@ export function useChatContact(threadId: MaybeRefOrGetter<string>) {
 			systemSettingsStore.settings[EngineSystemSettingName.WbtHideContact],
 		),
 	);
-
-	let lastSearchRequestId = 0;
-
-	const resetSearch = () => {
-		lastSearchRequestId += 1;
-		searchedContacts.value = null;
-		isSearching.value = false;
-	};
 
 	const showResult = (
 		result: WebitelContactsContact[],
@@ -221,44 +202,6 @@ export function useChatContact(threadId: MaybeRefOrGetter<string>) {
 
 	const bindCreatedContact = (contact: WebitelContactsContact) =>
 		bindContact(contact, CrmContactSource.CrmContactSourceCreated);
-
-	// a search only shows contacts and binds nothing; an empty query ends it (ADR-0035)
-	const search = async ({
-		query,
-		searchMode,
-	}: {
-		query: string;
-		searchMode: SearchMode;
-	}): Promise<void> => {
-		const trimmedQuery = query.trim();
-		if (!trimmedQuery) {
-			resetSearch();
-			return;
-		}
-
-		const requestId = ++lastSearchRequestId;
-		const isStale = () => requestId !== lastSearchRequestId;
-		isSearching.value = true;
-
-		try {
-			const {
-				items,
-			}: {
-				items: WebitelContactsContact[];
-			} = await ContactsAPI.getList({
-				[searchMode]: trimmedQuery,
-				size: FOUND_CONTACTS_MAX_COUNT,
-				fields: CONTACT_FIELDS,
-			});
-			const foundContacts = items.filter(({ id }) => Boolean(id));
-			if (!isStale()) searchedContacts.value = foundContacts;
-		} catch {
-			// a failed search ends it; api-services notifies the agent
-			if (!isStale()) resetSearch();
-		} finally {
-			if (!isStale()) isSearching.value = false;
-		}
-	};
 
 	watch(
 		[

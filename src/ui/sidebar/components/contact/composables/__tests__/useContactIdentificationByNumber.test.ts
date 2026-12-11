@@ -14,7 +14,7 @@ import {
 	ref,
 } from 'vue';
 
-import { CONTACT_FIELDS } from '../../../../../../features/calls/modules/contact/constants/contactFields';
+import { CONTACT_FIELDS } from '../../constants/contactFields';
 
 import { useContactIdentificationByNumber } from '../useContactIdentificationByNumber';
 

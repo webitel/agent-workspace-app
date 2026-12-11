@@ -15,7 +15,7 @@ import {
 } from 'vue';
 import { type Call, CallDirection } from 'webitel-sdk';
 
-import { CONTACT_FIELDS } from '../../constants/contactFields';
+import { CONTACT_FIELDS } from '../../../../../../ui/sidebar/components/contact/constants/contactFields';
 import { useCallContact } from '../useCallContact';
 
 vi.mock('@webitel/api-services/api', async (importOriginal) => ({

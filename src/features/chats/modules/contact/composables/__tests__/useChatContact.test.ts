@@ -8,7 +8,7 @@ import { WebitelImApiGatewayV1CrmContactSource as CrmContactSource } from '@webi
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type EffectScope, effectScope, type Ref, reactive, ref } from 'vue';
 
-import { CONTACT_FIELDS } from '../../../../../calls/modules/contact/constants/contactFields';
+import { CONTACT_FIELDS } from '../../../../../../ui/sidebar/components/contact/constants/contactFields';
 import {
 	loadThreadContactCandidates,
 	setThreadCrmContact,

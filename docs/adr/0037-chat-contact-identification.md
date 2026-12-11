@@ -84,6 +84,7 @@ backend.
 
 - `contact-identification` has an `isUnlinked` prop for a lone contact nobody
   linked, and `contact-create-form` an `initialDraft`.
-- `useChatContact` repeats `useCallContact`'s search, and takes the contact
-  fields and the contact reloader from the calls feature.
+- `useChatContact` and `useCallContact` share the agent's search
+  (`useContactSearch`), the contact fields and the contact reloader, which live
+  with the panel's contact components in `ui/sidebar/components/contact`.
 - A contact bound by another agent shows only when the chat is opened again.
