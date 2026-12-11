@@ -3,6 +3,7 @@ import { acceptHMRUpdate, defineStore } from 'pinia';
 import { shallowRef } from 'vue';
 
 import { messagesService, threadsService } from '../../../api/chatSdk';
+import type { ISocketMessage } from '../../../types/ChatSession.types';
 import { isSelfContact } from '../../../scripts/isSelfContact';
 import { useChatAccountStore } from '../../../store/chat-account';
 import type { IMessage } from '../../../types/ChatSession.types';
@@ -130,7 +131,7 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 		};
 	}
 
-	function receiveMessage(message: IMessage) {
+	function receiveMessage(message: ISocketMessage) {
 		const threadId = message.threadId;
 		if (!threadId || !tracked.has(threadId)) return;
 
