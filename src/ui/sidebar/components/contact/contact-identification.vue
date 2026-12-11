@@ -104,6 +104,12 @@ const props = defineProps<{
 	 * [WS-76](https://webitel.atlassian.net/browse/WS-76)
 	 */
 	isSearchActive?: boolean;
+	/**
+	 * the lone identified contact is a candidate nobody linked, so it gets
+	 * SELECT: a chat's unverified candidate, which the backend does not bind
+	 * itself (ADR-0037)
+	 */
+	isUnlinked?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -167,7 +173,7 @@ const isSelectShown = computed(() => {
 		return true;
 	return (
 		identificationMode.value === ContactIdentificationMode.Single &&
-		Boolean(props.isSearchActive)
+		Boolean(props.isSearchActive || props.isUnlinked)
 	);
 });
 

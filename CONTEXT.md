@@ -129,6 +129,10 @@ and should not be carried over wholesale.
   else a readable username, else their messenger name, logo and title
   by channel type, and a timer from acceptance that runs on through
   post-processing.
+- [ADR-0037](docs/adr/0037-chat-contact-identification.md) — a chat's contact
+  is the one bound to its thread, else the candidates the backend identified;
+  the agent binds one with SELECT, search or CREATE, only in an accepted chat
+  that has not ended.
 
 ## Language
 
@@ -474,6 +478,13 @@ most one. The only identified contact is linked automatically, one of several
 when the agent selects it, and a contact the agent creates during the call as
 soon as it is saved. Once there is one, the panel shows it alone instead
 of the identified contacts, whoever linked it (ADR-0013, ADR-0032).
+
+**Contact candidate** — a CRM contact the backend identified for a chat's
+client, verified (matched a value from the channel platform) or unverified
+(matched a value the client typed). The backend binds the only verified one
+itself; the agent binds any other with SELECT. A chat's **Bound contact** is
+the one bound to its thread (`crm_contact_id`), at most one, the chat's
+counterpart of a call's **Linked contact** (ADR-0037).
 
 **Contact creation** — the agent adding a new CRM contact from the right panel
 with CREATE, in a create form that replaces the panel's contact block

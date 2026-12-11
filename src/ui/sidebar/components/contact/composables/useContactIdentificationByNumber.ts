@@ -3,13 +3,12 @@ import {
 	type WebitelContactsContact,
 } from '@webitel/api-services/gen/models';
 import { computed, type MaybeRefOrGetter, ref, toValue, watch } from 'vue';
-
+import { findContactsByNumber } from '../../../../../features/calls/modules/contact/scripts/findContactsByNumber';
+import { useSystemSettingsStore } from '../../../../../features/system-settings/store/systemSettings';
 import {
 	createContactReloader,
 	replaceContact,
-} from '../../../../../features/calls/modules/contact/scripts/createContactReloader';
-import { findContactsByNumber } from '../../../../../features/calls/modules/contact/scripts/findContactsByNumber';
-import { useSystemSettingsStore } from '../../../../../features/system-settings/store/systemSettings';
+} from '../scripts/createContactReloader';
 
 /**
  * The contacts holding a number, searched as a live call's are, for a table

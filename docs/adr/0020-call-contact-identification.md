@@ -112,9 +112,13 @@ the newest request may write its result.
 
 **It lives in the calls feature, not in the panel.** `features/calls/modules/contact`
 holds everything about a call's contact: `getCallContactId`,
-`identifyCallContact`, `findContactsByNumber`, `CONTACT_FIELDS`, and
+`identifyCallContact`, `findContactsByNumber`, and
 `useCallContact`, which the call panel uses. The panel only renders the result. The incoming call's offer
 card, which will need a call's contacts too, is meant to use the same module.
+What is not about calls lives with the panel's contact components in
+`ui/sidebar/components/contact`, shared with a chat's contact (ADR-0037): the
+fields a contact card shows (`CONTACT_FIELDS`), reloading a contact the card
+changed (`createContactReloader`) and the agent's search (`useContactSearch`).
 
 ## Considered options
 
