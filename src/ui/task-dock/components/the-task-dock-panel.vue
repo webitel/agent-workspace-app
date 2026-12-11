@@ -5,7 +5,6 @@
     >
         <div class="the-task-dock-panel__lanes">
             <task-dock-call-lane />
-            <task-dock-chat-lane />
         </div>
     </aside>
 </template>
