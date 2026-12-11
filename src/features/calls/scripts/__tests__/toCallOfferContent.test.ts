@@ -11,8 +11,12 @@ const buildCall = (overrides: Partial<Call> = {}): Call =>
 		displayNumber: '380671234678',
 		hideNumber: false,
 		hideContact: false,
-		createdAt: 1_700_000_000_000,
 		queue: null,
+		task: {
+			offeringAt: 1_700_000_000_000,
+			acceptTimeoutSec: 30,
+		},
+		variables: {},
 		...overrides,
 	}) as unknown as Call;
 
@@ -39,8 +43,8 @@ describe('toCallOfferContent', () => {
 			name: 'John Smith',
 			identifier: '380671234678',
 			queueName: undefined,
-			waitingSince: 1_700_000_000_000,
-			maxWaitSec: undefined,
+			offeredAt: 1_700_000_000_000,
+			acceptTimeoutSec: 30,
 		});
 	});
 
@@ -89,22 +93,54 @@ describe('toCallOfferContent', () => {
 		expect(content.queueName).toBe('Support');
 	});
 
-	// the field does not exist on the wire yet (WS-16) — the bar stays hidden
-	it('leaves maxWaitSec undefined until the queue exposes it', () => {
-		expect(toCallOfferContent(buildCall()).maxWaitSec).toBeUndefined();
-	});
-
-	it('picks up the queue max wait time as soon as it appears', () => {
+	// ADR-0009: the call's own payload, not its queue task's variables
+	it("lists the call's variables, not its task's", () => {
 		const content = toCallOfferContent(
 			buildCall({
-				queue: {
-					queue_name: 'Support',
-					// not on `QueueParameters` yet — this is the field WS-16 should add
-					max_wait_time: 120,
+				variables: {
+					orderId: '42',
+				},
+				task: {
+					offeringAt: 1_700_000_000_000,
+					acceptTimeoutSec: 30,
+					variables: {
+						queueOnly: 'x',
+					},
 				},
 			} as unknown as Partial<Call>),
 		);
 
-		expect(content.maxWaitSec).toBe(120);
+		expect(content.variables).toEqual([
+			{
+				label: 'orderId',
+				value: '42',
+			},
+		]);
+	});
+
+	// a call that did not come from a queue has no task, so no accept deadline
+	it('hides the time to accept for a call with no task', () => {
+		const content = toCallOfferContent(
+			buildCall({
+				task: null,
+			}),
+		);
+
+		expect(content.offeredAt).toBeUndefined();
+		expect(content.acceptTimeoutSec).toBeUndefined();
+	});
+
+	it('hides the time to accept until the task is offered', () => {
+		const content = toCallOfferContent(
+			buildCall({
+				task: {
+					offeringAt: 0,
+					acceptTimeoutSec: 0,
+				},
+			} as unknown as Partial<Call>),
+		);
+
+		expect(content.offeredAt).toBeUndefined();
+		expect(content.acceptTimeoutSec).toBeUndefined();
 	});
 });

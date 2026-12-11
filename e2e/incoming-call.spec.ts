@@ -121,8 +121,8 @@ test.describe('incoming call notification', () => {
 		await expect(card).toContainText('380671234678');
 		await expect(card).toContainText('Support');
 
-		// waiting time counts up from the call's start
-		await expect(card.locator('.offer-waiting-time')).toBeVisible();
+		// this call rings without a queue task, so it has no accept deadline
+		await expect(card.locator('.offer-time-to-accept')).toHaveCount(0);
 
 		/*
 		 * Accepting must not remove the card on its own. The offer is derived
