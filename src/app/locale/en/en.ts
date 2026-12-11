@@ -37,6 +37,10 @@ export default {
 				runFlowSuccess: 'Schema launched successfully',
 				runFlowError: 'Failed to run the schema',
 			},
+			connectionQuality: {
+				low: 'Low network quality was detected during the call',
+				medium: 'Network delay was detected during the call',
+			},
 		},
 		reusable: {
 			run: 'Run',

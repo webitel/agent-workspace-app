@@ -11,7 +11,7 @@
         <span class="offer-source-line__label">
             {{ source.label }}:
         </span>
-        {{ source.value }}
+        <span class="offer-source-line__value">{{ source.value }}</span>
     </p>
 </template>
 
@@ -39,12 +39,24 @@ defineProps<{
     display: flex;
     gap: var(--spacing-2xs, 4px);
     align-items: center;
+    min-width: 0;
+}
+
+/* a flex container does not ellipsise its own text, so the value carries it */
+.offer-source-line__value {
+    min-width: 0;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
 }
 
 .offer-source-line__label {
+    /* only the value gives way to a long name; the label keeps its size */
+    flex-shrink: 0;
     font-weight: 500;
+}
+
+.offer-source-line .wt-icon {
+    flex-shrink: 0;
 }
 </style>
