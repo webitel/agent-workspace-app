@@ -3,7 +3,7 @@ import type { EngineQuickReply } from '@webitel/api-services/gen/models';
 import { useMinDurationLoader } from '@webitel/ui-sdk/composables';
 import { type MaybeRefOrGetter, ref, shallowRef, toValue } from 'vue';
 
-import { quickRepliesApiModule } from '../api/quickRepliesApiModule';
+import { quickRepliesApi } from '../api/quickRepliesApi';
 
 export const QUICK_REPLIES_SEARCH_DEBOUNCE = 300;
 
@@ -36,7 +36,7 @@ export function useQuickRepliesList(search: MaybeRefOrGetter<string>) {
 		isLoading.value = true;
 		isLoadingMore.value = false;
 		try {
-			const result = await quickRepliesApiModule.getList({
+			const result = await quickRepliesApi.getList({
 				page: 1,
 				search: query,
 			});
@@ -62,7 +62,7 @@ export function useQuickRepliesList(search: MaybeRefOrGetter<string>) {
 		const nextPage = page + 1;
 		isLoadingMore.value = true;
 		try {
-			const result = await quickRepliesApiModule.getList({
+			const result = await quickRepliesApi.getList({
 				page: nextPage,
 				search: loadedSearch.value,
 			});

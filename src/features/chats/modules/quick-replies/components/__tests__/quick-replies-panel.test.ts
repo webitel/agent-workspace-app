@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { computed } from 'vue';
 
 const getListMock = vi.fn();
-vi.mock('../../api/quickRepliesApiModule', () => ({
-	quickRepliesApiModule: {
+vi.mock('../../api/quickRepliesApi', () => ({
+	quickRepliesApi: {
 		getList: (...args: unknown[]) => getListMock(...args),
 	},
 }));

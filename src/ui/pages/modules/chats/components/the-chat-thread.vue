@@ -164,8 +164,11 @@ function toggleQuickReplies(focus: () => void) {
 	quickReplies.toggle(focus);
 }
 
-// while the list is open, the composer's keys drive it (see the panel)
+// while the list is open, the composer's keys drive it (see the panel); a
+// closing panel is still mounted while it slides away, and must not take an
+// Enter meant to send what was just picked
 function handleKeydown(event: KeyboardEvent) {
+	if (!quickReplies.isOpen.value) return;
 	quickRepliesPanel.value?.handleKeydown(event);
 }
 

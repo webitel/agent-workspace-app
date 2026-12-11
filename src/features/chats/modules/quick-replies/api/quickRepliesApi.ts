@@ -31,6 +31,6 @@ async function getList({
 	};
 }
 
-export const quickRepliesApiModule = {
+export const quickRepliesApi = {
 	getList,
 };

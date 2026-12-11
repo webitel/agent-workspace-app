@@ -95,6 +95,7 @@ const mountThread = (
 	pinia = createTestingPinia({
 		createSpy: vi.fn,
 	}),
+	stubs: Record<string, unknown> = {},
 ) =>
 	mount(TheChatThread, {
 		props,
@@ -106,6 +107,7 @@ const mountThread = (
 				ChatSnoozeButton: ChatSnoozeButtonStub,
 				QuickRepliesButton: QuickRepliesButtonStub,
 				QuickRepliesPanel: QuickRepliesPanelStub,
+				...stubs,
 			},
 		},
 	});
@@ -243,6 +245,42 @@ describe('the-chat-thread', () => {
 				name: 'QuickRepliesPanel',
 			});
 		};
+
+		it('stops taking keys once closed, while the panel slides away', async () => {
+			const handleKeydown = vi.fn();
+			const wrapper = mountThread(
+				{
+					mode: 'active',
+				},
+				undefined,
+				{
+					// a panel that stays mounted when closed, as during its leave transition
+					SlideUpOverlay: {
+						template: '<div><slot /></div>',
+					},
+					QuickRepliesPanel: {
+						...QuickRepliesPanelStub,
+						methods: {
+							handleKeydown,
+						},
+					},
+				},
+			);
+			await withThread(wrapper);
+			const button = wrapper.find('.quick-replies-button-stub');
+
+			await button.trigger('click');
+			await wrapper.trigger('keydown', {
+				key: 'Enter',
+			});
+			expect(handleKeydown).toHaveBeenCalledOnce();
+
+			await button.trigger('click');
+			await wrapper.trigger('keydown', {
+				key: 'Enter',
+			});
+			expect(handleKeydown).toHaveBeenCalledOnce();
+		});
 
 		it('closes when the chat stops being active', async () => {
 			const wrapper = mountThread({
