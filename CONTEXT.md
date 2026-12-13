@@ -129,6 +129,9 @@ and should not be carried over wholesale.
   else a readable username, else their messenger name, logo and title
   by channel type, and a timer from acceptance that runs on through
   post-processing.
+- [ADR-0037](docs/adr/0037-chat-session-is-the-sdk-thread-timeline.md) — a chat
+  session wraps chat-web-sdk's thread timeline, which pages, follows the socket
+  and catches up; the coordinator no longer routes messages to sessions.
 
 ## Language
 
