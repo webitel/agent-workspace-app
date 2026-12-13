@@ -37,6 +37,10 @@ export default {
 				runFlowSuccess: 'Schemat uruchomiony pomyślnie',
 				runFlowError: 'Nie udało się uruchomić schematu',
 			},
+			connectionQuality: {
+				low: 'Podczas połączenia wykryto niską jakość sieci',
+				medium: 'Podczas połączenia wykryto opóźnienia w sieci',
+			},
 		},
 		reusable: {
 			run: 'Uruchom',
@@ -52,6 +56,7 @@ export default {
 			unknownContact: 'Nieznany kontakt',
 			info: 'Informacje',
 			interactions: 'Interakcje',
+			moreCount: '+ {count} więcej',
 		},
 		numpad: {
 			call: 'Zadzwoń',
@@ -157,15 +162,12 @@ export default {
 			contacts: {
 				phones: {
 					call: 'Zadzwoń na {number}',
-					moreNumbers: '+{count} numer(ów) więcej',
 					noPhone: 'Brak telefonu',
 				},
 				chats: {
-					moreChats: '+{count} czat(ów) więcej',
 					noChat: 'Brak czatu',
 				},
 				emails: {
-					moreEmails: '+{count} e-mail(i) więcej',
 					noEmail: 'Brak e-maila',
 				},
 				groups: {

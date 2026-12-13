@@ -22,7 +22,7 @@ const NO_MESSAGES: readonly ChatMessage[] = Object.freeze([]);
 
 // One store per chat; a chat has a session exactly while it has one here.
 //
-// The messages are chat-web-sdk's thread timeline (ADR-0035): it loads and
+// The messages are chat-web-sdk's thread timeline (ADR-0037): it loads and
 // pages the history, applies every socket event of the thread (new messages,
 // edits, deletions, reactions, read positions), sends optimistically and
 // catches up after a dropped socket. The store mirrors its snapshot into Vue.

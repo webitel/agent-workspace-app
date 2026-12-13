@@ -128,7 +128,7 @@ test.describe('chat list', () => {
 	});
 
 	// the chat backend counts each thread's unread messages for the agent; the
-	// list reads them with the listed chats (ADR-0036)
+	// list reads them with the listed chats (ADR-0038)
 	test('narrows to the chats the backend counts as unread', async ({
 		page,
 		socket,

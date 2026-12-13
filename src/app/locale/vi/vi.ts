@@ -37,6 +37,10 @@ export default {
 				runFlowSuccess: 'Khởi chạy sơ đồ thành công',
 				runFlowError: 'Không thể khởi chạy sơ đồ',
 			},
+			connectionQuality: {
+				low: 'Đã phát hiện chất lượng mạng kém trong cuộc gọi',
+				medium: 'Đã phát hiện độ trễ mạng trong cuộc gọi',
+			},
 		},
 		reusable: {
 			run: 'Chạy',
@@ -52,6 +56,7 @@ export default {
 			unknownContact: 'Liên hệ không xác định',
 			info: 'Thông tin',
 			interactions: 'Tương tác',
+			moreCount: '+ {count} khác',
 		},
 		numpad: {
 			call: 'Gọi',
@@ -157,15 +162,12 @@ export default {
 			contacts: {
 				phones: {
 					call: 'Gọi {number}',
-					moreNumbers: '+{count} số khác',
 					noPhone: 'Không có số điện thoại',
 				},
 				chats: {
-					moreChats: '+{count} chat khác',
 					noChat: 'Không có chat',
 				},
 				emails: {
-					moreEmails: '+{count} email khác',
 					noEmail: 'Không có email',
 				},
 				groups: {

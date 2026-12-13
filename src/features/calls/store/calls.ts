@@ -371,19 +371,15 @@ export const useCallsStore = defineStore('calls', () => {
 	/**
 	 * Diffing by id, not by array identity: the SDK mutates `Call` objects in
 	 * place, so unrelated field changes re-run this watcher with the same
-	 * instances.
+	 * instances. `reconcile` does the diff.
 	 */
 	function subscribeToOffers() {
 		watch(
 			incomingOffers,
 			(offers) => {
-				offersStore.retainOnly(
+				offersStore.reconcile(
 					OfferKind.Call,
-					offers.map((call) => call.id),
-				);
-
-				for (const call of offers) {
-					offersStore.notify({
+					offers.map((call) => ({
 						id: call.id,
 						// a getter, so the card tracks the live call instead of a snapshot
 						content: () => toCallOfferContent(call),
@@ -397,8 +393,8 @@ export const useCallsStore = defineStore('calls', () => {
 						 * [WS-105](https://webitel.atlassian.net/browse/WS-105)
 						 */
 						isHidden: () => isOnCallWindow(call.id),
-					});
-				}
+					})),
+				);
 			},
 			{
 				deep: true,

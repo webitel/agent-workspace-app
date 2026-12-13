@@ -78,18 +78,18 @@ describe('call-top-bar-actions', () => {
 		).toBeDefined();
 	});
 
-	it('holds a place for the actions not built yet, disabled (AC_13.01.03, .05, .07)', () => {
+	it('hides the actions not in the MVP: numpad, camera, message (AC_13.01.01)', () => {
 		const wrapper = mountActions();
 
 		for (const name of [
 			'numpad',
 			'camera',
 		]) {
-			expect(findAction(wrapper, name).attributes('disabled')).toBeDefined();
+			expect(findAction(wrapper, name).exists()).toBe(false);
 		}
-		expect(
-			wrapper.find('[aria-label="ui.reusable.message"]').attributes('disabled'),
-		).toBeDefined();
+		expect(wrapper.find('[aria-label="ui.reusable.message"]').exists()).toBe(
+			false,
+		);
 	});
 
 	it('toggles the microphone of this call (AC_13.01.04)', async () => {

@@ -2,9 +2,10 @@
 	<section class="empty-state-block">
 		<wt-image
 			:src="image"
-			:width="width"
+			:size="imageSize"
 			alt=""
 		/>
+
 		<div class="empty-state-block__info">
 			<h3 class="empty-state-block__title ws-typo-heading-4">
 				{{ title }}
@@ -13,6 +14,7 @@
 				{{ text }}
 			</p>
 		</div>
+
 		<div
 			v-if="slots.actions"
 			class="empty-state-block__actions"
@@ -23,11 +25,13 @@
 </template>
 
 <script setup lang="ts">
+import type { ComponentSize } from '@webitel/ui-sdk/enums';
+
 defineProps<{
 	image: string;
 	title?: string;
 	text?: string;
-	width?: string;
+	imageSize?: ComponentSize;
 }>();
 
 const slots = defineSlots<{
@@ -40,14 +44,13 @@ const slots = defineSlots<{
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	gap: var(--spacing-xs);
 	text-align: center;
 }
 
 .empty-state-block__info {
 	display: flex;
 	flex-direction: column;
-	gap: var(--spacing-xs);
+	margin-top: var(--spacing-xs);
 }
 
 .empty-state-block__title,
@@ -55,8 +58,13 @@ const slots = defineSlots<{
 	margin: 0;
 }
 
+.empty-state-block__text {
+	margin-top: var(--spacing-xs);
+}
+
 .empty-state-block__actions {
 	display: flex;
 	gap: var(--spacing-xs);
+	margin-top: var(--spacing-sm);
 }
 </style>

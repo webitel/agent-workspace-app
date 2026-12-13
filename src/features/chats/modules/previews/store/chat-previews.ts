@@ -16,7 +16,7 @@ const NO_THREADS: ReadonlySet<string> = new Set();
 
 /**
  * The last message and unread count of every chat in the list, kept by
- * chat-web-sdk's thread previews (ADR-0036). Lives apart from the per-chat
+ * chat-web-sdk's thread previews (ADR-0038). Lives apart from the per-chat
  * session stores on purpose: a session exists only for a chat that was opened
  * (ADR-0007), while a chat preview needs its row for every listed chat.
  *
