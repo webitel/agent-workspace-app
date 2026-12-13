@@ -48,3 +48,6 @@ this decision and merge — the table already supports several sources.
 
 Chats and calls differ on purpose: a reader comparing the two Info tabs should
 land here and on ADR-0006, not "fix" one to match the other.
+
+The incoming call's offer card shows the same set, so the agent sees one set of
+variables before and after accepting (ADR-0001, amendment of 2026-12-09).

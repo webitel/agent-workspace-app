@@ -50,10 +50,8 @@ import SidebarToggleBtn from '../../../components/sidebar-toggle-btn.vue';
 type CallWindowTab = 'info' | 'processing';
 
 interface CallWindowTabItem {
-	value: string;
+	value: CallWindowTab;
 	text: string;
-	/** the tab shows in the strip (DES-711) but has no content yet */
-	disabled?: boolean;
 }
 
 const { t } = useI18n();
@@ -81,14 +79,17 @@ const defaultTab = (): CallWindowTab =>
 
 const activeTab = ref<CallWindowTab>(defaultTab());
 
-// The strip follows Figma (DES-711): Post-processing, Info, then the tabs whose
-// content is not built yet. Only Post-processing comes and goes with the form,
-// and a form arriving mid-call does not pull the agent away from Info.
+/**
+ * @author Oleksandr Palonnyi
+ * Post-processing comes and goes with the form, and a form arriving mid-call
+ * does not pull the agent away from Info.
+ * [WS-183](https://webitel.atlassian.net/browse/WS-183) [FE][NWS] Сторінка активного дзвінка: відображаються неактивні вкладки Interactions, Screenshots, Contact та iFrame
+ */
 const tabs = computed<CallWindowTabItem[]>(() => [
 	...(hasForm.value
 		? [
 				{
-					value: 'processing',
+					value: 'processing' as const,
 					text: t('ui.processing.postProcessing.title'),
 				},
 			]
@@ -97,31 +98,35 @@ const tabs = computed<CallWindowTabItem[]>(() => [
 		value: 'info',
 		text: t('ui.reusable.info'),
 	},
-	{
-		value: 'interaction',
-		text: t('ui.reusable.interactions'),
-		disabled: true,
-	},
-	{
-		value: 'screenshots',
-		text: t('objects.screenshots', 2),
-		disabled: true,
-	},
-	{
-		value: 'contact',
-		text: t('objects.contact'),
-		disabled: true,
-	},
-	{
-		value: 'iframe',
-		text: t('ui.pages.calls.tabs.iframe'),
-		disabled: true,
-	},
+	/**
+	 * @author Oleksandr Palonnyi
+	 * Not in the MVP: US_13.02 (WS-91) scopes the Call window to Info and
+	 * Post-processing only. Interactions and Contact are separate stories
+	 * (US_03.04, US_03.05) not taken yet; Screenshots and iFrame are in the
+	 * DES-711 mockup only. Shown disabled, they read as broken (WS-183).
+	 * Restore a tab here, without `disabled`, once its content is built.
+	 * [WS-183](https://webitel.atlassian.net/browse/WS-183) [FE][NWS] Сторінка активного дзвінка: відображаються неактивні вкладки Interactions, Screenshots, Contact та iFrame
+	 */
+	// {
+	// 	value: 'interaction',
+	// 	text: t('ui.reusable.interactions'),
+	// },
+	// {
+	// 	value: 'screenshots',
+	// 	text: t('objects.screenshots', 2),
+	// },
+	// {
+	// 	value: 'contact',
+	// 	text: t('objects.contact'),
+	// },
+	// {
+	// 	value: 'iframe',
+	// 	text: t('ui.pages.calls.tabs.iframe'),
+	// },
 ]);
 
 function handleTabChange(tab: CallWindowTabItem) {
-	if (tab.disabled) return;
-	activeTab.value = tab.value as CallWindowTab;
+	activeTab.value = tab.value;
 }
 
 // keep-alive preserves each panel (form input, table sort) across switches;

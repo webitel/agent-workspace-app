@@ -38,9 +38,8 @@ describe('toChatOfferContent', () => {
 			source: undefined,
 			queueName: undefined,
 			body: 'is anyone there?',
-			waitingSince: 1_700_000_000_000,
-			maxWaitSec: 20,
-			isCountdown: true,
+			offeredAt: 1_700_000_000_000,
+			acceptTimeoutSec: 20,
 		});
 	});
 
@@ -164,7 +163,7 @@ describe('toChatOfferContent', () => {
 			}),
 		);
 
-		expect(content.waitingSince).toBeUndefined();
-		expect(content.maxWaitSec).toBeUndefined();
+		expect(content.offeredAt).toBeUndefined();
+		expect(content.acceptTimeoutSec).toBeUndefined();
 	});
 });

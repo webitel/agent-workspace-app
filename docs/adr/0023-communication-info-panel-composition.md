@@ -7,7 +7,8 @@ Date: 2026-11-13
 Accepted, recorded after the fact. Implemented in
 [WS-93](https://webitel.atlassian.net/browse/WS-93) (US_13.06, inbound call)
 and [WS-107](https://webitel.atlassian.net/browse/WS-107) (US_16.03, outbound
-call). Chats (US_06.03) and email are expected to follow it.
+call), followed by chats in [WS-69](https://webitel.atlassian.net/browse/WS-69)
+(US_06.03, `chat-info-panel`, ADR-0036). Email is expected to follow it.
 
 ## Context
 

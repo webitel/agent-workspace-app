@@ -37,6 +37,10 @@ export default {
 				runFlowSuccess: 'Schema launched successfully',
 				runFlowError: 'Failed to run the schema',
 			},
+			connectionQuality: {
+				low: 'Low network quality was detected during the call',
+				medium: 'Network delay was detected during the call',
+			},
 		},
 		reusable: {
 			run: 'Run',
@@ -52,6 +56,7 @@ export default {
 			unknownContact: 'Unknown contact',
 			info: 'Info',
 			interactions: 'Interactions',
+			moreCount: '+ {count} more',
 		},
 		numpad: {
 			call: 'Call',
@@ -157,15 +162,12 @@ export default {
 			contacts: {
 				phones: {
 					call: 'Call {number}',
-					moreNumbers: '+{count} more number(s)',
 					noPhone: 'No phone',
 				},
 				chats: {
-					moreChats: '+{count} more chat(s)',
 					noChat: 'No chat',
 				},
 				emails: {
-					moreEmails: '+{count} more email(s)',
 					noEmail: 'No email',
 				},
 				groups: {

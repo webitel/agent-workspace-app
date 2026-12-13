@@ -15,12 +15,16 @@
 		/>
 
 		<template v-else>
-			<wt-tabs
-				class="the-chat-window__tabs"
-				:current="{ value: activeTab }"
-				:tabs="tabs"
-				@change="handleTabChange"
-			/>
+			<div class="the-chat-window__toolbar">
+				<wt-tabs
+					class="the-chat-window__tabs"
+					:current="{ value: activeTab }"
+					:tabs="tabs"
+					@change="handleTabChange"
+				/>
+				<!-- the panel shows a chat with a task only (closed and internal chats come later) -->
+				<sidebar-toggle-btn v-if="task" />
+			</div>
 
 			<wt-divider />
 
@@ -76,6 +80,7 @@ import { toChatThreadMode } from '../../../../../features/chats/scripts/toChatTh
 import { useChatsStore } from '../../../../../features/chats/store/chats';
 import TheProcessingForm from '../../../../../features/processing/components/the-processing-form.vue';
 import { useProcessingStore } from '../../../../../features/processing/store/processing';
+import SidebarToggleBtn from '../../../components/sidebar-toggle-btn.vue';
 import TheChatThread from './the-chat-thread.vue';
 
 type ChatWindowTab = 'chat' | 'info' | 'processing';
@@ -276,17 +281,25 @@ watch(hasForm, (value) => {
 }
 
 /* the page toolbar of DES-730 */
-.the-chat-window__tabs {
-	--tab-gap: var(--wt-ws-page-toolbar-sizes-gap);
-	--tab-underline-border-radius: var(--border-radius--pill);
-
+.the-chat-window__toolbar {
 	flex: 0 0 auto;
+	display: flex;
+	align-items: center;
+	gap: var(--wt-ws-page-toolbar-sizes-gap);
 	padding: var(--wt-ws-page-toolbar-sizes-padding-y)
 		var(--wt-ws-page-toolbar-sizes-padding-right)
 		var(--wt-ws-page-toolbar-sizes-padding-y)
 		var(--wt-ws-page-toolbar-sizes-padding-left);
 	border-radius: var(--wt-ws-page-toolbar-sizes-border-radius);
 	background: var(--wt-ws-page-toolbar-colors-background);
+}
+
+.the-chat-window__tabs {
+	--tab-gap: var(--wt-ws-page-toolbar-sizes-gap);
+	--tab-underline-border-radius: var(--border-radius--pill);
+
+	flex: 1;
+	min-width: 0;
 }
 
 .the-chat-window__loader,

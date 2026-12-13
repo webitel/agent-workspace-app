@@ -7,7 +7,7 @@
 		:icon-color="IconColor.MAIL"
 	>
 		<template #more-tooltip="{ count }">
-			{{ t('ui.pages.contacts.emails.moreEmails', { count }) }}
+			{{ t('ui.reusable.moreCount',{ count }) }}
 		</template>
 	</communication-cell-list>
 
