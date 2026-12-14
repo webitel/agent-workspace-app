@@ -67,6 +67,25 @@ export function useQuickReplies({
 		void nextTick(() => focusComposer?.());
 	}
 
+	/**
+	 * @author Polina Sukhorukova
+	 * "/" typed into an empty field opens the list, as the button does, and is not
+	 * kept: the search starts empty. Anywhere else, pasted with more text or typed
+	 * while the list is open, it is an ordinary character. Called with each change
+	 * of the draft; says whether it opened the list
+	 * [WS-164](https://webitel.atlassian.net/browse/WS-164) [NWS][FE] Додати Hotkey у Новий воркспейс
+	 */
+	function openOnSlash(
+		value: string,
+		previous: string,
+		focus?: () => void,
+	): boolean {
+		if (isOpen.value || previous !== '' || value !== '/') return false;
+		draft.value = '';
+		open(focus);
+		return true;
+	}
+
 	/** Drops the list without touching focus, e.g. when the chat changes. */
 	function reset() {
 		isOpen.value = false;
@@ -80,6 +99,7 @@ export function useQuickReplies({
 		close,
 		toggle,
 		pick,
+		openOnSlash,
 		reset,
 	};
 }

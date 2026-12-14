@@ -361,7 +361,8 @@ what order, the backend decides. The agent cannot create or change them here —
 only edit the text once it is in the draft. A `${name}` placeholder in it is
 filled from the chat's variables as it is added (the thread's over the task's);
 one the chat has no variable for stays as written. The spec calls them
-"швидкі відповіді".
+"швидкі відповіді". Their list opens from its button in the composer, or by
+typing "/" into an empty draft, which is then not kept.
 
 **Unread chat** — a chat with messages the agent has not seen. The chat backend
 counts them per thread for the agent asking, leaving out their own and system

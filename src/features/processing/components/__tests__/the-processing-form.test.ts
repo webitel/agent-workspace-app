@@ -1,6 +1,6 @@
 import { createTestingPinia } from '@pinia/testing';
 import { flushPromises, mount } from '@vue/test-utils';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { reactive } from 'vue';
 
 import type { ProcessingFormData } from '../../types/ProcessingForm.types';
@@ -378,5 +378,100 @@ describe('the-processing-form', () => {
 		expect(cancel.attributes('disabled')).toBeDefined();
 		expect(ok.attributes('data-loading')).toBe('true');
 		expect(cancel.attributes('data-loading')).toBe('false');
+	});
+
+	describe('Alt+1…Alt+9 (WS-164)', () => {
+		let unmount: (() => void) | undefined;
+
+		afterEach(() => {
+			unmount?.();
+			unmount = undefined;
+		});
+
+		const mountAttached = () => {
+			const task = makeTask({
+				title: '',
+				metadata: {
+					isInited: true,
+				},
+				actions: [
+					{
+						id: 'ok',
+						view: {
+							text: 'OK',
+						},
+					},
+					{
+						id: 'cancel',
+						view: {
+							text: 'Cancel',
+						},
+					},
+				],
+				body: [],
+			});
+			const wrapper = mount(TheProcessingForm, {
+				props: {
+					task: task as never,
+				},
+				attachTo: document.body,
+				global: {
+					plugins: [
+						createTestingPinia({
+							stubActions: false,
+							createSpy: vi.fn,
+						}),
+					],
+					stubs: globalStubs,
+				},
+			});
+			unmount = () => wrapper.unmount();
+			return {
+				wrapper,
+				task,
+			};
+		};
+
+		const pressAlt = (code: string) => {
+			const event = new KeyboardEvent('keydown', {
+				code,
+				altKey: true,
+				cancelable: true,
+			});
+			document.body.dispatchEvent(event);
+			return event;
+		};
+
+		it('puts focus on the action button in that place, without pressing it', () => {
+			const { wrapper, task } = mountAttached();
+			const [, cancel] = wrapper.findAll('.wt-button-stub');
+
+			pressAlt('Digit2');
+
+			expect(document.activeElement).toBe(cancel.element);
+			expect(task.formAction).not.toHaveBeenCalled();
+		});
+
+		it('asks for the focus ring, which a key pressed with Alt does not bring by itself', () => {
+			const { wrapper } = mountAttached();
+			const [ok] = wrapper.findAll('.wt-button-stub');
+			const focus = vi.spyOn(ok.element as HTMLElement, 'focus');
+
+			pressAlt('Digit1');
+
+			expect(focus).toHaveBeenCalledWith({
+				focusVisible: true,
+			});
+		});
+
+		it('does nothing for a number past the last button, but keeps the press', () => {
+			mountAttached();
+			const before = document.activeElement;
+
+			const event = pressAlt('Digit9');
+
+			expect(document.activeElement).toBe(before);
+			expect(event.defaultPrevented).toBe(true);
+		});
 	});
 });

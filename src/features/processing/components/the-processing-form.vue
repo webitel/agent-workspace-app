@@ -32,7 +32,8 @@
 
 		<template #actions>
 			<wt-button
-				v-for="action in processing.formActions"
+				v-for="(action, index) in processing.formActions"
+				:ref="(button) => setActionButton(index, button)"
 				:key="action.id"
 				:color="action.view.color"
 				:disabled="processing.isSubmitting"
@@ -46,9 +47,16 @@
 </template>
 
 <script setup lang="ts">
-import { type Component, computed, watch } from 'vue';
+import {
+	type Component,
+	type ComponentPublicInstance,
+	computed,
+	watch,
+} from 'vue';
 import type { Task } from 'webitel-sdk';
 
+import { useHotkey } from '../../../ui/hotkeys/composables/useHotkey';
+import { FOCUS_FORM_ACTIONS } from '../../../ui/hotkeys/enums/HotkeyAction.enum';
 import { ProcessingFieldComponent } from '../enums/ProcessingFieldComponent.enum';
 import { useProcessingStore } from '../store/processing';
 import type { FormBodyElement } from '../types/ProcessingForm.types';
@@ -113,6 +121,39 @@ watch(
 		immediate: true,
 	},
 );
+
+// by place, which a v-for template ref array does not promise to keep
+const actionButtons: (HTMLElement | undefined)[] = [];
+
+function setActionButton(
+	index: number,
+	button: Element | ComponentPublicInstance | null,
+) {
+	actionButtons[index] =
+		button && '$el' in button ? (button.$el as HTMLElement) : undefined;
+}
+
+/**
+ * @author Polina Sukhorukova
+ * Alt+1…Alt+9 put focus on the form's action button in that place, and Enter
+ * presses it, as in cc-workspaces: a hotkey that pressed the button outright
+ * would submit the form on a slip of the finger. A number past the last button
+ * does nothing. The form is on a tab kept alive, so it takes these only while
+ * its tab is shown. The focus ring is asked for outright: Chrome does not count
+ * a key pressed with Alt as keyboard use, so after the mouse the button would
+ * take focus without showing it, and the agent could not see what Enter presses
+ * [WS-164](https://webitel.atlassian.net/browse/WS-164) [NWS][FE] Додати Hotkey у Новий воркспейс
+ */
+FOCUS_FORM_ACTIONS.forEach((action, index) => {
+	useHotkey(action, () => {
+		const button = actionButtons[index];
+		if (button?.isConnected) {
+			button.focus({
+				focusVisible: true,
+			});
+		}
+	});
+});
 </script>
 
 <style scoped>

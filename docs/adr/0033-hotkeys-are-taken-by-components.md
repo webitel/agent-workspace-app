@@ -65,5 +65,6 @@ Info, Post-processing) under `keep-alive`.
   subscribed and does nothing, rather than unsubscribing to let the press
   through to a fallback.
 - The window's top bar takes its hotkeys (Call window, chat window, an
-  Offer's window); the task dock's live call and the oldest Offer card are the
-  fallbacks; Alt+N is the layout's.
+  Offer's window); the task dock's call and the oldest Offer card are the
+  fallbacks; Alt+N is the layout's, Alt+D the chat thread's and Alt+1…Alt+9
+  the processing form's.

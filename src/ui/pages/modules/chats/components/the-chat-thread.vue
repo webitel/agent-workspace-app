@@ -82,6 +82,8 @@ import { useChatSessionStore } from '../../../../../features/chats/store/chat-se
 import { useChatVariablesStore } from '../../../../../features/chats/store/chat-variables';
 import { useChatsStore } from '../../../../../features/chats/store/chats';
 import SlideUpOverlay from '../../../../components/slide-up-overlay/slide-up-overlay.vue';
+import { useHotkey } from '../../../../hotkeys/composables/useHotkey';
+import { HotkeyAction } from '../../../../hotkeys/enums/HotkeyAction.enum';
 
 const props = withDefaults(
 	defineProps<{
@@ -175,6 +177,36 @@ function handleKeydown(event: KeyboardEvent) {
 watch(threadId, () => {
 	draft.value = '';
 	quickReplies.reset();
+});
+
+// The composer's field. ui-chats hands its focus only to the actions slot, which
+// typing "/" and Alt+D do not go through
+function composerField() {
+	return root.value?.querySelector<HTMLTextAreaElement>(
+		'.chat-thread__composer textarea',
+	);
+}
+
+function focusComposer() {
+	composerField()?.focus();
+}
+
+watch(draft, (value, previous) => {
+	if (!historyEl.value?.isConnected) findHistory();
+	quickReplies.openOnSlash(value, previous, focusComposer);
+});
+
+/**
+ * @author Polina Sukhorukova
+ * Alt+D clears the draft while the composer's field has focus; with the quick
+ * replies open they stay open, searching for nothing. With focus elsewhere it
+ * does nothing, and the browser's own Alt+D is not given back while the chat is
+ * on screen
+ * [WS-164](https://webitel.atlassian.net/browse/WS-164) [NWS][FE] Додати Hotkey у Новий воркспейс
+ */
+useHotkey(HotkeyAction.ClearDraft, () => {
+	const field = composerField();
+	if (field && document.activeElement === field) draft.value = '';
 });
 
 // The chat ending (or turning read-only) swaps the mode on this same instance:
