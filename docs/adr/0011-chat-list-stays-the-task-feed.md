@@ -35,7 +35,8 @@ are left out by construction rather than by a filter that has to be kept right.
 
 **A row's unread count is the backend's**, read from the thread list for the
 listed threads (ADR-0038). The unread filter narrows the Active tab to chats
-with unread messages.
+with unread messages; on the Snoozed tab it switches to Active with the filter
+on (AC_02.02.04).
 
 **Search is over the tasks, on the client, and there is no paging.** The task feed
 arrives whole from the call-center socket, so the list shows every chat in it and
