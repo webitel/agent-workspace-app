@@ -35,6 +35,7 @@ vi.mock('../../composables/useChatsSocket', () => ({
 }));
 
 import { useUserinfoStore } from '../../../userinfo/stores/userinfoStore';
+import { accountService } from '../../api/chatSdk';
 import { useChatAccountStore } from '../chat-account';
 import {
 	chatSessionIds,
@@ -160,7 +161,6 @@ describe('chat-session store', () => {
 			]);
 			expect(store.hasMore).toBe(true);
 			expect(store.initialized).toBe(true);
-			expect(store.isLoading).toBe(false);
 		});
 
 		it('gives every message chat-web-sdk’s one shape, numeric seq and time', async () => {
@@ -229,7 +229,10 @@ describe('chat-session store', () => {
 				}),
 			);
 			fetchMessageHistoryMock.mockResolvedValue(historyPage([], null));
-			// the account is never loaded here, as when its request failed
+			// the account's request fails
+			vi.mocked(accountService.getAccount).mockRejectedValueOnce(
+				new Error('offline'),
+			);
 			useUserinfoStore().userId = '42';
 			const store = useChatSessionStore('chat-self-by-user-id');
 
@@ -253,16 +256,14 @@ describe('chat-session store', () => {
 			expect(fetchThreadMock).toHaveBeenCalledOnce();
 		});
 
-		it('captures the error and stays uninitialized when the thread read fails', async () => {
-			const failure = new Error('boom');
-			fetchThreadMock.mockRejectedValue(failure);
+		it('stays uninitialized when the thread read fails', async () => {
+			fetchThreadMock.mockRejectedValue(new Error('boom'));
 			const store = useChatSessionStore('chat-1');
 
 			await store.load();
 
-			expect(store.error).toBe(failure);
 			expect(store.initialized).toBe(false);
-			expect(store.isLoading).toBe(false);
+			expect(store.thread).toBeNull();
 		});
 
 		it('stays uninitialized and leaves the socket when the history read fails', async () => {
@@ -272,7 +273,6 @@ describe('chat-session store', () => {
 
 			await store.load();
 
-			expect(store.error).toBeInstanceOf(Error);
 			expect(store.initialized).toBe(false);
 			expect(socket.subscriberCount()).toBe(beforeLoad);
 		});
@@ -293,7 +293,6 @@ describe('chat-session store', () => {
 			await store.load();
 
 			expect(store.initialized).toBe(true);
-			expect(store.error).toBeNull();
 			expect(shownIds(store)).toEqual([
 				'm1',
 			]);
@@ -387,13 +386,13 @@ describe('chat-session store', () => {
 			expect(markReadMock).not.toHaveBeenCalled();
 		});
 
-		it('fails without a connected chats socket', async () => {
+		it('waits for a connected chats socket', async () => {
 			socketConnected = false;
 			const store = useChatSessionStore('chat-1');
 
 			await store.load();
 
-			expect(store.error).toBeInstanceOf(Error);
+			expect(store.initialized).toBe(false);
 			expect(fetchThreadMock).not.toHaveBeenCalled();
 		});
 
@@ -502,13 +501,11 @@ describe('chat-session store', () => {
 		it('keeps the last thread when the read fails', async () => {
 			const store = await loadedStore();
 			const loaded = store.thread;
-			const failure = new Error('offline');
-			fetchThreadMock.mockRejectedValue(failure);
+			fetchThreadMock.mockRejectedValue(new Error('offline'));
 
 			await store.refreshThread();
 
 			expect(store.thread).toBe(loaded);
-			expect(store.error).toBe(failure);
 		});
 	});
 
