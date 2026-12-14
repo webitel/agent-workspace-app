@@ -10,7 +10,7 @@ import { defineKeyedStore } from '../../../app/scripts/defineKeyedStore';
 import { useUserinfoStore } from '../../userinfo/stores/userinfoStore';
 import { threadsService } from '../api/chatSdk';
 import { getChatsSocketClient } from '../composables/useChatsSocket';
-import { findSelfMemberId } from '../scripts/findSelfMemberId';
+import { WEBITEL_ISSUER } from '../scripts/findSelfMemberId';
 import type { ChatMessage, IThread } from '../types/ChatSession.types';
 import { useChatAccountStore } from './chat-account';
 import { disposeChatVariables } from './chat-variables';
@@ -32,44 +32,30 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 	const snapshot = shallowRef<ThreadTimelineSnapshot | null>(null);
 	const accountStore = useChatAccountStore();
 	const userinfoStore = useUserinfoStore();
-	// the operator's own member in this thread: which side a message is on,
-	// and its delivery ticks
-	const selfMemberId = computed(() =>
-		findSelfMemberId({
-			thread: thread.value,
-			account: accountStore.account,
-			webitelUserId: userinfoStore.userId,
-		}),
-	);
-	const isLoading = ref(false);
-	const error = ref<unknown>(null);
 	const initialized = ref(false);
 
 	const messages = computed(() => snapshot.value?.messages ?? NO_MESSAGES);
 	const readStates = computed(() => snapshot.value?.readStates ?? {});
 	const hasMore = computed(() => snapshot.value?.hasOlder ?? false);
+	// the operator's own member in this thread: which side a message is on,
+	// and its delivery ticks
+	const selfMemberId = computed(() => snapshot.value?.selfMemberId ?? '');
 
 	let timeline: IThreadTimeline | null = null;
-	let stopFollowing: (() => void) | null = null;
-
-	function follow(next: IThreadTimeline) {
-		timeline = next;
-		snapshot.value = next.getSnapshot();
-		stopFollowing = next.subscribe(() => {
-			snapshot.value = next.getSnapshot();
-		});
-	}
-
-	function stopTimeline() {
-		stopFollowing?.();
-		timeline?.dispose();
-		stopFollowing = null;
-		timeline = null;
-	}
-
+	let unsubscribe: (() => void) | null = null;
+	let loading = false;
 	// the coordinator disposes a session whose chat left the list (ADR-0007),
 	// possibly while it is still loading
 	let disposed = false;
+
+	function stopTimeline() {
+		unsubscribe?.();
+		timeline?.dispose();
+		unsubscribe = null;
+		timeline = null;
+		snapshot.value = null;
+	}
+
 	onScopeDispose(() => {
 		disposed = true;
 		stopTimeline();
@@ -79,17 +65,13 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 	 * Reads the thread, then follows it: the timeline subscribes to the chats
 	 * socket before its first page is read, so a message that arrives
 	 * meanwhile is kept. The thread shows only once its history loaded, so a
-	 * chat whose history failed offers no composer to send from.
+	 * chat whose history failed offers no composer to send from; the next
+	 * `load()` tries again.
 	 */
 	async function load() {
-		if (initialized.value || isLoading.value) return;
 		const socket = getChatsSocketClient();
-		if (!socket) {
-			error.value = new Error('The chats socket is not connected');
-			return;
-		}
-		isLoading.value = true;
-		error.value = null;
+		if (initialized.value || loading || !socket) return;
+		loading = true;
 		try {
 			// the account is read once at startup and shared: this waits for
 			// that read, or asks again if it failed
@@ -97,32 +79,37 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 				accountStore.load(),
 				threadsService.fetchThread(chatId),
 			]);
-			// the chat left the list meanwhile, and its store with it
 			if (disposed) return;
-			follow(
-				createThreadTimeline({
-					thread: fetchedThread,
-					socket,
-					// tells the operator's messages apart for the timeline's own
-					// rules (reads it already has, among them); the view still
-					// decides sides by `selfMemberId`
-					self: account?.contact,
-					pageSize: PAGE_SIZE,
-				}),
-			);
-			await timeline?.load();
+			const next = createThreadTimeline({
+				thread: fetchedThread,
+				socket,
+				// who the operator is; while the account is unknown, a webitel
+				// contact's subject is the user id
+				self:
+					account?.contact ??
+					(userinfoStore.userId
+						? {
+								iss: WEBITEL_ISSUER,
+								sub: String(userinfoStore.userId),
+							}
+						: undefined),
+				pageSize: PAGE_SIZE,
+			});
+			timeline = next;
+			snapshot.value = next.getSnapshot();
+			unsubscribe = next.subscribe(() => {
+				snapshot.value = next.getSnapshot();
+			});
+			await next.load();
 			// disposing it stopped the timeline already
 			if (disposed) return;
-			const loadError = snapshot.value?.error;
-			if (loadError) throw new Error(loadError);
+			if (snapshot.value?.error) throw new Error(snapshot.value.error);
 			thread.value = fetchedThread;
 			initialized.value = true;
-		} catch (err) {
+		} catch {
 			stopTimeline();
-			snapshot.value = null;
-			error.value = err;
 		} finally {
-			isLoading.value = false;
+			loading = false;
 		}
 	}
 
@@ -140,8 +127,8 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 		if (!initialized.value) return;
 		try {
 			thread.value = await threadsService.fetchThread(chatId);
-		} catch (err) {
-			error.value = err;
+		} catch {
+			// the last thread stays on screen
 		}
 	}
 
@@ -206,8 +193,6 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 		thread,
 		messages,
 		readStates,
-		isLoading,
-		error,
 		hasMore,
 		selfMemberId,
 		initialized,
