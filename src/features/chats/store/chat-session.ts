@@ -11,7 +11,8 @@ import { useUserinfoStore } from '../../userinfo/stores/userinfoStore';
 import { threadsService } from '../api/chatSdk';
 import { getChatsSocketClient } from '../composables/useChatsSocket';
 import { useChatPreviewsStore } from '../modules/previews/store/chat-previews';
-import { WEBITEL_ISSUER } from '../scripts/findSelfMemberId';
+import { findSelfMemberId } from '../scripts/findSelfMemberId';
+import { toSelfContact } from '../scripts/toSelfContact';
 import type { ChatMessage, IThread } from '../types/ChatSession.types';
 import { useChatAccountStore } from './chat-account';
 import { disposeChatVariables } from './chat-variables';
@@ -40,8 +41,17 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 	const readStates = computed(() => snapshot.value?.readStates ?? {});
 	const hasMore = computed(() => snapshot.value?.hasOlder ?? false);
 	// the operator's own member in this thread: which side a message is on,
-	// and its delivery ticks
-	const selfMemberId = computed(() => snapshot.value?.selfMemberId ?? '');
+	// and its delivery ticks. The timeline finds it among the members it was
+	// built with; one who joined since is found in the re-read thread
+	const selfMemberId = computed(
+		() =>
+			snapshot.value?.selfMemberId ||
+			findSelfMemberId({
+				thread: thread.value,
+				account: accountStore.account,
+				webitelUserId: userinfoStore.userId,
+			}),
+	);
 
 	let timeline: IThreadTimeline | null = null;
 	let unsubscribe: (() => void) | null = null;
@@ -75,26 +85,18 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 		if (initialized.value || loading || !socket) return;
 		loading = true;
 		try {
-			// the account is read once at startup and shared: this waits for
-			// that read, or asks again if it failed
-			const [account, fetchedThread] = await Promise.all([
-				accountStore.load(),
-				threadsService.fetchThread(chatId),
-			]);
+			const fetchedThread = await threadsService.fetchThread(chatId);
 			if (disposed) return;
 			const next = createThreadTimeline({
 				thread: fetchedThread,
 				socket,
-				// who the operator is; while the account is unknown, a webitel
-				// contact's subject is the user id
-				self:
-					account?.contact ??
-					(userinfoStore.userId
-						? {
-								iss: WEBITEL_ISSUER,
-								sub: String(userinfoStore.userId),
-							}
-						: undefined),
+				// who the operator is, for the timeline's own rules (reads it
+				// already has, among them); known from the user id before the
+				// chat account answers, so the chat never waits for it
+				self: toSelfContact({
+					account: accountStore.account,
+					webitelUserId: userinfoStore.userId,
+				}),
 				pageSize: PAGE_SIZE,
 				// a read drops the chat's unread count in the list at once
 				previews: {

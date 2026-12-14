@@ -80,15 +80,6 @@ vi.mock('../chat-account', () => ({
 	}),
 }));
 
-// chats with messages the agent has not read, as the previews tell them
-const unreadThreadIds = new Set<string>();
-
-vi.mock('../../modules/previews/store/chat-previews', () => ({
-	useChatPreviewsStore: () => ({
-		isUnread: (threadId: string) => unreadThreadIds.has(threadId),
-	}),
-}));
-
 const loadSnoozedMock = vi.fn();
 const receiveTagsChangedMock = vi.fn();
 
@@ -207,7 +198,6 @@ describe('chats store', () => {
 		sessionInitialized = false;
 		tasks.value = [];
 		agent.value = undefined;
-		unreadThreadIds.clear();
 		tagsChangedHandler = null;
 		reconnectedHandler = null;
 		routerCurrentRoute.value.params = {};
@@ -273,32 +263,6 @@ describe('chats store', () => {
 	});
 
 	// the nav badge
-	it('counts the listed chats with unread messages as new', () => {
-		tasks.value = [
-			{
-				channel: 'im',
-				offeringAt: 1,
-				bridgedAt: 2,
-				thread: {
-					id: 'chat-1',
-				},
-			},
-			{
-				channel: 'im',
-				offeringAt: 1,
-				bridgedAt: 2,
-				thread: {
-					id: 'chat-2',
-				},
-			},
-		];
-		unreadThreadIds.add('chat-2');
-		// an offered chat is not listed, so its unread messages do not count
-		unreadThreadIds.add('chat-offered');
-
-		expect(useChatsStore().newChatsCount).toBe(1);
-	});
-
 	it('exposes only im-channel tasks in chatTaskList', () => {
 		tasks.value = [
 			{

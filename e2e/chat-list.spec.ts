@@ -4,7 +4,6 @@ import {
 	chatDistribute,
 	chatTaskFrame,
 	type MockedSocket,
-	serveChatAccount,
 	serveListedThread,
 } from './fixtures/mocks';
 import { expect, test } from './fixtures/test';
@@ -145,7 +144,6 @@ test.describe('chat list', () => {
 				unread_count: unreadCount,
 			});
 		}
-		await serveChatAccount(page);
 		await openChats(page);
 
 		acceptChats(socket, 3);
