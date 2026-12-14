@@ -9,9 +9,6 @@ export default {
 				tooltip: 'Ви будете отримувати дзвінки тільки з черг',
 			},
 		},
-		clientIdentity: {
-			unknownContact: 'Невідомий контакт',
-		},
 		chatPreview: {
 			onlyUnread: 'Лише непрочитані чати',
 		},
@@ -31,16 +28,18 @@ export default {
 					call: 'Запит вхідного дзвінка',
 					chat: 'Запит вхідного чату',
 				},
-				unknownContact: 'Невідомий контакт',
-				queue: 'Черга',
 				channel: 'Канал',
-				waitingTime: 'Час очікування',
+				timeToAccept: 'Час на прийняття',
 				accept: 'Прийняти',
 				decline: 'Відхилити',
 			},
 			flows: {
 				runFlowSuccess: 'Схема запущена успішно',
 				runFlowError: 'Не вдалося запустити схему',
+			},
+			connectionQuality: {
+				low: 'Виявлено низьку якість мережі під час дзвінка',
+				medium: 'Під час дзвінка було виявлено затримки в мережі',
 			},
 		},
 		reusable: {
@@ -54,6 +53,10 @@ export default {
 			phoneNumber: 'Номер телефону',
 			waitTime: 'Час очікування',
 			select: 'Обрати',
+			unknownContact: 'Невідомий контакт',
+			info: 'Інформація',
+			interactions: 'Взаємодії',
+			moreCount: '+ ще {count}',
 		},
 		numpad: {
 			call: 'Подзвонити',
@@ -82,7 +85,6 @@ export default {
 				createContact: 'Створити контакт',
 				addContacts: 'Додати контакти',
 				profile: 'Профіль',
-				info: 'Інформація',
 				groups: 'Групи',
 				attributes: 'Атрибути',
 				noAttributes: 'Користувацькі змінні не задано',
@@ -106,32 +108,26 @@ export default {
 					offline: 'Офлайн',
 					selfAssigned: 'Самостійно призначені',
 				},
+				searchByNumber: 'Пошук за номером',
 				tabs: {
-					info: 'Інформація',
-					postProcessing: 'Пост-обробка',
-					interaction: 'Взаємодії',
-					screenshots: 'Скріншоти',
-					contact: 'Контакт',
 					iframe: 'iFrame',
 				},
 			},
 			chats: {
 				pageTabs: {
-					active: 'Активні',
 					closed: 'Закриті',
 				},
 				tabs: {
-					chat: 'Чат',
-					info: 'Інфо',
-					postProcessing: 'Пост-обробка',
-					interaction: 'Взаємодія',
-					contact: 'Контакт',
 					iframe: 'Iframe',
 				},
 				topBar: {
 					pin: 'Закріпити чат',
 					transfer: 'Перевести чат',
 					end: 'Завершити чат',
+				},
+				transfer: {
+					bots: 'Боти',
+					submit: 'Перевести',
 				},
 				closed: {
 					notFound: 'Чат не знайдено',
@@ -159,7 +155,6 @@ export default {
 					},
 					callInfo: {
 						title: 'Інформація',
-						postprocessing: 'Пост-обробка',
 						agentDescription: 'Коментар оператора',
 					},
 				},
@@ -167,17 +162,21 @@ export default {
 			contacts: {
 				phones: {
 					call: 'Подзвонити на {number}',
-					moreNumbers: '+{count} ще номер(ів)',
 					noPhone: 'Немає телефону',
 				},
-			},
-			tableActionPanel: {
-				variableColumnSelect: {
-					title: 'Вибрати колонки зі змінними',
+				chats: {
+					noChat: 'Немає чату',
+				},
+				emails: {
+					noEmail: 'Немає email',
+				},
+				groups: {
+					noGroup: 'Немає групи',
 				},
 			},
 		},
 		call: {
+			ringing: 'Виклик',
 			activeCall: {
 				inCall: 'У розмові',
 				onHold: 'На утриманні',
@@ -187,7 +186,6 @@ export default {
 					mute: 'Вимкнути мікрофон',
 					hold: 'Утримання',
 					camera: 'Камера',
-					message: 'Повідомлення',
 					transfer: 'Переадресація',
 					bridge: "З'єднати дзвінки",
 					hangup: 'Завершити дзвінок',
@@ -197,15 +195,12 @@ export default {
 			bridge: {
 				title: "З'єднання дзвінків",
 				connect: "З'єднати",
-				unknownContact: 'Невідомий контакт',
 			},
 			transfer: {
 				title: 'Переведення дзвінка',
 				emptyList: 'Нічого не знайдено',
 				columns: {
 					name: "Ім'я",
-					status: 'Статус',
-					team: 'Команда',
 				},
 				phoneLabel: 'Перевести на номер',
 				phonePlaceholder: 'Введіть номер телефону',
@@ -215,7 +210,6 @@ export default {
 				},
 			},
 			outboundCall: {
-				ringing: 'Виклик',
 				noAnswer: 'Немає відповіді',
 				noAnswerDescription: 'Телефон одержувача не відповів на запит.',
 				retryCall: 'Повторити дзвінок',
@@ -235,6 +229,9 @@ export default {
 			dtmfFailed: 'Не вдалося надіслати цифру. Спробуйте ще раз.',
 			transferFailed: 'Не вдалося переадресувати дзвінок. Спробуйте ще раз.',
 			bridgeFailed: "Не вдалося з'єднати дзвінки. Спробуйте ще раз.",
+		},
+		chats: {
+			transferFailed: 'Не вдалося перевести чат. Спробуйте ще раз.',
 		},
 		websocket: {
 			[DeviceNotAllowPermissionError.id]:

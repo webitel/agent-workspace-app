@@ -1,6 +1,6 @@
-import type { TransferAgentStatus } from '../enums/TransferAgentStatus.enum';
+import type { TransferAgentStatus } from '../../../../transfer/enums/TransferAgentStatus.enum';
+import type { TransferTab } from '../../../../transfer/enums/TransferTab.enum';
 import type { TransferMode } from '../enums/TransferMode.enum';
-import type { TransferTab } from '../enums/TransferTab.enum';
 
 export type TransferDestination =
 	| {
@@ -16,13 +16,6 @@ export type TransferDestination =
 export interface TransferRequest {
 	mode: TransferMode;
 	destination: TransferDestination;
-}
-
-export interface TransferAgentRow {
-	id: string;
-	name: string;
-	teamName?: string;
-	status?: TransferAgentStatus;
 }
 
 export interface TransferUserRow {

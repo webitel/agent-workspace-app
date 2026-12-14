@@ -49,9 +49,12 @@ takes whether the selected row has a destination, and the popup works it out
 from the extension. The row still holds the buttons, so the number field's
 pair stays disabled too, as for any selected row (AC_13.07.12).
 
-**The three tab lists share one composable** (`useTransferTabList`): loading,
-search, reset on unmount and the row selection, so a fix to any of them is
-made once.
+**The Users table loads and selects like the Agents and Queues tables**, each
+holding that logic itself: the first page comes from the store's filter
+watcher once the search filter is added after `setupStore` (ADR-0016), and
+unmount clears only the rows, not `$reset` (ADR-0029). The Users tab stays in
+the call module: the chat transfer popup has no Users tab, so nothing moves to
+the shared `src/ui/transfer/`, apart from the status rule and cell it reuses.
 
 ## Considered options
 

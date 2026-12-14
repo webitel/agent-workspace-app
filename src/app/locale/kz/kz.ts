@@ -9,9 +9,6 @@ export default {
 				tooltip: 'Сіз тек кезектерден қоңыраулар аласыз',
 			},
 		},
-		clientIdentity: {
-			unknownContact: 'Белгісіз контакт',
-		},
 		chatPreview: {
 			onlyUnread: 'Тек оқылмаған чаттар',
 		},
@@ -31,16 +28,18 @@ export default {
 					call: 'Кіріс қоңырау сұрауы',
 					chat: 'Кіріс чат сұрауы',
 				},
-				unknownContact: 'Белгісіз контакт',
-				queue: 'Кезек',
 				channel: 'Арна',
-				waitingTime: 'Күту уақыты',
+				timeToAccept: 'Қабылдауға уақыт',
 				accept: 'Қабылдау',
 				decline: 'Бас тарту',
 			},
 			flows: {
 				runFlowSuccess: 'Схема сәтті іске қосылды',
 				runFlowError: 'Схеманы іске қосу сәтсіз аяқталды',
+			},
+			connectionQuality: {
+				low: 'Қоңырау кезінде желі сапасының төмендігі анықталды',
+				medium: 'Қоңырау кезінде желіде кідірістер анықталды',
 			},
 		},
 		reusable: {
@@ -54,6 +53,10 @@ export default {
 			phoneNumber: 'Телефон нөмірі',
 			waitTime: 'Күту уақыты',
 			select: 'Таңдау',
+			unknownContact: 'Белгісіз контакт',
+			info: 'Ақпарат',
+			interactions: 'Өзара әрекеттер',
+			moreCount: '+ тағы {count}',
 		},
 		numpad: {
 			call: 'Қоңырау шалу',
@@ -82,7 +85,6 @@ export default {
 				createContact: 'Контакт жасау',
 				addContacts: 'Контактілерді қосу',
 				profile: 'Профиль',
-				info: 'Ақпарат',
 				groups: 'Топтар',
 				attributes: 'Атрибуттар',
 				noAttributes: 'Пайдаланушы айнымалылары анықталмаған',
@@ -106,32 +108,26 @@ export default {
 					offline: 'Офлайн',
 					selfAssigned: 'Өзіне тағайындалған',
 				},
+				searchByNumber: 'Нөмір бойынша іздеу',
 				tabs: {
-					info: 'Ақпарат',
-					postProcessing: 'Кейінгі өңдеу',
-					interaction: 'Өзара әрекеттер',
-					screenshots: 'Скриншоттар',
-					contact: 'Контакт',
 					iframe: 'iFrame',
 				},
 			},
 			chats: {
 				pageTabs: {
-					active: 'Белсенді',
 					closed: 'Жабық',
 				},
 				tabs: {
-					chat: 'Чат',
-					info: 'Ақпарат',
-					postProcessing: 'Кейінгі өңдеу',
-					interaction: 'Өзара әрекет',
-					contact: 'Контакт',
 					iframe: 'Iframe',
 				},
 				topBar: {
 					pin: 'Чатты бекіту',
 					transfer: 'Чатты қайта бағыттау',
 					end: 'Чатты аяқтау',
+				},
+				transfer: {
+					bots: 'Боттар',
+					submit: 'Қайта бағыттау',
 				},
 				closed: {
 					notFound: 'Чат табылмады',
@@ -159,7 +155,6 @@ export default {
 					},
 					callInfo: {
 						title: 'Ақпарат',
-						postprocessing: 'Кейінгі өңдеу',
 						agentDescription: 'Оператордың пікірі',
 					},
 				},
@@ -167,17 +162,21 @@ export default {
 			contacts: {
 				phones: {
 					call: '{number} нөміріне қоңырау шалу',
-					moreNumbers: '+{count} нөмір тағы',
 					noPhone: 'Телефон жоқ',
 				},
-			},
-			tableActionPanel: {
-				variableColumnSelect: {
-					title: 'Айнымалылар бағандарын таңдау',
+				chats: {
+					noChat: 'Чат жоқ',
+				},
+				emails: {
+					noEmail: 'Email жоқ',
+				},
+				groups: {
+					noGroup: 'Топ жоқ',
 				},
 			},
 		},
 		call: {
+			ringing: 'Қоңырау шалынуда',
 			activeCall: {
 				inCall: 'Сөйлесуде',
 				onHold: 'Күтуде',
@@ -187,7 +186,6 @@ export default {
 					mute: 'Микрофонды өшіру',
 					hold: 'Күтуге қою',
 					camera: 'Камера',
-					message: 'Хабарлама',
 					transfer: 'Қайта бағыттау',
 					bridge: 'Қоңырауларды қосу',
 					hangup: 'Қоңырауды аяқтау',
@@ -197,15 +195,12 @@ export default {
 			bridge: {
 				title: 'Қоңырауларды қосу',
 				connect: 'Қосу',
-				unknownContact: 'Белгісіз контакт',
 			},
 			transfer: {
 				title: 'Қоңырауды ауыстыру',
 				emptyList: 'Ештеңе табылмады',
 				columns: {
 					name: 'Аты',
-					status: 'Мәртебе',
-					team: 'Команда',
 				},
 				phoneLabel: 'Нөмірге ауыстыру',
 				phonePlaceholder: 'Телефон нөмірін енгізіңіз',
@@ -215,7 +210,6 @@ export default {
 				},
 			},
 			outboundCall: {
-				ringing: 'Қоңырау шалынуда',
 				noAnswer: 'Жауап жоқ',
 				noAnswerDescription: 'Абоненттің телефоны қоңырауға жауап бермеді.',
 				retryCall: 'Қайта қоңырау шалу',
@@ -235,6 +229,9 @@ export default {
 			dtmfFailed: 'Санды жіберу мүмкін болмады. Қайталап көріңіз.',
 			transferFailed: 'Қоңырауды ауыстыру мүмкін болмады. Қайталап көріңіз.',
 			bridgeFailed: 'Қоңырауларды қосу мүмкін болмады. Қайталап көріңіз.',
+		},
+		chats: {
+			transferFailed: 'Чатты қайта бағыттау мүмкін болмады. Қайталап көріңіз.',
 		},
 		websocket: {
 			[DeviceNotAllowPermissionError.id]:

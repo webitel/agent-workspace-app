@@ -1,6 +1,6 @@
 <template>
     <wt-layout v-if="isOpen" :default-width="320" class="workspace-sidebar">
-        <div v-if="content" class="workspace-sidebar__content">
+        <div v-if="content" class="workspace-sidebar__content wt-scrollbar">
             <component :is="content.component" v-bind="content.props" />
         </div>
     </wt-layout>
@@ -21,10 +21,13 @@ useSidebarRouteReset();
 </script>
 
 <style scoped>
+.workspace-sidebar {
+    padding: var(--spacing-xs);
+}
 .workspace-sidebar__content {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    padding: var(--spacing-sm);
+    padding: var(--spacing-xs);
 }
 </style>

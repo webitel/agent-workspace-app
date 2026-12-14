@@ -19,16 +19,6 @@ vi.mock(
 	}),
 );
 
-// Store uses `i18n.global.t` directly, not `useI18n()` — the global vue-i18n
-// mock in test/setup.ts doesn't cover this import, so it's stubbed here.
-vi.mock('../../../../../../app/locale/i18n', () => ({
-	default: {
-		global: {
-			t: (key: string) => key,
-		},
-	},
-}));
-
 import { useConnectionQualityStore } from '../connectionQuality';
 
 const rtp = (over: Partial<RtpMetrics> = {}): RtpMetrics =>
@@ -124,8 +114,8 @@ describe('useConnectionQualityStore', () => {
 			expect(store.level).toBe(ConnectionQualityLevel.High);
 			expect(emitMock).toHaveBeenCalledWith('notification', {
 				type: 'error',
-				text: `notifications.connectionQuality.${ConnectionQualityLevel.Low}`,
-				timeout: 8000,
+				text: 'Low network quality was detected during the call',
+				timeout: 8,
 			});
 		});
 
@@ -144,8 +134,8 @@ describe('useConnectionQualityStore', () => {
 			expect(store.level).toBe(ConnectionQualityLevel.High);
 			expect(emitMock).toHaveBeenCalledWith('notification', {
 				type: 'warning',
-				text: `notifications.connectionQuality.${ConnectionQualityLevel.Medium}`,
-				timeout: 8000,
+				text: 'Network delay was detected during the call',
+				timeout: 8,
 			});
 		});
 	});

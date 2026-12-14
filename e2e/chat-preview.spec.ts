@@ -119,9 +119,11 @@ async function acceptChat(
 	);
 }
 
-const lastMessage = (page: Page) => page.locator('.chat-preview-body');
+// the bubble that carries the sender's look (last-message-text, WS-19)
+const lastMessage = (page: Page) =>
+	page.locator('.chat-preview-body .last-message-text');
 const lastMessageText = (page: Page) =>
-	page.locator('.chat-preview-body__text');
+	page.locator('.chat-preview-body .last-message-text__body');
 const sentAt = (page: Page) => page.locator('.chat-preview__time');
 
 test.describe('chat preview', () => {
@@ -187,7 +189,7 @@ test.describe('chat preview', () => {
 
 			await expect(lastMessageText(page)).toHaveText('Can you help me?');
 			await expect(sentAt(page)).toHaveText(clock(9, 5));
-			await expect(lastMessage(page)).toHaveClass(/chat-preview-body--client/);
+			await expect(lastMessage(page)).toHaveClass(/last-message-text--client/);
 		});
 
 		test("shows the agent's own reply in the agent look", async ({
@@ -203,7 +205,7 @@ test.describe('chat preview', () => {
 
 			await expect(lastMessageText(page)).toHaveText('On it');
 			await expect(sentAt(page)).toHaveText(clock(9, 6));
-			await expect(lastMessage(page)).toHaveClass(/chat-preview-body--agent/);
+			await expect(lastMessage(page)).toHaveClass(/last-message-text--agent/);
 		});
 
 		test('follows a new message arriving over the chat socket', async ({
@@ -215,7 +217,7 @@ test.describe('chat preview', () => {
 					message('msg-1', CLIENT, 'Can you help me?', todayAt(9, 5)),
 				],
 			});
-			await expect(lastMessage(page)).toHaveClass(/chat-preview-body--client/);
+			await expect(lastMessage(page)).toHaveClass(/last-message-text--client/);
 
 			socket.sendChatEvent(
 				'message_event',
@@ -224,7 +226,7 @@ test.describe('chat preview', () => {
 
 			await expect(lastMessageText(page)).toHaveText('Sure, one moment');
 			await expect(sentAt(page)).toHaveText(clock(9, 7));
-			await expect(lastMessage(page)).toHaveClass(/chat-preview-body--agent/);
+			await expect(lastMessage(page)).toHaveClass(/last-message-text--agent/);
 		});
 	});
 

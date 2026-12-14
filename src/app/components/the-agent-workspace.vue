@@ -14,8 +14,8 @@
                 </div>
                 <the-task-dock-panel />
             </section>
+            <the-notifications-layer />
         </wt-page>
-        <the-notifications-layer />
     </main>
 </template>
 
@@ -26,7 +26,10 @@
 import { WtPage } from '@webitel/ui-sdk/components';
 
 import TheWorkspaceHeader from '../../ui/header/components/the-workspace-header.vue';
+import { useHotkey } from '../../ui/hotkeys/composables/useHotkey';
+import { HotkeyAction } from '../../ui/hotkeys/enums/HotkeyAction.enum';
 import { useWorkspaceNavRail } from '../../ui/nav/composables/useWorkspaceNavRail';
+import { NUMPAD_NAV_ITEM_ID } from '../../ui/nav/config/navItems.config';
 import TheNotificationsLayer from '../../ui/notifications/components/the-notifications-layer.vue';
 import { useSocketNotifications } from '../../ui/notifications/composables/useSocketNotifications';
 import TheWorkspaceSidebar from '../../ui/sidebar/components/the-workspace-sidebar.vue';
@@ -36,6 +39,17 @@ const { navRail, onNavSelect } = useWorkspaceNavRail();
 const { subscribeToWebSocketEvents } = useSocketNotifications();
 
 subscribeToWebSocketEvents();
+
+/**
+ * @author Polina Sukhorukova
+ * Alt+N selects the rail's numpad item, wherever the agent is
+ * [WS-164](https://webitel.atlassian.net/browse/WS-164)
+ */
+useHotkey(HotkeyAction.ToggleNumpad, () =>
+	onNavSelect({
+		id: NUMPAD_NAV_ITEM_ID,
+	}),
+);
 </script>
 
 <style scoped>

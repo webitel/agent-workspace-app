@@ -23,6 +23,8 @@ import { isMicrophoneAllowed } from '../scripts/mediaPermissions';
 import { notifyCallError } from '../scripts/notifyCallError';
 import { sanitizeDestination } from '../scripts/sanitizeDestination';
 import { toCallOfferContent } from '../scripts/toCallOfferContent';
+import { toDialedCallIds } from '../scripts/toDialedCallIds';
+import type { DialedCallIds } from '../types/DialedCallIds.types';
 
 /**
  * Call feed coordinator.
@@ -232,7 +234,7 @@ export const useCallsStore = defineStore('calls', () => {
 		destination: rawDestination,
 	}: {
 		destination: string;
-	}): Promise<boolean> {
+	}): Promise<DialedCallIds | null> {
 		const destination = sanitizeDestination(rawDestination);
 		/**
 		 * @author Oleksandr Palonnyi
@@ -240,27 +242,27 @@ export const useCallsStore = defineStore('calls', () => {
 		 * microphone permission prompt, and a second call in that window would dial twice
 		 * [WTEL-WS-13](https://webitel.atlassian.net/browse/WTEL-WS-13)
 		 */
-		if (!destination || isOutboundCallRequestPending.value) return false;
+		if (!destination || isOutboundCallRequestPending.value) return null;
 
 		isOutboundCallRequestPending.value = true;
 		try {
-			if (!(await ensureMicrophoneAllowed())) return false;
+			if (!(await ensureMicrophoneAllowed())) return null;
 
 			await holdOtherLiveCalls();
-			await getClient().call({
+			const dialResult = await getClient().call({
 				destination,
 				params: {
 					disableStun: !getStunEnabled(),
 				},
 			});
-			return true;
+			return toDialedCallIds(dialResult);
 		} catch (err) {
 			console.error('[calls] outbound call failed', err);
 			eventBus.$emit('notification', {
 				type: 'error',
 				text: i18n.global.t('error.calls.outboundCallFailed'),
 			});
-			return false;
+			return null;
 		} finally {
 			isOutboundCallRequestPending.value = false;
 		}
@@ -369,19 +371,15 @@ export const useCallsStore = defineStore('calls', () => {
 	/**
 	 * Diffing by id, not by array identity: the SDK mutates `Call` objects in
 	 * place, so unrelated field changes re-run this watcher with the same
-	 * instances.
+	 * instances. `reconcile` does the diff.
 	 */
 	function subscribeToOffers() {
 		watch(
 			incomingOffers,
 			(offers) => {
-				offersStore.retainOnly(
+				offersStore.reconcile(
 					OfferKind.Call,
-					offers.map((call) => call.id),
-				);
-
-				for (const call of offers) {
-					offersStore.notify({
+					offers.map((call) => ({
 						id: call.id,
 						// a getter, so the card tracks the live call instead of a snapshot
 						content: () => toCallOfferContent(call),
@@ -395,8 +393,8 @@ export const useCallsStore = defineStore('calls', () => {
 						 * [WS-105](https://webitel.atlassian.net/browse/WS-105)
 						 */
 						isHidden: () => isOnCallWindow(call.id),
-					});
-				}
+					})),
+				);
 			},
 			{
 				deep: true,

@@ -9,9 +9,6 @@ export default {
 				tooltip: 'You will receive calls from queues only',
 			},
 		},
-		clientIdentity: {
-			unknownContact: 'Unknown contact',
-		},
 		chatPreview: {
 			onlyUnread: 'Show only unread chats',
 		},
@@ -28,19 +25,21 @@ export default {
 		notifications: {
 			offer: {
 				title: {
-					call: 'Incoming call request',
-					chat: 'Incoming chat request',
+					call: 'Incoming Call Request',
+					chat: 'Incoming Chat Request',
 				},
-				unknownContact: 'Unknown contact',
-				queue: 'Queue',
 				channel: 'Channel',
-				waitingTime: 'Waiting time',
+				timeToAccept: 'Time to accept',
 				accept: 'Accept',
 				decline: 'Decline',
 			},
 			flows: {
 				runFlowSuccess: 'Schema launched successfully',
 				runFlowError: 'Failed to run the schema',
+			},
+			connectionQuality: {
+				low: 'Low network quality was detected during the call',
+				medium: 'Network delay was detected during the call',
 			},
 		},
 		reusable: {
@@ -54,6 +53,10 @@ export default {
 			phoneNumber: 'Phone number',
 			waitTime: 'Wait time',
 			select: 'Select',
+			unknownContact: 'Unknown contact',
+			info: 'Info',
+			interactions: 'Interactions',
+			moreCount: '+ {count} more',
 		},
 		numpad: {
 			call: 'Call',
@@ -82,7 +85,6 @@ export default {
 				createContact: 'Create a contact',
 				addContacts: 'Add contacts',
 				profile: 'Profile',
-				info: 'Info',
 				groups: 'Groups',
 				attributes: 'Attributes',
 				noAttributes: 'No custom variables defined',
@@ -106,32 +108,26 @@ export default {
 					offline: 'Offline',
 					selfAssigned: 'Self-assigned',
 				},
+				searchByNumber: 'Search by number',
 				tabs: {
-					info: 'Info',
-					postProcessing: 'Post-processing',
-					interaction: 'Interactions',
-					screenshots: 'Screenshots',
-					contact: 'Contact',
 					iframe: 'iFrame',
 				},
 			},
 			chats: {
 				pageTabs: {
-					active: 'Active',
 					closed: 'Closed',
 				},
 				tabs: {
-					chat: 'Chat',
-					info: 'Info',
-					postProcessing: 'Post-processing',
-					interaction: 'Interaction',
-					contact: 'Contact',
 					iframe: 'Iframe',
 				},
 				topBar: {
 					pin: 'Pin chat',
 					transfer: 'Transfer chat',
 					end: 'End chat',
+				},
+				transfer: {
+					bots: 'Bots',
+					submit: 'Transfer',
 				},
 				closed: {
 					notFound: 'Chat not found',
@@ -159,7 +155,6 @@ export default {
 					},
 					callInfo: {
 						title: 'Information',
-						postprocessing: 'Postprocessing',
 						agentDescription: "Agent's comment",
 					},
 				},
@@ -167,17 +162,21 @@ export default {
 			contacts: {
 				phones: {
 					call: 'Call {number}',
-					moreNumbers: '+{count} more number(s)',
 					noPhone: 'No phone',
 				},
-			},
-			tableActionPanel: {
-				variableColumnSelect: {
-					title: 'Select variables columns',
+				chats: {
+					noChat: 'No chat',
+				},
+				emails: {
+					noEmail: 'No email',
+				},
+				groups: {
+					noGroup: 'No group',
 				},
 			},
 		},
 		call: {
+			ringing: 'Ringing',
 			activeCall: {
 				inCall: 'In call',
 				onHold: 'On hold',
@@ -187,7 +186,6 @@ export default {
 					mute: 'Mute',
 					hold: 'Hold',
 					camera: 'Camera',
-					message: 'Message',
 					transfer: 'Transfer',
 					bridge: 'Connect calls',
 					hangup: 'End call',
@@ -197,15 +195,12 @@ export default {
 			bridge: {
 				title: 'Bridge calls',
 				connect: 'Connect',
-				unknownContact: 'Unknown contact',
 			},
 			transfer: {
 				title: 'Transfer Call',
 				emptyList: 'Nothing found',
 				columns: {
 					name: 'Name',
-					status: 'Status',
-					team: 'Team',
 				},
 				phoneLabel: 'Transfer to number',
 				phonePlaceholder: 'Enter phone number',
@@ -215,7 +210,6 @@ export default {
 				},
 			},
 			outboundCall: {
-				ringing: 'Ringing',
 				noAnswer: 'No answer',
 				noAnswerDescription:
 					"The recipient's phone did not answer the request.",
@@ -236,6 +230,9 @@ export default {
 			dtmfFailed: 'The digit could not be sent. Please try again.',
 			transferFailed: 'The call could not be transferred. Please try again.',
 			bridgeFailed: 'The calls could not be connected. Please try again.',
+		},
+		chats: {
+			transferFailed: 'The chat could not be transferred. Please try again.',
 		},
 		websocket: {
 			[DeviceNotAllowPermissionError.id]:

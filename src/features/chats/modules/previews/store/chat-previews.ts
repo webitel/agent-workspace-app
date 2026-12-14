@@ -2,7 +2,7 @@ import { acceptHMRUpdate, defineStore } from 'pinia';
 import { computed, shallowRef } from 'vue';
 
 import { messagesService } from '../../../api/chatSdk';
-import type { IMessage } from '../../../types/ChatSession.types';
+import type { ISocketMessage } from '../../../types/ChatSession.types';
 import { toLastMessage } from '../scripts/toLastMessage';
 import type { LastMessage } from '../types/ChatPreview.types';
 
@@ -71,7 +71,7 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 		};
 	}
 
-	function receiveMessage(message: IMessage) {
+	function receiveMessage(message: ISocketMessage) {
 		const threadId = message.threadId;
 		if (!threadId || !tracked.has(threadId)) return;
 

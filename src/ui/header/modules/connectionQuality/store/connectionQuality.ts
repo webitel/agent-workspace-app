@@ -11,6 +11,8 @@ import { scoreConnection } from '../scoreConnection';
 const LATENCY_REFRESH_DELAY = 5000;
 const LATENCY_LOW_THRESHOLD_MS = 300;
 const LATENCY_MEDIUM_THRESHOLD_MS = 150;
+// wt-notifications-bar reads `timeout` in seconds.
+const NOTIFICATION_TIMEOUT_S = 8;
 
 export const useConnectionQualityStore = defineStore(
 	'connection-quality',
@@ -60,17 +62,17 @@ export const useConnectionQualityStore = defineStore(
 				eventBus.$emit('notification', {
 					type: 'error',
 					text: i18n.global.t(
-						`notifications.connectionQuality.${ConnectionQualityLevel.Low}`,
+						`ui.notifications.connectionQuality.${ConnectionQualityLevel.Low}`,
 					),
-					timeout: 8000,
+					timeout: NOTIFICATION_TIMEOUT_S,
 				});
 			} else if (rtpLevel === ConnectionQualityLevel.Medium) {
 				eventBus.$emit('notification', {
 					type: 'warning',
 					text: i18n.global.t(
-						`notifications.connectionQuality.${ConnectionQualityLevel.Medium}`,
+						`ui.notifications.connectionQuality.${ConnectionQualityLevel.Medium}`,
 					),
-					timeout: 8000,
+					timeout: NOTIFICATION_TIMEOUT_S,
 				});
 			}
 		}

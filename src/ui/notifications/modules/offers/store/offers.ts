@@ -82,8 +82,7 @@ export const useOffersStore = defineStore('offers', () => {
 	function pushOsNotification(offer: Offer) {
 		const content = toValue(offer.content);
 		const title = i18n.global.t(`ui.notifications.offer.title.${content.kind}`);
-		const name =
-			content.name ?? i18n.global.t('ui.notifications.offer.unknownContact');
+		const name = content.name ?? i18n.global.t('ui.reusable.unknownContact');
 
 		osNotifications.show({
 			id: offer.id,
@@ -175,6 +174,21 @@ export const useOffersStore = defineStore('offers', () => {
 	}
 
 	/**
+	 * Hands over one channel's whole feed: what left it is dismissed, then what
+	 * is new is offered. Producers derive their offers from an SDK feed and pass
+	 * the full list on every change instead of diffing it themselves; `notify`
+	 * ignores the ones already offered. Dismissing first lets a withdrawn call
+	 * stop the ring before a new one starts it again.
+	 */
+	function reconcile(kind: OfferKind, live: Offer[]) {
+		retainOnly(
+			kind,
+			live.map((offer) => offer.id),
+		);
+		for (const offer of live) notify(offer);
+	}
+
+	/**
 	 * Run an offer's action and leave the card alone.
 	 *
 	 * Offers are derived, so a successful accept or decline removes the card on
@@ -231,6 +245,7 @@ export const useOffersStore = defineStore('offers', () => {
 		setCallInProgress,
 		dismiss,
 		retainOnly,
+		reconcile,
 		pendingAction,
 		hasOffer,
 		accept,

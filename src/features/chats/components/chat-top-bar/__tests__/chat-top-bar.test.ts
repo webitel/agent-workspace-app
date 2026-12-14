@@ -98,7 +98,23 @@ const stubs = {
 		template:
 			'<button class="button" :class="icon" :disabled="disabled" :data-loading="loading" />',
 	},
+	ChatTransferPopup: {
+		props: [
+			'threadId',
+		],
+		emits: [
+			'close',
+		],
+		template:
+			'<div class="transfer-popup-stub" :data-thread-id="threadId"><button class="transfer-popup-close" @click="$emit(\'close\')" /></div>',
+	},
 };
+
+const transferButton = (wrapper: ReturnType<typeof mountBar>) =>
+	wrapper.find('.button.chat-transfer--filled');
+
+const transferPopup = (wrapper: ReturnType<typeof mountBar>) =>
+	wrapper.find('.transfer-popup-stub');
 
 const endButton = (wrapper: ReturnType<typeof mountBar>) =>
 	wrapper.find('.button.chat-end--filled');
@@ -137,7 +153,7 @@ describe('chat-top-bar', () => {
 		expect(wrapper.find('.avatar').text()).toBe('client_username');
 		expect(wrapper.text()).toContain('client_username');
 		expect(wrapper.text()).toContain('Support');
-		expect(wrapper.text()).toContain('ui.notifications.offer.queue');
+		expect(wrapper.text()).toContain('objects.queue.queue');
 	});
 
 	it('offers to end a live chat and no timer', () => {
@@ -226,12 +242,78 @@ describe('chat-top-bar', () => {
 		expect(pin.attributes('disabled')).toBeDefined();
 	});
 
-	it('keeps transfer in place but disabled', () => {
-		const wrapper = mountBar(makeTask());
+	describe('transfer (AC_06.04.01)', () => {
+		const makeThreadTask = (overrides = {}) =>
+			makeTask({
+				thread: {
+					id: 'thread-1',
+				},
+				...overrides,
+			});
 
-		const transfer = wrapper.find('.button.chat-transfer--filled');
-		expect(transfer.exists()).toBe(true);
-		expect(transfer.attributes('disabled')).toBeDefined();
+		it('disables transfer for a task without a thread', () => {
+			const wrapper = mountBar(makeTask());
+
+			expect(transferButton(wrapper).exists()).toBe(true);
+			expect(transferButton(wrapper).attributes('disabled')).toBeDefined();
+		});
+
+		it("opens the transfer popup for the chat's thread", async () => {
+			const wrapper = mountBar(makeThreadTask());
+			expect(transferButton(wrapper).attributes('disabled')).toBeUndefined();
+			expect(transferPopup(wrapper).exists()).toBe(false);
+
+			await transferButton(wrapper).trigger('click');
+
+			expect(transferPopup(wrapper).attributes('data-thread-id')).toBe(
+				'thread-1',
+			);
+		});
+
+		it('closes the popup when it asks to', async () => {
+			const wrapper = mountBar(makeThreadTask());
+			await transferButton(wrapper).trigger('click');
+
+			await wrapper.find('.transfer-popup-close').trigger('click');
+
+			expect(transferPopup(wrapper).exists()).toBe(false);
+		});
+
+		it('does not carry an open popup over to the next chat', async () => {
+			const wrapper = mountBar(makeThreadTask());
+			await transferButton(wrapper).trigger('click');
+
+			await wrapper.setProps({
+				task: makeThreadTask() as never,
+			});
+
+			expect(transferPopup(wrapper).exists()).toBe(false);
+		});
+
+		it('disables transfer once the chat is in post-processing', async () => {
+			const task = makeThreadTask();
+			const wrapper = mountBar(task);
+
+			task.state = 'processing';
+			task.totalProcessingSec = 100;
+			task.processingTimeoutAt = NOW + 59_000;
+			await nextTick();
+
+			expect(transferButton(wrapper).attributes('disabled')).toBeDefined();
+		});
+
+		it('closes an open popup once the chat goes into post-processing', async () => {
+			const task = makeThreadTask();
+			const wrapper = mountBar(task);
+			await transferButton(wrapper).trigger('click');
+
+			task.state = 'processing';
+			task.totalProcessingSec = 100;
+			task.processingTimeoutAt = NOW + 59_000;
+			await nextTick();
+
+			expect(transferPopup(wrapper).exists()).toBe(false);
+		});
 	});
 
 	it('ends the chat on click, without asking first (AC_03.01.05)', async () => {

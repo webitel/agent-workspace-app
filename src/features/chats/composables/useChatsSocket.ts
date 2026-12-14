@@ -7,7 +7,7 @@ import {
 import { shallowRef } from 'vue';
 
 import { serviceConfig } from '../api/chatSdk';
-import type { IMessage } from '../types/ChatSession.types';
+import type { ISocketMessage } from '../types/ChatSession.types';
 
 type ChatsSocketClient = ReturnType<typeof createChatsSocketClient>;
 
@@ -15,7 +15,7 @@ type ChatsSocketClient = ReturnType<typeof createChatsSocketClient>;
 // covering every open session. Handlers live in a Set so consumers can add/remove
 // their own callbacks — the SDK exposes no off(), only onMessage().
 const client = shallowRef<ChatsSocketClient | null>(null);
-const messageHandlers = new Set<(message: IMessage) => void>();
+const messageHandlers = new Set<(message: ISocketMessage) => void>();
 const tagsChangedHandlers = new Set<
 	(changed: SocketThreadTagsChangedEventPayload) => void
 >();
@@ -46,7 +46,7 @@ export function useChatsSocket() {
 
 		socketClient.onMessage(ChatsSocketMessage.ThreadMessage, (data) => {
 			messageHandlers.forEach((handler) => {
-				handler(data as IMessage);
+				handler(data as ISocketMessage);
 			});
 		});
 		socketClient.onMessage(ChatsSocketMessage.ThreadTagsChanged, (data) => {
@@ -76,7 +76,9 @@ export function useChatsSocket() {
 		client.value = null;
 	}
 
-	function onThreadMessage(callback: (message: IMessage) => void): () => void {
+	function onThreadMessage(
+		callback: (message: ISocketMessage) => void,
+	): () => void {
 		messageHandlers.add(callback);
 		return () => messageHandlers.delete(callback);
 	}

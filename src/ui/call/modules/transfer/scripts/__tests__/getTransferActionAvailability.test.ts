@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { TransferTab } from '../../enums/TransferTab.enum';
+import { TransferTab } from '../../../../../transfer/enums/TransferTab.enum';
 import { getTransferActionAvailability } from '../getTransferActionAvailability';
 
 const NONE = {

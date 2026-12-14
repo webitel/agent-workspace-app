@@ -1,7 +1,7 @@
 import type { EngineUserStatus } from '@webitel/api-services/gen/models';
 
+import { getTransferAgentStatus } from '../../../../transfer/scripts/getTransferAgentStatus';
 import type { TransferUserRow } from '../types/CallTransfer.types';
-import { getTransferAgentStatus } from './getTransferAgentStatus';
 
 /**
  * @author Oleksandr Palonnyi

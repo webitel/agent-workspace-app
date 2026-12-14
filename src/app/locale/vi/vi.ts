@@ -9,9 +9,6 @@ export default {
 				tooltip: 'Bạn sẽ chỉ nhận cuộc gọi từ hàng đợi',
 			},
 		},
-		clientIdentity: {
-			unknownContact: 'Liên hệ không xác định',
-		},
 		chatPreview: {
 			onlyUnread: 'Chỉ hiện cuộc trò chuyện chưa đọc',
 		},
@@ -31,16 +28,18 @@ export default {
 					call: 'Yêu cầu cuộc gọi đến',
 					chat: 'Yêu cầu trò chuyện đến',
 				},
-				unknownContact: 'Liên hệ không xác định',
-				queue: 'Hàng đợi',
 				channel: 'Kênh',
-				waitingTime: 'Thời gian chờ',
+				timeToAccept: 'Thời gian để chấp nhận',
 				accept: 'Chấp nhận',
 				decline: 'Từ chối',
 			},
 			flows: {
 				runFlowSuccess: 'Khởi chạy sơ đồ thành công',
 				runFlowError: 'Không thể khởi chạy sơ đồ',
+			},
+			connectionQuality: {
+				low: 'Đã phát hiện chất lượng mạng kém trong cuộc gọi',
+				medium: 'Đã phát hiện độ trễ mạng trong cuộc gọi',
 			},
 		},
 		reusable: {
@@ -54,6 +53,10 @@ export default {
 			phoneNumber: 'Số điện thoại',
 			waitTime: 'Thời gian chờ',
 			select: 'Chọn',
+			unknownContact: 'Liên hệ không xác định',
+			info: 'Thông tin',
+			interactions: 'Tương tác',
+			moreCount: '+ {count} khác',
 		},
 		numpad: {
 			call: 'Gọi',
@@ -82,7 +85,6 @@ export default {
 				createContact: 'Tạo liên hệ',
 				addContacts: 'Thêm liên hệ',
 				profile: 'Hồ sơ',
-				info: 'Thông tin',
 				groups: 'Nhóm',
 				attributes: 'Thuộc tính',
 				noAttributes: 'Chưa xác định biến tùy chỉnh',
@@ -106,32 +108,26 @@ export default {
 					offline: 'Ngoại tuyến',
 					selfAssigned: 'Tự gán',
 				},
+				searchByNumber: 'Tìm theo số',
 				tabs: {
-					info: 'Thông tin',
-					postProcessing: 'Xử lý sau',
-					interaction: 'Tương tác',
-					screenshots: 'Ảnh chụp màn hình',
-					contact: 'Liên hệ',
 					iframe: 'iFrame',
 				},
 			},
 			chats: {
 				pageTabs: {
-					active: 'Đang hoạt động',
 					closed: 'Đã đóng',
 				},
 				tabs: {
-					chat: 'Trò chuyện',
-					info: 'Thông tin',
-					postProcessing: 'Xử lý sau',
-					interaction: 'Tương tác',
-					contact: 'Liên hệ',
 					iframe: 'Iframe',
 				},
 				topBar: {
 					pin: 'Ghim cuộc trò chuyện',
 					transfer: 'Chuyển cuộc trò chuyện',
 					end: 'Kết thúc cuộc trò chuyện',
+				},
+				transfer: {
+					bots: 'Bot',
+					submit: 'Chuyển',
 				},
 				closed: {
 					notFound: 'Không tìm thấy cuộc trò chuyện',
@@ -159,7 +155,6 @@ export default {
 					},
 					callInfo: {
 						title: 'Thông tin',
-						postprocessing: 'Xử lý sau cuộc gọi',
 						agentDescription: 'Nhận xét của nhân viên',
 					},
 				},
@@ -167,17 +162,21 @@ export default {
 			contacts: {
 				phones: {
 					call: 'Gọi {number}',
-					moreNumbers: '+{count} số khác',
 					noPhone: 'Không có số điện thoại',
 				},
-			},
-			tableActionPanel: {
-				variableColumnSelect: {
-					title: 'Chọn cột biến',
+				chats: {
+					noChat: 'Không có chat',
+				},
+				emails: {
+					noEmail: 'Không có email',
+				},
+				groups: {
+					noGroup: 'Không có nhóm',
 				},
 			},
 		},
 		call: {
+			ringing: 'Đang đổ chuông',
 			activeCall: {
 				inCall: 'Đang gọi',
 				onHold: 'Đang giữ máy',
@@ -187,7 +186,6 @@ export default {
 					mute: 'Tắt micrô',
 					hold: 'Giữ máy',
 					camera: 'Camera',
-					message: 'Tin nhắn',
 					transfer: 'Chuyển cuộc gọi',
 					bridge: 'Kết nối cuộc gọi',
 					hangup: 'Kết thúc cuộc gọi',
@@ -197,15 +195,12 @@ export default {
 			bridge: {
 				title: 'Kết nối cuộc gọi',
 				connect: 'Kết nối',
-				unknownContact: 'Liên hệ không xác định',
 			},
 			transfer: {
 				title: 'Chuyển cuộc gọi',
 				emptyList: 'Không tìm thấy gì',
 				columns: {
 					name: 'Tên',
-					status: 'Trạng thái',
-					team: 'Nhóm',
 				},
 				phoneLabel: 'Chuyển đến số',
 				phonePlaceholder: 'Nhập số điện thoại',
@@ -215,7 +210,6 @@ export default {
 				},
 			},
 			outboundCall: {
-				ringing: 'Đang đổ chuông',
 				noAnswer: 'Không trả lời',
 				noAnswerDescription: 'Điện thoại người nhận không trả lời cuộc gọi.',
 				retryCall: 'Gọi lại',
@@ -235,6 +229,9 @@ export default {
 			dtmfFailed: 'Không thể gửi chữ số. Vui lòng thử lại.',
 			transferFailed: 'Không thể chuyển cuộc gọi. Vui lòng thử lại.',
 			bridgeFailed: 'Không thể kết nối các cuộc gọi. Vui lòng thử lại.',
+		},
+		chats: {
+			transferFailed: 'Không thể chuyển cuộc trò chuyện. Vui lòng thử lại.',
 		},
 		websocket: {
 			[DeviceNotAllowPermissionError.id]:
