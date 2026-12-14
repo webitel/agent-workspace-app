@@ -5,9 +5,10 @@ import {
 } from '@webitel/chat-web-sdk';
 import { acceptHMRUpdate, defineStore } from 'pinia';
 import { computed, onScopeDispose, shallowRef, watch } from 'vue';
-
+import { useUserinfoStore } from '../../../../userinfo/stores/userinfoStore';
 import { threadsService } from '../../../api/chatSdk';
 import { getChatsSocketClient } from '../../../composables/useChatsSocket';
+import { toSelfContact } from '../../../scripts/toSelfContact';
 import { useChatAccountStore } from '../../../store/chat-account';
 import { toLastMessage } from '../scripts/toLastMessage';
 import type { LastMessage } from '../types/ChatPreview.types';
@@ -39,6 +40,20 @@ const toPages = (threadIds: string[]) =>
  */
 export const useChatPreviewsStore = defineStore('chat-previews', () => {
 	const accountStore = useChatAccountStore();
+	const userinfoStore = useUserinfoStore();
+
+	// who the agent is: the previews tell their own messages apart by it, so
+	// they do not count as unread. Known from the user id before the chat
+	// account answers, which names the same contact
+	const self = computed(() =>
+		toSelfContact({
+			account: accountStore.account,
+			webitelUserId: userinfoStore.userId,
+		}),
+	);
+	const selfKey = computed(() =>
+		self.value ? `${self.value.iss}|${self.value.sub}` : '',
+	);
 
 	// the SDK's own snapshot: a new object only after something changed
 	const snapshot = shallowRef<ThreadPreviewsSnapshot | null>(null);
@@ -128,22 +143,21 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 		await Promise.all(toPages(unseeded).map((page) => seedPage(current, page)));
 	}
 
-	// Built once the chats socket exists, and again once the agent's account is
-	// known: the previews tell the agent's own messages apart by it, so they do
-	// not count as unread.
+	// Built once the chats socket exists, and again only if who the agent is
+	// changes: the chat account loading names the same contact as the user id
 	watch(
 		() =>
 			[
 				getChatsSocketClient(),
-				accountStore.account?.contact,
+				selfKey.value,
 			] as const,
-		([socket, self]) => {
+		([socket]) => {
 			stop();
 			if (!socket) return;
 			follow(
 				createThreadPreviews({
 					socket,
-					self,
+					self: self.value,
 					threadsService,
 				}),
 			);
@@ -179,13 +193,13 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 
 	/**
 	 * Unread messages per listed chat, from the server and counted on from live
-	 * messages. A chat missing here has no count yet. None before the agent's
-	 * account is known: until then the previews cannot tell the agent's own
-	 * messages apart, and would count them as unread.
+	 * messages. A chat missing here has no count yet. None while it is not known
+	 * who the agent is: the previews could not tell the agent's own messages
+	 * apart, and would count them as unread.
 	 */
 	const unreadByThread = computed(() => {
 		const byThread: Record<string, number> = {};
-		if (!accountStore.account) return byThread;
+		if (!self.value) return byThread;
 		for (const threadId of tracked.value) {
 			const unreadCount = snapshot.value?.byThread[threadId]?.unreadCount;
 			if (unreadCount !== undefined) byThread[threadId] = unreadCount;

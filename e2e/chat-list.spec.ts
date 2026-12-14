@@ -4,7 +4,6 @@ import {
 	chatDistribute,
 	chatTaskFrame,
 	type MockedSocket,
-	serveChatAccount,
 	serveListedThread,
 } from './fixtures/mocks';
 import { expect, test } from './fixtures/test';
@@ -145,7 +144,6 @@ test.describe('chat list', () => {
 				unread_count: unreadCount,
 			});
 		}
-		await serveChatAccount(page);
 		await openChats(page);
 
 		acceptChats(socket, 3);
@@ -174,7 +172,6 @@ test.describe('chat list', () => {
 				unread_count: unreadCount,
 			});
 		}
-		await serveChatAccount(page);
 		await openChats(page);
 
 		acceptChats(socket, 2);
@@ -263,7 +260,6 @@ test.describe('chat list', () => {
 			await snoozeThreads(page, [
 				'e2e-thread-2',
 			]);
-			await serveChatAccount(page);
 			await openChats(page);
 
 			acceptChats(socket, 3);

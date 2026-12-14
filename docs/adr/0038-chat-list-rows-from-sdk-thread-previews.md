@@ -34,8 +34,9 @@ Options considered:
 Option 2.
 
 **The previews store wraps one thread previews instance**, built once the chats
-socket exists and again once the agent's account is known, which tells the
-agent's own messages apart.
+socket exists. It is told who the agent is, which tells their own messages
+apart: their chat account's contact, or before it answers the webitel contact
+whose subject is their user id, which is the same contact.
 
 **The listed chats are read by id**, those not read yet in
 `fetchThreads({ ids })` pages of 100, whenever the list changes. That read gives
@@ -52,19 +53,20 @@ writes.
 **A read drops the count at once.** A chat session's timeline is given the
 previews, and tells them when it read the thread.
 
-**The chats nav badge counts the listed chats with unread messages.** No chat
-counts as unread before the agent's account is known: until then the previews
-cannot tell the agent's own messages from the client's.
+**The chats nav badge counts what the Active tab's green indicator counts**: the
+active chats with unread messages. A snoozed chat waits on the Snoozed tab and
+does not call the agent back. No chat counts as unread while it is not known
+who the agent is: the previews could not tell their messages from the
+client's.
 
 ## Consequences
 
 - The list costs one request per 100 newly listed chats, and no request on
   reconnect beyond the previews' own.
 - The unread count, the unread filter and the Active tab's green indicator work
-  on what the backend counts. They stay hidden until the first read answers
-  and the agent's account is known; if the account never loads, they stay
-  hidden. Before then "nothing is unread" would be a gap, not a fact, and the
-  filter would empty the list for no reason; an empty answer is an answer.
+  on what the backend counts. They stay hidden until the first read answers:
+  before then "nothing is unread" would be a gap, not a fact, and the filter
+  would empty the list for no reason. An empty answer is an answer.
 - Another device reading a chat is heard of from the socket, when it sends
   `MessageStatus` for the agent.
 - The coordinator does not pass socket messages to the previews nor read them

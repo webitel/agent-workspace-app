@@ -354,7 +354,7 @@ describe('chat-session store', () => {
 			expect(socket.subscriberCount()).toBe(beforeLoad);
 		});
 
-		it('waits for the agent’s account, so the timeline knows the reads it already has', async () => {
+		it('knows the agent by the user id before the account answers, and never waits for it', async () => {
 			markReadMock.mockResolvedValue(undefined);
 			fetchThreadMock.mockResolvedValue(
 				thread({
@@ -375,7 +375,12 @@ describe('chat-session store', () => {
 					],
 				}),
 			);
-			expect(useChatAccountStore().account).toBeNull();
+			// the account read never answers
+			vi.mocked(accountService.getAccount).mockReturnValueOnce(
+				new Promise(() => {}),
+			);
+			void useChatAccountStore().load();
+			useUserinfoStore().userId = '42';
 			const store = await loadedStore([
 				message('m2', 2),
 				message('m1', 1),
@@ -488,6 +493,29 @@ describe('chat-session store', () => {
 			expect(shownIds(store)).toEqual([
 				'm1',
 			]);
+		});
+
+		it('finds the operator among members who joined since the chat loaded', async () => {
+			useUserinfoStore().userId = '42';
+			const store = await loadedStore();
+			expect(store.selfMemberId).toBe('');
+			fetchThreadMock.mockResolvedValue(
+				thread({
+					members: [
+						{
+							id: 'm-agent',
+							contact: {
+								sub: '42',
+								iss: 'webitel',
+							},
+						},
+					],
+				}),
+			);
+
+			await store.refreshThread();
+
+			expect(store.selfMemberId).toBe('m-agent');
 		});
 
 		it('does nothing before the first load', async () => {

@@ -30,6 +30,8 @@ vi.mock('../../../../composables/useChatsSocket', () => ({
 	getChatsSocketClient: () => (socketConnected ? socket.asClient() : null),
 }));
 
+import { useUserinfoStore } from '../../../../../userinfo/stores/userinfoStore';
+import { accountService } from '../../../../api/chatSdk';
 import { useChatAccountStore } from '../../../../store/chat-account';
 import { useChatPreviewsStore } from '../chat-previews';
 
@@ -306,6 +308,39 @@ describe('chat-previews store', () => {
 
 			await useChatAccountStore().load();
 
+			expect(store.isUnread('t1')).toBe(true);
+		});
+
+		it('knows the agent by the user id before the account answers', async () => {
+			vi.mocked(accountService.getAccount).mockReturnValueOnce(
+				new Promise(() => {}),
+			);
+			void useChatAccountStore().load();
+			useUserinfoStore().userId = '42';
+			serveThreads(thread('t1', restMessage('m1', 1), 2));
+			const store = useChatPreviewsStore();
+
+			store.sync([
+				't1',
+			]);
+			await flushPromises();
+
+			expect(store.isUnread('t1')).toBe(true);
+		});
+
+		it('does not read the chats again when the account names the same agent', async () => {
+			useUserinfoStore().userId = '42';
+			serveThreads(thread('t1', restMessage('m1', 1), 2));
+			const store = useChatPreviewsStore();
+			store.sync([
+				't1',
+			]);
+			await flushPromises();
+
+			await useChatAccountStore().load();
+			await flushPromises();
+
+			expect(fetchThreadsMock).toHaveBeenCalledOnce();
 			expect(store.isUnread('t1')).toBe(true);
 		});
 

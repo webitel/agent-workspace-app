@@ -177,27 +177,6 @@ export async function mockAppApis(page: Page) {
 	});
 }
 
-/**
- * Answers the chat account read the default mocks leave at 404: the agent is
- * known in the chat backend as the logged-in user. The list only counts unread
- * messages once it knows whose messages are the agent's own (ADR-0038).
- */
-export async function serveChatAccount(page: Page) {
-	await page.route('**/api/v1/auth/token', async (route) => {
-		await route.fulfill({
-			status: 200,
-			contentType: 'application/json',
-			body: JSON.stringify({
-				contact: {
-					sub: '1',
-					iss: 'webitel',
-					type: 'webitel',
-				},
-			}),
-		});
-	});
-}
-
 /** Per-action reply bodies; everything unmodelled still gets an empty object. */
 function replyFor(action?: string): object {
 	switch (action) {

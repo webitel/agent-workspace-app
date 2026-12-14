@@ -7,7 +7,6 @@ import { useOffersStore } from '../../../ui/notifications/modules/offers/store/o
 import { OfferKind } from '../../../ui/notifications/modules/offers/types/Offer.types';
 import { useChatsSocket } from '../composables/useChatsSocket';
 import { disposeClosedChat } from '../modules/closed/store/closed-chat';
-import { useChatPreviewsStore } from '../modules/previews/store/chat-previews';
 import { useChatSnoozedStore } from '../modules/previews/store/chat-snoozed';
 import { isChatTask } from '../scripts/isChatTask';
 import { isIncomingChatOffer } from '../scripts/isIncomingChatOffer';
@@ -34,7 +33,6 @@ export const useChatsStore = defineStore('chats', () => {
 		onReconnected,
 	} = useChatsSocket();
 	const offersStore = useOffersStore();
-	const previewsStore = useChatPreviewsStore();
 	const accountStore = useChatAccountStore();
 
 	const allChatTasks = computed<Task[]>(
@@ -64,11 +62,6 @@ export const useChatsStore = defineStore('chats', () => {
 
 	const incomingOffers = computed(() =>
 		allChatTasks.value.filter(isIncomingChatOffer),
-	);
-
-	// the nav badge: listed chats with messages the agent has not read
-	const newChatsCount = computed(
-		() => listedThreadIds.value.filter(previewsStore.isUnread).length,
 	);
 
 	// The route param threadId equals task.thread.id, so the open chat's SDK task
@@ -282,7 +275,6 @@ export const useChatsStore = defineStore('chats', () => {
 		hasChatTask,
 		getTaskByThreadId,
 		incomingOffers,
-		newChatsCount,
 		openChats,
 		mainChat,
 		minimizedChats,
