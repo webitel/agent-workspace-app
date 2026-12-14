@@ -39,9 +39,9 @@ and should not be carried over wholesale.
 - [ADR-0009](docs/adr/0009-call-info-tab-variables.md) — a call's Info tab
   shows the call's own variables only, and why it does not merge like a chat's.
 - [ADR-0010](docs/adr/0010-closed-chats-are-left-threads.md) — closed chats are
-  the threads the agent has left, opened in the same chat window once no task
-  backs them, read without a socket, and shown without what the backend does
-  not return.
+  the threads the agent has left, listed on the Closed tab one row per
+  membership period, opened in the same chat window once no task backs them,
+  read without a socket, and shown without what the backend does not return.
 - [ADR-0011](docs/adr/0011-chat-list-stays-the-task-feed.md) — the chat list
   stays the task feed (call-center chats only), with unread read from the thread
   list, and search over the tasks on the client.
@@ -396,7 +396,9 @@ and it becomes a Closed chat again when they next leave.
 A thread is one Closed chat however many times the agent joined and left it.
 Its card shows only the **Membership periods** the agent has closed in it, so
 whatever the client wrote between two periods, or after the last, is not part of
-it.
+it. The Closed tab lists the periods, not the chats: a chat the agent had twice
+is two rows there, each opening the same Closed chat, and a thread the agent is
+in again keeps its earlier rows, which open it as the active chat it now is.
 
 A Closed chat has no task, so its Info tab has thread variables only and says
 that the task variables are not available, rather than looking as if there were
@@ -415,7 +417,8 @@ A Closed chat's times are counted from its periods, not from the thread: it
 started when the agent first joined (a bot may have run the thread long
 before), ended when they last left, and its duration is the sum of its periods —
 the time the agent had it, without the stretches it spent with someone else.
-Its last message is the last one inside those periods.
+Its last message is the last one inside those periods. A row of the Closed tab
+is one period, so its queue, times and last message are that period's alone.
 
 **Tab indicator** — the badge beside a chat list tab's name. The grey one is the
 number of chats on that tab, whatever the search or the unread filter leaves
