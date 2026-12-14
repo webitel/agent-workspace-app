@@ -144,6 +144,27 @@ test.describe('chat info tab', () => {
 			]);
 	});
 
+	test('shows thread variable names as they were written', async ({
+		page,
+		socket,
+	}) => {
+		// chat-web-sdk 0.0.25 converts only response keys: a variable's name is
+		// data, so `order_id` no longer arrives as `orderId`
+		await openActiveChat(page, socket, {
+			threadVariables: {
+				order_id: '1042',
+			},
+		});
+
+		await openInfo(page);
+
+		await expect
+			.poll(() => rowTexts(page))
+			.toEqual([
+				'order_id=1042',
+			]);
+	});
+
 	test('renders structured values as JSON, in full', async ({
 		page,
 		socket,

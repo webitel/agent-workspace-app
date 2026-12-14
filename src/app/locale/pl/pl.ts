@@ -37,6 +37,10 @@ export default {
 				runFlowSuccess: 'Schemat uruchomiony pomyślnie',
 				runFlowError: 'Nie udało się uruchomić schematu',
 			},
+			connectionQuality: {
+				low: 'Podczas połączenia wykryto niską jakość sieci',
+				medium: 'Podczas połączenia wykryto opóźnienia w sieci',
+			},
 		},
 		reusable: {
 			run: 'Uruchom',

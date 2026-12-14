@@ -1,8 +1,11 @@
-import type { IMessage } from '../../../types/ChatSession.types';
+import type {
+	IMessage,
+	ISocketMessage,
+} from '../../../types/ChatSession.types';
 import type { LastMessage } from '../types/ChatPreview.types';
 
 /**
- * Maps an SDK message onto the preview's last message, or `undefined` when it
+ * Maps a history or socket message onto the preview's last message, or `undefined` when it
  * is not part of the conversation.
  *
  * System notices (a member joined, the chat was transferred) carry no text and
@@ -12,7 +15,9 @@ import type { LastMessage } from '../types/ChatPreview.types';
  * A deleted message arrives with its content cleared, so it keeps its place as
  * the newest message but has no body.
  */
-export function toLastMessage(message: IMessage): LastMessage | undefined {
+export function toLastMessage(
+	message: IMessage | ISocketMessage,
+): LastMessage | undefined {
 	if (message.system) return undefined;
 
 	const at = Number(message.createdAt);
