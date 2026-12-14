@@ -41,7 +41,8 @@ and should not be carried over wholesale.
 - [ADR-0010](docs/adr/0010-closed-chats-are-left-threads.md) — closed chats are
   the threads the agent has left, listed on the Closed tab one row per
   membership period, opened in the same chat window once no task backs them,
-  read without a socket, and shown without what the backend does not return.
+  read without a socket, shown without what the backend does not return, and
+  with the thread's contact, read-only, in the right panel.
 - [ADR-0011](docs/adr/0011-chat-list-stays-the-task-feed.md) — the chat list
   stays the task feed (call-center chats only), with unread read from the thread
   list, and search over the tasks on the client.
@@ -400,6 +401,11 @@ it. The Closed tab lists the periods, not the chats: a chat the agent had twice
 is two rows there, each opening the same Closed chat, and a thread the agent is
 in again keeps its earlier rows, which open it as the active chat it now is.
 
+A Closed chat's contact is the one an operator picked for its thread, as it is
+now rather than as it was in a period, so every row of the thread opens the same
+one. The **Right panel** shows it read-only: adding a phone or an email belongs
+to a live communication or the Contacts page.
+
 A Closed chat has no task, so its Info tab has thread variables only and says
 that the task variables are not available, rather than looking as if there were
 none.
@@ -489,13 +495,13 @@ contact then replaces it.
 
 **Right panel** — the column beside the central area that shows the contact or
 the communication behind what is open there: the row the agent picked in a
-table, the call on the Call window, or the chat in the chat window (for now one
-with a task only). The spec calls it "права панель" (ПП),
+table, the call on the Call window, or the chat in the chat window (an active
+chat's info, a Closed chat's contact; an internal chat has none). The spec calls it "права панель" (ПП),
 the code calls it the sidebar. Only the agent opens and closes it (ADR-0019).
 
-**Unknown contact** — what the right panel of a table page shows for a row with
-no CRM contact behind it: the row has no linked contact, or the search by its
-number finds none or the contacts are hidden. Not a member's or a schema's
+**Unknown contact** — what the right panel shows for a row or a Closed chat
+with no CRM contact behind it: there is no linked contact, or the search by the
+row's number finds none, or the contacts are hidden. Not a member's or a schema's
 name, which the panel never shows in a contact's place.
 
 **Hotkey** — an Alt key combination (Option on macOS) that does what a button

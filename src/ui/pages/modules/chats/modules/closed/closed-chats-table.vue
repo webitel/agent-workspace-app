@@ -16,7 +16,13 @@
 			@column-reorder="columnReorder"
 		>
 			<template #name="{ item }">
-				<username-table-cell :name="item.name" />
+				<!-- a period in which the client wrote nothing has no name to click:
+				     the thread's contact is in the Closed chat's own panel -->
+				<username-table-cell
+					:name="item.name"
+					:clickable="Boolean(item.name)"
+					@click="selectContactOrUnknown(item.crmContactId)"
+				/>
 			</template>
 
 			<template #source="{ item }">
@@ -65,6 +71,7 @@ import { ref } from 'vue';
 import { serviceConfig } from '../../../../../../features/chats/api/chatSdk';
 import { seedClosedChat } from '../../../../../../features/chats/modules/closed/store/closed-chat';
 import { useChatsStore } from '../../../../../../features/chats/store/chats';
+import { useSidebarSelectionStore } from '../../../../../sidebar/store/sidebar-selection';
 import UsernameTableCell from '../../../../components/username-table-cell.vue';
 import ChatSourceTableCell from '../../components/chat-source-table-cell.vue';
 import type { ClosedChatRow } from './api/closedChatsApiModule';
@@ -72,6 +79,7 @@ import { useClosedChatsDataListStore } from './store/closed-chats';
 
 const store = useClosedChatsDataListStore();
 const chatsStore = useChatsStore();
+const { selectContactOrUnknown } = useSidebarSelectionStore();
 
 const {
 	initialize,

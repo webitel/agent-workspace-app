@@ -61,6 +61,12 @@ export interface ClosedChatRow {
 	duration?: number;
 	/** The period's last message, as the endpoint returns it. */
 	message: string;
+	/**
+	 * The CRM contact an operator picked for the thread, if one did. It is the
+	 * thread's as it is now, not the period's: every row of a thread has the
+	 * same one.
+	 */
+	crmContactId?: string;
 	/** The thread for the Closed chat card, under the thread's own id. */
 	thread: ThreadModel;
 }
@@ -93,6 +99,7 @@ const toClosedChatRow = (
 				? undefined
 				: Math.floor((endedAt - startedAt) / 1000),
 		message: period.lastMsg?.body ?? '',
+		crmContactId: period.crmContactId || undefined,
 		// the card reads the history by the thread's id: the period's id
 		// returns none
 		thread: {

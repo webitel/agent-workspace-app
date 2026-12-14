@@ -5,7 +5,8 @@ Date: 2026-10-23
 ## Status
 
 Accepted. The Closed tab is [WS-46](https://webitel.atlassian.net/browse/WS-46),
-the Closed chat card [WS-100](https://webitel.atlassian.net/browse/WS-100); the
+the Closed chat card [WS-100](https://webitel.atlassian.net/browse/WS-100), its
+contact in the right panel [WS-88](https://webitel.atlassian.net/browse/WS-88); the
 backend side is [WS-45](https://webitel.atlassian.net/browse/WS-45) and
 [WS-96](https://webitel.atlassian.net/browse/WS-96).
 
@@ -85,6 +86,17 @@ ADR-0001):
   searches (`q`) by the thread's subject, which is not the client's name ("New
   thread" for a messenger's thread).
 
+**The contact is the thread's, as it is now.** The right panel of a Closed
+chat's window, and the Closed tab's panel opened from a row's Name, show the
+CRM contact an operator picked for the thread (`crm_contact_id`). It is not the
+period's: every row of a thread opens the same contact, and one another operator
+picked after the agent left is the one shown. A thread with none, or contacts
+hidden by the system setting, shows an Unknown contact. Both panels are
+read-only (ADR-0012). The window's panel follows the route like any other
+(ADR-0019) and waits for the thread, which carries the contact: until the card
+has it, the window has no toggle and the panel stays empty. A Name left empty
+by a silent client is not clickable.
+
 **No Reopen.** The backend has no reopen; a "via" send is a different feature
 and is not offered under that name. The Post-processing tab is shown disabled
 until the backend returns submitted forms; Info shows the thread's variables and
@@ -123,9 +135,8 @@ says the task's are not available.
 - Messages the client wrote between two of the agent's periods, or after the
   last, are not part of the Closed chat. That is the backend's choice, and the
   card does not mark where one period ends.
-- Name and Source columns and the card's contact icon (Е7,
-  [WS-88](https://webitel.atlassian.net/browse/WS-88)) are not linked to the
-  contact mini-card here.
+- A period in which the client wrote nothing has no Name to click on the
+  Closed tab; its thread's contact is in the Closed chat window's panel.
 - ADR-0007's "a deep-linked chat that was never listed lives as long as its
   window" now applies to active chats only. A window over a thread with no task
   keeps no chat session, and the Closed chat's store is dropped whenever its

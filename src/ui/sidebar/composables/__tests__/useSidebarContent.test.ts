@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { reactive } from 'vue';
 
 import { CallsPageTab } from '../../../pages/modules/calls/enums/CallsPageTab.enum';
@@ -10,6 +10,8 @@ import { HistoryPageTab } from '../../../pages/modules/history/enums/HistoryPage
 import TheActiveChatsPanel from '../../modules/active-chats/the-active-chats-panel.vue';
 import TheCallPanel from '../../modules/call/the-call-panel.vue';
 import TheChatPanel from '../../modules/chat/the-chat-panel.vue';
+import TheClosedChatPanel from '../../modules/closed-chat/the-closed-chat-panel.vue';
+import TheClosedChatsPanel from '../../modules/closed-chats/the-closed-chats-panel.vue';
 import TheContactsPanel from '../../modules/contacts/the-contacts-panel.vue';
 import TheHistoryPanel from '../../modules/history/the-history-panel.vue';
 import TheMissedCallPanel from '../../modules/missed-call/the-missed-call-panel.vue';
@@ -40,16 +42,42 @@ vi.mock('../../../../features/calls/store/calls', () => ({
 }));
 
 const chatTasksByThreadId = reactive<Record<string, unknown>>({});
+const chatFeed = reactive({
+	isTaskFeedReady: true,
+});
 
 // The real chats store owns the task feed and the router; the map only needs
-// the thread id -> task lookup.
+// the thread id -> task lookup and whether the feed is ready.
 vi.mock('../../../../features/chats/store/chats', () => ({
 	useChatsStore: () => ({
 		getTaskByThreadId: (id: string) => chatTasksByThreadId[id],
+		get isTaskFeedReady() {
+			return chatFeed.isTaskFeedReady;
+		},
+	}),
+}));
+
+const closedThreadsById = reactive<Record<string, unknown>>({});
+
+// The real Closed chat store reads the chat backend; the map only needs the
+// thread it has loaded.
+vi.mock('../../../../features/chats/modules/closed/store/closed-chat', () => ({
+	useClosedChatStore: (id: string) => ({
+		thread: closedThreadsById[id] ?? null,
 	}),
 }));
 
 describe('useSidebarContent', () => {
+	beforeEach(() => {
+		chatFeed.isTaskFeedReady = true;
+		for (const id of Object.keys(chatTasksByThreadId)) {
+			delete chatTasksByThreadId[id];
+		}
+		for (const id of Object.keys(closedThreadsById)) {
+			delete closedThreadsById[id];
+		}
+	});
+
 	it('returns the history panel for the History calls tab', () => {
 		route.name = HistoryPageTab.Calls;
 		const { content } = useSidebarContent();
@@ -113,6 +141,15 @@ describe('useSidebarContent', () => {
 		});
 	});
 
+	it('returns the closed chats panel for the Chats closed tab', () => {
+		route.name = ChatsPageTab.Closed;
+		const { content } = useSidebarContent();
+
+		expect(content.value).toEqual({
+			component: TheClosedChatsPanel,
+		});
+	});
+
 	it('returns the call panel with the call open on the page', () => {
 		const call = {
 			id: 'call-1',
@@ -162,7 +199,45 @@ describe('useSidebarContent', () => {
 		});
 	});
 
-	it('returns null on the chat page when the chat has no task', () => {
+	it("returns the closed chat panel with the contact picked for a Closed chat's thread", () => {
+		closedThreadsById['closed-thread'] = {
+			id: 'closed-thread',
+			crmContactId: 'contact-7',
+		};
+		route.name = ChatsRouteName.ChatWindow;
+		route.params = {
+			threadId: 'closed-thread',
+		};
+		const { content } = useSidebarContent();
+
+		expect(content.value).toEqual({
+			component: TheClosedChatPanel,
+			props: {
+				contactId: 'contact-7',
+			},
+		});
+	});
+
+	it('returns the closed chat panel with no contact for a thread none was picked for', () => {
+		closedThreadsById['closed-thread'] = {
+			id: 'closed-thread',
+			crmContactId: '',
+		};
+		route.name = ChatsRouteName.ChatWindow;
+		route.params = {
+			threadId: 'closed-thread',
+		};
+		const { content } = useSidebarContent();
+
+		expect(content.value).toEqual({
+			component: TheClosedChatPanel,
+			props: {
+				contactId: undefined,
+			},
+		});
+	});
+
+	it('returns null on the chat page while the Closed chat is not loaded', () => {
 		route.name = ChatsRouteName.ChatWindow;
 		route.params = {
 			threadId: 'closed-thread',
@@ -170,6 +245,42 @@ describe('useSidebarContent', () => {
 		const { content } = useSidebarContent();
 
 		expect(content.value).toBeNull();
+	});
+
+	it('returns null on the chat page while the task feed is not ready', () => {
+		chatFeed.isTaskFeedReady = false;
+		closedThreadsById['closed-thread'] = {
+			id: 'closed-thread',
+			crmContactId: 'contact-7',
+		};
+		route.name = ChatsRouteName.ChatWindow;
+		route.params = {
+			threadId: 'closed-thread',
+		};
+		const { content } = useSidebarContent();
+
+		expect(content.value).toBeNull();
+	});
+
+	it('turns from the chat panel to the closed chat panel when the task leaves', () => {
+		const task = {
+			id: 'task-1',
+		};
+		chatTasksByThreadId['thread-1'] = task;
+		closedThreadsById['thread-1'] = {
+			id: 'thread-1',
+			crmContactId: 'contact-7',
+		};
+		route.name = ChatsRouteName.ChatWindow;
+		route.params = {
+			threadId: 'thread-1',
+		};
+		const { content } = useSidebarContent();
+		expect(content.value?.component).toBe(TheChatPanel);
+
+		delete chatTasksByThreadId['thread-1'];
+
+		expect(content.value?.component).toBe(TheClosedChatPanel);
 	});
 
 	it('returns null for a route without sidebar content', () => {

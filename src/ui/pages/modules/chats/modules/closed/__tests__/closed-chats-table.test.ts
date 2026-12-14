@@ -85,6 +85,14 @@ vi.mock('../../../../../../../features/chats/store/chats', () => ({
 	}),
 }));
 
+const mockSelectContactOrUnknown = vi.fn();
+
+vi.mock('../../../../../../sidebar/store/sidebar-selection', () => ({
+	useSidebarSelectionStore: () => ({
+		selectContactOrUnknown: mockSelectContactOrUnknown,
+	}),
+}));
+
 vi.mock('@webitel/ui-sdk/components', () => ({
 	WtTable: {
 		name: 'WtTable',
@@ -133,7 +141,10 @@ const stubs = {
 			'name',
 			'clickable',
 		],
-		template: '<div class="username-cell" />',
+		emits: [
+			'click',
+		],
+		template: '<button class="username-cell" @click="$emit(\'click\')" />',
 	},
 	ChatSourceTableCell: {
 		name: 'ChatSourceTableCell',
@@ -167,6 +178,7 @@ const chat = {
 	sourceType: ChatChannelType.ThreadChannelTypeTelegramBot,
 	queue: 'Support',
 	message: '',
+	crmContactId: 'contact-7',
 	thread: {
 		id: 'thread-1',
 	},
@@ -191,6 +203,7 @@ describe('closed-chats-table', () => {
 		mockCreateLeftThread.mockReset();
 		mockSeedClosedChat.mockReset();
 		mockOpenChat.mockReset();
+		mockSelectContactOrUnknown.mockReset();
 		order.length = 0;
 	});
 
@@ -226,8 +239,7 @@ describe('closed-chats-table', () => {
 			];
 		});
 
-		// the contact mini-card on a click is WS-88
-		it('shows the client name with an avatar, not clickable', () => {
+		it('shows the client name with an avatar, clickable', () => {
 			showColumns('name');
 
 			const wrapper = mountTable();
@@ -236,7 +248,55 @@ describe('closed-chats-table', () => {
 			});
 
 			expect(cell.props('name')).toBe('John Doe');
-			expect(cell.props('clickable')).toBeUndefined();
+			expect(cell.props('clickable')).toBe(true);
+		});
+
+		it("opens the CRM contact picked for the thread when the client's name is clicked", async () => {
+			showColumns('name');
+			const wrapper = mountTable();
+
+			await wrapper.find('.username-cell').trigger('click');
+
+			expect(mockSelectContactOrUnknown).toHaveBeenCalledExactlyOnceWith(
+				'contact-7',
+			);
+		});
+
+		it('opens an unknown contact for a thread with no CRM contact', async () => {
+			showColumns('name');
+			mockStore.dataList = [
+				{
+					...chat,
+					crmContactId: undefined,
+				},
+			];
+			const wrapper = mountTable();
+
+			await wrapper.find('.username-cell').trigger('click');
+
+			expect(mockSelectContactOrUnknown).toHaveBeenCalledExactlyOnceWith(
+				undefined,
+			);
+		});
+
+		it('leaves the name not clickable in a period where the client wrote nothing', () => {
+			showColumns('name');
+			mockStore.dataList = [
+				{
+					...chat,
+					name: '',
+				},
+			];
+
+			const wrapper = mountTable();
+
+			expect(
+				wrapper
+					.findComponent({
+						name: 'UsernameTableCell',
+					})
+					.props('clickable'),
+			).toBe(false);
 		});
 
 		it("shows the source as the channel's type and the gate's name", () => {

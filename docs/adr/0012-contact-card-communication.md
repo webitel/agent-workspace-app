@@ -67,8 +67,10 @@ picked on Users. On the call panel, while the call is accepted (`Active` or
 while it rings, nor while an outbound call is not yet answered, nor after
 hangup. There any contact the panel shows takes one, linked to the call or not:
 one of several identified contacts, a search result. Every other panel that
-renders the card (History, Missed, Offline member, Self-assigned call) shows it
-read-only. The card is told by `canAddCommunication`, off unless one of those
+renders the card (History, Missed, Offline member, Self-assigned call, Active
+chats, Closed chats and a Closed chat's window) shows it read-only. Adding
+belongs to a live communication or the Contacts page, so a Closed chat, whose
+communication is over, does not take one, although US_07.09 lists it there. The card is told by `canAddCommunication`, off unless one of those
 two panels turns it on.
 
 **It is added inline, on its own tab** (AC_07.07.08–09). An add button sits at

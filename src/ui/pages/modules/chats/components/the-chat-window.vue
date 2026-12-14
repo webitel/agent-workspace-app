@@ -22,8 +22,7 @@
 					:tabs="tabs"
 					@change="handleTabChange"
 				/>
-				<!-- the panel shows a chat with a task only (closed and internal chats come later) -->
-				<sidebar-toggle-btn v-if="task" />
+				<sidebar-toggle-btn v-if="task || closedChat?.thread" />
 			</div>
 
 			<wt-divider />

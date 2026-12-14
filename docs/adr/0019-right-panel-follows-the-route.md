@@ -13,8 +13,9 @@ Accepted, recorded after the fact. Built in
 plug into it the same way: [WS-33](https://webitel.atlassian.net/browse/WS-33)
 (Missed), [WS-34](https://webitel.atlassian.net/browse/WS-34) (Offline),
 [WS-39](https://webitel.atlassian.net/browse/WS-39) (Self-assigned),
-[WS-30](https://webitel.atlassian.net/browse/WS-30) (Users) and
-[WS-44](https://webitel.atlassian.net/browse/WS-44) (Active chats).
+[WS-30](https://webitel.atlassian.net/browse/WS-30) (Users),
+[WS-44](https://webitel.atlassian.net/browse/WS-44) (Active chats) and
+[WS-88](https://webitel.atlassian.net/browse/WS-88) (Closed chats).
 ADR-0013, ADR-0014 and ADR-0015 build on it.
 
 ## Context
@@ -23,7 +24,7 @@ Epic Е7 puts a **Right panel** beside the central area (see `CONTEXT.md`). The
 product rules for it:
 
 - it shows whatever is open in the central area: on a table page, the row the
-  agent picked; on the Call window, that call;
+  agent picked; on the Call window, that call; in the chat window, that chat;
 - with several communications at once, it shows the one whose window is open;
 - it shows CRM contacts only. A row without one shows an **Unknown contact**,
   not a member's or a schema's name.
@@ -55,8 +56,8 @@ Containers do not read the route or look their data up themselves.
 holds what the agent picked in a table, as one of:
 
 - `Contact`, with an id: the row has a linked contact;
-- `Unknown`: the row has none (History; Active chats, where a thread has a
-  contact only once an operator picks one);
+- `Unknown`: the row has none (History; Active and Closed chats, where a
+  thread has a contact only once an operator picks one);
 - `PhoneNumber`: the row carries only a number, and the panel searches the
   contacts by it (Missed, Offline, and Self-assigned without a linked contact;
   ADR-0014, ADR-0015).
@@ -66,8 +67,9 @@ at once, and a container switches on its `type`. `selectContactOrUnknown` is
 the one entry for rows that may or may not carry a contact. Every `select*`
 opens the panel.
 
-**The Call window does not use the selection.** Its panel follows the call it
-is given; the selection serves table pages only.
+**The Call window and the chat window do not use the selection.** Their
+panels follow the call or the chat they are given; the selection serves table
+pages only.
 
 **A selection lives while the panel is open and the page stays.** Closing the
 panel clears it (`workspace-sidebar.close()`), so the next open starts from the
@@ -83,8 +85,9 @@ components under `components/contact/` (`contact-card`, `contact-card-by-id`,
 `contact-create-form`): props in, events out, no store and no router.
 
 **The panel never opens by itself.** The agent opens it with the toggle
-(`sidebar-toggle-btn`, in the tables' action panel and on the Call window) or by
-clicking a row's name. Answering or opening a call does not open it.
+(`sidebar-toggle-btn`, in the tables' action panel, on the Call window and in
+the chat window) or by clicking a row's name. Answering or opening a call does
+not open it.
 
 ## Considered options
 

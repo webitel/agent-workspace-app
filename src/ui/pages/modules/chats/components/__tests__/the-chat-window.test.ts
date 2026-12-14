@@ -189,6 +189,7 @@ vi.mock(
 	}),
 );
 
+import SidebarToggleBtn from '../../../../components/sidebar-toggle-btn.vue';
 import TheChatWindow from '../the-chat-window.vue';
 
 let nextId = 1;
@@ -425,9 +426,32 @@ describe('the-chat-window', () => {
 		expect(tabValues(wrapper)).not.toContain('processing');
 	});
 
+	it('offers the right panel for a chat a task backs', () => {
+		tasksByThread['thread-1'] = makeTask();
+
+		const wrapper = mountWindow();
+
+		expect(wrapper.findComponent(SidebarToggleBtn).exists()).toBe(true);
+	});
+
 	describe('a chat no task backs', () => {
 		const showsClosedThread = (wrapper: ReturnType<typeof mountWindow>) =>
 			wrapper.find('.the-closed-chat-thread').exists();
+
+		it("offers the right panel, which shows the Closed chat's contact", () => {
+			const wrapper = mountWindow();
+
+			expect(wrapper.findComponent(SidebarToggleBtn).exists()).toBe(true);
+		});
+
+		it('offers no right panel until the closed chat has its thread', async () => {
+			const wrapper = mountWindow();
+			const closedChat = closedChats.get('thread-1') as FakeClosedChat;
+			closedChat.thread = null;
+			await nextTick();
+
+			expect(wrapper.findComponent(SidebarToggleBtn).exists()).toBe(false);
+		});
 
 		// a deep-linked active chat must not flash as closed (ADR-0010)
 		it('waits for the task feed before showing anything', () => {

@@ -1,6 +1,7 @@
 import { type ComputedRef, computed } from 'vue';
 import { type RouteLocationNormalizedLoaded, useRoute } from 'vue-router';
 import { useCallsStore } from '../../../features/calls/store/calls';
+import { useClosedChatStore } from '../../../features/chats/modules/closed/store/closed-chat';
 import { useChatsStore } from '../../../features/chats/store/chats';
 import { CallsPageTab } from '../../pages/modules/calls/enums/CallsPageTab.enum';
 import { CallsRouteName } from '../../pages/modules/calls/enums/CallsRouteName.enum';
@@ -11,6 +12,8 @@ import { HistoryPageTab } from '../../pages/modules/history/enums/HistoryPageTab
 import TheActiveChatsPanel from '../modules/active-chats/the-active-chats-panel.vue';
 import TheCallPanel from '../modules/call/the-call-panel.vue';
 import TheChatPanel from '../modules/chat/the-chat-panel.vue';
+import TheClosedChatPanel from '../modules/closed-chat/the-closed-chat-panel.vue';
+import TheClosedChatsPanel from '../modules/closed-chats/the-closed-chats-panel.vue';
 import TheContactsPanel from '../modules/contacts/the-contacts-panel.vue';
 import TheHistoryPanel from '../modules/history/the-history-panel.vue';
 import TheMissedCallPanel from '../modules/missed-call/the-missed-call-panel.vue';
@@ -48,16 +51,32 @@ const sidebarContentByRouteName: Partial<
 	[ChatsPageTab.Active]: () => ({
 		component: TheActiveChatsPanel,
 	}),
-	// A chat with no task (a closed or an internal chat) has no panel yet.
+	[ChatsPageTab.Closed]: () => ({
+		component: TheClosedChatsPanel,
+	}),
 	[ChatsRouteName.ChatWindow]: (route) => {
 		const threadId = route.params.threadId as string;
-		const task = useChatsStore().getTaskByThreadId(threadId);
-		return task
+		const chatsStore = useChatsStore();
+		const task = chatsStore.getTaskByThreadId(threadId);
+		if (task) {
+			return {
+				component: TheChatPanel,
+				props: {
+					task,
+					threadId,
+				},
+			};
+		}
+		// the window shows a Closed chat once the feed is ready and no task backs
+		// the thread (ADR-0010); its panel waits for the thread, which carries the
+		// contact
+		if (!chatsStore.isTaskFeedReady) return null;
+		const { thread } = useClosedChatStore(threadId);
+		return thread
 			? {
-					component: TheChatPanel,
+					component: TheClosedChatPanel,
 					props: {
-						task,
-						threadId,
+						contactId: thread.crmContactId || undefined,
 					},
 				}
 			: null;

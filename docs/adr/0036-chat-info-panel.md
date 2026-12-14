@@ -80,8 +80,9 @@ date: the chat starts for the agent when they accept it. The task's
 the session has read it, Channel and From are absent; the task's preview is not
 read, as it has neither.
 
-**Only a chat with a task has the panel for now.** Closed and internal chats
-will get theirs later; their window shows no toggle meanwhile.
+**Only a chat with a task has this block.** A Closed chat's panel shows the
+thread's contact alone (ADR-0010). An internal chat has no panel, and its window
+no toggle.
 
 ## Considered options
 

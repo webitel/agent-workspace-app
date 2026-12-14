@@ -192,6 +192,34 @@ describe('closedChatsApiModule.getList', () => {
 		expect(items[0].threadId).toBe('period-1');
 	});
 
+	it('takes the CRM contact picked for the thread', async () => {
+		respond({
+			items: [
+				period({
+					crm_contact_id: 'contact-7',
+				}),
+			],
+		});
+
+		const { items } = await getList();
+
+		expect(items[0].crmContactId).toBe('contact-7');
+	});
+
+	it('leaves the CRM contact empty when none was picked for the thread', async () => {
+		respond({
+			items: [
+				period({
+					crm_contact_id: '',
+				}),
+			],
+		});
+
+		const { items } = await getList();
+
+		expect(items[0].crmContactId).toBeUndefined();
+	});
+
 	it('hands the card the thread under its own id, not the period', async () => {
 		respond({
 			items: [
