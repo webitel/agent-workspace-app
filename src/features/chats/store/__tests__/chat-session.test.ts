@@ -288,6 +288,92 @@ describe('chat-session store', () => {
 			]);
 		});
 
+		it('shows no thread when its history fails, so nothing offers to send', async () => {
+			fetchMessageHistoryMock.mockRejectedValue(new Error('offline'));
+			const store = useChatSessionStore('chat-1');
+
+			await store.load();
+
+			expect(store.thread).toBeNull();
+		});
+
+		it('creates no timeline for a chat disposed while its thread was read', async () => {
+			let answerThread: (value: unknown) => void = () => {};
+			fetchThreadMock.mockReturnValue(
+				new Promise((resolve) => {
+					answerThread = resolve;
+				}),
+			);
+			const store = useChatSessionStore('chat-1');
+			const loading = store.load();
+
+			disposeChatSession('chat-1');
+			answerThread(thread());
+			await loading;
+
+			expect(socket.subscriberCount()).toBe(0);
+			expect(fetchMessageHistoryMock).not.toHaveBeenCalled();
+		});
+
+		it('stops the timeline of a chat disposed while its first page was read', async () => {
+			let answerPage: (value: unknown) => void = () => {};
+			fetchMessageHistoryMock.mockReturnValue(
+				new Promise((resolve) => {
+					answerPage = resolve;
+				}),
+			);
+			const store = useChatSessionStore('chat-1');
+			const loading = store.load();
+			await vi.waitFor(() =>
+				expect(fetchMessageHistoryMock).toHaveBeenCalled(),
+			);
+
+			disposeChatSession('chat-1');
+			answerPage(
+				historyPage(
+					[
+						message('m1', 1),
+					],
+					null,
+				),
+			);
+			await loading;
+
+			expect(socket.subscriberCount()).toBe(0);
+		});
+
+		it('waits for the agent’s account, so the timeline knows the reads it already has', async () => {
+			markReadMock.mockResolvedValue(undefined);
+			fetchThreadMock.mockResolvedValue(
+				thread({
+					members: [
+						{
+							id: 'mem-self',
+							contact: {
+								sub: '42',
+								iss: 'webitel',
+							},
+						},
+					],
+					readStates: [
+						{
+							memberId: 'mem-self',
+							readUpToSeq: '2',
+						},
+					],
+				}),
+			);
+			expect(useChatAccountStore().account).toBeNull();
+			const store = await loadedStore([
+				message('m2', 2),
+				message('m1', 1),
+			]);
+
+			await store.markRead();
+
+			expect(markReadMock).not.toHaveBeenCalled();
+		});
+
 		it('fails without a connected chats socket', async () => {
 			socketConnected = false;
 			const store = useChatSessionStore('chat-1');
@@ -536,10 +622,10 @@ describe('chat-session store', () => {
 			expect(sendMessageMock).not.toHaveBeenCalled();
 		});
 
-		it('does nothing before a thread is loaded', async () => {
+		it('rejects before the chat loaded, so the composer keeps the text', async () => {
 			const store = useChatSessionStore('chat-1');
 
-			await store.sendText('hello');
+			await expect(store.sendText('hello')).rejects.toThrow();
 
 			expect(sendMessageMock).not.toHaveBeenCalled();
 		});
