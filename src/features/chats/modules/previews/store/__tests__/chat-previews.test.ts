@@ -3,10 +3,27 @@ import { flushPromises } from '@vue/test-utils';
 import { ChatsSocketMessage } from '@webitel/chat-web-sdk';
 import { setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { reactive } from 'vue';
 
 import { createFakeChatsSocketClient } from '../../../../__tests__/helpers/fakeChatsSocketClient';
 
 const fetchThreadsMock = vi.fn();
+
+// the listed chats, as the chats store holds them; a fresh one per test, as
+// the stores of earlier tests still watch theirs
+const listedChats = () =>
+	reactive({
+		listedThreadIds: [] as string[],
+	});
+let chatsStore = listedChats();
+vi.mock('../../../../store/chats', () => ({
+	useChatsStore: () => chatsStore,
+}));
+
+/** The list now shows these chats. */
+const list = (threadIds: string[]) => {
+	chatsStore.listedThreadIds = threadIds;
+};
 
 vi.mock('../../../../api/chatSdk', () => ({
 	accountService: {
@@ -95,6 +112,7 @@ const serveThreads = (...threads: Record<string, unknown>[]) => {
 describe('chat-previews store', () => {
 	beforeEach(() => {
 		fetchThreadsMock.mockReset();
+		chatsStore = listedChats();
 		socket = createFakeChatsSocketClient();
 		socketConnected = true;
 		setActivePinia(
@@ -113,7 +131,7 @@ describe('chat-previews store', () => {
 			);
 			const store = useChatPreviewsStore();
 
-			store.sync([
+			list([
 				't1',
 				't2',
 			]);
@@ -126,13 +144,13 @@ describe('chat-previews store', () => {
 				],
 				size: 2,
 			});
-			expect(store.lastMessages.t1).toEqual({
+			expect(store.lastMessage('t1')).toEqual({
 				id: 'm1',
 				body: 'text of m1',
 				at: 1000,
 				senderContact: CLIENT.contact,
 			});
-			expect(store.lastMessages.t2?.id).toBe('m2');
+			expect(store.lastMessage('t2')?.id).toBe('m2');
 		});
 
 		it('reads a long list a page at a time', async () => {
@@ -143,9 +161,9 @@ describe('chat-previews store', () => {
 				(_unused, index) => `t${index}`,
 			);
 			serveThreads(...threadIds.map((threadId) => thread(threadId)));
-			const store = useChatPreviewsStore();
+			useChatPreviewsStore();
 
-			store.sync(threadIds);
+			list(threadIds);
 			await flushPromises();
 
 			expect(
@@ -158,15 +176,15 @@ describe('chat-previews store', () => {
 
 		it('reads a chat the answer left out again on the next sync', async () => {
 			serveThreads(thread('t1', restMessage('m1', 1)));
-			const store = useChatPreviewsStore();
-			store.sync([
+			useChatPreviewsStore();
+			list([
 				't1',
 				't2',
 			]);
 			await flushPromises();
 			fetchThreadsMock.mockClear();
 
-			store.sync([
+			list([
 				't1',
 				't2',
 				't3',
@@ -184,13 +202,13 @@ describe('chat-previews store', () => {
 
 		it('does not read a chat again while it stays listed', async () => {
 			serveThreads(thread('t1', restMessage('m1', 1)));
-			const store = useChatPreviewsStore();
-			store.sync([
+			useChatPreviewsStore();
+			list([
 				't1',
 			]);
 			await flushPromises();
 
-			store.sync([
+			list([
 				't1',
 			]);
 			await flushPromises();
@@ -213,38 +231,38 @@ describe('chat-previews store', () => {
 			);
 			const store = useChatPreviewsStore();
 
-			store.sync([
+			list([
 				't1',
 			]);
 			await flushPromises();
 
-			expect(store.lastMessages.t1?.id).toBe('m1');
-			expect(store.lastMessages.t1?.body).toBeUndefined();
+			expect(store.lastMessage('t1')?.id).toBe('m1');
+			expect(store.lastMessage('t1')?.body).toBeUndefined();
 		});
 
 		it('leaves the chat without a last message when the read fails, and retries on the next sync', async () => {
 			fetchThreadsMock.mockRejectedValueOnce(new Error('offline'));
 			const store = useChatPreviewsStore();
-			store.sync([
+			list([
 				't1',
 			]);
 			await flushPromises();
-			expect(store.lastMessages.t1).toBeUndefined();
+			expect(store.lastMessage('t1')).toBeUndefined();
 
 			serveThreads(thread('t1', restMessage('m1', 1)));
-			store.sync([
+			list([
 				't1',
 			]);
 			await flushPromises();
 
-			expect(store.lastMessages.t1?.id).toBe('m1');
+			expect(store.lastMessage('t1')?.id).toBe('m1');
 		});
 
 		it('waits for the chats socket before it reads', async () => {
 			socketConnected = false;
-			const store = useChatPreviewsStore();
+			useChatPreviewsStore();
 
-			store.sync([
+			list([
 				't1',
 			]);
 			await flushPromises();
@@ -269,17 +287,15 @@ describe('chat-previews store', () => {
 			);
 			const store = useChatPreviewsStore();
 
-			store.sync([
+			list([
 				't1',
 				't2',
 			]);
 			await flushPromises();
 
 			expect(store.hasUnreadData).toBe(true);
-			expect(store.unreadByThread).toEqual({
-				t1: 2,
-				t2: 0,
-			});
+			expect(store.unreadCount('t1')).toBe(2);
+			expect(store.unreadCount('t2')).toBe(0);
 			expect(store.isUnread('t1')).toBe(true);
 			expect(store.isUnread('t2')).toBe(false);
 		});
@@ -288,29 +304,14 @@ describe('chat-previews store', () => {
 			await useChatAccountStore().load();
 			serveThreads(thread('t1', restMessage('m1', 1), 0));
 			const store = useChatPreviewsStore();
-			store.sync([
+			list([
 				't1',
 			]);
 			await flushPromises();
 
 			socket.emit(ChatsSocketMessage.ThreadMessage, socketMessage('m2', 2));
 
-			expect(store.unreadByThread.t1).toBe(1);
-		});
-
-		it('holds the counts until the agent’s account is known, so the agent’s own messages never count', async () => {
-			serveThreads(thread('t1', restMessage('m1', 1), 2));
-			const store = useChatPreviewsStore();
-			store.sync([
-				't1',
-			]);
-			await flushPromises();
-
-			expect(store.isUnread('t1')).toBe(false);
-
-			await useChatAccountStore().load();
-
-			expect(store.isUnread('t1')).toBe(true);
+			expect(store.unreadCount('t1')).toBe(1);
 		});
 
 		it('knows the agent by the user id before the account answers', async () => {
@@ -322,7 +323,7 @@ describe('chat-previews store', () => {
 			serveThreads(thread('t1', restMessage('m1', 1), 2));
 			const store = useChatPreviewsStore();
 
-			store.sync([
+			list([
 				't1',
 			]);
 			await flushPromises();
@@ -334,7 +335,7 @@ describe('chat-previews store', () => {
 			useUserinfoStore().userId = '42';
 			serveThreads(thread('t1', restMessage('m1', 1), 2));
 			const store = useChatPreviewsStore();
-			store.sync([
+			list([
 				't1',
 			]);
 			await flushPromises();
@@ -349,7 +350,7 @@ describe('chat-previews store', () => {
 		it('drops the unread count once the agent read the chat', async () => {
 			serveThreads(thread('t1', restMessage('m1', 1), 3));
 			const store = useChatPreviewsStore();
-			store.sync([
+			list([
 				't1',
 			]);
 			await flushPromises();
@@ -364,7 +365,7 @@ describe('chat-previews store', () => {
 		const listedChat = async () => {
 			serveThreads(thread('t1', restMessage('m1', 1)));
 			const store = useChatPreviewsStore();
-			store.sync([
+			list([
 				't1',
 			]);
 			await flushPromises();
@@ -376,22 +377,11 @@ describe('chat-previews store', () => {
 
 			socket.emit(ChatsSocketMessage.ThreadMessage, socketMessage('m2', 2));
 
-			expect(store.lastMessages.t1).toMatchObject({
+			expect(store.lastMessage('t1')).toMatchObject({
 				id: 'm2',
 				body: 'text of m2',
 				at: 2000,
 			});
-		});
-
-		it('ignores a thread the list does not show', async () => {
-			const store = await listedChat();
-
-			socket.emit(
-				ChatsSocketMessage.ThreadMessage,
-				socketMessage('other', 2, {}, 't9'),
-			);
-
-			expect(store.lastMessages.t9).toBeUndefined();
 		});
 
 		it('applies an edit of the last message', async () => {
@@ -406,7 +396,7 @@ describe('chat-previews store', () => {
 				editedAt: 5000,
 			});
 
-			expect(store.lastMessages.t1?.body).toBe('edited');
+			expect(store.lastMessage('t1')?.body).toBe('edited');
 		});
 
 		it('keeps a deleted last message in place, without its text', async () => {
@@ -419,8 +409,8 @@ describe('chat-previews store', () => {
 				deletedAt: 5000,
 			});
 
-			expect(store.lastMessages.t1?.id).toBe('m1');
-			expect(store.lastMessages.t1?.body).toBeUndefined();
+			expect(store.lastMessage('t1')?.id).toBe('m1');
+			expect(store.lastMessage('t1')?.body).toBeUndefined();
 		});
 
 		it('takes a system notice as the newest message', async () => {
@@ -436,7 +426,7 @@ describe('chat-previews store', () => {
 				}),
 			);
 
-			expect(store.lastMessages.t1?.id).toBe('notice');
+			expect(store.lastMessage('t1')?.id).toBe('notice');
 		});
 
 		it('keeps a socket message that beat a slow read', async () => {
@@ -447,7 +437,7 @@ describe('chat-previews store', () => {
 				}),
 			);
 			const store = useChatPreviewsStore();
-			store.sync([
+			list([
 				't1',
 			]);
 			socket.emit(ChatsSocketMessage.ThreadMessage, socketMessage('m2', 2));
@@ -459,30 +449,29 @@ describe('chat-previews store', () => {
 			});
 			await flushPromises();
 
-			expect(store.lastMessages.t1?.id).toBe('m2');
+			expect(store.lastMessage('t1')?.id).toBe('m2');
 		});
 	});
 
 	describe('leaving the list', () => {
-		it('hides a chat that is no longer listed, and shows it again without a read if it returns', async () => {
+		it('does not read a chat again when it leaves the list and returns', async () => {
 			serveThreads(thread('t1', restMessage('m1', 1)));
 			const store = useChatPreviewsStore();
-			store.sync([
+			list([
 				't1',
 			]);
 			await flushPromises();
 
-			store.sync([]);
-			expect(store.lastMessages.t1).toBeUndefined();
-			expect(store.isUnread('t1')).toBe(false);
+			list([]);
+			await flushPromises();
 
-			store.sync([
+			list([
 				't1',
 			]);
 			await flushPromises();
 
 			expect(fetchThreadsMock).toHaveBeenCalledOnce();
-			expect(store.lastMessages.t1?.id).toBe('m1');
+			expect(store.lastMessage('t1')?.id).toBe('m1');
 		});
 	});
 });

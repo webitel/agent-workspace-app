@@ -30,6 +30,14 @@ vi.mock('../../api/chatSdk', () => ({
 let socket = createFakeChatsSocketClient();
 let socketConnected = true;
 
+// the list's previews read the listed chats from the chats store, which a
+// session does not need
+vi.mock('../chats', () => ({
+	useChatsStore: () => ({
+		listedThreadIds: [],
+	}),
+}));
+
 vi.mock('../../composables/useChatsSocket', () => ({
 	getChatsSocketClient: () => (socketConnected ? socket.asClient() : null),
 }));

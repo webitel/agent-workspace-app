@@ -15,7 +15,9 @@ vi.mock('../../../../../store/chats', () => ({
 }));
 
 const previewsStore = {
+	// what each chat's row shows as its last message, by thread id
 	lastMessages: {} as Record<string, unknown>,
+	lastMessage: (threadId: string) => previewsStore.lastMessages[threadId],
 	isUnread: vi.fn((_threadId: string) => false),
 };
 vi.mock('../../../store/chat-previews', () => ({
