@@ -52,7 +52,7 @@
 
 		<template #actions>
 			<wt-button
-				:color="reporting.isSent ? 'secondary' : 'primary'"
+				:color="sendButtonColor"
 				:disabled="reporting.isSending"
 				:loading="reporting.isSending"
 				@click="reporting.send()"
@@ -65,6 +65,7 @@
 
 <script setup lang="ts">
 import { WtButton, WtRadio, WtTextarea } from '@webitel/ui-sdk/components';
+import { ButtonColor } from '@webitel/ui-sdk/enums';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { Task } from 'webitel-sdk';
@@ -83,6 +84,10 @@ const reporting = computed(() => useReportingStore(props.task));
 
 const canChooseNextCall = computed(
 	() => reporting.value.canScheduleNextCall && !reporting.value.isSuccessful,
+);
+
+const sendButtonColor = computed<ButtonColor>(() =>
+	reporting.value.isSent ? ButtonColor.SECONDARY : ButtonColor.PRIMARY,
 );
 
 /**
