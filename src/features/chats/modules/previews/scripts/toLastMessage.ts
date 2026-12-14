@@ -2,18 +2,11 @@ import type { ChatMessage } from '../../../types/ChatSession.types';
 import type { LastMessage } from '../types/ChatPreview.types';
 
 /**
- * Maps a chat-web-sdk message onto the preview's last message, or `undefined`
- * when it is not part of the conversation.
- *
- * System notices (a member joined, the chat was transferred) carry no text and
- * no one wrote them, so letting one become the last message would blank the
- * row's text and flip its sender colour on housekeeping.
- *
- * A deleted message keeps its place as the newest message but has no body.
+ * Maps a chat-web-sdk message onto the preview's last message. A deleted
+ * message keeps its place as the newest but has no body; a system notice (a
+ * member joined, the chat was transferred) has none either, and no sender.
  */
-export function toLastMessage(message: ChatMessage): LastMessage | undefined {
-	if (message.type === 'system' || message.system) return undefined;
-
+export function toLastMessage(message: ChatMessage): LastMessage {
 	const sender = message.sender?.contact;
 
 	return {

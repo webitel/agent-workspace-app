@@ -198,12 +198,13 @@ describe('chat-previews store', () => {
 			expect(fetchThreadsMock).toHaveBeenCalledOnce();
 		});
 
-		it('shows no system notice as the last message', async () => {
+		it('shows a system notice as the last message, without text', async () => {
 			serveThreads(
 				thread(
 					't1',
 					restMessage('m1', 1, {
 						type: 4,
+						body: '',
 						system: {
 							type: 'transferred',
 						},
@@ -217,7 +218,8 @@ describe('chat-previews store', () => {
 			]);
 			await flushPromises();
 
-			expect(store.lastMessages.t1).toBeUndefined();
+			expect(store.lastMessages.t1?.id).toBe('m1');
+			expect(store.lastMessages.t1?.body).toBeUndefined();
 		});
 
 		it('leaves the chat without a last message when the read fails, and retries on the next sync', async () => {
@@ -421,7 +423,7 @@ describe('chat-previews store', () => {
 			expect(store.lastMessages.t1?.body).toBeUndefined();
 		});
 
-		it('keeps the message before a system notice', async () => {
+		it('takes a system notice as the newest message', async () => {
 			const store = await listedChat();
 
 			socket.emit(
@@ -434,7 +436,7 @@ describe('chat-previews store', () => {
 				}),
 			);
 
-			expect(store.lastMessages.t1?.id).toBe('m1');
+			expect(store.lastMessages.t1?.id).toBe('notice');
 		});
 
 		it('keeps a socket message that beat a slow read', async () => {
@@ -462,7 +464,7 @@ describe('chat-previews store', () => {
 	});
 
 	describe('leaving the list', () => {
-		it('forgets a chat that is no longer listed, and reads it afresh if it returns', async () => {
+		it('hides a chat that is no longer listed, and shows it again without a read if it returns', async () => {
 			serveThreads(thread('t1', restMessage('m1', 1)));
 			const store = useChatPreviewsStore();
 			store.sync([
@@ -479,7 +481,7 @@ describe('chat-previews store', () => {
 			]);
 			await flushPromises();
 
-			expect(fetchThreadsMock).toHaveBeenCalledTimes(2);
+			expect(fetchThreadsMock).toHaveBeenCalledOnce();
 			expect(store.lastMessages.t1?.id).toBe('m1');
 		});
 	});

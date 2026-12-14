@@ -38,17 +38,17 @@ socket exists. It is told who the agent is, which tells their own messages
 apart: their chat account's contact, or before it answers the webitel contact
 whose subject is their user id, which is the same contact.
 
-**The listed chats are read by id**, those not read yet in
-`fetchThreads({ ids })` pages of 100, whenever the list changes. That read gives
-each row its last message and unread count. A chat the answer leaves out, or a
-page that fails, is read again on the next change of the list. The list is the
-task feed: the store shows only threads the list holds, though the previews hear
-of every thread the agent is in.
+**The listed chats are read by id**, those the previews do not hold yet, in
+`fetchThreads({ ids })` pages of 100 (the most the API answers), whenever the
+list changes. That read gives each row its last message and unread count. A
+chat the answer leaves out, or a page that fails, is read again on the next
+change of the list. A chat that leaves the list and returns is not read again:
+the previews kept following it. The list is the task feed: the store shows only
+threads the list holds, though the previews hear of every thread the agent is
+in.
 
-**A system notice is never a row's last message**: when the previews' newest
-message is one, the row keeps the message before it. A chat whose newest
-message, when it is first read, is a system notice shows none until someone
-writes.
+**A row's last message is the thread's newest**, whatever it is: a system notice
+(a member joined, the chat was transferred) shows its time and no text.
 
 **A read drops the count at once.** A chat session's timeline is given the
 previews, and tells them when it read the thread.

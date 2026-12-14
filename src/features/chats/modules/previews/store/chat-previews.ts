@@ -5,6 +5,7 @@ import {
 } from '@webitel/chat-web-sdk';
 import { acceptHMRUpdate, defineStore } from 'pinia';
 import { computed, onScopeDispose, shallowRef, watch } from 'vue';
+
 import { useUserinfoStore } from '../../../../userinfo/stores/userinfoStore';
 import { threadsService } from '../../../api/chatSdk';
 import { getChatsSocketClient } from '../../../composables/useChatsSocket';
@@ -15,7 +16,7 @@ import type { LastMessage } from '../types/ChatPreview.types';
 
 const NO_THREADS: ReadonlySet<string> = new Set();
 
-/** As many threads as one read carries (as for the snoozed ones). */
+/** The threads API answers at most 100 threads per read (`size` <= 100). */
 const SEED_PAGE_SIZE = 100;
 
 const toPages = (threadIds: string[]) =>
@@ -34,9 +35,9 @@ const toPages = (threadIds: string[]) =>
  * (ADR-0007), while a chat preview needs its row for every listed chat.
  *
  * The listed chats are read by id, in as few `fetchThreads({ ids })` as a page
- * allows; from there the
- * previews follow the chats socket (new, edited and deleted messages, reads)
- * and re-read what the socket cannot tell, a reconnect included.
+ * allows; from there the previews follow the chats socket (new, edited and
+ * deleted messages, reads) and re-read what the socket cannot tell, a
+ * reconnect included.
  */
 export const useChatPreviewsStore = defineStore('chat-previews', () => {
 	const accountStore = useChatAccountStore();
@@ -60,45 +61,11 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 	// threads the list is showing: the socket carries every thread the agent is
 	// in, and only these are worth showing
 	const tracked = shallowRef<ReadonlySet<string>>(NO_THREADS);
-	// what each row shows as its last message. Kept apart from the previews'
-	// newest message: a system notice becomes the newest, and the row keeps
-	// the message before it instead
-	const lastMessages = shallowRef<Record<string, LastMessage>>({});
-	const seeded = new Set<string>();
 
 	let previews: IThreadPreviews | null = null;
 	let stopFollowing: (() => void) | null = null;
-
-	function showLastMessages(next: ThreadPreviewsSnapshot) {
-		let changed = false;
-		const shown = {
-			...lastMessages.value,
-		};
-		for (const threadId of tracked.value) {
-			const newest = next.byThread[threadId]?.lastMessage;
-			const lastMessage = newest && toLastMessage(newest);
-			if (!lastMessage) continue;
-			const current = shown[threadId];
-			if (
-				current?.id === lastMessage.id &&
-				current.body === lastMessage.body &&
-				current.at === lastMessage.at
-			)
-				continue;
-			shown[threadId] = lastMessage;
-			changed = true;
-		}
-		if (changed) lastMessages.value = shown;
-	}
-
-	function follow(next: IThreadPreviews) {
-		previews = next;
-		stopFollowing = next.subscribe(() => {
-			snapshot.value = next.getSnapshot();
-			showLastMessages(snapshot.value);
-		});
-		snapshot.value = next.getSnapshot();
-	}
+	// the threads asked for and not answered yet, by the current previews
+	let requested = new Set<string>();
 
 	function stop() {
 		stopFollowing?.();
@@ -106,41 +73,45 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 		stopFollowing = null;
 		previews = null;
 		snapshot.value = null;
-		seeded.clear();
+		requested = new Set();
 	}
+
+	/** Whether the previews hold a thread as the server answered for it. */
+	const isHeld = (current: IThreadPreviews, threadId: string) =>
+		current.getSnapshot().byThread[threadId]?.unreadCount !== undefined;
 
 	/**
-	 * Reads one page of listed chats. A chat the answer leaves out, or a page
-	 * that fails, is read again the next time the list changes rather than
-	 * hammering the endpoint; its row shows nothing meanwhile.
+	 * Reads the listed chats the previews do not hold yet, a page at a time.
+	 * A chat the answer leaves out, or a page that fails, is read again the
+	 * next time the list changes; its row shows nothing meanwhile.
 	 */
-	async function seedPage(current: IThreadPreviews, threadIds: string[]) {
-		let answered: ReadonlySet<string> = NO_THREADS;
-		try {
-			const { items = [] } = await threadsService.fetchThreads({
-				ids: threadIds,
-				size: threadIds.length,
-			});
-			// the previews were rebuilt while the request was in flight, and
-			// the new ones read for themselves
-			if (current !== previews) return;
-			current.seed(items);
-			answered = new Set(items.map((item) => item.id));
-		} catch {
-			if (current !== previews) return;
-		}
-		for (const threadId of threadIds) {
-			if (!answered.has(threadId)) seeded.delete(threadId);
-		}
-	}
-
-	/** Reads the listed chats the previews do not hold yet, a page at a time. */
-	async function seed(threadIds: string[]) {
+	function seed(threadIds: Iterable<string>) {
 		const current = previews;
-		const unseeded = threadIds.filter((threadId) => !seeded.has(threadId));
-		if (!current || !unseeded.length) return;
-		for (const threadId of unseeded) seeded.add(threadId);
-		await Promise.all(toPages(unseeded).map((page) => seedPage(current, page)));
+		if (!current) return;
+		const inFlight = requested;
+		const unread = [
+			...threadIds,
+		].filter(
+			(threadId) => !isHeld(current, threadId) && !inFlight.has(threadId),
+		);
+		for (const page of toPages(unread)) {
+			for (const threadId of page) inFlight.add(threadId);
+			threadsService
+				.fetchThreads({
+					ids: page,
+					size: page.length,
+				})
+				.then(({ items = [] }) => {
+					// rebuilt meanwhile: the new previews read for themselves
+					if (current === previews) current.seed(items);
+				})
+				.catch(() => {
+					// not held, so the next change of the list asks again
+				})
+				.finally(() => {
+					for (const threadId of page) inFlight.delete(threadId);
+				});
+		}
 	}
 
 	// Built once the chats socket exists, and again only if who the agent is
@@ -154,16 +125,17 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 		([socket]) => {
 			stop();
 			if (!socket) return;
-			follow(
-				createThreadPreviews({
-					socket,
-					self: self.value,
-					threadsService,
-				}),
-			);
-			void seed([
-				...tracked.value,
-			]);
+			const next = createThreadPreviews({
+				socket,
+				self: self.value,
+				threadsService,
+			});
+			previews = next;
+			snapshot.value = next.getSnapshot();
+			stopFollowing = next.subscribe(() => {
+				snapshot.value = next.getSnapshot();
+			});
+			seed(tracked.value);
 		},
 		{
 			immediate: true,
@@ -172,24 +144,24 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 
 	onScopeDispose(stop);
 
-	/**
-	 * Aligns the store with the chats the list shows: forgets the ones that
-	 * left and reads the ones that arrived.
-	 */
+	/** Follows the chats the list shows, and reads the ones it does not hold. */
 	function sync(threadIds: string[]) {
-		const current = new Set(threadIds);
-		let shown = lastMessages.value;
-		for (const threadId of tracked.value) {
-			if (current.has(threadId)) continue;
-			seeded.delete(threadId);
-			const { [threadId]: _dropped, ...rest } = shown;
-			shown = rest;
-		}
-		lastMessages.value = shown;
-		tracked.value = current;
-		if (snapshot.value) showLastMessages(snapshot.value);
-		void seed(threadIds);
+		tracked.value = new Set(threadIds);
+		seed(threadIds);
 	}
+
+	/**
+	 * What each listed row shows as its last message: the thread's newest,
+	 * whatever it is (a system notice shows no text).
+	 */
+	const lastMessages = computed(() => {
+		const byThread: Record<string, LastMessage> = {};
+		for (const threadId of tracked.value) {
+			const newest = snapshot.value?.byThread[threadId]?.lastMessage;
+			if (newest) byThread[threadId] = toLastMessage(newest);
+		}
+		return byThread;
+	});
 
 	/**
 	 * Unread messages per listed chat, from the server and counted on from live
