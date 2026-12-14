@@ -11,7 +11,6 @@ import { useUserinfoStore } from '../../userinfo/stores/userinfoStore';
 import { threadsService } from '../api/chatSdk';
 import { getChatsSocketClient } from '../composables/useChatsSocket';
 import { findSelfMemberId } from '../scripts/findSelfMemberId';
-import { toSelfContact } from '../scripts/toSelfContact';
 import type { ChatMessage, IThread } from '../types/ChatSession.types';
 import { useChatAccountStore } from './chat-account';
 import { disposeChatVariables } from './chat-variables';
@@ -91,10 +90,7 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 				// who the operator is, for the timeline's own rules (reads it
 				// already has, among them); known from the user id before the
 				// chat account answers, so the chat never waits for it
-				self: toSelfContact({
-					account: accountStore.account,
-					webitelUserId: userinfoStore.userId,
-				}),
+				self: accountStore.selfContact,
 				pageSize: PAGE_SIZE,
 			});
 			timeline = next;
