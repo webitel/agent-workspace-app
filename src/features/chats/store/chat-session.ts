@@ -69,13 +69,19 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 		timeline = null;
 	}
 
-	// the coordinator disposes a session whose chat left the list (ADR-0007)
-	onScopeDispose(stopTimeline);
+	// the coordinator disposes a session whose chat left the list (ADR-0007),
+	// possibly while it is still loading
+	let disposed = false;
+	onScopeDispose(() => {
+		disposed = true;
+		stopTimeline();
+	});
 
 	/**
 	 * Reads the thread, then follows it: the timeline subscribes to the chats
 	 * socket before its first page is read, so a message that arrives
-	 * meanwhile is kept.
+	 * meanwhile is kept. The thread shows only once its history loaded, so a
+	 * chat whose history failed offers no composer to send from.
 	 */
 	async function load() {
 		if (initialized.value || isLoading.value) return;
@@ -87,15 +93,22 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 		isLoading.value = true;
 		error.value = null;
 		try {
-			const fetchedThread = await threadsService.fetchThread(chatId);
-			thread.value = fetchedThread;
+			// the account is read once at startup and shared: this waits for
+			// that read, or asks again if it failed
+			const [account, fetchedThread] = await Promise.all([
+				accountStore.load(),
+				threadsService.fetchThread(chatId),
+			]);
+			// the chat left the list meanwhile, and its store with it
+			if (disposed) return;
 			follow(
 				createThreadTimeline({
 					thread: fetchedThread,
 					socket,
 					// tells the operator's messages apart for the timeline's own
-					// rules; the view still decides sides by `selfMemberId`
-					self: accountStore.account?.contact,
+					// rules (reads it already has, among them); the view still
+					// decides sides by `selfMemberId`
+					self: account?.contact,
 					pageSize: PAGE_SIZE,
 					// a read drops the chat's unread count in the list at once
 					previews: {
@@ -104,8 +117,11 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 				}),
 			);
 			await timeline?.load();
+			// disposing it stopped the timeline already
+			if (disposed) return;
 			const loadError = snapshot.value?.error;
 			if (loadError) throw new Error(loadError);
+			thread.value = fetchedThread;
 			initialized.value = true;
 		} catch (err) {
 			stopTimeline();
@@ -138,13 +154,14 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 	/**
 	 * Sends through the timeline, which shows the message at once. A send that
 	 * fails is taken off the screen again and rejects, so the composer keeps
-	 * the text: there is no retry in the UI yet (DES-782).
+	 * the text: there is no retry in the UI yet (DES-782). Rejects as well
+	 * before the chat loaded: there is nothing to send through.
 	 */
 	async function sendThrough(
 		send: (current: IThreadTimeline) => Promise<void>,
 	) {
 		const current = timeline;
-		if (!current) return;
+		if (!current) throw new Error('The chat is not loaded');
 		const shownBefore = new Set(current.getSnapshot().messages);
 		try {
 			await send(current);
