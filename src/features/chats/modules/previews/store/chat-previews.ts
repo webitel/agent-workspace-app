@@ -6,10 +6,8 @@ import {
 import { acceptHMRUpdate, defineStore } from 'pinia';
 import { computed, onScopeDispose, shallowRef, watch } from 'vue';
 
-import { useUserinfoStore } from '../../../../userinfo/stores/userinfoStore';
 import { threadsService } from '../../../api/chatSdk';
 import { getChatsSocketClient } from '../../../composables/useChatsSocket';
-import { toSelfContact } from '../../../scripts/toSelfContact';
 import { useChatAccountStore } from '../../../store/chat-account';
 import { useChatsStore } from '../../../store/chats';
 import { toLastMessage } from '../scripts/toLastMessage';
@@ -41,20 +39,13 @@ const toPages = (threadIds: string[]) =>
 export const useChatPreviewsStore = defineStore('chat-previews', () => {
 	const chatsStore = useChatsStore();
 	const accountStore = useChatAccountStore();
-	const userinfoStore = useUserinfoStore();
 
-	// who the agent is: the previews tell their own messages apart by it, so
-	// they do not count as unread. Known from the user id before the chat
-	// account answers, which names the same contact
-	const self = computed(() =>
-		toSelfContact({
-			account: accountStore.account,
-			webitelUserId: userinfoStore.userId,
-		}),
-	);
-	const selfKey = computed(() =>
-		self.value ? `${self.value.iss}|${self.value.sub}` : '',
-	);
+	// who the agent is, as a value: the previews tell the agent's own messages
+	// apart by it, so they do not count as unread
+	const selfKey = computed(() => {
+		const self = accountStore.selfContact;
+		return self ? `${self.iss}|${self.sub}` : '';
+	});
 
 	// the SDK's own snapshot: a new object only after something changed
 	const snapshot = shallowRef<ThreadPreviewsSnapshot | null>(null);
@@ -116,7 +107,7 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 			if (!socket) return;
 			const next = createThreadPreviews({
 				socket,
-				self: self.value,
+				self: accountStore.selfContact,
 				threadsService,
 			});
 			previews = next;
