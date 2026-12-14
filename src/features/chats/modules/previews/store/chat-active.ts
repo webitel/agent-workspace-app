@@ -69,6 +69,10 @@ export const useChatActiveStore = defineStore('chat-active', () => {
 		onlyUnread.value = !onlyUnread.value;
 	}
 
+	function setOnlyUnread(value: boolean) {
+		onlyUnread.value = value;
+	}
+
 	return {
 		// state
 		onlyUnread,
@@ -82,6 +86,7 @@ export const useChatActiveStore = defineStore('chat-active', () => {
 
 		// actions
 		toggleOnlyUnread,
+		setOnlyUnread,
 	};
 });
 
