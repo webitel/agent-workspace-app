@@ -64,8 +64,6 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 
 	let previews: IThreadPreviews | null = null;
 	let stopFollowing: (() => void) | null = null;
-	// the threads asked for and not answered yet, by the current previews
-	let requested = new Set<string>();
 
 	function stop() {
 		stopFollowing?.();
@@ -73,45 +71,39 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 		stopFollowing = null;
 		previews = null;
 		snapshot.value = null;
-		requested = new Set();
 	}
 
-	/** Whether the previews hold a thread as the server answered for it. */
-	const isHeld = (current: IThreadPreviews, threadId: string) =>
-		current.getSnapshot().byThread[threadId]?.unreadCount !== undefined;
+	/**
+	 * Reads one page of listed chats into the previews. A chat the answer
+	 * leaves out, or a page that fails, is not held, so the next change of the
+	 * list asks for it again; its row shows nothing meanwhile.
+	 */
+	async function seedPage(threadIds: string[]) {
+		try {
+			const { items = [] } = await threadsService.fetchThreads({
+				ids: threadIds,
+				size: threadIds.length,
+			});
+			// the previews may have been rebuilt meanwhile: the server's answer
+			// holds for them too
+			previews?.seed(items);
+		} catch {
+			// not held, so the next change of the list asks again
+		}
+	}
 
 	/**
-	 * Reads the listed chats the previews do not hold yet, a page at a time.
-	 * A chat the answer leaves out, or a page that fails, is read again the
-	 * next time the list changes; its row shows nothing meanwhile.
+	 * Reads the listed chats the previews do not hold yet, a page at a time. A
+	 * thread they hold with an unread count was answered for; one they heard of
+	 * only from the socket has none until they read it.
 	 */
 	function seed(threadIds: Iterable<string>) {
-		const current = previews;
-		if (!current) return;
-		const inFlight = requested;
-		const unread = [
+		const held = previews?.getSnapshot().byThread;
+		if (!held) return;
+		const unheld = [
 			...threadIds,
-		].filter(
-			(threadId) => !isHeld(current, threadId) && !inFlight.has(threadId),
-		);
-		for (const page of toPages(unread)) {
-			for (const threadId of page) inFlight.add(threadId);
-			threadsService
-				.fetchThreads({
-					ids: page,
-					size: page.length,
-				})
-				.then(({ items = [] }) => {
-					// rebuilt meanwhile: the new previews read for themselves
-					if (current === previews) current.seed(items);
-				})
-				.catch(() => {
-					// not held, so the next change of the list asks again
-				})
-				.finally(() => {
-					for (const threadId of page) inFlight.delete(threadId);
-				});
-		}
+		].filter((threadId) => held[threadId]?.unreadCount === undefined);
+		for (const page of toPages(unheld)) void seedPage(page);
 	}
 
 	// Built once the chats socket exists, and again only if who the agent is
