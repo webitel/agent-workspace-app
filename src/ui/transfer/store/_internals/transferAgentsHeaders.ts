@@ -1,6 +1,12 @@
 import type { DatalistTableHeader } from '@webitel/ui-datalist';
 
-import { TRANSFER_STATUS_COLUMN_WIDTH } from './transferStatusColumnWidth';
+/**
+ * @author Oleksandr Palonnyi
+ * the status column is 150px in the Figma "Transfer Call" frame. wt-table
+ * reads a header's `width` as the column's min-width, not a fixed width
+ * [WS-95](https://webitel.atlassian.net/browse/WS-95)
+ */
+const STATUS_COLUMN_WIDTH = '150px';
 
 export const transferAgentsHeaders: DatalistTableHeader[] = [
 	{
@@ -14,7 +20,7 @@ export const transferAgentsHeaders: DatalistTableHeader[] = [
 		locale: 'reusable.status',
 		show: true,
 		field: 'status',
-		width: TRANSFER_STATUS_COLUMN_WIDTH,
+		width: STATUS_COLUMN_WIDTH,
 	},
 	{
 		value: 'teamName',
