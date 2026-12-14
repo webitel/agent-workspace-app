@@ -33,16 +33,20 @@ describe('toLastMessage', () => {
 	});
 
 	// a system notice is nobody's message: it must not replace the real last one
-	it('skips system notices', () => {
-		expect(
-			toLastMessage(
-				buildMessage({
-					system: {
-						memberJoined: {},
-					},
-				}),
-			),
-		).toBeUndefined();
+	it('shows a system notice without text or sender', () => {
+		const lastMessage = toLastMessage(
+			buildMessage({
+				type: 'system',
+				body: '',
+				sender: undefined,
+				system: {
+					memberJoined: {},
+				},
+			}),
+		);
+
+		expect(lastMessage.body).toBeUndefined();
+		expect(lastMessage.senderContact).toBeUndefined();
 	});
 
 	it('keeps a deleted message in place, without a body', () => {
@@ -53,8 +57,8 @@ describe('toLastMessage', () => {
 			}),
 		);
 
-		expect(lastMessage?.id).toBe('m1');
-		expect(lastMessage?.body).toBeUndefined();
+		expect(lastMessage.id).toBe('m1');
+		expect(lastMessage.body).toBeUndefined();
 	});
 
 	// chat-web-sdk gives 0 when the message carried no time
