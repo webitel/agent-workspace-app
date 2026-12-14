@@ -214,3 +214,182 @@ and the waiting block is replaced by the countdown. Whether
 `distribute.communication.thread.channel` arrives on a live instance is not yet
 checked; if it does not, the Channel line simply stays hidden. The call-side
 gaps are unchanged.
+
+## Amendment (2026-12-09): one time to accept for both channels
+
+[WS-32](https://webitel.atlassian.net/browse/WS-32) (calls, US_14.01). On
+2026-11-03 the product changed what the line under the contact means, for both
+channels on the same day: AC_14.01.04 (calls) and AC_06.01.05 (chats) now read
+word for word alike. The card shows "Time to accept", a countdown from the
+team's accept timeout (Call accept timeout for a call, Chat accept timeout for a
+chat) down to zero, and an animated line that fills as that timeout runs out:
+green to 33% of it passed, yellow to 66%, red above. Neither AC keeps the
+client's waiting time.
+
+**Why this amendment replaces part of the previous one.** WS-19 reached main
+first and taught the existing waiting block to count down: `isCountdown` on
+`OfferCardContent` switched `useWaitingTime` from counting up to counting down,
+and the chat kept the four-segment bar. WS-32 was built in parallel, before that
+merge, as a separate `useTimeToAccept` with an animated line. Merging the two
+left both models in the same contract (`waitingSince` / `maxWaitSec` /
+`isCountdown` beside `offeredAt` / `acceptTimeoutSec`) and two components for
+one block. Since both ACs now describe one behaviour, the card keeps one model.
+
+**One model, the elapsed wait is gone.** `OfferCardContent` carries `offeredAt`
+(epoch ms the offer reached the agent) and `acceptTimeoutSec` (seconds); the
+fields `waitingSince`, `maxWaitSec` and `isCountdown` are removed.
+`useTimeToAccept` with `offer-time-to-accept` replace `useWaitingTime` with
+`offer-waiting-time`, which are deleted with their tests. The line's colour
+step is `TimeToAcceptLevel` in `enums/TimeToAcceptLevel.enum.ts`, where the
+naming convention keeps `as const` scales, rather than inside the composable as
+`WaitingLevel` was. Counting up has no user left: the call was its last one. `ui.reusable.waitTime` stays, because the
+self-assigned calls table still uses it.
+
+**One animated line, not four segments.** Both ACs ask for a line that fills,
+so the chat's segments (filled by `Math.ceil` per quarter) give way to a
+single fill whose width follows the share of the timeout passed, with a
+one-second linear transition to match the one-second clock. The share is
+floored to whole percent, so the spec's bands hold exactly: 33 is green,
+34 is yellow, 66 yellow, 67 red.
+
+**Both channels count from `offeringAt`.** The same SDK `Task` stands behind
+both offers; a call reaches it through `call.task`. Two epochs were on the
+table:
+
+- `createdAt`: the `distribute` frame, when the call-center picked this agent.
+  Always set once the task exists, but it comes before the agent is actually
+  offered, so the countdown would start early, and on a re-offer of the same
+  task it stays at the first distribution.
+- `offeringAt`: the `offering` frame, when the offer reaches this agent. This is
+  the accept window the timeout measures. It resets on every re-offer, which is
+  why the absent-field rule above refused it as a *waiting* epoch and why it is
+  right for a *deadline*.
+
+Chats could only use `offeringAt`: a chat offer exists only once
+`offeringAt > 0` (`isIncomingChatOffer`). Calls take the same field so one
+concept has one source. A call's card appears on SIP `ringing`, which can come
+before the `offering` frame; the late frame still reaches the card, because
+`cli.agent` is wrapped in `reactive` and `call.task` is the same `Task`
+instance the agent mutates. The SDK handles `offering` for every channel
+(`Agent.onChannelEvent`). Confirmed on a live queue call (2026-12-09): the
+`offering` frame arrives for calls, `call.task.offeringAt` is set and the
+call's time to accept counts down as specified. If a backend change ever
+stops sending that frame for calls, the call's block hides rather than
+counting from a wrong epoch; calls would then have to count from `createdAt`,
+with this paragraph rewritten to say why the channels differ.
+
+**No deadline, no block.** A call that did not come from a queue has no task; a
+task with `offeringAt` or `acceptTimeoutSec` still `0` has no known deadline.
+Both producers map `0` to `undefined` and the block is hidden, as the
+absent-field rule above says, rather than counting down from nothing.
+
+**The queue of a call is `queueName` only.** The merge briefly mapped the call's
+queue onto `source` again, the shape from before the 2026-11-24 amendment.
+`source` stays the chat's gateway: `offer-identity` draws it beside the
+identifier and the OS notification puts it in its title, so a call queue there
+would show twice on the card and leak into the notification's title.
+
+**One locale key.** Both channels label the block with
+`ui.notifications.offer.timeToAccept`. WS-19 and WS-32 each added it; the
+texts merged were WS-19's, already reviewed, so the WS-32 variants in `pl`,
+`ro` and `vi` were dropped.
+
+**Accept on a call still opens the call window.** AC_14.01.02 says the agent
+stays where they were, like AC_06.01.02 for chats. Calls follow WS-87 instead:
+accepting from the card opens the call's window and keeps a return target.
+This amendment does not change that; which of the two holds is an open question
+for the product.
+
+**Not changed here, on purpose.** Each is outside this story and is noted so it
+is not mistaken for an oversight:
+
+- `subscribeToOffers` and `subscribeToCallInProgress` in the calls store start
+  their watchers outside `storeScope.run`, unlike the chats store.
+- Both stores' `subscribeToOffers` watch with `deep: true`, which walks the
+  whole SDK object on every change. A shallower watch is a refactor of its
+  own. (Their shared shape is now `offersStore.reconcile`; see the next
+  amendment.)
+- The countdown subtracts a server timestamp from the local clock, as every
+  timer here does (`useElapsedSec`), so clock skew shifts it.
+
+Of the Known gaps, `max_wait_time` and the queue-entry epoch no longer apply to
+either channel. Still open: the count of further matched contacts for the `+N`
+chip (AC_14.01.06, AC_06.01.07; WS-16), and whether `team_accept_timeout` on
+the distribute event carries the Call or the Chat accept timeout by channel,
+which the card assumes and has not been checked against the admin settings.
+
+## Amendment (2026-12-09): a call offer carries its variables, and the producers share what they repeated
+
+[WS-32](https://webitel.atlassian.net/browse/WS-32) (calls, US_14.01). The
+2026-11-24 amendment gave the card a variables block, but only the chat filled
+it, so a call's card ended at the queue line. The block, its three-line
+collapse and the details divider were already channel-neutral; only the call's
+mapper was missing. Adding it would have repeated the chat's variable mapping,
+so the two producers were read side by side and what they repeated was moved
+to one place.
+
+**A call shows its own variables.** `toCallOfferContent` fills `variables`
+from `call.variables`. With none, the field is absent and the card renders no
+variables block, as for a chat.
+
+**The same set as the call's Info tab.** A call offers two sources, and
+ADR-0009 already chose between them for the Info tab: the call's payload
+(`call.variables`, what the flow exports onto the call), not the queue task's
+distribution variables (`call.task.variables`). The card follows that choice
+so the agent sees one set of variables before and after accepting. It also
+means every call has them, a manual or internal call included, while a task
+exists only for a queue call; and the payload is set on `ringing`, so the
+block is there from the card's first render. The SDK declares the payload as a
+`Map<string, string>` but assigns a plain object, so the mapper casts it, as
+`call-info.vue` does.
+
+**Calls and chats read different sources, on purpose.** A chat's card reads the
+task's variables, a call's card the call's. This mirrors ADR-0006 and ADR-0009,
+which made the same split for the two Info tabs; a reader comparing the two
+mappers should land here, not "fix" one to match the other.
+
+**One variable mapping.** `toOfferVariables` in `features/variables/scripts`
+turns a key/value map into the card's lines through `formatVariableValue`, in
+the map's order, and gives `undefined` for an empty map. Both mappers call it;
+each keeps only the choice of source. It sits beside `toVariableRows`, the
+same conversion for the Info tab's table.
+
+**One reconciliation.** Both stores' `subscribeToOffers` ran the same two
+steps on every feed change: `retainOnly` for the channel, then `notify` for
+each live interaction. `offersStore.reconcile(kind, offers)` now runs them, in
+that order, and each producer only maps its feed to `Offer`s. `retainOnly` and
+`notify` stay public for a single offer.
+
+**Left per channel, on purpose.** What the two producers still do apart is
+what the channels do apart:
+
+- `offeredAt` / `acceptTimeoutSec`: the same two reads of a `Task`, but a
+  shared helper would need a module that knows the SDK and that both features
+  import; none exists, and `ui/notifications` must stay free of the SDK.
+- name, identifier, gateway, last message: different SDK fields and different
+  ACs per channel.
+- Accept, Decline, the body click and `isHidden`: Accept opens a call's window
+  (WS-87) but leaves the agent in place for a chat; only a call hides its card
+  while its window is open (WS-105).
+- the watch's `deep: true` and the calls store's watch outside `storeScope`
+  (see "Not changed here" above).
+
+### Alternatives considered
+
+**The task's variables, as for a chat.** One source for both mappers, and the
+SDK strips `cc_*` from them. Refused: a call not from a queue would show none,
+and the card would disagree with the Info tab the agent opens next.
+
+**Both sets, merged.** For a queue call the two largely overlap, so most keys
+would show twice in a three-line block; ADR-0009 refused the same merge.
+
+### Consequences
+
+The SDK does not strip `cc_*` keys from the call's payload as it does from a
+task's, and neither the card nor the Info tab filters them, so the two views
+agree. Not yet seen on a live call whether the payload carries service keys;
+if they crowd the first three lines, filtering belongs to both views at once.
+
+US_06.02 ([WS-66](https://webitel.atlassian.net/browse/WS-66)) will let Flow
+pick which variables reach a chat's card. Until a call-side counterpart exists,
+a call's card shows every variable of the payload.

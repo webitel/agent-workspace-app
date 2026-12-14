@@ -185,7 +185,7 @@ async function mockThread(
 	await page.route(`**/api/v1/${THREAD_ID}/messages**`, async (route) => {
 		const url = new URL(route.request().url());
 		requests.push(url);
-		const isOlderPage = url.searchParams.has('cursor_id');
+		const isOlderPage = url.searchParams.has('cursor.id');
 		await route.fulfill({
 			status: 200,
 			contentType: 'application/json',
@@ -336,6 +336,30 @@ test.describe('chat thread', () => {
 		).toHaveCount(0);
 	});
 
+	test('reads the thread up to the newest message on open', async ({
+		page,
+		socket,
+	}) => {
+		await mockThread(page);
+		const reads: unknown[] = [];
+		await page.route(`**/api/v1/threads/${THREAD_ID}/read`, async (route) => {
+			reads.push(route.request().postDataJSON());
+			await route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: '{}',
+			});
+		});
+		await openChat(page, socket);
+
+		// history messages carry no thread id, so the read goes through the thread
+		await expect
+			.poll(() => reads)
+			.toContainEqual({
+				id: 'msg-3',
+			});
+	});
+
 	test.describe('between colleagues', () => {
 		const internalMembers = [
 			SIGNED_IN_AGENT,
@@ -463,7 +487,7 @@ test.describe('chat thread', () => {
 		await expect
 			.poll(() =>
 				requests.some(
-					(url) => url.searchParams.get('cursor_id') === 'cursor-older',
+					(url) => url.searchParams.get('cursor.id') === 'cursor-older',
 				),
 			)
 			.toBe(true);
@@ -630,9 +654,12 @@ test.describe('chat thread', () => {
 			await snooze.click();
 
 			await expect(snooze).toHaveCount(0);
-			expect(calls).toEqual([
-				'POST',
-			]);
+			// the button leaves at once (optimistic); the request follows
+			await expect
+				.poll(() => calls)
+				.toEqual([
+					'POST',
+				]);
 			await expect(page.locator('.chat-history')).toBeVisible();
 			await expect(listTab(page, 'Snoozed').locator('.wt-badge')).toHaveText(
 				'1',

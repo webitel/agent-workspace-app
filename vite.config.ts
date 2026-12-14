@@ -52,6 +52,10 @@ export default ({ mode }) => {
 				'vidstack/player',
 				'vidstack/player/ui',
 				'vidstack/elements',
+				// ui-sdk's lazily loaded wt-notifications-bar imports useToast; not
+				// pre-bundled, it gets its own copy of PrimeVue's toast symbol, can't
+				// inject the ToastService ui-sdk installed, and no toast ever shows (WS-209)
+				'primevue/usetoast',
 			],
 		},
 		server: {

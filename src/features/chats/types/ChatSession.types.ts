@@ -3,6 +3,7 @@ export type {
 	IContact,
 	ILeftThread,
 	IMessage,
+	ISocketMessage,
 	IThread,
 	MessageHistorySearchParams,
 	MessageHistorySearchResult,

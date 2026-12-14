@@ -118,6 +118,11 @@ const endButton = (page: Page) =>
 		name: 'End chat',
 	});
 
+const transferButton = (page: Page) =>
+	page.getByRole('button', {
+		name: 'Transfer chat',
+	});
+
 test.describe('chat top bar', () => {
 	test.beforeEach(() => {
 		test.setTimeout(60_000);
@@ -156,14 +161,24 @@ test.describe('chat top bar', () => {
 		await expect(endButton(page)).toHaveCount(0);
 	});
 
-	test('keeps transfer in place but disabled', async ({ page, socket }) => {
+	test('lets an active chat be transferred (AC_06.04.01)', async ({
+		page,
+		socket,
+	}) => {
 		await openActiveChat(page, socket);
 
-		await expect(
-			page.getByRole('button', {
-				name: 'Transfer chat',
-			}),
-		).toBeDisabled();
+		await expect(transferButton(page)).toBeEnabled();
+	});
+
+	test('disables transfer once post-processing starts', async ({
+		page,
+		socket,
+	}) => {
+		await openActiveChat(page, socket);
+
+		startPostProcessing(socket, 59);
+
+		await expect(transferButton(page)).toBeDisabled();
 	});
 
 	test('ends the chat by closing its task, on the first click', async ({

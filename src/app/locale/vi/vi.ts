@@ -37,6 +37,10 @@ export default {
 				runFlowSuccess: 'Khởi chạy sơ đồ thành công',
 				runFlowError: 'Không thể khởi chạy sơ đồ',
 			},
+			connectionQuality: {
+				low: 'Đã phát hiện chất lượng mạng kém trong cuộc gọi',
+				medium: 'Đã phát hiện độ trễ mạng trong cuộc gọi',
+			},
 		},
 		reusable: {
 			run: 'Chạy',
