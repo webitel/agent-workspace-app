@@ -8,7 +8,7 @@ const NEXT_DISTRIBUTE_AT = Date.UTC(2026, 11, 10, 15, 30);
 const draft = (overrides: Partial<ReportingDraft> = {}): ReportingDraft => ({
 	isSuccessful: true,
 	description: 'called back',
-	isNextCallScheduled: true,
+	isNextDistributionScheduled: true,
 	nextDistributeAt: NEXT_DISTRIBUTE_AT,
 	...overrides,
 });
@@ -22,10 +22,10 @@ describe('toReportingRequest', () => {
 		localStorage.removeItem('user-timezone-setting');
 	});
 
-	it('sends a success with its description and no next call', () => {
+	it('sends a success with its description and no next distribution', () => {
 		expect(
 			toReportingRequest(draft(), {
-				canScheduleNextCall: true,
+				canScheduleNextDistribution: true,
 			}),
 		).toEqual({
 			success: true,
@@ -33,14 +33,14 @@ describe('toReportingRequest', () => {
 		});
 	});
 
-	it('schedules the next call for a failure on a member call, as naive UTC', () => {
+	it('schedules the next distribution for a failure on a member call, as naive UTC', () => {
 		expect(
 			toReportingRequest(
 				draft({
 					isSuccessful: false,
 				}),
 				{
-					canScheduleNextCall: true,
+					canScheduleNextDistribution: true,
 				},
 			),
 		).toEqual({
@@ -50,27 +50,27 @@ describe('toReportingRequest', () => {
 		});
 	});
 
-	it('does not schedule the next call when the agent chose not to', () => {
+	it('does not schedule the next distribution when the agent chose not to', () => {
 		const request = toReportingRequest(
 			draft({
 				isSuccessful: false,
-				isNextCallScheduled: false,
+				isNextDistributionScheduled: false,
 			}),
 			{
-				canScheduleNextCall: true,
+				canScheduleNextDistribution: true,
 			},
 		);
 
 		expect(request).not.toHaveProperty('nextDistributeAt');
 	});
 
-	it('does not schedule the next call for a call with no member behind it', () => {
+	it('does not schedule the next distribution for a call with no member behind it', () => {
 		const request = toReportingRequest(
 			draft({
 				isSuccessful: false,
 			}),
 			{
-				canScheduleNextCall: false,
+				canScheduleNextDistribution: false,
 			},
 		);
 

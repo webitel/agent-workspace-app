@@ -1,7 +1,7 @@
 export interface ReportingDraft {
 	isSuccessful: boolean;
 	description: string;
-	isNextCallScheduled: boolean;
+	isNextDistributionScheduled: boolean;
 	nextDistributeAt: number;
 }
 

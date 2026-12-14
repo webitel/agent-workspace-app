@@ -18,24 +18,24 @@
 				/>
 			</div>
 
-			<template v-if="canChooseNextCall">
+			<template v-if="canChooseNextDistribution">
 				<h3 class="the-reporting__question ws-typo-body-1-bold">
 					{{ t('ui.processing.reporting.nextDistributeAtTitle') }}
 				</h3>
 				<div class="the-reporting__choice">
 					<wt-radio
-						v-model:selected="reporting.isNextCallScheduled"
+						v-model:selected="reporting.isNextDistributionScheduled"
 						:label="t('vocabulary.yes')"
 						:value="true"
 					/>
 					<wt-radio
-						v-model:selected="reporting.isNextCallScheduled"
+						v-model:selected="reporting.isNextDistributionScheduled"
 						:label="t('vocabulary.no')"
 						:value="false"
 					/>
 				</div>
 				<processing-form-datetimepicker
-					v-if="reporting.isNextCallScheduled"
+					v-if="reporting.isNextDistributionScheduled"
 					:model-value="reporting.nextDistributeAt"
 					:min-date="earliestNextDistributeAt"
 					:label="t('ui.processing.reporting.nextDistributeAt')"
@@ -82,8 +82,10 @@ const { t } = useI18n();
 
 const reporting = computed(() => useReportingStore(props.task));
 
-const canChooseNextCall = computed(
-	() => reporting.value.canScheduleNextCall && !reporting.value.isSuccessful,
+const canChooseNextDistribution = computed(
+	() =>
+		reporting.value.canScheduleNextDistribution &&
+		!reporting.value.isSuccessful,
 );
 
 const sendButtonColor = computed<ButtonColor>(() =>

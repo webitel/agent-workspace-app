@@ -7,7 +7,7 @@ import { toReportingRequest } from '../utils/toReportingRequest';
 
 type AttemptId = Task['id'];
 
-export const NEXT_CALL_DEFAULT_DELAY_MS = 60 * 60 * 1000;
+export const NEXT_DISTRIBUTION_DEFAULT_DELAY_MS = 60 * 60 * 1000;
 
 /**
  * @author Oleksandr Palonnyi
@@ -22,12 +22,14 @@ const reportingStores = defineKeyedStore(
 	(_id: AttemptId, task: Task) => {
 		const isSuccessful = ref(true);
 		const description = ref('');
-		const isNextCallScheduled = ref(true);
-		const nextDistributeAt = ref(Date.now() + NEXT_CALL_DEFAULT_DELAY_MS);
+		const isNextDistributionScheduled = ref(true);
+		const nextDistributeAt = ref(
+			Date.now() + NEXT_DISTRIBUTION_DEFAULT_DELAY_MS,
+		);
 		const isSending = ref(false);
 		const isSent = computed(() => task.reportedAt > 0);
 
-		const canScheduleNextCall = computed(() => task.isMember);
+		const canScheduleNextDistribution = computed(() => task.isMember);
 
 		async function send() {
 			if (isSending.value) return;
@@ -36,11 +38,11 @@ const reportingStores = defineKeyedStore(
 				{
 					isSuccessful: isSuccessful.value,
 					description: description.value,
-					isNextCallScheduled: isNextCallScheduled.value,
+					isNextDistributionScheduled: isNextDistributionScheduled.value,
 					nextDistributeAt: nextDistributeAt.value,
 				},
 				{
-					canScheduleNextCall: canScheduleNextCall.value,
+					canScheduleNextDistribution: canScheduleNextDistribution.value,
 				},
 			);
 			try {
@@ -65,11 +67,11 @@ const reportingStores = defineKeyedStore(
 		return {
 			isSuccessful,
 			description,
-			isNextCallScheduled,
+			isNextDistributionScheduled,
 			nextDistributeAt,
 			isSending,
 			isSent,
-			canScheduleNextCall,
+			canScheduleNextDistribution,
 
 			send,
 		};

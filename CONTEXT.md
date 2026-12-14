@@ -164,7 +164,7 @@ A processing form can exist without post-processing (it arrived mid-chat).
 
 **Reporting** — the agent's report on an interaction from a queue with
 post-processing but no processing form: whether it was successful, a
-description, and for a failure, when a member's client is tried next. It is how
+description, and for a failure, the **Next distribution**. It is how
 such a queue lets the agent finish before the deadline. It can be filled in as
 soon as the call is answered, not only in post-processing, and sent again after
 it has been sent. A processing form, when there is one, takes its place. Built
@@ -172,6 +172,13 @@ for calls only: a chat from such a queue still shows no Post-processing tab,
 and its task is released when the deadline passes.
 _Avoid_: "default post-processing form" — it is not a **Processing form**,
 which always comes from the backend.
+
+**Next distribution** — when the queue offers a member's client again after a
+failed attempt, set by the agent in **Reporting**. Only a member has one: a
+call with no member behind it is not tried again.
+_Avoid_: "next call", "next task" — the backend names it `nextDistributeAt`,
+and one name runs from the form to the request. The UI text still says "next
+task", as in `cc-workspaces`.
 
 The Post-processing tab is labelled so by design in both the chat and the Call
 window, but it hosts the processing form or Reporting whenever either exists.

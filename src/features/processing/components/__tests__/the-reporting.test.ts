@@ -94,7 +94,7 @@ const clickRadio = async (
 };
 
 describe('the-reporting', () => {
-	it('asks whether the task was successful, with no next call for a success', () => {
+	it('asks whether the task was successful, with no next distribution for a success', () => {
 		const wrapper = mountReporting(makeTask());
 
 		expect(wrapper.text()).toContain('ui.processing.reporting.isSuccess');
@@ -103,7 +103,7 @@ describe('the-reporting', () => {
 		expect(wrapper.find('.wt-textarea-stub').exists()).toBe(true);
 	});
 
-	it('offers to schedule the next call for a failed member call', async () => {
+	it('offers to schedule the next distribution for a failed member call', async () => {
 		const wrapper = mountReporting(makeTask());
 
 		await clickRadio(wrapper, 1);
@@ -117,7 +117,7 @@ describe('the-reporting', () => {
 		expect(wrapper.find('.datetimepicker-stub').exists()).toBe(false);
 	});
 
-	it('does not offer the next call for a call with no member behind it', async () => {
+	it('does not offer the next distribution for a call with no member behind it', async () => {
 		const wrapper = mountReporting(
 			makeTask({
 				isMember: false,

@@ -7,7 +7,7 @@ import type { Task } from 'webitel-sdk';
 import { mockEmit as emitMock } from '../../../../../test/setup';
 import {
 	disposeReporting,
-	NEXT_CALL_DEFAULT_DELAY_MS,
+	NEXT_DISTRIBUTION_DEFAULT_DELAY_MS,
 	useReportingStore,
 } from '../reporting';
 
@@ -40,7 +40,7 @@ describe('reporting store', () => {
 		emitMock.mockClear();
 	});
 
-	it('starts as a success, with the next call scheduled an hour from now', () => {
+	it('starts as a success, with the next distribution scheduled an hour from now', () => {
 		vi.useFakeTimers();
 		vi.setSystemTime(Date.UTC(2026, 11, 10, 12));
 
@@ -48,21 +48,21 @@ describe('reporting store', () => {
 
 		expect(reporting.isSuccessful).toBe(true);
 		expect(reporting.description).toBe('');
-		expect(reporting.isNextCallScheduled).toBe(true);
+		expect(reporting.isNextDistributionScheduled).toBe(true);
 		expect(reporting.nextDistributeAt).toBe(
-			Date.UTC(2026, 11, 10, 12) + NEXT_CALL_DEFAULT_DELAY_MS,
+			Date.UTC(2026, 11, 10, 12) + NEXT_DISTRIBUTION_DEFAULT_DELAY_MS,
 		);
 		vi.useRealTimers();
 	});
 
 	it('lets a member call schedule the next one, and a non-member call not', () => {
-		expect(store(makeTask()).canScheduleNextCall).toBe(true);
+		expect(store(makeTask()).canScheduleNextDistribution).toBe(true);
 		expect(
 			store(
 				makeTask({
 					isMember: false,
 				}),
-			).canScheduleNextCall,
+			).canScheduleNextDistribution,
 		).toBe(false);
 	});
 
