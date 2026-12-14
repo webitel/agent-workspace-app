@@ -43,9 +43,9 @@ whose subject is their user id, which is the same contact.
 list changes. That read gives each row its last message and unread count. A
 chat the answer leaves out, or a page that fails, is read again on the next
 change of the list. A chat that leaves the list and returns is not read again:
-the previews kept following it. The list is the task feed: the store shows only
-threads the list holds, though the previews hear of every thread the agent is
-in.
+the previews kept following it. The list is the task feed: the store reads the
+chats store's listed threads itself, and only the list's rows ask it for a
+thread, though the previews hear of every thread the agent is in.
 
 **A row's last message is the thread's newest**, whatever it is: a system notice
 (a member joined, the chat was transferred) shows its time and no text.

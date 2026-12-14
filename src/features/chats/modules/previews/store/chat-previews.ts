@@ -11,10 +11,9 @@ import { threadsService } from '../../../api/chatSdk';
 import { getChatsSocketClient } from '../../../composables/useChatsSocket';
 import { toSelfContact } from '../../../scripts/toSelfContact';
 import { useChatAccountStore } from '../../../store/chat-account';
+import { useChatsStore } from '../../../store/chats';
 import { toLastMessage } from '../scripts/toLastMessage';
 import type { LastMessage } from '../types/ChatPreview.types';
-
-const NO_THREADS: ReadonlySet<string> = new Set();
 
 /** The threads API answers at most 100 threads per read (`size` <= 100). */
 const SEED_PAGE_SIZE = 100;
@@ -40,6 +39,7 @@ const toPages = (threadIds: string[]) =>
  * reconnect included.
  */
 export const useChatPreviewsStore = defineStore('chat-previews', () => {
+	const chatsStore = useChatsStore();
 	const accountStore = useChatAccountStore();
 	const userinfoStore = useUserinfoStore();
 
@@ -58,9 +58,6 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 
 	// the SDK's own snapshot: a new object only after something changed
 	const snapshot = shallowRef<ThreadPreviewsSnapshot | null>(null);
-	// threads the list is showing: the socket carries every thread the agent is
-	// in, and only these are worth showing
-	const tracked = shallowRef<ReadonlySet<string>>(NO_THREADS);
 
 	let previews: IThreadPreviews | null = null;
 	let stopFollowing: (() => void) | null = null;
@@ -97,12 +94,12 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 	 * thread they hold with an unread count was answered for; one they heard of
 	 * only from the socket has none until they read it.
 	 */
-	function seed(threadIds: Iterable<string>) {
+	function seed() {
 		const held = previews?.getSnapshot().byThread;
 		if (!held) return;
-		const unheld = [
-			...threadIds,
-		].filter((threadId) => held[threadId]?.unreadCount === undefined);
+		const unheld = chatsStore.listedThreadIds.filter(
+			(threadId) => held[threadId]?.unreadCount === undefined,
+		);
 		for (const page of toPages(unheld)) void seedPage(page);
 	}
 
@@ -127,55 +124,44 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 			stopFollowing = next.subscribe(() => {
 				snapshot.value = next.getSnapshot();
 			});
-			seed(tracked.value);
+			seed();
 		},
 		{
 			immediate: true,
 		},
 	);
 
+	// the previews follow every listed chat, whatever the search or the unread
+	// filter leaves showing
+	watch(() => chatsStore.listedThreadIds, seed);
+
 	onScopeDispose(stop);
 
-	/** Follows the chats the list shows, and reads the ones it does not hold. */
-	function sync(threadIds: string[]) {
-		tracked.value = new Set(threadIds);
-		seed(threadIds);
+	/**
+	 * A chat's last message as its row shows it: the thread's newest, whatever
+	 * it is (a system notice shows no text).
+	 */
+	function lastMessage(threadId: string): LastMessage | undefined {
+		const newest = snapshot.value?.byThread[threadId]?.lastMessage;
+		return newest && toLastMessage(newest);
 	}
 
 	/**
-	 * What each listed row shows as its last message: the thread's newest,
-	 * whatever it is (a system notice shows no text).
+	 * A chat's unread messages, from the server and counted on from live
+	 * messages; `undefined` while it has not been read.
 	 */
-	const lastMessages = computed(() => {
-		const byThread: Record<string, LastMessage> = {};
-		for (const threadId of tracked.value) {
-			const newest = snapshot.value?.byThread[threadId]?.lastMessage;
-			if (newest) byThread[threadId] = toLastMessage(newest);
-		}
-		return byThread;
-	});
+	function unreadCount(threadId: string): number | undefined {
+		return snapshot.value?.byThread[threadId]?.unreadCount;
+	}
 
-	/**
-	 * Unread messages per listed chat, from the server and counted on from live
-	 * messages. A chat missing here has no count yet. None while it is not known
-	 * who the agent is: the previews could not tell the agent's own messages
-	 * apart, and would count them as unread.
-	 */
-	const unreadByThread = computed(() => {
-		const byThread: Record<string, number> = {};
-		if (!self.value) return byThread;
-		for (const threadId of tracked.value) {
-			const unreadCount = snapshot.value?.byThread[threadId]?.unreadCount;
-			if (unreadCount !== undefined) byThread[threadId] = unreadCount;
-		}
-		return byThread;
-	});
-	const hasUnreadData = computed(
-		() => Object.keys(unreadByThread.value).length > 0,
+	const isUnread = (threadId: string) => (unreadCount(threadId) ?? 0) > 0;
+
+	/** Whether any listed chat's unread count has been read. */
+	const hasUnreadData = computed(() =>
+		chatsStore.listedThreadIds.some(
+			(threadId) => unreadCount(threadId) !== undefined,
+		),
 	);
-
-	const isUnread = (threadId: string) =>
-		(unreadByThread.value[threadId] ?? 0) > 0;
 
 	/**
 	 * The agent read a chat up to `upToSeq` (all of it when omitted): its
@@ -187,16 +173,13 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 	}
 
 	return {
-		// state
-		lastMessages,
-
 		// getters
-		unreadByThread,
 		hasUnreadData,
-		isUnread,
 
 		// actions
-		sync,
+		lastMessage,
+		unreadCount,
+		isUnread,
 		applyRead,
 	};
 });

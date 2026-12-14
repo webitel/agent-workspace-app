@@ -69,13 +69,13 @@ const threadId = computed(() => props.task.thread?.id ?? '');
 const preview = computed(() =>
 	toChatPreview(
 		props.task,
-		previewsStore.lastMessages[threadId.value],
+		previewsStore.lastMessage(threadId.value),
 		accountStore.account,
 	),
 );
 
 const unreadCount = computed(
-	() => previewsStore.unreadByThread[threadId.value] ?? 0,
+	() => previewsStore.unreadCount(threadId.value) ?? 0,
 );
 
 const time = computed(() => {
