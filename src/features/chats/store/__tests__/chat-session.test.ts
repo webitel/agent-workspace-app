@@ -92,6 +92,16 @@ const historyPage = (
 		: undefined,
 });
 
+/**
+ * The socket's subscribers apart from any session: the list's previews follow
+ * it too, once the agent's account is known, and outlive every session.
+ */
+const subscribersWithoutSessions = async () => {
+	await useChatAccountStore().load();
+	await flushPromises();
+	return socket.subscriberCount();
+};
+
 const shownIds = (store: ReturnType<typeof useChatSessionStore>) =>
 	store.messages.map((shown) => shown.id);
 
@@ -258,7 +268,7 @@ describe('chat-session store', () => {
 		it('stays uninitialized and leaves the socket when the history read fails', async () => {
 			fetchMessageHistoryMock.mockRejectedValue(new Error('offline'));
 			const store = useChatSessionStore('chat-1');
-			const beforeLoad = socket.subscriberCount();
+			const beforeLoad = await subscribersWithoutSessions();
 
 			await store.load();
 
@@ -306,13 +316,14 @@ describe('chat-session store', () => {
 				}),
 			);
 			const store = useChatSessionStore('chat-1');
+			const beforeLoad = await subscribersWithoutSessions();
 			const loading = store.load();
 
 			disposeChatSession('chat-1');
 			answerThread(thread());
 			await loading;
 
-			expect(socket.subscriberCount()).toBe(0);
+			expect(socket.subscriberCount()).toBe(beforeLoad);
 			expect(fetchMessageHistoryMock).not.toHaveBeenCalled();
 		});
 
@@ -324,6 +335,7 @@ describe('chat-session store', () => {
 				}),
 			);
 			const store = useChatSessionStore('chat-1');
+			const beforeLoad = await subscribersWithoutSessions();
 			const loading = store.load();
 			await vi.waitFor(() =>
 				expect(fetchMessageHistoryMock).toHaveBeenCalled(),
@@ -340,7 +352,7 @@ describe('chat-session store', () => {
 			);
 			await loading;
 
-			expect(socket.subscriberCount()).toBe(0);
+			expect(socket.subscriberCount()).toBe(beforeLoad);
 		});
 
 		it('waits for the agent’s account, so the timeline knows the reads it already has', async () => {

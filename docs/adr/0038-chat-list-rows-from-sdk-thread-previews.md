@@ -38,9 +38,10 @@ Option 2.
 socket exists and again once the agent's account is known, which tells the
 agent's own messages apart.
 
-**The listed chats are read by id**, those not read yet in one
-`fetchThreads({ ids })`, whenever the list changes. That one read gives each row
-its last message and unread count. The list is the task feed: the store shows
+**The listed chats are read by id**, those not read yet in
+`fetchThreads({ ids })` pages of 100, whenever the list changes. That read gives
+each row its last message and unread count. A chat the answer leaves out, or a
+page that fails, is read again on the next change of the list. The list is the task feed: the store shows
 only threads the list holds, though the previews hear of every thread the agent
 is in.
 
@@ -52,14 +53,18 @@ writes.
 **A read drops the count at once.** A chat session's timeline is given the
 previews, and tells them when it read the thread.
 
-**The chats nav badge counts the listed chats with unread messages.**
+**The chats nav badge counts the listed chats with unread messages.** No chat
+counts as unread before the agent's account is known: until then the previews
+cannot tell the agent's own messages from the client's.
 
 ## Consequences
 
-- The list costs one request for all newly listed chats, and no request on
+- The list costs one request per 100 newly listed chats, and no request on
   reconnect beyond the previews' own.
 - The unread count, the unread filter and the Active tab's green indicator work
-  on what the backend counts. They stay hidden until the first read answers.
+  on what the backend counts. They stay hidden until the first read answers
+  and the agent's account is known; if the account never loads, they stay
+  hidden.
 - Another device reading a chat is heard of from the socket, when it sends
   `MessageStatus` for the agent.
 - The coordinator does not pass socket messages to the previews nor read them

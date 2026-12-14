@@ -14,13 +14,26 @@ import type { LastMessage } from '../types/ChatPreview.types';
 
 const NO_THREADS: ReadonlySet<string> = new Set();
 
+/** As many threads as one read carries (as for the snoozed ones). */
+const SEED_PAGE_SIZE = 100;
+
+const toPages = (threadIds: string[]) =>
+	Array.from(
+		{
+			length: Math.ceil(threadIds.length / SEED_PAGE_SIZE),
+		},
+		(_page, index) =>
+			threadIds.slice(index * SEED_PAGE_SIZE, (index + 1) * SEED_PAGE_SIZE),
+	);
+
 /**
  * The last message and unread count of every chat in the list, kept by
  * chat-web-sdk's thread previews (ADR-0038). Lives apart from the per-chat
  * session stores on purpose: a session exists only for a chat that was opened
  * (ADR-0007), while a chat preview needs its row for every listed chat.
  *
- * The listed chats are read in one `fetchThreads({ ids })`; from there the
+ * The listed chats are read by id, in as few `fetchThreads({ ids })` as a page
+ * allows; from there the
  * previews follow the chats socket (new, edited and deleted messages, reads)
  * and re-read what the socket cannot tell, a reconnect included.
  */
@@ -81,24 +94,38 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 		seeded.clear();
 	}
 
-	/** Reads the listed chats the previews do not hold yet, in one request. */
+	/**
+	 * Reads one page of listed chats. A chat the answer leaves out, or a page
+	 * that fails, is read again the next time the list changes rather than
+	 * hammering the endpoint; its row shows nothing meanwhile.
+	 */
+	async function seedPage(current: IThreadPreviews, threadIds: string[]) {
+		let answered: ReadonlySet<string> = NO_THREADS;
+		try {
+			const { items = [] } = await threadsService.fetchThreads({
+				ids: threadIds,
+				size: threadIds.length,
+			});
+			// the previews were rebuilt while the request was in flight, and
+			// the new ones read for themselves
+			if (current !== previews) return;
+			current.seed(items);
+			answered = new Set(items.map((item) => item.id));
+		} catch {
+			if (current !== previews) return;
+		}
+		for (const threadId of threadIds) {
+			if (!answered.has(threadId)) seeded.delete(threadId);
+		}
+	}
+
+	/** Reads the listed chats the previews do not hold yet, a page at a time. */
 	async function seed(threadIds: string[]) {
 		const current = previews;
 		const unseeded = threadIds.filter((threadId) => !seeded.has(threadId));
 		if (!current || !unseeded.length) return;
 		for (const threadId of unseeded) seeded.add(threadId);
-		try {
-			const { items } = await threadsService.fetchThreads({
-				ids: unseeded,
-				size: unseeded.length,
-			});
-			// the previews may have been rebuilt while the request was in flight
-			if (current === previews) current.seed(items ?? []);
-		} catch {
-			// the row shows nothing instead; try again the next time the list
-			// changes rather than hammering a failing endpoint
-			for (const threadId of unseeded) seeded.delete(threadId);
-		}
+		await Promise.all(toPages(unseeded).map((page) => seedPage(current, page)));
 	}
 
 	// Built once the chats socket exists, and again once the agent's account is
@@ -152,10 +179,13 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 
 	/**
 	 * Unread messages per listed chat, from the server and counted on from live
-	 * messages. A chat missing here has no count yet.
+	 * messages. A chat missing here has no count yet. None before the agent's
+	 * account is known: until then the previews cannot tell the agent's own
+	 * messages apart, and would count them as unread.
 	 */
 	const unreadByThread = computed(() => {
 		const byThread: Record<string, number> = {};
+		if (!accountStore.account) return byThread;
 		for (const threadId of tracked.value) {
 			const unreadCount = snapshot.value?.byThread[threadId]?.unreadCount;
 			if (unreadCount !== undefined) byThread[threadId] = unreadCount;

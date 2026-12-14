@@ -30,6 +30,7 @@ vi.mock('../../../../composables/useChatsSocket', () => ({
 	getChatsSocketClient: () => (socketConnected ? socket.asClient() : null),
 }));
 
+import { useChatAccountStore } from '../../../../store/chat-account';
 import { useChatPreviewsStore } from '../chat-previews';
 
 const CLIENT = {
@@ -132,6 +133,53 @@ describe('chat-previews store', () => {
 			expect(store.lastMessages.t2?.id).toBe('m2');
 		});
 
+		it('reads a long list a page at a time', async () => {
+			const threadIds = Array.from(
+				{
+					length: 150,
+				},
+				(_unused, index) => `t${index}`,
+			);
+			serveThreads(...threadIds.map((threadId) => thread(threadId)));
+			const store = useChatPreviewsStore();
+
+			store.sync(threadIds);
+			await flushPromises();
+
+			expect(
+				fetchThreadsMock.mock.calls.map(([params]) => params.ids.length),
+			).toEqual([
+				100,
+				50,
+			]);
+		});
+
+		it('reads a chat the answer left out again on the next sync', async () => {
+			serveThreads(thread('t1', restMessage('m1', 1)));
+			const store = useChatPreviewsStore();
+			store.sync([
+				't1',
+				't2',
+			]);
+			await flushPromises();
+			fetchThreadsMock.mockClear();
+
+			store.sync([
+				't1',
+				't2',
+				't3',
+			]);
+			await flushPromises();
+
+			expect(fetchThreadsMock).toHaveBeenCalledExactlyOnceWith({
+				ids: [
+					't2',
+					't3',
+				],
+				size: 2,
+			});
+		});
+
 		it('does not read a chat again while it stays listed', async () => {
 			serveThreads(thread('t1', restMessage('m1', 1)));
 			const store = useChatPreviewsStore();
@@ -210,6 +258,7 @@ describe('chat-previews store', () => {
 		});
 
 		it('takes each chat’s unread count from the server', async () => {
+			await useChatAccountStore().load();
 			serveThreads(
 				thread('t1', restMessage('m1', 1), 2),
 				thread('t2', restMessage('m2', 2), 0),
@@ -232,6 +281,7 @@ describe('chat-previews store', () => {
 		});
 
 		it('counts a live message from the client as unread', async () => {
+			await useChatAccountStore().load();
 			serveThreads(thread('t1', restMessage('m1', 1), 0));
 			const store = useChatPreviewsStore();
 			store.sync([
@@ -242,6 +292,21 @@ describe('chat-previews store', () => {
 			socket.emit(ChatsSocketMessage.ThreadMessage, socketMessage('m2', 2));
 
 			expect(store.unreadByThread.t1).toBe(1);
+		});
+
+		it('holds the counts until the agent’s account is known, so the agent’s own messages never count', async () => {
+			serveThreads(thread('t1', restMessage('m1', 1), 2));
+			const store = useChatPreviewsStore();
+			store.sync([
+				't1',
+			]);
+			await flushPromises();
+
+			expect(store.isUnread('t1')).toBe(false);
+
+			await useChatAccountStore().load();
+
+			expect(store.isUnread('t1')).toBe(true);
 		});
 
 		it('drops the unread count once the agent read the chat', async () => {
