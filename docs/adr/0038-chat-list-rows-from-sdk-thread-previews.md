@@ -5,9 +5,9 @@ Date: 2026-12-09
 ## Status
 
 Accepted ([WS-218](https://webitel.atlassian.net/browse/WS-218)).
-Amends [ADR-0011](./0011-chat-list-stays-the-task-feed.md): how a row's last
-message and unread count are read. Its main decision, that the rows are the
-agent's tasks, stands.
+Builds on [ADR-0011](./0011-chat-list-stays-the-task-feed.md), whose rows are
+the agent's tasks; this record says how a row's last message and unread count
+are read.
 
 ## Context
 
@@ -20,8 +20,7 @@ Options considered:
 1. **Read history per listed chat** and keep the newest from the chats socket,
    reading all again after a reconnect. One request per chat, and no unread
    count: the backend gives it only on the thread.
-2. **One read of the listed threads by `ids`**, the option ADR-0011 left open,
-   kept current by chat-web-sdk's thread previews (`createThreadPreviews`).
+2. **One read of the listed threads by `ids`**, kept current by chat-web-sdk's thread previews (`createThreadPreviews`).
    Seeded with threads as `fetchThreads` returns them, they hold each thread's
    newest message (`lastMsg`) and the agent's unread count (`unreadCount`).
    They follow the chats socket: a new message raises the count unless the
@@ -41,9 +40,9 @@ agent's own messages apart.
 **The listed chats are read by id**, those not read yet in
 `fetchThreads({ ids })` pages of 100, whenever the list changes. That read gives
 each row its last message and unread count. A chat the answer leaves out, or a
-page that fails, is read again on the next change of the list. The list is the task feed: the store shows
-only threads the list holds, though the previews hear of every thread the agent
-is in.
+page that fails, is read again on the next change of the list. The list is the
+task feed: the store shows only threads the list holds, though the previews hear
+of every thread the agent is in.
 
 **A system notice is never a row's last message**: when the previews' newest
 message is one, the row keeps the message before it. A chat whose newest
@@ -64,7 +63,8 @@ cannot tell the agent's own messages from the client's.
 - The unread count, the unread filter and the Active tab's green indicator work
   on what the backend counts. They stay hidden until the first read answers
   and the agent's account is known; if the account never loads, they stay
-  hidden.
+  hidden. Before then "nothing is unread" would be a gap, not a fact, and the
+  filter would empty the list for no reason; an empty answer is an answer.
 - Another device reading a chat is heard of from the socket, when it sends
   `MessageStatus` for the agent.
 - The coordinator does not pass socket messages to the previews nor read them
