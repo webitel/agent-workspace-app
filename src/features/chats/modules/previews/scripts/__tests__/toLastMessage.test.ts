@@ -49,6 +49,34 @@ describe('toLastMessage', () => {
 		expect(lastMessage.senderContact).toBeUndefined();
 	});
 
+	// as the stand sends one: words in the body, and the bot that added the
+	// agent as its sender
+	it('shows neither the words nor the sender a system notice carries', () => {
+		const lastMessage = toLastMessage(
+			buildMessage({
+				type: 'system',
+				body: 'Member added',
+				sender: {
+					id: 'member-bot',
+					contact: {
+						sub: '710',
+						iss: 'bot',
+					},
+				},
+				system: {
+					type: 'member_added',
+				},
+			}),
+		);
+
+		expect(lastMessage).toEqual({
+			id: 'm1',
+			body: undefined,
+			at: 1760000000000,
+			senderContact: undefined,
+		});
+	});
+
 	it('keeps a deleted message in place, without a body', () => {
 		const lastMessage = toLastMessage(
 			buildMessage({
