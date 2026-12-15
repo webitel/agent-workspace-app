@@ -247,6 +247,19 @@ describe('the-chat-thread', () => {
 		expect(store.markRead).toHaveBeenCalledOnce();
 	});
 
+	it('reads nothing while the chat is only an offer', async () => {
+		const wrapper = mountThread({
+			mode: 'awaiting',
+		});
+		const store = await withThread(wrapper);
+
+		await chatThread(wrapper).vm.$emit('seen', {
+			id: 'm1',
+		});
+
+		expect(store.markRead).not.toHaveBeenCalled();
+	});
+
 	it('does not surface a failed read', async () => {
 		const wrapper = mountThread();
 		const store = await withThread(wrapper);
