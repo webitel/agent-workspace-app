@@ -22,6 +22,14 @@ const tagsChangedHandlers = new Set<
 const reconnectHandlers = new Set<() => void>();
 
 /**
+ * The app's chats socket, once `connect()` built it; `null` before that and
+ * after `disconnect()`. Thread timelines subscribe to it themselves.
+ */
+export function getChatsSocketClient(): ChatsSocketClient | null {
+	return client.value;
+}
+
+/**
  * The SDK reconnects a dropped socket on its own (backoff 1s to 30s, a timeout
  * per attempt, the token read on every attempt) and keeps retrying a first
  * connect that failed; only `disconnect()` stops it. This only builds the

@@ -1,256 +1,205 @@
-import { MessageAttachmentType } from '@webitel/chat-web-sdk';
-import { computed, ref, shallowRef } from 'vue';
+import {
+	createThreadTimeline,
+	type IThreadTimeline,
+	MessageAttachmentType,
+	type ThreadTimelineSnapshot,
+} from '@webitel/chat-web-sdk';
+import { computed, onScopeDispose, ref, shallowRef } from 'vue';
 
 import { defineKeyedStore } from '../../../app/scripts/defineKeyedStore';
 import { useUserinfoStore } from '../../userinfo/stores/userinfoStore';
 import { threadsService } from '../api/chatSdk';
+import { getChatsSocketClient } from '../composables/useChatsSocket';
 import { findSelfMemberId } from '../scripts/findSelfMemberId';
-import { mergeMessages } from '../scripts/mergeMessages';
-import type {
-	IMessage,
-	ISocketMessage,
-	IThread,
-	MessageHistorySearchResult,
-} from '../types/ChatSession.types';
+import type { ChatMessage, IThread } from '../types/ChatSession.types';
 import { useChatAccountStore } from './chat-account';
 import { disposeChatVariables } from './chat-variables';
 
 const PAGE_SIZE = 30;
 
+const NO_MESSAGES: readonly ChatMessage[] = Object.freeze([]);
+
 // One store per chat; a chat has a session exactly while it has one here.
+//
+// The messages are chat-web-sdk's thread timeline (ADR-0037): it loads and
+// pages the history, applies every socket event of the thread (new messages,
+// edits, deletions, reactions, read positions), sends optimistically and
+// catches up after a dropped socket. The store mirrors its snapshot into Vue.
 const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 	// shallowRef: SDK class instances carry methods — keep them out of deep proxies, reassign to update
 	const thread = shallowRef<IThread | null>(null);
-	const messages = shallowRef<IMessage[]>([]);
+	// the timeline's own snapshot: a new object only after something changed
+	const snapshot = shallowRef<ThreadTimelineSnapshot | null>(null);
 	const accountStore = useChatAccountStore();
 	const userinfoStore = useUserinfoStore();
-	// the operator's own member in this thread: which side a message is on,
-	// and its delivery ticks
-	const selfMemberId = computed(() =>
-		findSelfMemberId({
-			thread: thread.value,
-			account: accountStore.account,
-			webitelUserId: userinfoStore.userId,
-		}),
-	);
-	const isLoading = ref(false);
-	const error = ref<unknown>(null);
-	// keyset cursor to OLDER messages (response nextCursor.id)
-	const olderCursor = ref<string | null>(null);
 	const initialized = ref(false);
 
-	const hasMore = computed(() => olderCursor.value !== null);
+	const messages = computed(() => snapshot.value?.messages ?? NO_MESSAGES);
+	const readStates = computed(() => snapshot.value?.readStates ?? {});
+	const hasMore = computed(() => snapshot.value?.hasOlder ?? false);
+	// the operator's own member in this thread: which side a message is on,
+	// and its delivery ticks. The timeline finds it among the members it was
+	// built with; one who joined since is found in the re-read thread
+	const selfMemberId = computed(
+		() =>
+			snapshot.value?.selfMemberId ||
+			findSelfMemberId({
+				thread: thread.value,
+				account: accountStore.account,
+				webitelUserId: userinfoStore.userId,
+			}),
+	);
 
-	// Bumped by every catch-up: an older page read before it may no longer
-	// sit next to the history, so its answer is dropped rather than prepended.
-	let historyGeneration = 0;
-	let isCatchingUp = false;
+	let timeline: IThreadTimeline | null = null;
+	let unsubscribe: (() => void) | null = null;
+	let loading = false;
+	// the coordinator disposes a session whose chat left the list (ADR-0007),
+	// possibly while it is still loading
+	let disposed = false;
 
-	// the messages held right now, by id, to tell later socket deliveries
-	// (new messages, and new copies of held ones) from what a read predates
-	const snapshotMessages = () =>
-		new Map(
-			messages.value.map((message) => [
-				message.id,
-				message,
-			]),
-		);
-
-	/**
-	 * Puts the newest history page into the session. `heldBefore` is what the
-	 * session held when the read started; a message that is not there as the
-	 * same object arrived over the socket meanwhile — new, or a new copy of a
-	 * held one — and wins over the page's copy, which may predate it.
-	 *
-	 * A page that overlaps the history is merged into it, keeping the older
-	 * pages already read. One that does not means more than a page was
-	 * missed, so it replaces the history and the older cursor starts again
-	 * from it.
-	 */
-	function applyNewestPage(
-		page: MessageHistorySearchResult,
-		heldBefore: ReadonlyMap<string, IMessage>,
-	) {
-		// API returns newest->oldest (DESC); the UI renders top->bottom with
-		// newest at the bottom, so store oldest->newest (ASC)
-		const newest = [
-			...page.items,
-		].reverse();
-		const arrived = messages.value.filter(
-			(message) => heldBefore.get(message.id) !== message,
-		);
-
-		if (newest.some((message) => heldBefore.has(message.id))) {
-			messages.value = mergeMessages(
-				mergeMessages(messages.value, newest),
-				arrived,
-			);
-			return;
-		}
-
-		messages.value = mergeMessages(newest, arrived);
-		olderCursor.value = page.nextCursor?.id ?? null;
+	function stopTimeline() {
+		unsubscribe?.();
+		timeline?.dispose();
+		unsubscribe = null;
+		timeline = null;
+		snapshot.value = null;
 	}
 
+	onScopeDispose(() => {
+		disposed = true;
+		stopTimeline();
+	});
+
+	/**
+	 * Reads the thread, then follows it: the timeline subscribes to the chats
+	 * socket before its first page is read, so a message that arrives
+	 * meanwhile is kept. The thread shows only once its history loaded, so a
+	 * chat whose history failed offers no composer to send from; the next
+	 * `load()` tries again.
+	 */
 	async function load() {
-		if (initialized.value || isLoading.value) return;
-		isLoading.value = true;
-		error.value = null;
-		const heldBefore = snapshotMessages();
+		const socket = getChatsSocketClient();
+		if (initialized.value || loading || !socket) return;
+		loading = true;
 		try {
 			const fetchedThread = await threadsService.fetchThread(chatId);
-			const page = await fetchedThread.fetchMessageHistory({
-				size: PAGE_SIZE,
+			if (disposed) return;
+			const next = createThreadTimeline({
+				thread: fetchedThread,
+				socket,
+				// who the operator is, for the timeline's own rules (reads it
+				// already has, among them); known from the user id before the
+				// chat account answers, so the chat never waits for it
+				self: accountStore.selfContact,
+				pageSize: PAGE_SIZE,
 			});
+			timeline = next;
+			snapshot.value = next.getSnapshot();
+			unsubscribe = next.subscribe(() => {
+				snapshot.value = next.getSnapshot();
+			});
+			await next.load();
+			// disposing it stopped the timeline already
+			if (disposed) return;
+			if (snapshot.value?.error) throw new Error(snapshot.value.error);
 			thread.value = fetchedThread;
-			applyNewestPage(page, heldBefore);
 			initialized.value = true;
-		} catch (err) {
-			error.value = err;
+		} catch {
+			stopTimeline();
 		} finally {
-			isLoading.value = false;
+			loading = false;
 		}
 	}
 
 	async function loadMore() {
-		if (!thread.value || !olderCursor.value || isLoading.value || isCatchingUp)
-			return;
-		isLoading.value = true;
-		const generation = historyGeneration;
-		try {
-			const page = await thread.value.fetchMessageHistory({
-				size: PAGE_SIZE,
-				cursorId: olderCursor.value,
-				cursorBefore: false, // false -> older direction
-			});
-			if (generation !== historyGeneration) return;
-			// Older page is also DESC; reverse to ASC, then prepend the whole
-			// (older) block ahead of the messages already in view.
-			messages.value = [
-				...[
-					...page.items,
-				].reverse(),
-				...messages.value,
-			];
-			olderCursor.value = page.nextCursor?.id ?? null;
-		} catch (err) {
-			error.value = err;
-		} finally {
-			isLoading.value = false;
-		}
+		await timeline?.loadOlder();
 	}
 
 	/**
-	 * Re-reads the thread alone, for a session shown again: the socket kept
-	 * its history current, but read states and delivery ticks come from the
-	 * thread. A failed read leaves the last thread on screen.
+	 * Re-reads the thread alone, for a session shown again: the timeline kept
+	 * its history and read positions current, but a member who joined since
+	 * is named only by the thread. A failed read leaves the last thread on
+	 * screen.
 	 */
 	async function refreshThread() {
 		if (!initialized.value) return;
 		try {
 			thread.value = await threadsService.fetchThread(chatId);
-		} catch (err) {
-			error.value = err;
+		} catch {
+			// the last thread stays on screen
 		}
 	}
 
 	/**
-	 * Brings a loaded session up to date after the chats socket was down and
-	 * may have missed messages: the thread and the newest page are read
-	 * again. A failed read leaves what is on screen.
+	 * Sends through the timeline, which shows the message at once. A send that
+	 * fails is taken off the screen again and rejects, so the composer keeps
+	 * the text: there is no retry in the UI yet (DES-782). Rejects as well
+	 * before the chat loaded: there is nothing to send through.
 	 */
-	async function catchUp() {
-		if (!initialized.value) return;
-		const heldBefore = snapshotMessages();
-		historyGeneration += 1;
-		// paging back now would read from a cursor the catch-up may replace
-		isCatchingUp = true;
+	async function sendThrough(
+		send: (current: IThreadTimeline) => Promise<void>,
+	) {
+		const current = timeline;
+		if (!current) throw new Error('The chat is not loaded');
+		const shownBefore = new Set(current.getSnapshot().messages);
 		try {
-			const fetchedThread = await threadsService.fetchThread(chatId);
-			const page = await fetchedThread.fetchMessageHistory({
-				size: PAGE_SIZE,
-			});
-			thread.value = fetchedThread;
-			applyNewestPage(page, heldBefore);
+			await send(current);
 		} catch (err) {
-			error.value = err;
-		} finally {
-			isCatchingUp = false;
-		}
-	}
-
-	function appendMessage(message: IMessage) {
-		messages.value = [
-			...messages.value,
-			message,
-		];
-	}
-
-	// Socket entry point: a live messageEvent for this thread. Replaces an
-	// existing message by id (edits, and the echo of our own send), otherwise
-	// appends. Ignores foreign threads defensively — the coordinator already
-	// routes by threadId, but the payload may carry an unexpected one.
-	//
-	// The socket's shape is not the history's (numeric times, string `type`,
-	// files without `fileId`), yet both are held in one list as history
-	// messages. WS-218 moves the session onto the SDK timeline, which keeps
-	// both as one `ChatMessage`; until then the live copy is held as it is.
-	function receiveMessage(socketMessage: ISocketMessage) {
-		const message = socketMessage as unknown as IMessage;
-		if (message.threadId && message.threadId !== chatId) return;
-		const isKnown = messages.value.some(
-			(existing) => existing.id === message.id,
-		);
-		if (isKnown) {
-			messages.value = messages.value.map((existing) =>
-				existing.id === message.id ? message : existing,
-			);
-		} else {
-			appendMessage(message);
+			for (const message of current.getSnapshot().messages) {
+				if (!shownBefore.has(message) && message.status === 'failed') {
+					current.discardUnsent(message.id);
+				}
+			}
+			throw err;
 		}
 	}
 
 	async function sendText(text: string) {
 		const body = text.trim();
-		if (!thread.value || !body) return;
-		await thread.value.sendMessage({
-			body,
-		});
+		if (!body) return;
+		await sendThrough((current) =>
+			current.send({
+				body,
+			}),
+		);
 	}
 
 	async function sendFiles(files: File[], body?: string) {
-		if (!thread.value || files.length === 0) return;
+		if (files.length === 0) return;
 		// The SDK tags one attachment kind per send; treat the batch as images
 		// only when every file is an image, otherwise send them as documents.
 		const type = files.every((file) => file.type.startsWith('image/'))
 			? MessageAttachmentType.Images
 			: MessageAttachmentType.Documents;
-		await thread.value.sendMessage({
-			body,
-			attachments: {
-				type,
-				files,
-			},
-		});
+		await sendThrough((current) =>
+			current.send({
+				body,
+				attachments: {
+					type,
+					files,
+				},
+			}),
+		);
+	}
+
+	/** The operator saw the newest message: read the thread up to it. */
+	async function markRead() {
+		await timeline?.markRead();
 	}
 
 	return {
 		thread,
 		messages,
-		isLoading,
-		error,
-		olderCursor,
+		readStates,
 		hasMore,
 		selfMemberId,
 		initialized,
 		load,
 		loadMore,
 		refreshThread,
-		catchUp,
-		appendMessage,
-		receiveMessage,
 		sendText,
 		sendFiles,
+		markRead,
 	};
 });
 

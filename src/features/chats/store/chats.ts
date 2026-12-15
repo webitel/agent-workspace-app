@@ -15,7 +15,6 @@ import { toChatOfferContent } from '../scripts/toChatOfferContent';
 import type { ChatWindowMode, OpenChat } from '../types/ChatSession.types';
 import { useChatAccountStore } from './chat-account';
 import {
-	chatSessionIds,
 	hasChatSession,
 	retainChatSessions,
 	useChatSessionStore,
@@ -265,24 +264,16 @@ export const useChatsStore = defineStore('chats', () => {
 		void snoozedStore.load();
 
 		connectChatsSocket();
-		onThreadMessage((message) => {
-			// every listed chat keeps its last message current, open or not
-			previewsStore.receiveMessage(message);
-			// a session outlives its window while its chat is listed, so it is
-			// kept current whether its window is open or not
-			if (!message.threadId || !hasChatSession(message.threadId)) return;
-			useChatSessionStore(message.threadId).receiveMessage(message);
-		});
+		// every listed chat keeps its last message current, open or not; a
+		// session follows its own thread through its timeline
+		onThreadMessage((message) => previewsStore.receiveMessage(message));
 		onThreadTagsChanged((changed) => snoozedStore.receiveTagsChanged(changed));
 		onReconnected(() => {
 			// the socket was down, so anything written meanwhile was never pushed:
-			// read the list's last messages, the snoozed chats and every session's
-			// newest page again
+			// read the list's last messages and the snoozed chats again; every
+			// session's timeline catches up by itself
 			previewsStore.reseed();
 			void snoozedStore.load();
-			for (const threadId of chatSessionIds()) {
-				useChatSessionStore(threadId).catchUp();
-			}
 		});
 	}
 
