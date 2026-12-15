@@ -17,8 +17,8 @@ describe('offer-actions', () => {
 	it.each([
 		[
 			OfferKind.Call,
-			'call',
-			'call-end',
+			'call-ringing--filled',
+			'call-end--filled',
 		],
 		[
 			OfferKind.Chat,

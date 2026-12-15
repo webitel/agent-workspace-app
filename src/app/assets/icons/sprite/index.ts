@@ -1,4 +1,5 @@
 import { fillIconsRepository } from '@webitel/ui-sdk';
+import wsBellFilled from './ws-bell-filled.svg?raw';
 import wsChat from './ws-chat.svg?raw';
 import wsChatClock from './ws-chat-clock.svg?raw';
 import wsChatFilled from './ws-chat-filled.svg?raw';
@@ -35,6 +36,7 @@ const icons = {
 	'ws-open-full-view': wsOpenFullView,
 	'ws-outbound-call': wsOutboundCall,
 	'ws-play-video': wsPlayVideo,
+	'ws-bell-filled': wsBellFilled,
 	'ws-chat': wsChat,
 	'ws-chat-filled': wsChatFilled,
 	'ws-end-chat-filled': wsEndChatFilled,
