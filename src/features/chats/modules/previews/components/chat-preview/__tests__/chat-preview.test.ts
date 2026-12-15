@@ -19,6 +19,9 @@ const previewsStore = {
 	lastMessages: {} as Record<string, unknown>,
 	lastMessage: (threadId: string) => previewsStore.lastMessages[threadId],
 	isUnread: vi.fn((_threadId: string) => false),
+	// each chat's unread count, by thread id
+	unreadByThread: {} as Record<string, number>,
+	unreadCount: (threadId: string) => previewsStore.unreadByThread[threadId],
 };
 vi.mock('../../../store/chat-previews', () => ({
 	useChatPreviewsStore: () => previewsStore,
@@ -84,7 +87,30 @@ describe('chat-preview', () => {
 				},
 			},
 		};
+		previewsStore.unreadByThread = {};
 		accountStore.account = account;
+	});
+
+	describe('unread counter', () => {
+		it('shows the number of messages the agent has not seen', () => {
+			previewsStore.unreadByThread = {
+				t1: 4,
+			};
+
+			expect(mountPreview().find('.wt-badge').attributes('value')).toBe('4');
+		});
+
+		it('is absent when everything has been seen', () => {
+			previewsStore.unreadByThread = {
+				t1: 0,
+			};
+
+			expect(mountPreview().find('.wt-badge').exists()).toBe(false);
+		});
+
+		it('is absent while nothing is known of the chat', () => {
+			expect(mountPreview().find('.wt-badge').exists()).toBe(false);
+		});
 	});
 
 	it('shows who the client is, the last message and the queue', () => {
