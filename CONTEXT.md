@@ -42,8 +42,9 @@ and should not be carried over wholesale.
   the threads the agent has left, opened in the same chat window once no task
   backs them, read without a socket, and shown without what the backend does
   not return.
-- [ADR-0011](docs/adr/0011-chat-list-stays-the-task-feed.md) — superseded by
-  ADR-0037.
+- [ADR-0011](docs/adr/0011-chat-list-stays-the-task-feed.md) — the chat list
+  stays the task feed (call-center chats only), searched over the tasks on the
+  client, with no paging.
 - [ADR-0012](docs/adr/0012-contact-card-communication.md) — the contact card's
   Communication section lists the phones, emails and messengers the contact
   returns, shows a messenger's name as it comes, and a messenger without one as
@@ -128,9 +129,12 @@ and should not be carried over wholesale.
   else a readable username, else their messenger name, logo and title
   by channel type, and a timer from acceptance that runs on through
   post-processing.
-- [ADR-0037](docs/adr/0037-chat-list-pages-threads-by-cursor.md) — the Active
-  tab pages the agent's threads by cursor and shows those with a task; search and
-  unread are the server's; only the rows scroll.
+- [ADR-0037](docs/adr/0037-chat-session-is-the-sdk-thread-timeline.md) — a chat
+  session wraps chat-web-sdk's thread timeline, which pages, follows the socket
+  and catches up; the coordinator does not route messages to sessions.
+- [ADR-0038](docs/adr/0038-chat-list-rows-from-sdk-thread-previews.md) — a list
+  row's last message and unread count come from one read of the listed threads
+  by id, kept current by chat-web-sdk's thread previews.
 
 ## Language
 
@@ -190,7 +194,8 @@ page name, the Viber BM sender name; a widget or portal has none. A tenant can
 run several gateways of one type, so neither the name nor the address is ever
 stood in for by the type. Viber BM is the gateway the spec calls Infobip. Not the task's
 `channel`, which is only the interaction kind (`im` for every chat). An internal
-chat has no chat channel.
+chat has no chat channel. The chats tables call it Source and show its logo and
+name, the name alone for a type without a logo.
 
 **Task variables** and **thread variables** — the two places a chat keeps
 variables, and not the same set. Task variables are attached by the queue when it
@@ -327,10 +332,9 @@ Decline as the card.
 the top-right corner. Calls and chats share one design.
 
 **Chat list** — the left panel of the Chats section: the agent's call-center chats
-(their tasks), on an Active and a Snoozed tab. The Active tab is paged on scroll
-from the agent's threads, newest last message first, and searched on the server;
-the Snoozed tab holds every snoozed chat. Internal chats, which have a thread and
-no task, are not in it; they are reached from the chats table (ADR-0037).
+(their tasks), on an Active and a Snoozed tab, every one of them, which a search by
+the client's name narrows. It is not paged: the task feed arrives whole. Internal chats, which have a thread and
+no task, are not in it; they are reached from the chats table (ADR-0011).
 
 **Chat preview** — one row of the chat list: a chat the agent has
 accepted, summarised before they open it. It shows who the client is, the
@@ -368,13 +372,13 @@ one the chat has no variable for stays as written. The spec calls them
 
 **Unread chat** — a chat with messages the agent has not seen. The chat backend
 counts them per thread for the agent asking, leaving out their own and system
-messages; the app reads that count with each page of the chat list and keeps it
-from the chats socket (ADR-0037). The chat list can be narrowed to unread chats, and the agent seeing a
+messages; the app reads that count with the listed chats and keeps it from the
+chats socket (ADR-0038). The chat list can be narrowed to unread chats, and the agent seeing a
 chat's messages clears its count here at once. The spec words "read" as the agent
 having opened the chat and clicked its input field (AC_02.03.03); the app counts it
 read as the thread view marks the messages seen, which is what the backend counts.
-Another tab or device reading the chat is not heard of until the unread chats are
-read again. The narrowing control shows once that first read has answered, since
+Another tab or device reading the chat is heard of when the chats socket says the
+agent read it. The narrowing control shows once that first read has answered, since
 before it nothing can be said to be unread.
 
 **Snoozed chat** — a chat the agent has set aside to wait for the client or for

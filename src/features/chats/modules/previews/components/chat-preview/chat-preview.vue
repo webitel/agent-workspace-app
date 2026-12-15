@@ -17,6 +17,12 @@
                 >
                     {{ time }}
                 </time>
+                <!-- the messages the agent has not seen (AC_02.03.03) -->
+                <wt-badge-new
+                    v-if="unreadCount > 0"
+                    :value="unreadCount"
+                    severity="success"
+                />
             </template>
         </client-identity-block>
         <chat-preview-body
@@ -34,6 +40,7 @@
 </template>
 
 <script setup lang="ts">
+import { WtBadgeNew } from '@webitel/ui-sdk/components';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { type Task } from 'webitel-sdk';
@@ -62,9 +69,13 @@ const threadId = computed(() => props.task.thread?.id ?? '');
 const preview = computed(() =>
 	toChatPreview(
 		props.task,
-		previewsStore.lastMessages[threadId.value],
+		previewsStore.lastMessage(threadId.value),
 		accountStore.account,
 	),
+);
+
+const unreadCount = computed(
+	() => previewsStore.unreadCount(threadId.value) ?? 0,
 );
 
 const time = computed(() => {

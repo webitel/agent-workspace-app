@@ -486,9 +486,8 @@ test.describe('chat thread', () => {
 		).toBeAttached();
 		await expect
 			.poll(() =>
-				requests.some(
-					(url) => url.searchParams.get('cursor.id') === 'cursor-older',
-				),
+				// the page before the oldest message shown
+				requests.some((url) => url.searchParams.get('cursor.id') === 'bulk-11'),
 			)
 			.toBe(true);
 		await expect(page.locator('.chat-history__sentinel')).toHaveCount(0);

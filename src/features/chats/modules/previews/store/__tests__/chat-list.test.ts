@@ -1,9 +1,6 @@
-import { flushPromises } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { nextTick, ref } from 'vue';
-
-import type { ChatList, ChatListCursor } from '../../types/ChatList.types';
+import { ref } from 'vue';
 
 type FakeTask = {
 	id: number;
@@ -14,53 +11,36 @@ type FakeTask = {
 	};
 };
 
-const listedThreadIds = ref<string[]>([]);
-const isTaskFeedReady = ref(true);
+const chatTaskList = ref<FakeTask[]>([]);
 vi.mock('../../../../store/chats', () => ({
 	useChatsStore: () => ({
-		get listedThreadIds() {
-			return listedThreadIds.value;
+		get chatTaskList() {
+			return chatTaskList.value;
 		},
-		get isTaskFeedReady() {
-			return isTaskFeedReady.value;
-		},
-	}),
-}));
-
-const syncMock = vi.fn();
-const setUnreadCountMock = vi.fn();
-vi.mock('../chat-previews', () => ({
-	useChatPreviewsStore: () => ({
-		sync: syncMock,
-		setUnreadCount: setUnreadCountMock,
 	}),
 }));
 
 const activeTasks = ref<FakeTask[]>([]);
 const activeUnreadCount = ref(0);
-const isFilteringUnread = ref(false);
-const unreadThreadIds = ref(new Set<string>());
+const setOnlyUnreadMock = vi.fn();
+const toggleOnlyUnreadMock = vi.fn();
 vi.mock('../chat-active', () => ({
 	useChatActiveStore: () => ({
+		get tasks() {
+			return activeTasks.value;
+		},
 		get count() {
 			return activeTasks.value.length;
 		},
 		get unreadCount() {
 			return activeUnreadCount.value;
 		},
-		get isFilteringUnread() {
-			return isFilteringUnread.value;
-		},
-		findActiveTask: (threadId: string) =>
-			activeTasks.value.find((task) => task.thread?.id === threadId),
-		matchesUnreadFilter: (task: FakeTask) =>
-			!isFilteringUnread.value ||
-			unreadThreadIds.value.has(task.thread?.id ?? ''),
+		setOnlyUnread: setOnlyUnreadMock,
+		toggleOnlyUnread: toggleOnlyUnreadMock,
 	}),
 }));
 
 const snoozedTasks = ref<FakeTask[]>([]);
-const snoozedThreadIds = ref(new Set<string>());
 vi.mock('../chat-snoozed', () => ({
 	useChatSnoozedStore: () => ({
 		get tasks() {
@@ -68,27 +48,6 @@ vi.mock('../chat-snoozed', () => ({
 		},
 		get count() {
 			return snoozedTasks.value.length;
-		},
-		get threadIds() {
-			return snoozedThreadIds.value;
-		},
-	}),
-}));
-
-const fetchChatListMock = vi.fn();
-vi.mock('../../api/fetchChatList', () => ({
-	fetchChatList: (...args: unknown[]) => fetchChatListMock(...args),
-}));
-
-let receiveThreadMessage: (message: { threadId?: string }) => void = () => {};
-let receiveReconnected: () => void = () => {};
-vi.mock('../../../../composables/useChatsSocket', () => ({
-	useChatsSocket: () => ({
-		onThreadMessage: (callback: typeof receiveThreadMessage) => {
-			receiveThreadMessage = callback;
-		},
-		onReconnected: (callback: () => void) => {
-			receiveReconnected = callback;
 		},
 	}),
 }));
@@ -113,53 +72,14 @@ const buildChats = (count: number, firstId = 1): FakeTask[] =>
 
 const idsOf = (tasks: FakeTask[]) => tasks.map((task) => task.id);
 
-const cursor = (id: string): ChatListCursor => ({
-	id,
-	value: id,
-});
-
-const page = (threadIds: string[], nextCursor?: ChatListCursor): ChatList => ({
-	threads: threadIds.map((id) => ({
-		id,
-		unreadCount: 0,
-	})),
-	nextCursor,
-});
-
-// a page the test answers when it chooses, to let a newer read overtake it
-const pendingPage = () => {
-	let answer: (value: ChatList) => void = () => {};
-	const promise = new Promise<ChatList>((resolve) => {
-		answer = resolve;
-	});
-	return {
-		promise,
-		answer,
-	};
-};
-
-// the store reads its first page as it starts; the pages after it answer loadMore
-const loadStore = async (...pages: ChatList[]) => {
-	for (const value of pages) fetchChatListMock.mockResolvedValueOnce(value);
-	const store = useChatListStore();
-	await flushPromises();
-	return store;
-};
-
 describe('chat-list store', () => {
 	beforeEach(() => {
-		syncMock.mockReset();
-		setUnreadCountMock.mockReset();
-		fetchChatListMock.mockReset();
-		fetchChatListMock.mockResolvedValue(page([]));
-		listedThreadIds.value = [];
-		isTaskFeedReady.value = true;
+		setOnlyUnreadMock.mockClear();
+		toggleOnlyUnreadMock.mockClear();
+		chatTaskList.value = [];
 		snoozedTasks.value = [];
-		snoozedThreadIds.value = new Set();
 		activeTasks.value = [];
 		activeUnreadCount.value = 0;
-		isFilteringUnread.value = false;
-		unreadThreadIds.value = new Set();
 		setActivePinia(createPinia());
 	});
 
@@ -169,78 +89,19 @@ describe('chat-list store', () => {
 		useChatListStore().$dispose();
 	});
 
-	describe('chat previews', () => {
-		it('gives the previews the thread ids of the loaded and the snoozed chats', async () => {
-			activeTasks.value = buildChats(3);
-			snoozedTasks.value = buildChats(1, 9);
-
-			await loadStore(
-				page([
-					't3',
-					't1',
-				]),
-			);
-
-			expect(syncMock).toHaveBeenLastCalledWith([
-				't3',
-				't1',
-				't9',
-			]);
-		});
-
-		// an internal chat has no task, so there is no row to keep a last message for
-		it('leaves out a loaded thread without a chat', async () => {
-			activeTasks.value = buildChats(1);
-
-			await loadStore(
-				page([
-					't1',
-					'internal',
-				]),
-			);
-
-			expect(syncMock).toHaveBeenLastCalledWith([
-				't1',
-			]);
-		});
-
-		it('hands the previews the unread count of each loaded thread', async () => {
-			await loadStore({
-				threads: [
-					{
-						id: 't1',
-						unreadCount: 2,
-					},
-					{
-						id: 't2',
-						unreadCount: 0,
-					},
-				],
-			});
-
-			expect(setUnreadCountMock).toHaveBeenCalledWith('t1', 2);
-			expect(setUnreadCountMock).toHaveBeenCalledWith('t2', 0);
-		});
-	});
-
 	describe('tabs', () => {
 		it('opens on the Active tab', () => {
 			expect(useChatListStore().currentTab).toBe(ChatListTab.Active);
 		});
 
-		it('shows the loaded chats on the Active tab, in the order the server sent', async () => {
-			activeTasks.value = buildChats(3);
+		it('shows the active chats on the Active tab', () => {
+			activeTasks.value = buildChats(2);
 			snoozedTasks.value = buildChats(1, 9);
-			const store = await loadStore(
-				page([
-					't3',
-					't1',
-				]),
-			);
+			const store = useChatListStore();
 
 			expect(idsOf(store.currentTasks)).toEqual([
-				3,
 				1,
+				2,
 			]);
 		});
 
@@ -257,100 +118,50 @@ describe('chat-list store', () => {
 		});
 	});
 
-	describe('unread filter', () => {
-		// the server read the unread threads; a chat read since stays out of sight
-		it('hides a loaded chat read since its page came', async () => {
-			activeTasks.value = buildChats(2);
-			isFilteringUnread.value = true;
-			unreadThreadIds.value = new Set([
-				't2',
-			]);
-
-			const store = await loadStore(
-				page([
-					't1',
-					't2',
-				]),
-			);
-
-			expect(idsOf(store.currentTasks)).toEqual([
-				2,
-			]);
-		});
-
-		it('reads the first page again, unread only, once switched on', async () => {
-			await loadStore(
-				page(
-					[
-						't1',
-					],
-					cursor('t1'),
-				),
-			);
-
-			isFilteringUnread.value = true;
-			await flushPromises();
-
-			expect(fetchChatListMock).toHaveBeenLastCalledWith({
-				query: '',
-				onlyUnread: true,
-				cursor: undefined,
-			});
-		});
-	});
-
 	describe('search', () => {
 		beforeEach(() => {
-			activeTasks.value = buildChats(2);
+			activeTasks.value = [
+				{
+					id: 1,
+					displayName: 'Jane Doe',
+					displayNumber: '@jane',
+				},
+				{
+					id: 2,
+					displayName: 'John Smith',
+					displayNumber: '@john',
+				},
+			];
 			snoozedTasks.value = [
 				{
 					id: 9,
 					displayName: 'Janet Smith',
 				},
-				{
-					id: 10,
-					displayName: 'John Doe',
-				},
 			];
 		});
 
-		it('reads the first page again for what was typed, trimmed', async () => {
-			const store = await loadStore();
+		it('narrows the tab to the chats whose client matches', () => {
+			const store = useChatListStore();
 
-			store.setQuery('  john ');
-			await flushPromises();
+			store.setQuery('jane');
 
-			expect(store.query).toBe('john');
-			expect(fetchChatListMock).toHaveBeenLastCalledWith({
-				query: 'john',
-				onlyUnread: false,
-				cursor: undefined,
-			});
+			expect(idsOf(store.currentTasks)).toEqual([
+				1,
+			]);
 		});
 
-		it('lists the chats the server found', async () => {
-			const store = await loadStore(
-				page([
-					't1',
-					't2',
-				]),
-			);
-			fetchChatListMock.mockResolvedValueOnce(
-				page([
-					't2',
-				]),
-			);
+		it('trims what was typed', () => {
+			const store = useChatListStore();
 
-			store.setQuery('john');
-			await flushPromises();
+			store.setQuery('  john ');
 
+			expect(store.query).toBe('john');
 			expect(idsOf(store.currentTasks)).toEqual([
 				2,
 			]);
 		});
 
-		// the Snoozed tab holds every snoozed chat, so it is searched on the client
-		it('searches the Snoozed tab among its chats', () => {
+		it('searches the Snoozed tab too', () => {
 			const store = useChatListStore();
 			store.setTab(ChatListTab.Snoozed);
 
@@ -361,6 +172,18 @@ describe('chat-list store', () => {
 			]);
 		});
 
+		it('lists the whole tab again once the search is cleared', () => {
+			const store = useChatListStore();
+			store.setQuery('jane');
+
+			store.setQuery('');
+
+			expect(idsOf(store.currentTasks)).toEqual([
+				1,
+				2,
+			]);
+		});
+
 		// the indicator is the tab's chat count, not what the search leaves of it
 		it('does not change the tab indicators', () => {
 			const store = useChatListStore();
@@ -368,428 +191,30 @@ describe('chat-list store', () => {
 			store.setQuery('jane');
 
 			expect(store.activeCount).toBe(2);
-			expect(store.snoozedCount).toBe(2);
+			expect(store.snoozedCount).toBe(1);
 		});
 	});
 
-	describe('paging', () => {
-		it('reads the first page as it starts', async () => {
-			await loadStore();
-
-			expect(fetchChatListMock).toHaveBeenCalledOnce();
-			expect(fetchChatListMock).toHaveBeenCalledWith({
-				query: '',
-				onlyUnread: false,
-				cursor: undefined,
-			});
-		});
-
-		it('shows that the first page is loading', async () => {
-			const first = pendingPage();
-			fetchChatListMock.mockReturnValueOnce(first.promise);
+	describe('unread filter', () => {
+		it('switches the filter on the Active tab', () => {
 			const store = useChatListStore();
 
-			expect(store.isLoading).toBe(true);
+			store.toggleOnlyUnread();
 
-			first.answer(page([]));
-			await flushPromises();
-
-			expect(store.isLoading).toBe(false);
+			expect(toggleOnlyUnreadMock).toHaveBeenCalledOnce();
+			expect(store.currentTab).toBe(ChatListTab.Active);
 		});
 
-		it('has more while the server gives a next cursor', async () => {
-			const store = await loadStore(
-				page(
-					[
-						't1',
-					],
-					cursor('t1'),
-				),
-			);
+		// AC_02.02.04
+		it('hands the agent over to the Active tab with the filter on, from Snoozed', () => {
+			const store = useChatListStore();
+			store.setTab(ChatListTab.Snoozed);
 
-			expect(store.hasMore).toBe(true);
-		});
+			store.toggleOnlyUnread();
 
-		it('has no more after the last page', async () => {
-			const store = await loadStore(
-				page([
-					't1',
-				]),
-			);
-
-			expect(store.hasMore).toBe(false);
-		});
-
-		it('adds the next page after the loaded ones, read from the cursor', async () => {
-			const store = await loadStore(
-				page(
-					[
-						't1',
-					],
-					cursor('t1'),
-				),
-				page([
-					't2',
-				]),
-			);
-
-			await store.loadMore();
-
-			expect(fetchChatListMock).toHaveBeenLastCalledWith({
-				query: '',
-				onlyUnread: false,
-				cursor: cursor('t1'),
-			});
-			expect(store.threadIds).toEqual([
-				't1',
-				't2',
-			]);
-			expect(store.hasMore).toBe(false);
-		});
-
-		it('reads nothing more after the last page', async () => {
-			const store = await loadStore(
-				page([
-					't1',
-				]),
-			);
-
-			await store.loadMore();
-
-			expect(fetchChatListMock).toHaveBeenCalledOnce();
-		});
-
-		it('reads one next page at a time', async () => {
-			const store = await loadStore(
-				page(
-					[
-						't1',
-					],
-					cursor('t1'),
-				),
-			);
-			const next = pendingPage();
-			fetchChatListMock.mockReturnValueOnce(next.promise);
-
-			const loading = store.loadMore();
-			expect(store.isLoadingMore).toBe(true);
-			await store.loadMore();
-			next.answer(
-				page([
-					't2',
-				]),
-			);
-			await loading;
-
-			expect(fetchChatListMock).toHaveBeenCalledTimes(2);
-			expect(store.isLoadingMore).toBe(false);
-		});
-
-		// the end of the list stays in view and would ask again at once
-		it('stops reading on a failed page, keeping the rows', async () => {
-			const store = await loadStore(
-				page(
-					[
-						't1',
-					],
-					cursor('t1'),
-				),
-			);
-			fetchChatListMock.mockRejectedValueOnce(new Error('offline'));
-
-			await store.loadMore();
-
-			expect(store.threadIds).toEqual([
-				't1',
-			]);
-			expect(store.hasMore).toBe(false);
-			expect(store.isLoadingMore).toBe(false);
-		});
-	});
-
-	describe('reload', () => {
-		it('lists the first page again in place of the loaded ones', async () => {
-			const store = await loadStore(
-				page(
-					[
-						't1',
-					],
-					cursor('t1'),
-				),
-				page([
-					't2',
-				]),
-			);
-			await store.loadMore();
-			fetchChatListMock.mockResolvedValueOnce(
-				page([
-					't5',
-				]),
-			);
-
-			await store.reload();
-
-			expect(store.threadIds).toEqual([
-				't5',
-			]);
-		});
-
-		it('keeps the rows when the reload fails', async () => {
-			const store = await loadStore(
-				page(
-					[
-						't1',
-					],
-					cursor('t1'),
-				),
-			);
-			fetchChatListMock.mockRejectedValueOnce(new Error('offline'));
-
-			await store.reload();
-
-			expect(store.threadIds).toEqual([
-				't1',
-			]);
-			expect(store.hasMore).toBe(false);
-			expect(store.isLoading).toBe(false);
-		});
-
-		// a page read for an older search would mix in rows it no longer matches
-		it('drops a first page read for an older search', async () => {
-			const store = await loadStore();
-			const older = pendingPage();
-			fetchChatListMock
-				.mockReturnValueOnce(older.promise)
-				.mockResolvedValueOnce(
-					page([
-						't2',
-					]),
-				);
-
-			store.setQuery('jane');
-			await nextTick();
-			store.setQuery('john');
-			await flushPromises();
-			older.answer(
-				page([
-					't1',
-				]),
-			);
-			await flushPromises();
-
-			expect(store.threadIds).toEqual([
-				't2',
-			]);
-			expect(store.isLoading).toBe(false);
-		});
-
-		it('drops a next page read before a reload', async () => {
-			const store = await loadStore(
-				page(
-					[
-						't1',
-					],
-					cursor('t1'),
-				),
-			);
-			const older = pendingPage();
-			fetchChatListMock
-				.mockReturnValueOnce(older.promise)
-				.mockResolvedValueOnce(
-					page([
-						't5',
-					]),
-				);
-
-			const loading = store.loadMore();
-			await store.reload();
-			older.answer(
-				page([
-					't2',
-				]),
-			);
-			await loading;
-
-			expect(store.threadIds).toEqual([
-				't5',
-			]);
-			expect(store.isLoadingMore).toBe(false);
-		});
-
-		// the order may have changed unheard while the socket was down
-		it('reads the first page again after the socket reconnects', async () => {
-			const store = await loadStore(
-				page([
-					't1',
-				]),
-			);
-			fetchChatListMock.mockResolvedValueOnce(
-				page([
-					't2',
-					't1',
-				]),
-			);
-
-			receiveReconnected();
-			await flushPromises();
-
-			expect(store.threadIds).toEqual([
-				't2',
-				't1',
-			]);
-		});
-	});
-
-	describe('new activity', () => {
-		it('moves the thread of a new message to the top', async () => {
-			const store = await loadStore(
-				page([
-					't1',
-					't2',
-					't3',
-				]),
-			);
-
-			receiveThreadMessage({
-				threadId: 't3',
-			});
-
-			expect(store.threadIds).toEqual([
-				't3',
-				't1',
-				't2',
-			]);
-		});
-
-		// the server sorts it there too, so its own page does not bring it again
-		it('puts a thread not loaded yet on top, once', async () => {
-			const store = await loadStore(
-				page(
-					[
-						't1',
-					],
-					cursor('t1'),
-				),
-				page([
-					't9',
-					't2',
-				]),
-			);
-
-			receiveThreadMessage({
-				threadId: 't9',
-			});
-			await store.loadMore();
-
-			expect(store.threadIds).toEqual([
-				't9',
-				't1',
-				't2',
-			]);
-		});
-
-		it('ignores a message with no thread', async () => {
-			const store = await loadStore(
-				page([
-					't1',
-					't2',
-				]),
-			);
-
-			receiveThreadMessage({});
-
-			expect(store.threadIds).toEqual([
-				't1',
-				't2',
-			]);
-		});
-
-		// a thread outside the search must not join the list
-		it('moves only the found threads under a search', async () => {
-			const store = await loadStore();
-			fetchChatListMock.mockResolvedValueOnce(
-				page([
-					't1',
-					't2',
-				]),
-			);
-			store.setQuery('jane');
-			await flushPromises();
-
-			receiveThreadMessage({
-				threadId: 't9',
-			});
-			receiveThreadMessage({
-				threadId: 't2',
-			});
-
-			expect(store.threadIds).toEqual([
-				't2',
-				't1',
-			]);
-		});
-
-		it('puts a chat accepted after the task feed arrived on top', async () => {
-			listedThreadIds.value = [
-				't1',
-			];
-			const store = await loadStore(
-				page([
-					't1',
-				]),
-			);
-
-			listedThreadIds.value = [
-				't1',
-				't7',
-			];
-			await nextTick();
-
-			expect(store.threadIds).toEqual([
-				't7',
-				't1',
-			]);
-		});
-
-		// otherwise every chat would count as new and the paging would be gone
-		it("does not move chats on the task feed's first fill", async () => {
-			isTaskFeedReady.value = false;
-			const store = await loadStore(
-				page([
-					't1',
-				]),
-			);
-
-			listedThreadIds.value = [
-				't1',
-				't2',
-				't3',
-			];
-			isTaskFeedReady.value = true;
-			await nextTick();
-
-			expect(store.threadIds).toEqual([
-				't1',
-			]);
-		});
-
-		it('puts a chat back from Snoozed on top', async () => {
-			snoozedThreadIds.value = new Set([
-				't2',
-			]);
-			const store = await loadStore(
-				page([
-					't1',
-				]),
-			);
-
-			snoozedThreadIds.value = new Set();
-			await nextTick();
-
-			expect(store.threadIds).toEqual([
-				't2',
-				't1',
-			]);
+			expect(store.currentTab).toBe(ChatListTab.Active);
+			expect(setOnlyUnreadMock).toHaveBeenCalledWith(true);
+			expect(toggleOnlyUnreadMock).not.toHaveBeenCalled();
 		});
 	});
 

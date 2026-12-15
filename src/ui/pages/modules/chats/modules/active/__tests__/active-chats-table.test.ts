@@ -4,6 +4,7 @@ import { FormatDateMode } from '@webitel/ui-sdk/enums';
 import { formatDate } from '@webitel/ui-sdk/utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { reactive, ref } from 'vue';
+import { ChatChannelType } from '../../../../../../../features/chats/enums/ChatChannelType.enum';
 import type { ActiveChatRow } from '../api/activeChatsApiModule';
 
 /**
@@ -15,7 +16,6 @@ const createStore = () => {
 
 	const store = reactive({
 		dataList: ref<ActiveChatRow[]>([]),
-		selected: ref<ActiveChatRow[]>([]),
 		shownHeaders: ref<
 			{
 				value: string;
@@ -31,7 +31,6 @@ const createStore = () => {
 		),
 		appendToDataList: vi.fn(),
 		updateSort: vi.fn(),
-		updateSelected: vi.fn(),
 		columnResize: vi.fn(),
 		columnReorder: vi.fn(),
 	});
@@ -58,20 +57,26 @@ vi.mock('../../../../../../../features/chats/store/chats', () => ({
 	}),
 }));
 
+const selectContactOrUnknownMock = vi.fn();
+vi.mock('../../../../../../sidebar/store/sidebar-selection', () => ({
+	useSidebarSelectionStore: () => ({
+		selectContactOrUnknown: selectContactOrUnknownMock,
+	}),
+}));
+
 vi.mock('@webitel/ui-sdk/components', () => ({
 	WtTable: {
 		name: 'WtTable',
 		props: [
 			'data',
 			'headers',
-			'selected',
+			'selectable',
 			'onLoading',
 		],
 		emits: [
 			'sort',
 			'column-resize',
 			'column-reorder',
-			'update:selected',
 		],
 		template: `<table>
 			<tr v-for="item in data" :key="item.id" class="row">
@@ -101,8 +106,20 @@ const stubs = {
 		name: 'UsernameTableCell',
 		props: [
 			'name',
+			'clickable',
 		],
-		template: '<div class="username-cell" />',
+		emits: [
+			'click',
+		],
+		template: '<button class="username-cell" @click="$emit(\'click\')" />',
+	},
+	ChatSourceTableCell: {
+		name: 'ChatSourceTableCell',
+		props: [
+			'type',
+			'name',
+		],
+		template: '<div class="source-cell" />',
 	},
 };
 
@@ -123,9 +140,12 @@ const chat: ActiveChatRow = {
 	name: 'John Doe',
 	username: 'john',
 	source: 'Support bot',
+	sourceType: ChatChannelType.ThreadChannelTypeTelegramBot,
+	queue: 'Support',
 	message: 'Hello',
 	startedAt: 1790947707140,
 	duration: 65,
+	crmContactId: 'contact-7',
 };
 
 const showColumns = (...values: string[]) => {
@@ -147,6 +167,7 @@ describe('active-chats-table', () => {
 
 	beforeEach(() => {
 		openChatMock.mockClear();
+		selectContactOrUnknownMock.mockClear();
 		({ store: mockStore, finishInitialize } = createStore());
 	});
 
@@ -216,6 +237,51 @@ describe('active-chats-table', () => {
 			).toBe('John Doe');
 		});
 
+		it("opens the CRM contact picked for the thread when the client's name is clicked", async () => {
+			showColumns('name');
+			const wrapper = mountTable();
+
+			await wrapper.find('.username-cell').trigger('click');
+
+			expect(selectContactOrUnknownMock).toHaveBeenCalledExactlyOnceWith(
+				'contact-7',
+			);
+		});
+
+		it('opens an unknown contact for a thread with no CRM contact', async () => {
+			showColumns('name');
+			mockStore.dataList = [
+				{
+					...chat,
+					crmContactId: undefined,
+				},
+			];
+			const wrapper = mountTable();
+
+			await wrapper.find('.username-cell').trigger('click');
+
+			expect(selectContactOrUnknownMock).toHaveBeenCalledExactlyOnceWith(
+				undefined,
+			);
+		});
+
+		it("shows the source as the channel's type and the gate's name", () => {
+			showColumns('source');
+
+			const wrapper = mountTable();
+
+			expect(
+				wrapper
+					.findComponent({
+						name: 'ChatSourceTableCell',
+					})
+					.props(),
+			).toEqual({
+				type: ChatChannelType.ThreadChannelTypeTelegramBot,
+				name: 'Support bot',
+			});
+		});
+
 		it('formats the start date', () => {
 			showColumns('startedAt');
 
@@ -277,16 +343,11 @@ describe('active-chats-table', () => {
 			expect(mockStore.updateSort).toHaveBeenCalledWith('column', 'order');
 		});
 
-		it('passes the selected rows to the store', () => {
+		// the checkboxes serve bulk transfer and close, which are not built yet
+		it('offers no row selection', () => {
 			const wrapper = mountTable();
 
-			tableOf(wrapper).vm.$emit('update:selected', [
-				chat,
-			]);
-
-			expect(mockStore.updateSelected).toHaveBeenCalledWith([
-				chat,
-			]);
+			expect(tableOf(wrapper).props('selectable')).toBe(false);
 		});
 
 		it('passes column resize and reorder to the store', () => {
