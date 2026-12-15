@@ -147,6 +147,13 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 
 	const isUnread = (threadId: string) => (unreadCount(threadId) ?? 0) > 0;
 
+	/**
+	 * Every thread the previews hold, newest last message first; chat-web-sdk
+	 * keeps it from the socket. Holds threads beyond the list too: internal
+	 * chats, snoozed ones, threads on pages not loaded yet.
+	 */
+	const order = computed(() => snapshot.value?.order ?? []);
+
 	/** Whether any listed chat's unread count has been read. */
 	const hasUnreadData = computed(() =>
 		chatsStore.listedThreadIds.some(
@@ -166,6 +173,7 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 	return {
 		// getters
 		hasUnreadData,
+		order,
 
 		// actions
 		lastMessage,

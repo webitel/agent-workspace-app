@@ -8,8 +8,8 @@ const PAGE_SIZE = 20;
 
 /**
  * One page of the Active tab: the agent's threads, newest last message first,
- * snoozed ones left to their own tab. Only ids and unread counts are read; the
- * row itself is drawn from the chat's task (ADR-0037).
+ * snoozed ones left to their own tab. Only ids are read; the row is drawn from
+ * the chat's task and the previews (ADR-0039).
  */
 export async function fetchChatList({
 	query,
@@ -28,7 +28,6 @@ export async function fetchChatList({
 		],
 		fields: [
 			'id',
-			'unreadCount',
 		],
 		q: query || undefined,
 		unread: onlyUnread || undefined,
@@ -36,9 +35,8 @@ export async function fetchChatList({
 		cursorValue: cursor?.value,
 	});
 	return {
-		threads: result.items.map(({ id, unreadCount }) => ({
+		threads: result.items.map(({ id }) => ({
 			id,
-			unreadCount: unreadCount ?? 0,
 		})),
 		nextCursor: result.next ? result.nextCursor : undefined,
 	};

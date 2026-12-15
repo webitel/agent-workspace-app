@@ -2,8 +2,6 @@ import { acceptHMRUpdate, defineStore } from 'pinia';
 import { computed, ref, shallowRef, watch } from 'vue';
 
 import { useChatsSocket } from '../../../composables/useChatsSocket';
-import { useChatsStore } from '../../../store/chats';
-import type { ISocketMessage } from '../../../types/ChatSession.types';
 import { fetchChatList } from '../api/fetchChatList';
 import { ChatListTab } from '../enums/ChatListTab.enum';
 import { matchesChatSearch } from '../scripts/matchesChatSearch';
@@ -15,22 +13,19 @@ import { useChatSnoozedStore } from './chat-snoozed';
 /**
  * Which tab of the chat list is open and what it shows, with each tab's count
  * for its indicator (US_02.12). The Active tab is the agent's threads read a page
- * at a time by cursor, newest last message first, shown where the agent has a
- * task for them (ADR-0037). Also hands the shown chats to the previews, which
- * keep a last message for each.
+ * at a time by cursor, shown where the agent has a task for them (ADR-0039), in
+ * the order chat-web-sdk's thread previews keep (ADR-0038).
  */
 export const useChatListStore = defineStore('chat-list', () => {
-	const chatsStore = useChatsStore();
 	const previewsStore = useChatPreviewsStore();
 	const activeStore = useChatActiveStore();
 	const snoozedStore = useChatSnoozedStore();
-	const { onThreadMessage, onReconnected } = useChatsSocket();
+	const { onReconnected } = useChatsSocket();
 
 	const currentTab = ref<ChatListTab>(ChatListTab.Active);
 	const query = ref('');
 
-	// the loaded pages' threads in the server's order, with the ones that moved up
-	// since put on top; reassigned, never mutated
+	// the threads the loaded pages brought; reassigned, never mutated
 	const threadIds = shallowRef<string[]>([]);
 	const nextCursor = shallowRef<ChatListCursor>();
 	const isLoading = ref(false);
@@ -44,8 +39,21 @@ export const useChatListStore = defineStore('chat-list', () => {
 	// filter would mix in rows it no longer matches
 	let latestReload = 0;
 
-	const loadedTasks = computed(() =>
-		threadIds.value.flatMap(
+	/**
+	 * The Active tab's rows in the previews' order. Without a search that is
+	 * every thread down to the last loaded one, so a thread that moved up from a
+	 * page not loaded yet shows too; under a search only the found threads show.
+	 */
+	const shownThreadIds = computed(() => {
+		const loaded = new Set(threadIds.value);
+		const { order } = previewsStore;
+		if (query.value) return order.filter((threadId) => loaded.has(threadId));
+		const lastLoaded = order.findLastIndex((threadId) => loaded.has(threadId));
+		return order.slice(0, lastLoaded + 1);
+	});
+
+	const shownTasks = computed(() =>
+		shownThreadIds.value.flatMap(
 			(threadId) => activeStore.findActiveTask(threadId) ?? [],
 		),
 	);
@@ -56,7 +64,7 @@ export const useChatListStore = defineStore('chat-list', () => {
 			? snoozedStore.tasks.filter((task) =>
 					matchesChatSearch(task, query.value),
 				)
-			: loadedTasks.value.filter(activeStore.matchesUnreadFilter),
+			: shownTasks.value.filter(activeStore.matchesUnreadFilter),
 	);
 
 	// the indicators count each tab's chats, not what the search or the unread
@@ -82,9 +90,7 @@ export const useChatListStore = defineStore('chat-list', () => {
 	}
 
 	function appendPage({ threads, nextCursor: cursor }: ChatListPage) {
-		for (const thread of threads)
-			previewsStore.setUnreadCount(thread.id, thread.unreadCount);
-		// a thread moved on top while the page was in flight is already listed
+		// a thread that moved up can come again on a later page
 		const listed = new Set(threadIds.value);
 		threadIds.value = [
 			...threadIds.value,
@@ -128,76 +134,18 @@ export const useChatListStore = defineStore('chat-list', () => {
 		}
 	}
 
-	function moveToTop(threadId: string) {
-		threadIds.value = [
-			threadId,
-			...threadIds.value.filter((id) => id !== threadId),
-		];
-	}
-
-	// a chat that joins the tab under a search shows only if the search finds it
-	function moveMatchingToTop(threadId: string) {
-		const task = activeStore.findActiveTask(threadId);
-		if (task && !matchesChatSearch(task, query.value)) return;
-		moveToTop(threadId);
-	}
-
 	/**
-	 * A new message makes its thread the newest, which is where the server sorts
-	 * it too, so the next page does not bring it again. Under a search only found
-	 * rows move: a thread outside it must not join the list.
+	 * On the Snoozed tab the unread filter hands the agent over to the Active tab
+	 * with it on (AC_02.02.04); on the Active tab it switches.
 	 */
-	function receiveMessage({ threadId }: ISocketMessage) {
-		if (!threadId) return;
-		if (query.value && !threadIds.value.includes(threadId)) return;
-		moveToTop(threadId);
+	function toggleOnlyUnread() {
+		if (currentTab.value === ChatListTab.Snoozed) {
+			currentTab.value = ChatListTab.Active;
+			activeStore.setOnlyUnread(true);
+			return;
+		}
+		activeStore.toggleOnlyUnread();
 	}
-
-	const addedIds = (ids: readonly string[], previous: readonly string[]) => {
-		const known = new Set(previous);
-		return ids.filter((id) => !known.has(id));
-	};
-
-	/**
-	 * The previews follow the loaded chats, not what the unread filter leaves
-	 * showing: a chat it hides still has a last message to keep current. `sync` is
-	 * idempotent, so the SDK mutating tasks in place and re-running this costs
-	 * nothing.
-	 */
-	watch(
-		() =>
-			[
-				...loadedTasks.value,
-				...snoozedStore.tasks,
-			].flatMap((task) => task.thread?.id ?? []),
-		(shownThreadIds) => previewsStore.sync(shownThreadIds),
-		{
-			immediate: true,
-		},
-	);
-
-	// a chat accepted after the feed arrived is the newest activity: it goes on
-	// top instead of waiting for its page. The feed's first fill is skipped, or
-	// every chat would count as new and the paging would be gone
-	watch(
-		() =>
-			[
-				chatsStore.listedThreadIds,
-				chatsStore.isTaskFeedReady,
-			] as const,
-		([ids, isReady], [previousIds, wasReady]) => {
-			if (!isReady || !wasReady) return;
-			addedIds(ids, previousIds).forEach(moveMatchingToTop);
-		},
-	);
-
-	// a chat back from Snoozed returns to Active on top, as the agent expects
-	watch(
-		() => [
-			...snoozedStore.threadIds,
-		],
-		(ids, previousIds) => addedIds(previousIds, ids).forEach(moveMatchingToTop),
-	);
 
 	watch(
 		[
@@ -206,8 +154,8 @@ export const useChatListStore = defineStore('chat-list', () => {
 		],
 		() => void reload(),
 	);
-	onThreadMessage(receiveMessage);
-	// the socket was down: the order may have changed unheard
+	// the previews read their threads again themselves; what the search or the
+	// unread filter finds on the server is the list's to read again
 	onReconnected(() => void reload());
 	void reload();
 
@@ -230,6 +178,7 @@ export const useChatListStore = defineStore('chat-list', () => {
 		// actions
 		setTab,
 		setQuery,
+		toggleOnlyUnread,
 		reload,
 		loadMore,
 	};

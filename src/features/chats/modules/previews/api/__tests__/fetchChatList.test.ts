@@ -32,7 +32,6 @@ describe('fetchChatList', () => {
 				],
 				fields: [
 					'id',
-					'unreadCount',
 				],
 			}),
 		);
@@ -84,7 +83,8 @@ describe('fetchChatList', () => {
 		);
 	});
 
-	it('returns the threads with their unread counts, zero when there is none', async () => {
+	// the row's unread count is the previews', not the page's
+	it('returns only the ids of the threads', async () => {
 		fetchThreadsMock.mockResolvedValue({
 			items: [
 				{
@@ -107,11 +107,9 @@ describe('fetchChatList', () => {
 			threads: [
 				{
 					id: 't1',
-					unreadCount: 3,
 				},
 				{
 					id: 't2',
-					unreadCount: 0,
 				},
 			],
 			nextCursor: undefined,

@@ -14,16 +14,16 @@ A term that is not here is a new term: propose options before introducing it.
 | chat session | Per-thread loaded state (history, thread), keyed by thread id | `useChatSessionStore(id)`, `hasChatSession`, `retainChatSessions`, `disposeChatSession` |
 | chat account | The agent's own account on the chat backend | `useChatAccountStore`; SDK `AccountModel` |
 | chat window | The central-area card of one chat | `the-chat-window.vue`, `OpenChat`, `openChats`, `mainChat`, route `chat-window`; see "window mode / kind" below |
-| chat list | Left panel of the Chats section, paged from threads | `chat-list` store, `fetchChatList`, `ChatListPage` (one page), `ChatListThread` (a thread of a page), `ChatListCursor`, `ChatListTab`, `chat-list-items.vue` (the items that scroll and load more); in the store: `threadIds` (loaded pages, in list order), `loadedTasks` (those with an active task), `loadedPageCount`; `useChatActiveStore().findActiveTask`, `matchesUnreadFilter` |
-| chat preview | One item of the chat list | `ChatPreview`, `toChatPreview`, `chat-preview.vue`, `useChatPreviewsStore`; parts: `PreviewChannel`, `PreviewClient` |
+| chat list | Left panel of the Chats section, paged from threads | `chat-list` store, `fetchChatList`, `ChatListPage` (one page), `ChatListThread` (a thread of a page), `ChatListCursor`, `ChatListTab`, `chat-list-items.vue` (the items that scroll and load more); in the store: `threadIds` (threads the loaded pages brought), `shownThreadIds` (the rows, in the previews' order), `shownTasks` (those with an active task), `loadedPageCount`; `useChatPreviewsStore().order`; `useChatActiveStore().findActiveTask`, `matchesUnreadFilter` |
+| chat preview | One item of the chat list | `ChatPreview`, `toChatPreview`, `chat-preview.vue`, `useChatPreviewsStore` |
 | last message | Newest message as the chat preview shows it | `LastMessage`, `LastMessageSender`, `toLastMessage`, `last-chat-message.vue` |
 | last message text | The bubble a last message is shown in, with its tail; looks `client-unread` / `client-read` / `agent` (AC_02.03.01) | `last-message-text.vue` (`ui/components`), tail halves `app/assets/message-tail/message-tail-top.svg`, `message-tail-bottom.svg` |
-| unread | Messages the agent has not seen | `loadUnread`, `isUnread`, `isFilteringUnread`, `chat-unread-filter.vue` |
+| unread | Messages the agent has not seen | `isUnread`, `isFilteringUnread`, `chat-unread-filter.vue` |
 | snoozed | A chat set aside by the agent; the agent's tag on the thread | `useChatSnoozedStore`, `isSnoozed`, `canSnooze`, `snooze`, `chat-snooze-button.vue`, `ChatListTab.Snoozed`; SDK `ThreadTag.Snoozed` |
-| closed chat | A thread the agent has left (one chat); the SDK calls it a left thread | `features/chats/modules/closed`: `useClosedChatStore(id)`, `seedClosedChat`, `toClosedChatTitle`, `the-closed-chat-thread.vue`; SDK `ILeftThread`, `findLeftThread` |
+| closed chat | A thread the agent has left (one chat); the SDK calls it a left thread | `features/chats/modules/closed`: `useClosedChatStore(id)`, `seedClosedChat`, `the-closed-chat-thread.vue`; SDK `ILeftThread`, `findLeftThread` |
 | closed chats | The table of closed chats (a page tab) | `ui/pages/modules/chats/modules/closed`: `closedChatsApiModule`, `useClosedChatsDataListStore`, `ClosedChatRow`, `ChatsPageTab.Closed` |
 | end chat | Ask the backend to finish the task | `endChat(task)`, `isEnding` (the request is in flight); never `closeChat`, which only drops the window |
-| client | The person the agent talks to | `findClientContact`, `toClientName`, `PreviewClient`, `client-identity-block.vue` |
+| client | The person the agent talks to | `findClientContact`, `client-identity-block.vue` |
 | self | The agent, as a member of a thread | `isSelfContact`, `findSelfMemberId`, `isSelf` |
 | offer | A distributed chat or call awaiting accept / decline | `Offer`, `OfferKind`, `OfferAction`, `useOffersStore`, `isIncomingChatOffer`, `isIncomingCallOffer`, `incomingOffers`, `acceptOffer`, `declineOffer` |
 | offer card | The notification that presents an offer | `offer-card.vue` and its `offer-*` parts, `OfferCardContent`, `toChatOfferContent`, `toCallOfferContent` |
@@ -65,7 +65,7 @@ A term that is not here is a new term: propose options before introducing it.
 
 | Term | Meaning | Where / example |
 |------|---------|-----------------|
-| `to<Shape>` | Pure mapper from SDK / API data to a display shape; one per file in `scripts/` | `toChatPreview`, `toChatTitle`, `toVariableRows` |
+| `to<Shape>` | Pure mapper from SDK / API data to a display shape; one per file in `scripts/` | `toChatPreview`, `toVariableRows` |
 | `is<X>` / `has<X>` / `can<X>` / `matches<X>` | Predicate, as a script or a computed flag; `matches<X>` tests an item against a search or filter | `isChatTask`, `hasCallWindow`, `canSnooze`, `matchesChatSearch`, `matchesUnreadFilter` |
 | `find<X>` / `get<X>` | Look up in data already at hand; a `get<X>` in `api/` is a backend read (see Not settled) | `findClientContact`, `getCallContactId` |
 | `fetch<X>` | One backend read, in `api/`; a store's private wrapper of one keeps the verb | `fetchChatList`; `fetchPage` in the `chat-list` store |
@@ -74,7 +74,7 @@ A term that is not here is a new term: propose options before introducing it.
 | keyed store | One store instance per id, via `defineKeyedStore`; freed with `dispose<X>` | `useChatSessionStore(id)`, `disposeClosedChat` |
 | `use<X>` | Composable | `useChatsSocket`, `useTimeToAccept` |
 | `<X>Content` | Display-ready props of a component | `OfferCardContent`, `ActiveCallContent`, `SidebarContent` |
-| `<X>View` / `<X>Row` / `<X>Title` | Derived shape for a view, a table row, how a chat is titled | `OutboundCallAttemptView`, `VariableRow`, `ChatTitle` |
+| `<X>View` / `<X>Row` | Derived shape for a view, a table row | `OutboundCallAttemptView`, `VariableRow` |
 | `<X>Kind` | Discriminator between variants of one thing | `OfferKind` (call / chat), `SoundLockKind`, `ChatWindowKind` |
 | `<X>Level` | A step on a scale | `TimeToAcceptLevel`, `ConnectionQualityLevel` |
 | `<Name>.types.ts` | Types file, PascalCase | `ChatPreview.types.ts` |
@@ -108,10 +108,9 @@ Not settled — both forms exist, so check the neighbouring files before naming:
 | `initialize` | One-time store bootstrap, called from the workspace store | `useChatsStore().initialize()` |
 | `load` / `loadMore` | First read from the backend / the next page | `session.load()`, `closedChat.loadMore()` |
 | `append<X>` | Add what a backend read returned after what is held | `appendPage` in the `chat-list` store |
-| `reload` / `refresh<X>` / `catchUp` | Read again from scratch / re-read one part / fetch what a socket outage missed | `chatListStore.reload()`, `refreshThread()`, `catchUp()` |
-| `receive<Event>` | Apply a socket event to a store | `receiveMessage`, `receiveTagsChanged` |
-| `moveToTop` / `move<X>ToTop` | Put a thread first in the chat list, as the server would sort it | `moveToTop`, `moveMatchingToTop` |
-| `on<Event>` | Register a socket listener | `onThreadMessage`, `onThreadTagsChanged`, `onReconnected` |
+| `reload` / `refresh<X>` | Read again from scratch / re-read one part; what a socket outage missed is chat-web-sdk's to catch up | `chatListStore.reload()`, `refreshThread()` |
+| `receive<Event>` | Apply a socket event to a store | `receiveTagsChanged` |
+| `on<Event>` | Register a socket listener | `onThreadTagsChanged`, `onReconnected` |
 | `subscribeTo<X>` | Start a watcher inside a store | `subscribeToOffers`, `subscribeToSessions` |
 | `open` / `close` | Windows and overlays only | `openChat`, `closeChat`, `openCallWindow` |
 | `end` | Finish the task on the backend | `endChat` |
@@ -149,7 +148,7 @@ Not settled — both forms exist, so check the neighbouring files before naming:
 | session | Chat session (per thread) or agent session (websocket) | `useChatSessionStore` vs `getAgentSession` |
 | member | Thread member in chats; queue member in calls | `findSelfMemberId` vs `OfflineMember`, SDK `WaitingMemberCall` |
 | contact | CRM contact, or a thread member's identity | `WebitelContactsContact` vs `ContactIdentity` |
-| channel | The gateway a chat came through; call-vs-chat is `kind` | `PreviewChannel`, `toChannelIcon` vs `OfferKind` |
+| channel | The gateway a chat came through; call-vs-chat is `kind` | `ChatChannelType`, `ChatChannelIcon` vs `OfferKind` |
 | active | Connected call, Active chat-list tab, or Active chats table | `isActiveCall`, `ChatListTab.Active`, `ChatsPageTab.Active` |
 | list / table | List = the paged chat list; table = a datalist page tab | `chat-list` store vs `active-chats-table.vue` |
 | item / row | A list is `list`, one entry of it is an `item`; `row` is only a line of a table | `chat-list-items.vue` vs `VariableRow`, `TransferBotRow` |
