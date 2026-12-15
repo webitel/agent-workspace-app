@@ -43,7 +43,7 @@ subscribeToWebSocketEvents();
 /**
  * @author Polina Sukhorukova
  * Alt+N selects the rail's numpad item, wherever the agent is
- * [WS-164](https://webitel.atlassian.net/browse/WS-164)
+ * [WS-164](https://webitel.atlassian.net/browse/WS-164) [NWS][FE] Додати Hotkey у Новий воркспейс
  */
 useHotkey(HotkeyAction.ToggleNumpad, () =>
 	onNavSelect({

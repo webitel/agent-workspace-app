@@ -202,7 +202,8 @@ page name, the Viber BM sender name; a widget or portal has none. A tenant can
 run several gateways of one type, so neither the name nor the address is ever
 stood in for by the type. Viber BM is the gateway the spec calls Infobip. Not the task's
 `channel`, which is only the interaction kind (`im` for every chat). An internal
-chat has no chat channel.
+chat has no chat channel. The chats tables call it Source and show its logo and
+name, the name alone for a type without a logo.
 
 **Task variables** and **thread variables** — the two places a chat keeps
 variables, and not the same set. Task variables are attached by the queue when it
@@ -369,6 +370,14 @@ thread, so the chats socket's events can be matched to the chat; its text and it
 members are never shown or relied on, and a row shows no message until the first
 read of the Last message answers.
 
+**Quick reply** — a prepared text the agent adds to a chat's draft instead of
+typing it. Quick replies are kept in Admin; which ones an agent gets, and in
+what order, the backend decides. The agent cannot create or change them here —
+only edit the text once it is in the draft. A `${name}` placeholder in it is
+filled from the chat's variables as it is added (the thread's over the task's);
+one the chat has no variable for stays as written. The spec calls them
+"швидкі відповіді".
+
 **Unread chat** — a chat with messages the agent has not seen. The chat backend
 counts them per thread for the agent asking, leaving out their own and system
 messages; the app reads that count once and keeps it from the chats socket
@@ -521,10 +530,12 @@ field they are typed in (ADR-0033).
 **Hotkey target** — the interaction a hotkey acts on, which the spec calls
 "активна взаємодія". It is not an **Active call**: it can be a chat, an
 **Offer**, or a call already on hold. For accepting, it is the Offer whose window
-is open, otherwise the oldest Offer card. For the rest, it is what the central
-area shows (the call in the Call window, or the chat, or an Offer's window, which
-is then declined rather than ended), and failing that the one call that is live.
-A hotkey with no target does nothing.
+is open, otherwise the oldest Offer card. For the rest, it is the call in the
+Call window, whatever the hotkey; the chat in the chat window, for ending and
+transferring only; otherwise the live call, or the only call on hold (with
+several on hold and none live, there is none). An Offer's window is
+declined rather than ended. A hotkey whose target cannot do it at that moment
+(a call already hung up, a closed chat) does nothing.
 
 ## Conventions
 

@@ -22,10 +22,30 @@
 >
 import { toValue } from 'vue';
 
+import { useHotkey } from '../../../../hotkeys/composables/useHotkey';
+import { HotkeyAction } from '../../../../hotkeys/enums/HotkeyAction.enum';
 import { useOffersStore } from '../store/offers';
 import OfferCard from './offer-card/offer-card.vue';
 
 const store = useOffersStore();
+
+/**
+ * @author Polina Sukhorukova
+ * With no offer's window open, Alt+A accepts the oldest card in the corner, the
+ * one that has waited longest. A fallback: an open offer's window takes it first,
+ * and its card is not among these while it is open
+ * [WS-164](https://webitel.atlassian.net/browse/WS-164) [NWS][FE] Додати Hotkey у Новий воркспейс
+ */
+useHotkey(
+	HotkeyAction.Accept,
+	() => {
+		const [oldest] = store.visibleOffers;
+		if (oldest) store.accept(oldest.id);
+	},
+	{
+		fallback: true,
+	},
+);
 </script>
 
 <style scoped>

@@ -64,4 +64,6 @@ Info, Post-processing) under `keep-alive`.
 - A subscriber that should not act at the moment (a chat already ended) stays
   subscribed and does nothing, rather than unsubscribing to let the press
   through to a fallback.
-- Alt+N, the numpad item of the nav rail, is the only hotkey so far.
+- The window's top bar takes its hotkeys (Call window, chat window, an
+  Offer's window); the task dock's live call and the oldest Offer card are the
+  fallbacks; Alt+N is the layout's.

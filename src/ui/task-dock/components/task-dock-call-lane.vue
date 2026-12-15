@@ -64,6 +64,7 @@ import { computed, ref, useTemplateRef } from 'vue';
 import { useRouter } from 'vue-router';
 
 import { OutboundCallStatus } from '../../../features/calls/enums/OutboundCallStatus.enum';
+import { canTransferCall } from '../../../features/calls/scripts/canTransferCall';
 import { isActiveCall } from '../../../features/calls/scripts/isActiveCall';
 import { toActiveCallContent } from '../../../features/calls/scripts/toActiveCallContent';
 import { toOutboundCallPreview } from '../../../features/calls/scripts/toOutboundCallPreview';
@@ -75,6 +76,8 @@ import PostProcessingCallBar from '../../call/modules/call-dock/components/post-
 import type { ActiveCallContent } from '../../call/modules/call-dock/types/ActiveCallContent.types';
 import TransferPopup from '../../call/modules/transfer/components/transfer-popup.vue';
 import { useCallTransferPopupStore } from '../../call/modules/transfer/store/callTransferPopup';
+import { useHotkey } from '../../hotkeys/composables/useHotkey';
+import { HotkeyAction } from '../../hotkeys/enums/HotkeyAction.enum';
 import TheNumpadPanel from '../../numpad/components/the-numpad-panel.vue';
 import { CallsRouteName } from '../../pages/modules/calls/enums/CallsRouteName.enum';
 import { useTaskDockStore } from '../store/task-dock';
@@ -174,6 +177,70 @@ function openCallWindow(callId: string) {
 		},
 	});
 }
+
+/**
+ * @author Polina Sukhorukova
+ * The call the dock's hotkeys act on: the live call, the Active call not on
+ * hold, of which the app keeps at most one; with none live, the only call on
+ * hold, so Alt+E still ends a call the agent has put on hold (BA). With several
+ * on hold and none live there is no telling which one is meant, and there is
+ * none. A call still ringing out is never one (an outbound attempt, a Consult
+ * call not yet answered)
+ * [WS-164](https://webitel.atlassian.net/browse/WS-164) [NWS][FE] Додати Hotkey у Новий воркспейс
+ */
+const dockHotkeyCall = computed(() => {
+	const { activeCalls } = callsStore;
+	const liveCall = activeCalls.find((call) => !call.isHold);
+	if (liveCall) return liveCall;
+
+	return activeCalls.length === 1 ? activeCalls[0] : undefined;
+});
+
+/**
+ * @author Polina Sukhorukova
+ * The dock stands in for the call hotkeys while the central area shows no call
+ * or chat window that takes them: Alt+E, Alt+M, Alt+H and Alt+T act on
+ * `dockHotkeyCall`, as its pill's buttons do. Fallbacks, so an open window always comes first
+ * (ADR-0033)
+ * [WS-164](https://webitel.atlassian.net/browse/WS-164) [NWS][FE] Додати Hotkey у Новий воркспейс
+ */
+const fallbackOptions = {
+	fallback: true,
+};
+useHotkey(
+	HotkeyAction.End,
+	() => {
+		if (dockHotkeyCall.value) onHangup(dockHotkeyCall.value.id);
+	},
+	fallbackOptions,
+);
+useHotkey(
+	HotkeyAction.ToggleMute,
+	() => {
+		if (dockHotkeyCall.value) callsStore.toggleMute(dockHotkeyCall.value.id);
+	},
+	fallbackOptions,
+);
+useHotkey(
+	HotkeyAction.ToggleHold,
+	() => {
+		if (dockHotkeyCall.value) callsStore.toggleHold(dockHotkeyCall.value.id);
+	},
+	fallbackOptions,
+);
+// toggles, like cc-workspaces: a popup open for any call is closed
+useHotkey(
+	HotkeyAction.ToggleTransfer,
+	() => {
+		const call = dockHotkeyCall.value;
+		if (callTransferPopupStore.isOpenTransferPopup) {
+			callTransferPopupStore.close();
+		} else if (call && canTransferCall(call)) {
+			callTransferPopupStore.open(call.id);
+		}
+	},
+	fallbackOptions,
+);
 </script>
 
 <style scoped>
