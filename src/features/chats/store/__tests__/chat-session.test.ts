@@ -801,54 +801,24 @@ describe('chat-session store', () => {
 			);
 		});
 
-		it('shows a message that failed again as failed, and resolves', async () => {
+		it('shows a message that failed again as failed, and rejects', async () => {
 			sendMessageMock.mockRejectedValue(new Error('offline'));
 			const store = await loadedStore();
 			await store.sendText('hello');
 			const failed = store.messages.at(-1);
 			if (!failed) throw new Error('no failed message');
 
-			await store.retry({
-				message: failed,
-			});
+			await expect(
+				store.retry({
+					message: failed,
+				}),
+			).rejects.toThrow('offline');
 
 			expect(store.messages).toHaveLength(2);
 			expect(store.messages.at(-1)).toMatchObject({
 				body: 'hello',
 				status: 'failed',
 			});
-		});
-
-		it('keeps one bubble when a message the server holds fails to go again', async () => {
-			const store = await loadedStore([
-				{
-					...message('m1', 1, 'hello'),
-					type: 1,
-					failures: [
-						{
-							memberId: 'client',
-							error: {
-								code: 'channel_unavailable',
-							},
-						},
-					],
-				} as ReturnType<typeof message>,
-			]);
-			const failed = store.messages.at(-1);
-			if (!failed) throw new Error('no failed message');
-			const offline = new Error('offline');
-			sendMessageMock.mockRejectedValueOnce(offline);
-
-			await expect(
-				store.retry({
-					message: failed,
-				}),
-			).rejects.toBe(offline);
-
-			expect(shownIds(store)).toEqual([
-				'm1',
-			]);
-			expect(store.messages.at(-1)?.status).toBe('failed');
 		});
 
 		it('rejects for a message that has not failed', async () => {

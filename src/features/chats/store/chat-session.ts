@@ -138,29 +138,17 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 
 	/**
 	 * Sends through the timeline, which shows the message at once. A send that
-	 * fails stays on screen as `failed`, for the operator to retry, and the
-	 * send resolves, so the composer clears: the text lives in the failed
-	 * message now. Rejects when nothing failed visibly, so the composer keeps
-	 * the text: before the chat loaded, or for an error the timeline did not
-	 * show as a message.
+	 * fails stays on screen as `failed` with Retry (the SDK has shown it by the
+	 * time it rejects), so this resolves and the composer clears.
 	 */
 	async function sendThrough(
 		send: (current: IThreadTimeline) => Promise<void>,
 	) {
-		const current = timeline;
-		if (!current) throw new Error('The chat is not loaded');
-		const idsBefore = new Set(
-			current.getSnapshot().messages.map((shown) => shown.id),
-		);
+		if (!timeline) throw new Error('The chat is not loaded');
 		try {
-			await send(current);
-		} catch (err) {
-			const shownAsFailed = current
-				.getSnapshot()
-				.messages.some(
-					(shown) => !idsBefore.has(shown.id) && shown.status === 'failed',
-				);
-			if (!shownAsFailed) throw err;
+			await send(timeline);
+		} catch {
+			// the timeline shows it as failed, with Retry
 		}
 	}
 
@@ -193,35 +181,11 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 	}
 
 	/**
-	 * Sends a failed message again; the timeline shows the attempt as
-	 * `sending`. A message the server never got is replaced by the attempt,
-	 * which shows as `failed` if it fails too. One the server holds stays
-	 * until the server replaces it: an attempt that fails is dropped and the
-	 * retry rejects, so the original keeps its Retry and no second failed
-	 * copy appears.
+	 * Sends a failed message again. The timeline keeps one copy: a failed
+	 * attempt shows as `failed` again, and the retry rejects.
 	 */
 	async function retry({ message }: { message: ChatMessage }) {
-		const current = timeline;
-		if (!current) throw new Error('The chat is not loaded');
-		const idsBefore = new Set(
-			current.getSnapshot().messages.map((shown) => shown.id),
-		);
-		try {
-			await current.retry(message.id);
-		} catch (err) {
-			const shown = current.getSnapshot().messages;
-			const failedAttempts = shown.filter(
-				(attempt) => !idsBefore.has(attempt.id) && attempt.status === 'failed',
-			);
-			const originalShown = shown.some((kept) => kept.id === message.id);
-			if (originalShown) {
-				for (const attempt of failedAttempts) {
-					current.discardUnsent(attempt.id);
-				}
-				throw err;
-			}
-			if (failedAttempts.length === 0) throw err;
-		}
+		await timeline?.retry(message.id);
 	}
 
 	/** The operator saw the newest message: read the thread up to it. */
