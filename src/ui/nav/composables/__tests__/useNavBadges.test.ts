@@ -7,6 +7,11 @@ import { useNavBadges } from '../useNavBadges';
 // the composable only cares about the counters, so the stores are replaced
 const newCallsCount = ref(0);
 const newChatsCount = ref(0);
+const collapsedOutboundCallCards = ref<
+	{
+		id: string;
+	}[]
+>([]);
 
 vi.mock('../../../../features/calls/store/calls', () => ({
 	useCallsStore: () => ({
@@ -19,10 +24,17 @@ vi.mock('../../../../features/chats/store/chats', () => ({
 	}),
 }));
 
+vi.mock('../../../numpad/store/numpad', () => ({
+	useNumpadStore: () => ({
+		collapsedOutboundCallCards,
+	}),
+}));
+
 describe('useNavBadges', () => {
 	beforeEach(() => {
 		newCallsCount.value = 0;
 		newChatsCount.value = 0;
+		collapsedOutboundCallCards.value = [];
 	});
 
 	it('maps store counters to route badges', () => {
@@ -49,6 +61,22 @@ describe('useNavBadges', () => {
 
 		expect(badgesByRoute.value['/calls']?.count).toBe(7);
 		expect(badgesByRoute.value['/chats']?.count).toBe(2);
+	});
+
+	it('counts the collapsed outbound call cards on the numpad item (WS-201)', () => {
+		const { badgesByRoute } = useNavBadges();
+		expect(badgesByRoute.value.numpad?.count).toBe(0);
+
+		collapsedOutboundCallCards.value = [
+			{
+				id: 'attempt-1',
+			},
+		];
+
+		expect(badgesByRoute.value.numpad).toEqual({
+			variant: 'success',
+			count: 1,
+		});
 	});
 
 	it('has no badge for routes without a counter', () => {

@@ -1,6 +1,6 @@
 <template>
 	<div
-		v-if="numpadStore.isOpen || visibleAttempts.length"
+		v-if="numpadStore.isOpen || numpadStore.shownOutboundCallCards.length"
 		class="the-numpad-panel"
 	>
 		<div
@@ -10,7 +10,7 @@
 			<the-numpad @call="onCall" />
 		</div>
 		<div
-			v-for="attempt of visibleAttempts"
+			v-for="attempt of numpadStore.shownOutboundCallCards"
 			:key="attempt.id"
 			class="the-numpad-panel__card"
 		>
@@ -33,36 +33,13 @@
 	setup
 	lang="ts"
 >
-import { computed } from 'vue';
-
-import { OutboundCallStatus } from '../../../features/calls/enums/OutboundCallStatus.enum';
 import { useOutboundCallAttemptsStore } from '../../../features/calls/store/outboundCallAttempts';
 import OutboundCallCard from '../../call/components/outbound-call-card.vue';
 import { useNumpadStore } from '../store/numpad';
 import TheNumpad from './the-numpad.vue';
 
-const CARD_VISIBLE_STATUSES: OutboundCallStatus[] = [
-	OutboundCallStatus.Dialing,
-	OutboundCallStatus.Ringing,
-	OutboundCallStatus.NoAnswer,
-];
-
 const numpadStore = useNumpadStore();
 const outboundCallAttemptsStore = useOutboundCallAttemptsStore();
-
-/**
- * @author Oleksandr Palonnyi
- * The numpad and the outbound call cards are variants of one card in the design
- * (hence the `--wt-ws-dialer-*` tokens), so they share this panel. The numpad stays
- * open beside the cards, since the agent may dial again before the first attempt is answered; an
- * answered call leaves its card for the active call window (AC_16.01.06)
- * [WTEL-WS-13](https://webitel.atlassian.net/browse/WTEL-WS-13)
- */
-const visibleAttempts = computed(() =>
-	outboundCallAttemptsStore.attempts.filter((attempt) =>
-		CARD_VISIBLE_STATUSES.includes(attempt.status),
-	),
-);
 
 /**
  * @author Oleksandr Palonnyi
@@ -92,15 +69,20 @@ function onBackToDialpad(attemptId: string) {
 <style scoped>
 /**
  * @author Oleksandr Palonnyi
- * The Dialer spec pins the panel to the viewport's bottom edge, beside the nav without
- * covering it. The offset is the rail's own width plus a gap, so it follows the rail
- * instead of a literal. The spec's 52px is the 48px rail plus 4px; the design gap
- * agreed for this fix is 8px (`--spacing-xs`), so the panel sits at 56px
+ * The Dialer spec places the panel beside the nav without covering it. The offset is
+ * the rail's own width plus a gap, so it follows the rail instead of a literal. The
+ * spec's 52px is the 48px rail plus 4px (`--spacing-2xs`)
  * [WS-157](https://webitel.atlassian.net/browse/WS-157)
+ *
+ * The panel stands above the conversation tray, so a card never covers an active
+ * call's pill. The Dialer spec sets the gap as `Dialer/Sizes/Root/offset-bottom`
+ * (48px); styleguide 26.12.10 still ships that token as 0px, so `app/css/main.css`
+ * sets it until the library does
+ * [WS-201](https://webitel.atlassian.net/browse/WS-201) [FE][NWS] Плашка вихідного дзвінка перекриває плашку активного дзвінка
  */
 .the-numpad-panel {
 	position: fixed;
-	bottom: 0;
+	bottom: var(--wt-ws-dialer-sizes-root-offset-bottom);
 	left: calc(var(--wt-navigation-rail-width) + var(--spacing-2xs));
 	z-index: 101;
 	display: flex;

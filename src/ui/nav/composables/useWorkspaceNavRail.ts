@@ -49,9 +49,24 @@ export function useWorkspaceNavRail() {
 		activeItemId: getActiveNavItemId(route.path, routeItemIds),
 	}));
 
+	/**
+	 * @author Oleksandr Palonnyi
+	 * With outbound call cards collapsed (the rail button carries a badge), the button
+	 * brings them back instead of the numpad; otherwise it opens or closes the numpad
+	 * [WS-201](https://webitel.atlassian.net/browse/WS-201) [FE][NWS] Плашка вихідного дзвінка перекриває плашку активного дзвінка
+	 */
+	const onNumpadSelect = (): void => {
+		const numpadStore = useNumpadStore();
+		if (numpadStore.hasCollapsedOutboundCallCards) {
+			numpadStore.expandOutboundCallCards();
+		} else {
+			numpadStore.toggle();
+		}
+	};
+
 	const onNavSelect = ({ id }: Pick<NavigationRailItem, 'id'>): void => {
 		if (id === NUMPAD_NAV_ITEM_ID) {
-			useNumpadStore().toggle();
+			onNumpadSelect();
 			return;
 		}
 

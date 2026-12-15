@@ -7,6 +7,10 @@ import { useWorkspaceNavRail } from '../useWorkspaceNavRail';
 const routePath = ref('/');
 const routerPush = vi.fn();
 const toggleNumpad = vi.fn();
+const expandOutboundCallCards = vi.fn();
+const numpadState = {
+	hasCollapsedOutboundCallCards: false,
+};
 const badgesByRoute = ref<Partial<Record<string, NavBadgeConfig>>>({});
 
 vi.mock('vue-router', () => ({
@@ -21,7 +25,11 @@ vi.mock('vue-router', () => ({
 }));
 vi.mock('../../../numpad/store/numpad', () => ({
 	useNumpadStore: () => ({
+		get hasCollapsedOutboundCallCards() {
+			return numpadState.hasCollapsedOutboundCallCards;
+		},
 		toggle: toggleNumpad,
+		expandOutboundCallCards,
 	}),
 }));
 vi.mock('../useNavBadges', () => ({
@@ -36,6 +44,8 @@ describe('useWorkspaceNavRail', () => {
 		badgesByRoute.value = {};
 		routerPush.mockClear();
 		toggleNumpad.mockClear();
+		expandOutboundCallCards.mockClear();
+		numpadState.hasCollapsedOutboundCallCards = false;
 	});
 
 	describe('navRail', () => {
@@ -151,6 +161,18 @@ describe('useWorkspaceNavRail', () => {
 
 			expect(toggleNumpad).toHaveBeenCalledOnce();
 			expect(routerPush).not.toHaveBeenCalled();
+		});
+
+		it('brings back the collapsed outbound call cards instead of toggling the numpad (WS-201)', () => {
+			numpadState.hasCollapsedOutboundCallCards = true;
+			const { onNavSelect } = useWorkspaceNavRail();
+
+			onNavSelect({
+				id: 'numpad',
+			});
+
+			expect(expandOutboundCallCards).toHaveBeenCalledOnce();
+			expect(toggleNumpad).not.toHaveBeenCalled();
 		});
 	});
 });
