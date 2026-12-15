@@ -135,6 +135,9 @@ and should not be carried over wholesale.
 - [ADR-0038](docs/adr/0038-chat-list-rows-from-sdk-thread-previews.md) — a list
   row's last message and unread count come from one read of the listed threads
   by id, kept current by chat-web-sdk's thread previews.
+- [ADR-0039](docs/adr/0039-variables-table-column-widths.md) — the Info tab's
+  Key/Value table splits its width evenly until the agent resizes a column, and
+  keeps the resized widths in localStorage, one set for calls and chats alike.
 
 ## Language
 
