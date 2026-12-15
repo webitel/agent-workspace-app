@@ -1,14 +1,14 @@
 <template>
     <div class="chat-preview-body">
-        <!-- the client's own avatar, or the standard one for the agent -->
+        <!-- the interlocutor's own avatar, or the standard one for the agent -->
         <wt-avatar
             v-if="sender"
             size="xs"
-            :username="sender === 'client' ? name : undefined"
+            :username="sender === 'interlocutor' ? name : undefined"
         />
         <last-message-text
             :text="text"
-            :sender="sender === 'client' ? 'client' : 'agent'"
+            :sender="sender ?? 'agent'"
             :is-unread="isUnread"
         />
     </div>

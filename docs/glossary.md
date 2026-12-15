@@ -15,15 +15,16 @@ A term that is not here is a new term: propose options before introducing it.
 | chat account | The agent's own account on the chat backend | `useChatAccountStore`; SDK `AccountModel` |
 | chat window | The central-area card of one chat | `the-chat-window.vue`, `OpenChat`, `openChats`, `mainChat`, route `chat-window`; see "window mode / kind" below |
 | chat list | Left panel of the Chats section, paged from threads | `chat-list` store, `fetchChatList`, `ChatListPage` (one page), `ChatListThread` (a thread of a page), `ChatListCursor`, `ChatListTab`, `chat-list-items.vue` (the items that scroll and load more); in the store: `threadIds` (loaded pages, in list order), `loadedTasks` (those with an active task), `loadedPageCount`; `useChatActiveStore().findActiveTask`, `matchesUnreadFilter` |
-| chat preview | One item of the chat list | `ChatPreview`, `toChatPreview`, `chat-preview.vue`, `useChatPreviewsStore`; parts: `PreviewChannel`, `PreviewClient` |
-| last message | Newest message as the chat preview shows it | `LastMessage`, `LastMessageSender`, `toLastMessage`, `last-chat-message.vue` |
-| last message text | The bubble a last message is shown in, with its tail; looks `client-unread` / `client-read` / `agent` (AC_02.03.01) | `last-message-text.vue` (`ui/components`), tail halves `app/assets/message-tail/message-tail-top.svg`, `message-tail-bottom.svg` |
-| unread | Messages the agent has not seen | `loadUnread`, `isUnread`, `isFilteringUnread`, `chat-unread-filter.vue` |
+| chat preview | One item of the chat list | `ChatPreview`, `toChatPreview`, `chat-preview.vue`, `useChatPreviewsStore`; parts: `PreviewChannel`, `PreviewClientContact`; in the store: `channelByThread`, `setChannel`, `clientContactByThread`, `setClientContact`, `setLastMessage` (the one a page brought) |
+| last message | Newest message as the chat preview shows it | `LastMessage`, `LastMessageSender` (`agent` / `interlocutor`), `toLastMessage` |
+| last message text | The bubble a last message is shown in, with its tail; looks `interlocutor-unread` / `interlocutor-read` / `agent` (AC_02.03.01) | `last-message-text.vue` (`ui/components`), tail halves `app/assets/message-tail/message-tail-top.svg`, `message-tail-bottom.svg` |
+| unread | Messages the agent has not seen | `loadUnread`, `isUnread`, `isFilteringUnread`, `chat-unread-filter.vue`; in `chat-previews`: `unreadByThread`, `setUnreadCount` (0 resets it), `countUnread` (+1 for a socket message not from the agent) |
 | snoozed | A chat set aside by the agent; the agent's tag on the thread | `useChatSnoozedStore`, `isSnoozed`, `canSnooze`, `snooze`, `chat-snooze-button.vue`, `ChatListTab.Snoozed`; SDK `ThreadTag.Snoozed` |
 | closed chat | A thread the agent has left (one chat); the SDK calls it a left thread | `features/chats/modules/closed`: `useClosedChatStore(id)`, `seedClosedChat`, `toClosedChatTitle`, `the-closed-chat-thread.vue`; SDK `ILeftThread`, `findLeftThread` |
 | closed chats | The table of closed chats (a page tab) | `ui/pages/modules/chats/modules/closed`: `closedChatsApiModule`, `useClosedChatsDataListStore`, `ClosedChatRow`, `ChatsPageTab.Closed` |
 | end chat | Ask the backend to finish the task | `endChat(task)`, `isEnding` (the request is in flight); never `closeChat`, which only drops the window |
-| client | The person the agent talks to | `findClientContact`, `toClientName`, `PreviewClient`, `client-identity-block.vue` |
+| client | The external person of a call-center chat or call (not an agent, not a bot) | `findClientContact`, `toClientName`, `PreviewClientContact`, `clientContact`, `client-identity-block.vue` |
+| interlocutor | Whoever the agent's message exchange is with: the client, a bot or a colleague | `LastMessageSender` `'interlocutor'`, looks `interlocutor-*` of `last-message-text.vue` |
 | self | The agent, as a member of a thread | `isSelfContact`, `findSelfMemberId`, `isSelf` |
 | offer | A distributed chat or call awaiting accept / decline | `Offer`, `OfferKind`, `OfferAction`, `useOffersStore`, `isIncomingChatOffer`, `isIncomingCallOffer`, `incomingOffers`, `acceptOffer`, `declineOffer` |
 | offer card | The notification that presents an offer | `offer-card.vue` and its `offer-*` parts, `OfferCardContent`, `toChatOfferContent`, `toCallOfferContent` |
@@ -155,4 +156,5 @@ Not settled — both forms exist, so check the neighbouring files before naming:
 | item / row | A list is `list`, one entry of it is an `item`; `row` is only a line of a table | `chat-list-items.vue` vs `VariableRow`, `TransferBotRow` |
 | dock | Task dock = the whole bottom strip; call dock = one call's expanded controls | `ui/task-dock` vs `ui/call/modules/call-dock` |
 | client / customer | Say `client` in identifiers | "customer" appears only in comments of the offers module |
+| client | The person (`clientContact`, `findClientContact`) vs the SDK connection (`Client`, `useWebSocketClient().getClient`) | never a bare `client` identifier for the person |
 | conversation | Do not use | Clashes with SDK `Conversation` |

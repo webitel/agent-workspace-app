@@ -17,7 +17,7 @@ const props = withDefaults(
 	defineProps<{
 		text: string;
 		/** Who wrote it; picks the bubble's look. */
-		sender: 'client' | 'agent';
+		sender: 'interlocutor' | 'agent';
 		isUnread?: boolean;
 	}>(),
 	{
@@ -25,12 +25,12 @@ const props = withDefaults(
 	},
 );
 
-// AC_02.03.01: only the client's message is coloured while unread; the agent's one has a single look
+// AC_02.03.01: only the interlocutor's message is coloured while unread; the agent's one has a single look
 const look = computed(() => {
 	if (props.sender === 'agent') {
 		return 'agent';
 	}
-	return props.isUnread ? 'client-unread' : 'client-read';
+	return props.isUnread ? 'interlocutor-unread' : 'interlocutor-read';
 });
 </script>
 
@@ -70,12 +70,12 @@ const look = computed(() => {
 	mask-repeat: no-repeat;
 }
 
-.last-message-text--client-unread {
+.last-message-text--interlocutor-unread {
 	background-color: var(--wt-ws-chat-queue-pannel-colors-last-message-text-client-unread-background);
 	color: var(--wt-ws-chat-queue-pannel-colors-last-message-text-client-unread-color);
 }
 
-.last-message-text--client-read {
+.last-message-text--interlocutor-read {
 	background-color: var(--wt-ws-chat-queue-pannel-colors-last-message-text-client-read-background);
 	color: var(--wt-ws-chat-queue-pannel-colors-last-message-text-client-read-color);
 }

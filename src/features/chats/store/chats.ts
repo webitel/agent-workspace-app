@@ -94,6 +94,8 @@ export const useChatsStore = defineStore('chats', () => {
 				mode,
 			});
 		setMode(id, mode);
+		// the chat in the central panel is the one the agent reads (AC_02.03.03)
+		if (mode === 'main') previewsStore.setUnreadCount(id, 0);
 		// a closed chat has no session; its window reads the thread it left
 		if (needsChatSession(id)) warmChatSession(id);
 		// main window mirrors the URL; skip the push when already there so a
@@ -268,6 +270,9 @@ export const useChatsStore = defineStore('chats', () => {
 		onThreadMessage((message) => {
 			// every listed chat keeps its last message current, open or not
 			previewsStore.receiveMessage(message);
+			// a message into the chat the agent has open is read as it arrives
+			if (message.threadId && message.threadId === mainChat.value?.id)
+				previewsStore.setUnreadCount(message.threadId, 0);
 			// a session outlives its window while its chat is listed, so it is
 			// kept current whether its window is open or not
 			if (!message.threadId || !hasChatSession(message.threadId)) return;

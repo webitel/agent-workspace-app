@@ -1,3 +1,4 @@
+import type { ChatChannelType } from '../../../enums/ChatChannelType.enum';
 import type { ContactIdentity } from '../../../scripts/isSelfContact';
 
 /**
@@ -14,7 +15,25 @@ export interface LastMessage {
 	senderContact?: ContactIdentity;
 }
 
-export type LastMessageSender = 'client' | 'agent';
+/** The agent, or whoever else wrote it: the client, a bot, a colleague. */
+export type LastMessageSender = 'agent' | 'interlocutor';
+
+/** The gateway a chat came through, as the chat preview shows it (CONTEXT.md: Chat channel). */
+export interface PreviewChannel {
+	/** The gateway's own name, never stood in for by its type. */
+	name: string;
+	/** Picks the logo; absent when the type is unknown. */
+	type?: ChatChannelType;
+}
+
+/**
+ * The client's contact in a chat, from its thread's members: only what names
+ * them. Never just "client": that also names the SDK's connection.
+ */
+export interface PreviewClientContact {
+	name?: string;
+	username?: string;
+}
 
 /** What a row of the chat list shows for one chat (CONTEXT.md: Chat preview). */
 export interface ChatPreview {

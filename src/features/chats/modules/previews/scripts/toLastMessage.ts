@@ -1,8 +1,19 @@
-import type {
-	IMessage,
-	ISocketMessage,
-} from '../../../types/ChatSession.types';
+import type { ContactIdentity } from '../../../scripts/isSelfContact';
 import type { LastMessage } from '../types/ChatPreview.types';
+
+/**
+ * What a message has to carry to become the last message: a history or socket
+ * message, and a thread's `lastMsg` on a chat list page, all fit.
+ */
+interface LastMessageSource {
+	id?: string;
+	body?: string;
+	createdAt?: unknown;
+	system?: unknown;
+	sender?: {
+		contact?: ContactIdentity | null;
+	} | null;
+}
 
 /**
  * Maps a history or socket message onto the preview's last message, or `undefined` when it
@@ -16,9 +27,10 @@ import type { LastMessage } from '../types/ChatPreview.types';
  * the newest message but has no body.
  */
 export function toLastMessage(
-	message: IMessage | ISocketMessage,
+	message: LastMessageSource,
 ): LastMessage | undefined {
-	if (message.system) return undefined;
+	// a message with no id cannot be told from the next one
+	if (message.system || !message.id) return undefined;
 
 	const at = Number(message.createdAt);
 	const sender = message.sender?.contact;

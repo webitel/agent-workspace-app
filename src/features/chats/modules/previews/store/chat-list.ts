@@ -82,8 +82,12 @@ export const useChatListStore = defineStore('chat-list', () => {
 	}
 
 	function appendPage({ threads, nextCursor: cursor }: ChatListPage) {
-		for (const thread of threads)
+		for (const thread of threads) {
 			previewsStore.setUnreadCount(thread.id, thread.unreadCount);
+			previewsStore.setChannel(thread.id, thread.channel);
+			previewsStore.setClientContact(thread.id, thread.clientContact);
+			previewsStore.setLastMessage(thread.id, thread.lastMessage);
+		}
 		// a thread moved on top while the page was in flight is already listed
 		const listed = new Set(threadIds.value);
 		threadIds.value = [

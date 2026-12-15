@@ -106,6 +106,7 @@ import TaskTopBar from '../../../../ui/task-top-bar/task-top-bar.vue';
 import TaskTopBarOfferActions from '../../../../ui/task-top-bar/task-top-bar-offer-actions.vue';
 import PostProcessingTimer from '../../../processing/components/post-processing-timer.vue';
 import { useProcessingStore } from '../../../processing/store/processing';
+import { useChatPreviewsStore } from '../../modules/previews/store/chat-previews';
 import ChatTransferPopup from '../../modules/transfer/components/chat-transfer-popup.vue';
 import { toChatHeader } from '../../scripts/toChatHeader';
 import { useChatsStore } from '../../store/chats';
@@ -117,8 +118,15 @@ const props = defineProps<{
 const { t } = useI18n();
 const chatsStore = useChatsStore();
 const offersStore = useOffersStore();
+const previewsStore = useChatPreviewsStore();
 
-const header = computed(() => toChatHeader(props.task));
+// the same name as the chat's row in the list (AC_03.01.01)
+const header = computed(() =>
+	toChatHeader(
+		props.task,
+		previewsStore.clientContactByThread[props.task.thread?.id ?? ''],
+	),
+);
 
 // The offer card and this bar are one offer: it is keyed by the task, and it
 // lives only while the chat is still being offered to the agent.

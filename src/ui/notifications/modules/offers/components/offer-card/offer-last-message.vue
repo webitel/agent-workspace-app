@@ -7,7 +7,7 @@
         <!-- a new chat's message is the client's and not read yet, per DES-727 -->
         <last-message-text
             :text="text"
-            sender="client"
+            sender="interlocutor"
             is-unread
         />
     </div>
