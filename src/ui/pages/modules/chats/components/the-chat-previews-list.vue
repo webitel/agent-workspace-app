@@ -5,15 +5,7 @@
             <chat-unread-filter v-if="chatActiveStore.isUnreadFilterAvailable" />
         </header>
         <chat-list-search class="the-chat-previews-list__search" />
-        <ul>
-            <li
-                v-for="chat in chatListStore.currentTasks"
-                :key="chat.id"
-            >
-                <chat-preview :task="(chat as Task)" />
-                <wt-divider />
-            </li>
-        </ul>
+        <chat-list-rows />
     </div>
 </template>
 
@@ -21,22 +13,21 @@
     setup
     lang="ts"
 >
-import { WtDivider } from '@webitel/ui-sdk/components';
-import { type Task } from 'webitel-sdk';
+import ChatListRows from '../../../../../features/chats/modules/previews/components/chat-list-rows/chat-list-rows.vue';
 import ChatListSearch from '../../../../../features/chats/modules/previews/components/chat-list-search/chat-list-search.vue';
 import ChatListTabs from '../../../../../features/chats/modules/previews/components/chat-list-tabs/chat-list-tabs.vue';
-import ChatPreview from '../../../../../features/chats/modules/previews/components/chat-preview/chat-preview.vue';
 import ChatUnreadFilter from '../../../../../features/chats/modules/previews/components/chat-unread-filter/chat-unread-filter.vue';
 import { useChatActiveStore } from '../../../../../features/chats/modules/previews/store/chat-active';
-import { useChatListStore } from '../../../../../features/chats/modules/previews/store/chat-list';
 
-const chatListStore = useChatListStore();
 const chatActiveStore = useChatActiveStore();
 </script>
 
 <style scoped>
 .the-chat-previews-list {
-    overflow-y: auto;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
 }
 
 .the-chat-previews-list__toolbar {

@@ -1,5 +1,6 @@
 import { acceptHMRUpdate, defineStore } from 'pinia';
 import { computed, ref } from 'vue';
+import type { Task } from 'webitel-sdk';
 
 import { useChatsStore } from '../../../store/chats';
 import { useChatPreviewsStore } from './chat-previews';
@@ -9,10 +10,8 @@ import { useChatSnoozedStore } from './chat-snoozed';
  * The Active tab's chats: every chat the agent has accepted and not snoozed, or
  * the unread ones when the filter is on (AC_02.01.04). The chats themselves
  * belong to the task feed, which `chats` owns; this store is what the Active
- * tab makes of them.
- *
- * Paging on scroll (AC_02.01.02) is deliberately not here yet; the list is every
- * active chat the task feed carries.
+ * tab makes of them. Which of them are on screen, and in what order, is the
+ * pages `chat-list` has read (ADR-0037).
  */
 export const useChatActiveStore = defineStore('chat-active', () => {
 	const chatsStore = useChatsStore();
@@ -46,11 +45,24 @@ export const useChatActiveStore = defineStore('chat-active', () => {
 		};
 	}) => previewsStore.isUnread(task.thread?.id ?? '');
 
-	const tasks = computed(() =>
-		isFilteringUnread.value
-			? activeTasks.value.filter(isUnread)
-			: activeTasks.value,
+	const activeTaskByThreadId = computed(
+		() =>
+			new Map(
+				activeTasks.value.map((task) => [
+					task.thread?.id ?? '',
+					task,
+				]),
+			),
 	);
+
+	// an internal chat has no task and an offered one is not listed yet, so a
+	// loaded thread of either finds nothing and is not shown
+	const findActiveTask = (threadId: string) =>
+		activeTaskByThreadId.value.get(threadId);
+
+	// the server read the unread threads; a chat read since stays out of sight
+	const matchesUnreadFilter = (task: Task) =>
+		!isFilteringUnread.value || isUnread(task);
 
 	// the tab's indicator counts its chats, not what the unread filter leaves
 	const count = computed(() => activeTasks.value.length);
@@ -76,9 +88,10 @@ export const useChatActiveStore = defineStore('chat-active', () => {
 		// getters
 		isUnreadFilterAvailable,
 		isFilteringUnread,
-		tasks,
 		count,
 		unreadCount,
+		findActiveTask,
+		matchesUnreadFilter,
 
 		// actions
 		toggleOnlyUnread,

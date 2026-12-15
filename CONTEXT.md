@@ -42,9 +42,8 @@ and should not be carried over wholesale.
   the threads the agent has left, opened in the same chat window once no task
   backs them, read without a socket, and shown without what the backend does
   not return.
-- [ADR-0011](docs/adr/0011-chat-list-stays-the-task-feed.md) — the chat list
-  stays the task feed (call-center chats only), with unread read from the thread
-  list, and search over the tasks on the client.
+- [ADR-0011](docs/adr/0011-chat-list-stays-the-task-feed.md) — superseded by
+  ADR-0037.
 - [ADR-0012](docs/adr/0012-contact-card-communication.md) — the contact card's
   Communication section lists the phones, emails and messengers the contact
   returns, shows a messenger's name as it comes, and a messenger without one as
@@ -129,6 +128,9 @@ and should not be carried over wholesale.
   else a readable username, else their messenger name, logo and title
   by channel type, and a timer from acceptance that runs on through
   post-processing.
+- [ADR-0037](docs/adr/0037-chat-list-pages-threads-by-cursor.md) — the Active
+  tab pages the agent's threads by cursor and shows those with a task; search and
+  unread are the server's; only the rows scroll.
 
 ## Language
 
@@ -325,9 +327,10 @@ Decline as the card.
 the top-right corner. Calls and chats share one design.
 
 **Chat list** — the left panel of the Chats section: the agent's call-center chats
-(their tasks), on an Active and a Snoozed tab, every one of them, which a search by
-the client's name narrows. It is not paged: the task feed arrives whole. Internal chats, which have a thread and
-no task, are not in it; they are reached from the chats table (ADR-0011).
+(their tasks), on an Active and a Snoozed tab. The Active tab is paged on scroll
+from the agent's threads, newest last message first, and searched on the server;
+the Snoozed tab holds every snoozed chat. Internal chats, which have a thread and
+no task, are not in it; they are reached from the chats table (ADR-0037).
 
 **Chat preview** — one row of the chat list: a chat the agent has
 accepted, summarised before they open it. It shows who the client is, the
@@ -365,8 +368,8 @@ one the chat has no variable for stays as written. The spec calls them
 
 **Unread chat** — a chat with messages the agent has not seen. The chat backend
 counts them per thread for the agent asking, leaving out their own and system
-messages; the app reads that count once and keeps it from the chats socket
-(ADR-0011). The chat list can be narrowed to unread chats, and the agent seeing a
+messages; the app reads that count with each page of the chat list and keeps it
+from the chats socket (ADR-0037). The chat list can be narrowed to unread chats, and the agent seeing a
 chat's messages clears its count here at once. The spec words "read" as the agent
 having opened the chat and clicked its input field (AC_02.03.03); the app counts it
 read as the thread view marks the messages seen, which is what the backend counts.

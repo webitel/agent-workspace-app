@@ -4,8 +4,9 @@ Date: 2026-10-29
 
 ## Status
 
-Accepted. Implemented by [WS-55](https://webitel.atlassian.net/browse/WS-55); the
-backend side is [WS-54](https://webitel.atlassian.net/browse/WS-54). Builds on
+Superseded by [ADR-0037](0037-chat-list-pages-threads-by-cursor.md). Was
+accepted for [WS-55](https://webitel.atlassian.net/browse/WS-55); the backend
+side is [WS-54](https://webitel.atlassian.net/browse/WS-54). Builds on
 [ADR-0008](0008-snoozed-chats-split-the-task-feed.md), which it leaves standing.
 
 ## Context

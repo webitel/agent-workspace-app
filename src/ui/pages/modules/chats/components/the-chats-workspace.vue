@@ -39,8 +39,4 @@ watchEffect(() => {
     gap: var(--wt-page-body-gap);
     min-height: 0;
 }
-
-.the-chat-previews-list {
-    overflow-y: auto;
-}
 </style>
