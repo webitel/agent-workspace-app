@@ -36,7 +36,15 @@ export default defineConfig({
 	/* Opt out of parallel tests on CI. */
 	workers: process.env.CI ? 1 : undefined,
 	/* Reporter to use. See https://playwright.dev/docs/test-reporters */
-	reporter: 'html',
+	/* `open: 'never'`: the default pops the report into your browser on any failure, stealing focus. View it with `npx playwright show-report`. */
+	reporter: [
+		[
+			'html',
+			{
+				open: 'never',
+			},
+		],
+	],
 	/* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
 	use: {
 		/* Maximum time each action such as `click()` can take. Defaults to 0 (no limit). */
@@ -51,8 +59,11 @@ export default defineConfig({
 		/* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
 		trace: 'on-first-retry',
 
-		/* Only on CI systems run the tests headless */
-		headless: !!process.env.CI,
+		/**
+		 * Headless by default so local runs do not steal window focus.
+		 * Set `E2E_HEADED=1` to watch the browser (`--debug` / `--ui` are headed anyway).
+		 */
+		headless: !process.env.E2E_HEADED,
 	},
 
 	projects: [
