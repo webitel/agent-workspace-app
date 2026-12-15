@@ -62,11 +62,17 @@ vi.mock('../../api/chatSdk', () => ({
 	},
 	threadsService: {
 		fetchThread: (...args: unknown[]) => fetchThreadMock(...args),
-		// no chat is snoozed here
-		fetchThreads: vi.fn().mockResolvedValue({
-			items: [],
-			next: false,
-		}),
+		// no chat is snoozed here; the Active tab reads every listed chat's thread
+		fetchThreads: vi.fn((params: { tags?: string[] }) =>
+			Promise.resolve({
+				items: params.tags
+					? []
+					: (tasks.value as ReturnType<typeof listedTask>[]).map((task) => ({
+							id: task.thread.id,
+						})),
+				next: false,
+			}),
+		),
 		locateVariables: vi.fn().mockResolvedValue({
 			variables: {},
 		}),
