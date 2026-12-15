@@ -747,7 +747,9 @@ describe('chat-session store', () => {
 				id: 'm2',
 			});
 
-			await store.retry(failed);
+			await store.retry({
+				message: failed,
+			});
 
 			expect(sendMessageMock).toHaveBeenCalledTimes(2);
 			expect(sendMessageMock).toHaveBeenLastCalledWith(
@@ -786,7 +788,9 @@ describe('chat-session store', () => {
 				id: 'm2',
 			});
 
-			await store.retry(failed);
+			await store.retry({
+				message: failed,
+			});
 
 			expect(sendMessageMock).toHaveBeenCalledWith(
 				expect.objectContaining({
@@ -804,7 +808,9 @@ describe('chat-session store', () => {
 			const failed = store.messages.at(-1);
 			if (!failed) throw new Error('no failed message');
 
-			await store.retry(failed);
+			await store.retry({
+				message: failed,
+			});
 
 			expect(store.messages).toHaveLength(2);
 			expect(store.messages.at(-1)).toMatchObject({
@@ -833,7 +839,11 @@ describe('chat-session store', () => {
 			const offline = new Error('offline');
 			sendMessageMock.mockRejectedValueOnce(offline);
 
-			await expect(store.retry(failed)).rejects.toBe(offline);
+			await expect(
+				store.retry({
+					message: failed,
+				}),
+			).rejects.toBe(offline);
 
 			expect(shownIds(store)).toEqual([
 				'm1',
@@ -846,7 +856,11 @@ describe('chat-session store', () => {
 			const delivered = store.messages.at(-1);
 			if (!delivered) throw new Error('no message');
 
-			await expect(store.retry(delivered)).rejects.toThrow();
+			await expect(
+				store.retry({
+					message: delivered,
+				}),
+			).rejects.toThrow();
 		});
 	});
 

@@ -200,7 +200,7 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 	 * retry rejects, so the original keeps its Retry and no second failed
 	 * copy appears.
 	 */
-	async function retry(message: ChatMessage) {
+	async function retry({ message }: { message: ChatMessage }) {
 		const current = timeline;
 		if (!current) throw new Error('The chat is not loaded');
 		const idsBefore = new Set(
