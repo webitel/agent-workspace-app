@@ -4,16 +4,28 @@
 			:data="dataList"
 			:headers="shownHeaders"
 			:lazy="true"
-			:selected="selected"
+			:selectable="false"
 			:on-loading="onLoading"
 			data-key="id"
+			sortable
 			fixed-actions
 			resizable-columns
 			reorderable-columns
+			@sort="(column, order) => updateSort(column, order)"
 			@column-resize="columnResize"
 			@column-reorder="columnReorder"
-			@update:selected="updateSelected"
 		>
+			<template #name="{ item }">
+				<username-table-cell :name="item.name" />
+			</template>
+
+			<template #source="{ item }">
+				<chat-source-table-cell
+					:type="item.sourceType"
+					:name="item.source"
+				/>
+			</template>
+
 			<template #startedAt="{ item }">
 				{{ formatOptionalDate(item.startedAt) }}
 			</template>
@@ -30,7 +42,7 @@
 				<wt-icon-btn
 					icon="ws-chat"
 					:size="ComponentSize.SM"
-					color="chat"
+					:color="IconColor.CHAT"
 					@click="openChat(item)"
 				/>
 			</template>
@@ -41,7 +53,11 @@
 <script setup lang="ts">
 import { createLeftThread } from '@webitel/chat-web-sdk';
 import { WtTable } from '@webitel/ui-sdk/components';
-import { ComponentSize, FormatDateMode } from '@webitel/ui-sdk/enums';
+import {
+	ComponentSize,
+	FormatDateMode,
+	IconColor,
+} from '@webitel/ui-sdk/enums';
 import { convertDuration } from '@webitel/ui-sdk/scripts';
 import { formatDate } from '@webitel/ui-sdk/utils';
 import { storeToRefs } from 'pinia';
@@ -49,6 +65,8 @@ import { ref } from 'vue';
 import { serviceConfig } from '../../../../../../features/chats/api/chatSdk';
 import { seedClosedChat } from '../../../../../../features/chats/modules/closed/store/closed-chat';
 import { useChatsStore } from '../../../../../../features/chats/store/chats';
+import UsernameTableCell from '../../../../components/username-table-cell.vue';
+import ChatSourceTableCell from '../../components/chat-source-table-cell.vue';
 import type { ClosedChatRow } from './api/closedChatsApiModule';
 import { useClosedChatsDataListStore } from './store/closed-chats';
 
@@ -58,12 +76,11 @@ const chatsStore = useChatsStore();
 const {
 	initialize,
 	appendToDataList,
-	updateSelected,
+	updateSort,
 	columnResize,
 	columnReorder,
 } = store;
-const { dataList, selected, shownHeaders, next, isLoading } =
-	storeToRefs(store);
+const { dataList, shownHeaders, next, isLoading } = storeToRefs(store);
 
 const isInitializing = ref(true);
 
@@ -75,6 +92,8 @@ const onLoading = async () => {
 const formatOptionalDate = (timestamp?: number) =>
 	timestamp === undefined ? '' : formatDate(timestamp, FormatDateMode.DATETIME);
 
+// A row is one membership period; the chat it opens is its thread. A thread
+// the agent is a member of again opens as an active chat (ADR-0010).
 // openChat pushes the chat window route; a plain router.push would be sent
 // back to /chats, since the workspace only keeps chats opened through it
 const openChat = (row: ClosedChatRow) => {
@@ -83,7 +102,7 @@ const openChat = (row: ClosedChatRow) => {
 			serviceConfig,
 		}),
 	);
-	chatsStore.openChat(row.id);
+	chatsStore.openChat(row.threadId);
 };
 
 initialize().finally(() => {

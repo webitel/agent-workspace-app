@@ -1,7 +1,8 @@
 import type { DatalistTableHeader } from '@webitel/ui-datalist';
 import { SortSymbols } from '@webitel/ui-sdk/scripts/sortQueryAdapters';
 
-// sortable only where the left threads endpoint sorts: source and queue, by name
+// Name is not sortable yet: the left threads endpoint sorts by the thread's
+// subject, which is not the client's name.
 export const headers: DatalistTableHeader[] = [
 	{
 		value: 'name',
@@ -30,13 +31,15 @@ export const headers: DatalistTableHeader[] = [
 		value: 'startedAt',
 		locale: 'ui.reusable.startedAt',
 		show: true,
-		field: 'started_at',
+		field: 'created_at',
+		sort: SortSymbols.ASC,
 	},
 	{
 		value: 'endedAt',
 		locale: 'ui.reusable.endedAt',
 		show: true,
-		field: 'ended_at',
+		field: 'updated_at',
+		sort: SortSymbols.NONE,
 	},
 	{
 		value: 'username',
@@ -55,5 +58,6 @@ export const headers: DatalistTableHeader[] = [
 		locale: 'vocabulary.duration',
 		show: true,
 		field: 'duration',
+		sort: SortSymbols.NONE,
 	},
 ];

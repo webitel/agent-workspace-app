@@ -31,8 +31,11 @@ import { ChatsPageTab } from './enums/ChatsPageTab.enum';
 import ChatsActiveTable from './modules/active/active-chats-table.vue';
 import { useActiveChatsDataListStore } from './modules/active/store/active-chats';
 import ChatsClosedTable from './modules/closed/closed-chats-table.vue';
+import { useClosedChatsDataListStore } from './modules/closed/store/closed-chats';
 
-type ChatsPageStore = ReturnType<typeof useActiveChatsDataListStore>;
+type ChatsPageStore =
+	| ReturnType<typeof useActiveChatsDataListStore>
+	| ReturnType<typeof useClosedChatsDataListStore>;
 
 const { t } = useI18n();
 const route = useRoute();
@@ -46,12 +49,12 @@ const tabs = computed<PageTab<ChatsPageStore>[]>(() => [
 		component: ChatsActiveTable,
 		store: useActiveChatsDataListStore(),
 	},
-	// no store: the closed chats list is not searchable, so there is no action panel
 	{
 		text: t('ui.pages.chats.pageTabs.closed'),
 		value: ChatsPageTab.Closed,
 		pathName: ChatsPageTab.Closed,
 		component: ChatsClosedTable,
+		store: useClosedChatsDataListStore(),
 	},
 ]);
 

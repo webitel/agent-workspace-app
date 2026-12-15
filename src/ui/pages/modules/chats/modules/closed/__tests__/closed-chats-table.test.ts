@@ -4,6 +4,7 @@ import { FormatDateMode } from '@webitel/ui-sdk/enums';
 import { formatDate } from '@webitel/ui-sdk/utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { reactive, ref } from 'vue';
+import { ChatChannelType } from '../../../../../../../features/chats/enums/ChatChannelType.enum';
 import type { ClosedChatRow } from '../api/closedChatsApiModule';
 
 /**
@@ -15,7 +16,6 @@ const createStore = () => {
 
 	const store = reactive({
 		dataList: ref<ClosedChatRow[]>([]),
-		selected: ref<ClosedChatRow[]>([]),
 		shownHeaders: ref<
 			{
 				value: string;
@@ -30,7 +30,7 @@ const createStore = () => {
 				}),
 		),
 		appendToDataList: vi.fn(),
-		updateSelected: vi.fn(),
+		updateSort: vi.fn(),
 		columnResize: vi.fn(),
 		columnReorder: vi.fn(),
 	});
@@ -91,7 +91,7 @@ vi.mock('@webitel/ui-sdk/components', () => ({
 		props: {
 			data: Array,
 			headers: Array,
-			selected: Array,
+			selectable: Boolean,
 			onLoading: Function,
 			sortable: {
 				type: Boolean,
@@ -99,9 +99,9 @@ vi.mock('@webitel/ui-sdk/components', () => ({
 			},
 		},
 		emits: [
+			'sort',
 			'column-resize',
 			'column-reorder',
-			'update:selected',
 		],
 		template: `<table>
 			<tr v-for="item in data" :key="item.id" class="row">
@@ -127,6 +127,22 @@ const stubs = {
 		],
 		template: '<button class="chat-btn" @click="$emit(\'click\')" />',
 	},
+	UsernameTableCell: {
+		name: 'UsernameTableCell',
+		props: [
+			'name',
+			'clickable',
+		],
+		template: '<div class="username-cell" />',
+	},
+	ChatSourceTableCell: {
+		name: 'ChatSourceTableCell',
+		props: [
+			'type',
+			'name',
+		],
+		template: '<div class="source-cell" />',
+	},
 };
 
 const mountTable = () =>
@@ -141,12 +157,18 @@ const mountTable = () =>
 		},
 	});
 
+// one membership period of thread-1
 const chat = {
-	id: '1',
+	id: 'period-1',
+	threadId: 'thread-1',
 	name: 'John Doe',
 	username: 'john',
+	source: 'Support bot',
+	sourceType: ChatChannelType.ThreadChannelTypeTelegramBot,
+	queue: 'Support',
+	message: '',
 	thread: {
-		id: '1',
+		id: 'thread-1',
 	},
 } as ClosedChatRow;
 
@@ -178,12 +200,6 @@ describe('closed-chats-table', () => {
 		expect(mockStore.initialize).toHaveBeenCalledTimes(1);
 	});
 
-	it('does not make columns sortable', () => {
-		const wrapper = mountTable();
-
-		expect(tableOf(wrapper).props('sortable')).toBe(false);
-	});
-
 	describe('loading the next page on scroll', () => {
 		it('waits until the store is initialized', async () => {
 			const wrapper = mountTable();
@@ -210,12 +226,34 @@ describe('closed-chats-table', () => {
 			];
 		});
 
-		it('shows the name as plain text', () => {
+		// the contact mini-card on a click is WS-88
+		it('shows the client name with an avatar, not clickable', () => {
 			showColumns('name');
 
 			const wrapper = mountTable();
+			const cell = wrapper.findComponent({
+				name: 'UsernameTableCell',
+			});
 
-			expect(wrapper.find('.cell-name').text()).toBe('plain:John Doe');
+			expect(cell.props('name')).toBe('John Doe');
+			expect(cell.props('clickable')).toBeUndefined();
+		});
+
+		it("shows the source as the channel's type and the gate's name", () => {
+			showColumns('source');
+
+			const wrapper = mountTable();
+
+			expect(
+				wrapper
+					.findComponent({
+						name: 'ChatSourceTableCell',
+					})
+					.props(),
+			).toEqual({
+				type: ChatChannelType.ThreadChannelTypeTelegramBot,
+				name: 'Support bot',
+			});
 		});
 
 		it.each([
@@ -260,12 +298,12 @@ describe('closed-chats-table', () => {
 	});
 
 	describe('opening a chat', () => {
-		it('seeds the card with the row thread, then opens the chat', () => {
+		it("seeds the card with the row's thread, then opens the thread, not the period", () => {
 			mockStore.dataList = [
 				chat,
 			];
 			const leftThread = {
-				id: '1',
+				id: 'thread-1',
 			};
 			mockCreateLeftThread.mockReturnValue(leftThread);
 			const wrapper = mountTable();
@@ -280,7 +318,7 @@ describe('closed-chats-table', () => {
 				serviceConfig: 'service-config',
 			});
 			expect(mockSeedClosedChat).toHaveBeenCalledWith(leftThread);
-			expect(mockOpenChat).toHaveBeenCalledWith('1');
+			expect(mockOpenChat).toHaveBeenCalledWith('thread-1');
 			expect(order).toEqual([
 				'createLeftThread',
 				'seedClosedChat',
@@ -290,16 +328,20 @@ describe('closed-chats-table', () => {
 	});
 
 	describe('table events', () => {
-		it('passes the selected rows to the store', () => {
+		it('makes the columns sortable and passes sorting to the store', () => {
 			const wrapper = mountTable();
 
-			tableOf(wrapper).vm.$emit('update:selected', [
-				chat,
-			]);
+			tableOf(wrapper).vm.$emit('sort', 'column', 'order');
 
-			expect(mockStore.updateSelected).toHaveBeenCalledWith([
-				chat,
-			]);
+			expect(tableOf(wrapper).props('sortable')).toBe(true);
+			expect(mockStore.updateSort).toHaveBeenCalledWith('column', 'order');
+		});
+
+		// the design has no checkboxes on the Closed tab
+		it('offers no row selection', () => {
+			const wrapper = mountTable();
+
+			expect(tableOf(wrapper).props('selectable')).toBe(false);
 		});
 
 		it('passes column resize and reorder to the store', () => {
