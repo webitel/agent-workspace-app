@@ -16,6 +16,36 @@ import type { LastMessage } from '../types/ChatPreview.types';
 /** The threads API answers at most 100 threads per read (`size` <= 100). */
 const SEED_PAGE_SIZE = 100;
 
+/**
+ * What a preview is made of. Asked for by name: without `fields` the backend
+ * answers a default set that leaves out `last_msg`, so a row would have no
+ * last message after a reload, or keep a stale one after a reconnect.
+ */
+const PREVIEW_FIELDS = [
+	'id',
+	'lastMsg',
+	'unreadCount',
+	'updatedAt',
+	'members',
+];
+
+/**
+ * The threads service as the previews read it: every thread read, theirs and
+ * the SDK's own re-reads (a thread first heard of live, all of them after a
+ * reconnect), asks for the preview's fields.
+ */
+const previewThreadsService: Pick<
+	typeof threadsService,
+	'fetchThreads' | 'fetchCounters'
+> = {
+	fetchThreads: (params) =>
+		threadsService.fetchThreads({
+			fields: PREVIEW_FIELDS,
+			...params,
+		}),
+	fetchCounters: (params) => threadsService.fetchCounters(params),
+};
+
 const toPages = (threadIds: string[]) =>
 	Array.from(
 		{
@@ -68,7 +98,7 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 	 */
 	async function seedPage(threadIds: string[]) {
 		try {
-			const { items = [] } = await threadsService.fetchThreads({
+			const { items = [] } = await previewThreadsService.fetchThreads({
 				ids: threadIds,
 				size: threadIds.length,
 			});
@@ -108,7 +138,7 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 			const next = createThreadPreviews({
 				socket,
 				self: accountStore.selfContact,
-				threadsService,
+				threadsService: previewThreadsService,
 			});
 			previews = next;
 			snapshot.value = next.getSnapshot();

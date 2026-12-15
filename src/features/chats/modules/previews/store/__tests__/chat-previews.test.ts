@@ -109,6 +109,16 @@ const serveThreads = (...threads: Record<string, unknown>[]) => {
 	}));
 };
 
+// what the previews ask the threads endpoint for: its default answer leaves out
+// the last message
+const PREVIEW_FIELDS = [
+	'id',
+	'lastMsg',
+	'unreadCount',
+	'updatedAt',
+	'members',
+];
+
 describe('chat-previews store', () => {
 	beforeEach(() => {
 		fetchThreadsMock.mockReset();
@@ -143,6 +153,7 @@ describe('chat-previews store', () => {
 					't2',
 				],
 				size: 2,
+				fields: PREVIEW_FIELDS,
 			});
 			expect(store.lastMessage('t1')).toEqual({
 				id: 'm1',
@@ -197,6 +208,7 @@ describe('chat-previews store', () => {
 					't3',
 				],
 				size: 2,
+				fields: PREVIEW_FIELDS,
 			});
 		});
 
@@ -450,6 +462,41 @@ describe('chat-previews store', () => {
 			await flushPromises();
 
 			expect(store.lastMessage('t1')?.id).toBe('m2');
+		});
+	});
+
+	describe('reconnect', () => {
+		// what the socket missed while it was down is re-read, and the row
+		// shows the newest message, not the one it last heard of
+		it('re-reads the chats with their last message after a reconnect', async () => {
+			vi.useFakeTimers();
+			try {
+				serveThreads(thread('t1', restMessage('m1', 1)));
+				const store = useChatPreviewsStore();
+				list([
+					't1',
+				]);
+				await flushPromises();
+
+				serveThreads(thread('t1', restMessage('m3', 3), 2));
+				fetchThreadsMock.mockClear();
+				socket.reconnect();
+				await vi.advanceTimersByTimeAsync(1000);
+				await flushPromises();
+
+				expect(fetchThreadsMock).toHaveBeenCalledWith(
+					expect.objectContaining({
+						ids: [
+							't1',
+						],
+						fields: PREVIEW_FIELDS,
+					}),
+				);
+				expect(store.lastMessage('t1')?.id).toBe('m3');
+				expect(store.unreadCount('t1')).toBe(2);
+			} finally {
+				vi.useRealTimers();
+			}
 		});
 	});
 
