@@ -20,10 +20,10 @@ vi.mock('../../../store/chat-list', () => ({
 }));
 
 import ChatPreview from '../../chat-preview/chat-preview.vue';
-import ChatListRows from '../chat-list-rows.vue';
+import ChatListItems from '../chat-list-items.vue';
 
-const mountRows = () =>
-	mount(ChatListRows, {
+const mountItems = () =>
+	mount(ChatListItems, {
 		global: {
 			stubs: {
 				ChatPreview: true,
@@ -32,10 +32,10 @@ const mountRows = () =>
 		},
 	});
 
-const findObserver = (wrapper: ReturnType<typeof mountRows>) =>
+const findObserver = (wrapper: ReturnType<typeof mountItems>) =>
 	wrapper.findComponent(WtIntersectionObserver);
 
-describe('chat-list-rows', () => {
+describe('chat-list-items', () => {
 	beforeEach(() => {
 		chatListStore.currentTab = ChatListTab.Active;
 		chatListStore.currentTasks = [];
@@ -55,7 +55,7 @@ describe('chat-list-rows', () => {
 			},
 		];
 
-		const previews = mountRows().findAllComponents(ChatPreview);
+		const previews = mountItems().findAllComponents(ChatPreview);
 
 		expect(previews.map((preview) => preview.props('task'))).toEqual([
 			{
@@ -68,7 +68,7 @@ describe('chat-list-rows', () => {
 	});
 
 	it('loads more as the end of the Active tab comes into view', () => {
-		const wrapper = mountRows();
+		const wrapper = mountItems();
 
 		findObserver(wrapper).vm.$emit('next');
 
@@ -78,7 +78,7 @@ describe('chat-list-rows', () => {
 	it('asks for more while there is more and none is loading', () => {
 		chatListStore.hasMore = true;
 
-		const observer = findObserver(mountRows());
+		const observer = findObserver(mountItems());
 
 		expect(observer.props('canLoadMore')).toBe(true);
 		expect(observer.props('loading')).toBe(false);
@@ -88,27 +88,27 @@ describe('chat-list-rows', () => {
 		chatListStore.hasMore = true;
 		chatListStore.isLoadingMore = true;
 
-		const observer = findObserver(mountRows());
+		const observer = findObserver(mountItems());
 
 		expect(observer.props('canLoadMore')).toBe(false);
 		expect(observer.props('loading')).toBe(true);
 	});
 
 	it('asks for no more after the last page', () => {
-		expect(findObserver(mountRows()).props('canLoadMore')).toBe(false);
+		expect(findObserver(mountItems()).props('canLoadMore')).toBe(false);
 	});
 
 	// the Snoozed tab is every snoozed chat at once, it has no pages
 	it('loads no pages on the Snoozed tab', () => {
 		chatListStore.currentTab = ChatListTab.Snoozed;
 
-		expect(findObserver(mountRows()).exists()).toBe(false);
+		expect(findObserver(mountItems()).exists()).toBe(false);
 	});
 
 	// it reports only changes of visibility, so a page that left the end in view
 	// would ask no more
 	it('watches the end of the list anew for each loaded page', async () => {
-		const wrapper = mountRows();
+		const wrapper = mountItems();
 		const before = findObserver(wrapper).vm;
 
 		chatListStore.threadIds = [

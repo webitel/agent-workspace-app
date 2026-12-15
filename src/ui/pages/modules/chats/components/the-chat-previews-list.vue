@@ -5,7 +5,7 @@
             <chat-unread-filter v-if="chatActiveStore.isUnreadFilterAvailable" />
         </header>
         <chat-list-search class="the-chat-previews-list__search" />
-        <chat-list-rows />
+        <chat-list-items />
     </div>
 </template>
 
@@ -13,7 +13,7 @@
     setup
     lang="ts"
 >
-import ChatListRows from '../../../../../features/chats/modules/previews/components/chat-list-rows/chat-list-rows.vue';
+import ChatListItems from '../../../../../features/chats/modules/previews/components/chat-list-items/chat-list-items.vue';
 import ChatListSearch from '../../../../../features/chats/modules/previews/components/chat-list-search/chat-list-search.vue';
 import ChatListTabs from '../../../../../features/chats/modules/previews/components/chat-list-tabs/chat-list-tabs.vue';
 import ChatUnreadFilter from '../../../../../features/chats/modules/previews/components/chat-unread-filter/chat-unread-filter.vue';

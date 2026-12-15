@@ -1,5 +1,5 @@
 <template>
-	<div class="chat-list-rows wt-scrollbar">
+	<div class="chat-list-items wt-scrollbar">
 		<ul>
 			<li
 				v-for="chat in chatListStore.currentTasks"
@@ -36,7 +36,7 @@ const chatListStore = useChatListStore();
 </script>
 
 <style scoped>
-.chat-list-rows {
+.chat-list-items {
 	flex: 1;
 	min-height: 0;
 	overflow-y: auto;
