@@ -38,11 +38,9 @@
 </template>
 
 <script setup lang="ts">
-import { ContactsAPI } from '@webitel/api-services/api';
-import type { WebitelContactsContact } from '@webitel/api-services/gen/models';
 import { ChatThreadMode } from '@webitel/ui-chats/v2';
 import { WtButton } from '@webitel/ui-sdk/components';
-import { computed, ref, watch } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { Task } from 'webitel-sdk';
 
@@ -53,7 +51,7 @@ import { findClientContact } from '../../../../features/chats/scripts/findClient
 import { toChatThreadMode } from '../../../../features/chats/scripts/toChatThreadMode';
 import { useChatSessionStore } from '../../../../features/chats/store/chat-session';
 import { useProcessingStore } from '../../../../features/processing/store/processing';
-import { useContactCreation } from '../../components/contact/composables/useContactCreation';
+import { useContactCreationForm } from '../../components/contact/composables/useContactCreationForm';
 import type { NewContactDraft } from '../../components/contact/contact-create-form.types';
 import ContactCreateForm from '../../components/contact/contact-create-form.vue';
 import ContactIdentification from '../../components/contact/contact-identification.vue';
@@ -104,13 +102,17 @@ const isChatActive = computed(
 		ChatThreadMode.Active,
 );
 
-const { isSaving, createContact } = useContactCreation();
-
-// the form stays, saving, until the created contact is bound, as for a call (ADR-0032)
-const isBinding = ref(false);
-const isCreateFormSaving = computed(() => isSaving.value || isBinding.value);
-
-const isCreateFormOpen = ref(false);
+const {
+	isCreateFormOpen,
+	isCreateFormSaving,
+	openCreateForm,
+	closeCreateForm,
+	saveContact,
+} = useContactCreationForm({
+	communicationId: () => props.threadId,
+	isActive: isChatActive,
+	link: bindCreatedContact,
+});
 
 // the form starts with what the chat knows of its client
 const createFormDraft = computed<
@@ -121,46 +123,6 @@ const createFormDraft = computed<
 		name: client?.name ?? '',
 		phoneNumber: client?.phone ?? '',
 	};
-});
-
-function openCreateForm() {
-	isCreateFormOpen.value = true;
-}
-
-function closeCreateForm() {
-	isCreateFormOpen.value = false;
-}
-
-/**
- * A contact created in the chat is bound to it at once, as SELECT binds one.
- * Only to the chat it was created for: if the agent has moved to another chat
- * or this one has ended meanwhile, the contact is created and left unbound.
- */
-async function saveContact(draft: NewContactDraft) {
-	const threadId = props.threadId;
-	const createdContactId = await createContact(draft);
-	if (!createdContactId) return;
-	if (props.threadId !== threadId || !isChatActive.value) return;
-
-	isBinding.value = true;
-	try {
-		const createdContact: WebitelContactsContact = await ContactsAPI.get({
-			itemId: createdContactId,
-		});
-		if (props.threadId !== threadId || !isChatActive.value) return;
-		await bindCreatedContact(createdContact);
-	} catch {
-		// api-services has notified the agent; the contact is created and left unbound
-	} finally {
-		isBinding.value = false;
-		if (props.threadId === threadId) closeCreateForm();
-	}
-}
-
-watch(() => props.threadId, closeCreateForm);
-
-watch(isChatActive, (isActive) => {
-	if (!isActive) closeCreateForm();
 });
 </script>
 

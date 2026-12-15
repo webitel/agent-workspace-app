@@ -50,7 +50,9 @@ the Unknown contact.
 it**: a candidate as selected, a contact from their own search as searched, a
 contact created in the panel as created. SELECT is offered for a lone
 candidate too, as nobody bound it (an unverified one), unlike a call's lone
-identified contact, which is already linked.
+identified contact, which is already linked. A second SELECT while one is
+binding is ignored; a contact created meanwhile waits for that binding and is
+bound after it, so it replaces the selected one.
 
 **The contact block works like a call's.** The search, contact creation, a
 phone or an email added on the card, a bound contact that fails to load, and

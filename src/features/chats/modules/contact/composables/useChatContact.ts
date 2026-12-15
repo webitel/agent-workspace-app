@@ -157,51 +157,77 @@ export function useChatContact(threadId: MaybeRefOrGetter<string>) {
 		}
 	};
 
-	// the thread whose binding is in flight: a second SELECT waits for it
-	const bindingThreadIds = new Set<string>();
+	// the binding in flight, per thread: SELECT ignores a second press, and a
+	// created contact waits for it
+	const bindings = new Map<string, Promise<void>>();
 
 	/**
 	 * Binds the contact the agent chose: a candidate, a contact they searched
 	 * for, or one created in the panel. Shown at once as the chat's contact.
 	 */
 	const bindContact = async (
+		boundThreadId: string,
 		contact: WebitelContactsContact,
 		source: CrmContactSource,
 	) => {
-		const currentThreadId = toValue(threadId);
-		if (!contact.id || bindingThreadIds.has(currentThreadId)) return;
-		bindingThreadIds.add(currentThreadId);
+		if (!contact.id) return;
+		const contactId = contact.id;
 		// an identification started meanwhile (another chat opened) owns the result
 		const requestId = lastRequestId;
 
+		const binding = (async () => {
+			try {
+				await setThreadCrmContact(boundThreadId, contactId, source);
+				if (requestId === lastRequestId)
+					showResult(
+						[
+							contact,
+						],
+						{
+							bound: true,
+						},
+					);
+			} catch {
+				// api-services notifies the agent; the list stays to try again
+			}
+		})();
+		bindings.set(boundThreadId, binding);
+
 		try {
-			await setThreadCrmContact(currentThreadId, contact.id, source);
-			if (requestId === lastRequestId)
-				showResult(
-					[
-						contact,
-					],
-					{
-						bound: true,
-					},
-				);
-		} catch {
-			// api-services notifies the agent; the list stays to try again
+			await binding;
 		} finally {
-			bindingThreadIds.delete(currentThreadId);
+			if (bindings.get(boundThreadId) === binding)
+				bindings.delete(boundThreadId);
 		}
 	};
 
-	const selectContact = (contact: WebitelContactsContact) =>
-		bindContact(
+	const selectContact = async (contact: WebitelContactsContact) => {
+		const currentThreadId = toValue(threadId);
+		if (bindings.has(currentThreadId)) return;
+		await bindContact(
+			currentThreadId,
 			contact,
 			isSearchActive.value
 				? CrmContactSource.CrmContactSourceSearched
 				: CrmContactSource.CrmContactSourceSelected,
 		);
+	};
 
-	const bindCreatedContact = (contact: WebitelContactsContact) =>
-		bindContact(contact, CrmContactSource.CrmContactSourceCreated);
+	/**
+	 * A contact created while a SELECT is still binding is bound once that
+	 * answers, so it replaces the selected one rather than being dropped, as
+	 * CREATE replaces a bound contact. Not if another chat was opened meanwhile.
+	 */
+	const bindCreatedContact = async (contact: WebitelContactsContact) => {
+		const currentThreadId = toValue(threadId);
+		await bindings.get(currentThreadId);
+		if (toValue(threadId) !== currentThreadId) return;
+		await bindContact(
+			currentThreadId,
+			contact,
+			CrmContactSource.CrmContactSourceCreated,
+		);
+	};
 
 	watch(
 		[

@@ -51,6 +51,33 @@ const buildContact = (id: string): WebitelContactsContact => ({
 const ids = (contacts: Ref<WebitelContactsContact[]>) =>
 	contacts.value.map(({ id }) => id);
 
+const createDeferred = <T>() => {
+	let resolve!: (value: T) => void;
+	const promise = new Promise<T>((resolvePromise) => {
+		resolve = resolvePromise;
+	});
+	return {
+		promise,
+		resolve,
+	};
+};
+
+const withTwoCandidates = () => {
+	loadCandidates.mockResolvedValue({
+		candidateIds: [
+			'9',
+			'3',
+		],
+	});
+	getList.mockResolvedValue({
+		items: [
+			buildContact('9'),
+			buildContact('3'),
+		],
+		next: false,
+	});
+};
+
 let scope: EffectScope;
 
 const setup = (threadId: Ref<string> = ref('thread-1')) => {
@@ -266,6 +293,76 @@ describe('useChatContact', () => {
 		expect(ids(contacts)).toEqual([
 			'11',
 		]);
+	});
+
+	it('ignores another select while binding is in progress', async () => {
+		withTwoCandidates();
+		const binding = createDeferred<void>();
+		setCrmContact.mockReturnValueOnce(binding.promise);
+		const { contacts, selectContact } = setup();
+		await flushPromises();
+
+		const first = selectContact(buildContact('9'));
+		const second = selectContact(buildContact('3'));
+		binding.resolve();
+		await Promise.all([
+			first,
+			second,
+		]);
+
+		expect(setCrmContact).toHaveBeenCalledTimes(1);
+		expect(ids(contacts)).toEqual([
+			'9',
+		]);
+	});
+
+	it('binds a created contact once the select still binding answers, so it replaces the selected one', async () => {
+		withTwoCandidates();
+		const binding = createDeferred<void>();
+		setCrmContact.mockReturnValueOnce(binding.promise);
+		const { contacts, selectContact, bindCreatedContact } = setup();
+		await flushPromises();
+
+		const selecting = selectContact(buildContact('9'));
+		const creating = bindCreatedContact(buildContact('11'));
+		await flushPromises();
+		expect(setCrmContact).toHaveBeenCalledTimes(1);
+
+		binding.resolve();
+		await Promise.all([
+			selecting,
+			creating,
+		]);
+
+		expect(setCrmContact).toHaveBeenLastCalledWith(
+			'thread-1',
+			'11',
+			CrmContactSource.CrmContactSourceCreated,
+		);
+		expect(ids(contacts)).toEqual([
+			'11',
+		]);
+	});
+
+	it('does not bind a created contact that waited when another chat was opened meanwhile', async () => {
+		withTwoCandidates();
+		const binding = createDeferred<void>();
+		setCrmContact.mockReturnValueOnce(binding.promise);
+		const threadId = ref('thread-1');
+		const { selectContact, bindCreatedContact } = setup(threadId);
+		await flushPromises();
+
+		const selecting = selectContact(buildContact('9'));
+		const creating = bindCreatedContact(buildContact('11'));
+		threadId.value = 'thread-2';
+		await flushPromises();
+		binding.resolve();
+		await Promise.all([
+			selecting,
+			creating,
+		]);
+
+		expect(setCrmContact).toHaveBeenCalledTimes(1);
 	});
 
 	it('keeps the candidates to try again when binding fails', async () => {

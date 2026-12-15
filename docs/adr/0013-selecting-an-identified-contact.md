@@ -50,7 +50,8 @@ shows the selected contact alone, as the search returned it, without waiting for
 the socket event, as the only found contact is linked automatically. The event
 then brings the same contact's id, and the panel keeps the contact it holds
 instead of loading it again (ADR-0020), so nothing flickers. A second SELECT on the same call while its request runs is
-ignored (kept per call: the SDK's socket requests have no timeout, so a hung
+ignored, while a contact created in the panel then waits for it and is linked
+after it (ADR-0032) (kept per call: the SDK's socket requests have no timeout, so a hung
 link must not block other calls), and a link that completes after another call
 was opened is not shown on the new call's panel.
 

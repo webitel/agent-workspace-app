@@ -580,6 +580,65 @@ describe('useCallContact', () => {
 			]);
 		});
 
+		it('links a created contact once the select still linking answers, so it replaces the selected one', async () => {
+			getList.mockResolvedValue(found('15', '16'));
+			const linking = createDeferred<object>();
+			const call = buildCall({
+				setContact: vi
+					.fn()
+					.mockReturnValueOnce(linking.promise)
+					.mockResolvedValue({}),
+			});
+
+			const { contacts, selectContact, linkCreatedContact } = setup(call);
+			await flushPromises();
+			const selecting = selectContact(buildContact('15'));
+			const creating = linkCreatedContact(buildContact('42'));
+			await flushPromises();
+
+			expect(call.setContact).toHaveBeenCalledTimes(1);
+
+			linking.resolve({});
+			await Promise.all([
+				selecting,
+				creating,
+			]);
+
+			expect(call.setContact).toHaveBeenLastCalledWith(42);
+			expect(ids(contacts)).toEqual([
+				'42',
+			]);
+		});
+
+		it('does not link a created contact that waited when another call was opened meanwhile', async () => {
+			getList.mockResolvedValueOnce(found('15', '16'));
+			const linking = createDeferred<object>();
+			const call = buildCall({
+				setContact: vi.fn().mockReturnValue(linking.promise),
+			});
+
+			const { selectContact, linkCreatedContact, callRef } = setup(call);
+			await flushPromises();
+			const selecting = selectContact(buildContact('15'));
+			const creating = linkCreatedContact(buildContact('42'));
+
+			getList.mockResolvedValueOnce(found('20', '21'));
+			const secondCall = buildCall({
+				id: 'call-2',
+				displayNumber: '+12023417843',
+			});
+			callRef.value = secondCall;
+			await flushPromises();
+			linking.resolve({});
+			await Promise.all([
+				selecting,
+				creating,
+			]);
+
+			expect(call.setContact).toHaveBeenCalledTimes(1);
+			expect(secondCall.setContact).not.toHaveBeenCalled();
+		});
+
 		it('lets the agent select on another call while a link still hangs', async () => {
 			getList.mockResolvedValueOnce(found('15', '16'));
 			const firstCall = buildCall({
