@@ -435,7 +435,10 @@ test.describe('chat thread', () => {
 		await expect(composerField(page)).toHaveValue('');
 	});
 
-	test('keeps the text when sending fails', async ({ page, socket }) => {
+	test('keeps a failed message in the history and clears the field', async ({
+		page,
+		socket,
+	}) => {
 		await mockThread(page, {
 			sendStatus: 500,
 		});
@@ -444,8 +447,11 @@ test.describe('chat thread', () => {
 		await composerField(page).fill('Will this go through?');
 		await composerField(page).press('Enter');
 
+		await expect(
+			page.locator('.chat-history').getByText('Will this go through?'),
+		).toBeVisible();
 		await expect(composerField(page)).toBeEnabled();
-		await expect(composerField(page)).toHaveValue('Will this go through?');
+		await expect(composerField(page)).toHaveValue('');
 	});
 
 	test('loads older messages at the top and keeps the reading position', async ({
