@@ -41,6 +41,7 @@ vi.mock('@webitel/ui-chats/v2', () => ({
 			'onLoadMore',
 			'onSend',
 			'onAttach',
+			'onRetry',
 		],
 		emits: [
 			'seen',
@@ -222,6 +223,7 @@ describe('the-chat-thread', () => {
 		expect(chatThread(wrapper).props('onSend')).toBe(store.sendText);
 		expect(chatThread(wrapper).props('onAttach')).toBe(store.sendFiles);
 		expect(chatThread(wrapper).props('onLoadMore')).toBe(store.loadMore);
+		expect(chatThread(wrapper).props('onRetry')).toBe(store.retry);
 	});
 
 	it('passes the mode the chat window decided, read-only by default', async () => {

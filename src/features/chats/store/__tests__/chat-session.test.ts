@@ -648,16 +648,17 @@ describe('chat-session store', () => {
 			await sending;
 		});
 
-		it('takes a failed message off the screen and rejects, so the composer keeps the text', async () => {
-			const failure = new Error('offline');
-			sendMessageMock.mockRejectedValue(failure);
+		it('keeps a failed message on screen and resolves, so the composer clears', async () => {
+			sendMessageMock.mockRejectedValue(new Error('offline'));
 			const store = await loadedStore();
 
-			await expect(store.sendText('hello')).rejects.toBe(failure);
+			await store.sendText('hello');
 
-			expect(shownIds(store)).toEqual([
-				'm1',
-			]);
+			expect(store.messages).toHaveLength(2);
+			expect(store.messages.at(-1)).toMatchObject({
+				body: 'hello',
+				status: 'failed',
+			});
 		});
 
 		it('does nothing for blank text', async () => {
@@ -732,6 +733,92 @@ describe('chat-session store', () => {
 			await store.sendFiles([]);
 
 			expect(sendMessageMock).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('retry', () => {
+		it('sends a message the server never got again, in place of the failed one', async () => {
+			sendMessageMock.mockRejectedValueOnce(new Error('offline'));
+			const store = await loadedStore();
+			await store.sendText('hello');
+			const failed = store.messages.at(-1);
+			if (!failed) throw new Error('no failed message');
+			sendMessageMock.mockResolvedValueOnce({
+				id: 'm2',
+			});
+
+			await store.retry(failed);
+
+			expect(sendMessageMock).toHaveBeenCalledTimes(2);
+			expect(sendMessageMock).toHaveBeenLastCalledWith(
+				{
+					body: 'hello',
+				},
+				expect.anything(),
+			);
+			expect(store.messages).toHaveLength(2);
+			expect(store.messages.at(-1)).toMatchObject({
+				body: 'hello',
+			});
+			expect(store.messages.at(-1)?.status).not.toBe('failed');
+		});
+
+		it('sends a message the server could not deliver again, replacing it by reference', async () => {
+			const store = await loadedStore([
+				{
+					...message('m1', 1, 'hello'),
+					// REST's code for a text message: only kinds the timeline sends are retried
+					type: 1,
+					failures: [
+						{
+							memberId: 'client',
+							error: {
+								code: 'channel_unavailable',
+							},
+						},
+					],
+				} as ReturnType<typeof message>,
+			]);
+			const failed = store.messages.at(-1);
+			if (!failed) throw new Error('no failed message');
+			expect(failed.status).toBe('failed');
+			sendMessageMock.mockResolvedValueOnce({
+				id: 'm2',
+			});
+
+			await store.retry(failed);
+
+			expect(sendMessageMock).toHaveBeenCalledWith(
+				expect.objectContaining({
+					body: 'hello',
+					retryOf: 'm1',
+				}),
+				expect.anything(),
+			);
+		});
+
+		it('shows a message that failed again as failed, and resolves', async () => {
+			sendMessageMock.mockRejectedValue(new Error('offline'));
+			const store = await loadedStore();
+			await store.sendText('hello');
+			const failed = store.messages.at(-1);
+			if (!failed) throw new Error('no failed message');
+
+			await store.retry(failed);
+
+			expect(store.messages).toHaveLength(2);
+			expect(store.messages.at(-1)).toMatchObject({
+				body: 'hello',
+				status: 'failed',
+			});
+		});
+
+		it('rejects for a message that has not failed', async () => {
+			const store = await loadedStore();
+			const delivered = store.messages.at(-1);
+			if (!delivered) throw new Error('no message');
+
+			await expect(store.retry(delivered)).rejects.toThrow();
 		});
 	});
 

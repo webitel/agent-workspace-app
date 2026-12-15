@@ -138,25 +138,29 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 
 	/**
 	 * Sends through the timeline, which shows the message at once. A send that
-	 * fails is taken off the screen again and rejects, so the composer keeps
-	 * the text: there is no retry in the UI yet (DES-782). Rejects as well
-	 * before the chat loaded: there is nothing to send through.
+	 * fails stays on screen as `failed`, for the operator to retry, and the
+	 * send resolves, so the composer clears: the text lives in the failed
+	 * message now. Rejects when nothing failed visibly, so the composer keeps
+	 * the text: before the chat loaded, or for an error the timeline did not
+	 * show as a message.
 	 */
 	async function sendThrough(
 		send: (current: IThreadTimeline) => Promise<void>,
 	) {
 		const current = timeline;
 		if (!current) throw new Error('The chat is not loaded');
-		const shownBefore = new Set(current.getSnapshot().messages);
+		const idsBefore = new Set(
+			current.getSnapshot().messages.map((shown) => shown.id),
+		);
 		try {
 			await send(current);
 		} catch (err) {
-			for (const message of current.getSnapshot().messages) {
-				if (!shownBefore.has(message) && message.status === 'failed') {
-					current.discardUnsent(message.id);
-				}
-			}
-			throw err;
+			const shownAsFailed = current
+				.getSnapshot()
+				.messages.some(
+					(shown) => !idsBefore.has(shown.id) && shown.status === 'failed',
+				);
+			if (!shownAsFailed) throw err;
 		}
 	}
 
@@ -188,6 +192,15 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 		);
 	}
 
+	/**
+	 * Sends a failed message again. The timeline shows the new attempt as
+	 * `sending`; one the server already had is replaced by it, and the old
+	 * bubble goes. Another failure shows the attempt as `failed` again.
+	 */
+	async function retry(message: ChatMessage) {
+		await sendThrough((current) => current.retry(message.id));
+	}
+
 	/** The operator saw the newest message: read the thread up to it. */
 	async function markRead() {
 		await timeline?.markRead();
@@ -205,6 +218,7 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 		refreshThread,
 		sendText,
 		sendFiles,
+		retry,
 		markRead,
 	};
 });

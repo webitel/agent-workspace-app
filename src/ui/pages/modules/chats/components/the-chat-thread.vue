@@ -17,6 +17,7 @@
 			:on-send="quickReplies.isOpen.value ? undefined : chatSession.sendText"
 			@load-more="chatSession.loadMore"
 			@attach="chatSession.sendFiles"
+			@retry="chatSession.retry"
 			@seen="handleSeen"
 		>
 			<template
