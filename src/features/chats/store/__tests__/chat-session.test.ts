@@ -815,10 +815,6 @@ describe('chat-session store', () => {
 						'chat-1',
 					],
 					size: 1,
-					fields: [
-						'id',
-						'readStates',
-					],
 				});
 				expect(markReadMock).not.toHaveBeenCalled();
 			});

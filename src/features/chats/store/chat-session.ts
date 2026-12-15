@@ -22,8 +22,8 @@ const PAGE_SIZE = 30;
  * The thread as its timeline starts from. `GET /threads/{id}` answers without
  * `read_states`, and the timeline would then not know the agent already read
  * the newest message: it reads it again, which the server refuses (500). The
- * thread list answers them, so they are read from there alongside; if that
- * read fails the chat still opens, as it did without them.
+ * thread list's default answer carries them, so they are read from there
+ * alongside; if that read fails the chat still opens, as it did without them.
  */
 async function fetchThreadWithReadStates(threadId: string) {
 	const [thread, listed] = await Promise.all([
@@ -34,14 +34,12 @@ async function fetchThreadWithReadStates(threadId: string) {
 					threadId,
 				],
 				size: 1,
-				fields: [
-					'id',
-					'readStates',
-				],
 			})
 			.catch(() => undefined),
 	]);
-	thread.readStates ??= listed?.items?.[0]?.readStates;
+	if (!thread.readStates?.length) {
+		thread.readStates = listed?.items?.[0]?.readStates;
+	}
 	return thread;
 }
 
