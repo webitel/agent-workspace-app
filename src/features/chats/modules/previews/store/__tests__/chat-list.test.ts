@@ -1,6 +1,6 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { nextTick, ref } from 'vue';
+import { ref } from 'vue';
 
 type FakeTask = {
 	id: number;
@@ -17,13 +17,6 @@ vi.mock('../../../../store/chats', () => ({
 		get chatTaskList() {
 			return chatTaskList.value;
 		},
-	}),
-}));
-
-const syncMock = vi.fn();
-vi.mock('../chat-previews', () => ({
-	useChatPreviewsStore: () => ({
-		sync: syncMock,
 	}),
 }));
 
@@ -77,7 +70,6 @@ const idsOf = (tasks: FakeTask[]) => tasks.map((task) => task.id);
 
 describe('chat-list store', () => {
 	beforeEach(() => {
-		syncMock.mockReset();
 		chatTaskList.value = [];
 		snoozedTasks.value = [];
 		activeTasks.value = [];
@@ -89,50 +81,6 @@ describe('chat-list store', () => {
 	// would keep calling the shared sync mock from every later test
 	afterEach(() => {
 		useChatListStore().$dispose();
-	});
-
-	describe('chat previews', () => {
-		it('gives the previews the thread ids of every listed chat', () => {
-			chatTaskList.value = buildChats(3);
-
-			useChatListStore();
-
-			expect(syncMock).toHaveBeenLastCalledWith([
-				't1',
-				't2',
-				't3',
-			]);
-		});
-
-		it('follows the list as chats join and leave', async () => {
-			useChatListStore();
-
-			chatTaskList.value = buildChats(1);
-			await nextTick();
-			expect(syncMock).toHaveBeenLastCalledWith([
-				't1',
-			]);
-
-			chatTaskList.value = [];
-			await nextTick();
-			expect(syncMock).toHaveBeenLastCalledWith([]);
-		});
-
-		// a task with no thread has no history to read
-		it('leaves out a chat without a thread', () => {
-			chatTaskList.value = [
-				{
-					id: 1,
-				},
-				...buildChats(1, 2),
-			];
-
-			useChatListStore();
-
-			expect(syncMock).toHaveBeenLastCalledWith([
-				't2',
-			]);
-		});
 	});
 
 	describe('tabs', () => {

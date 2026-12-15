@@ -10,6 +10,7 @@ import { defineKeyedStore } from '../../../app/scripts/defineKeyedStore';
 import { useUserinfoStore } from '../../userinfo/stores/userinfoStore';
 import { threadsService } from '../api/chatSdk';
 import { getChatsSocketClient } from '../composables/useChatsSocket';
+import { useChatPreviewsStore } from '../modules/previews/store/chat-previews';
 import { findSelfMemberId } from '../scripts/findSelfMemberId';
 import type { ChatMessage, IThread } from '../types/ChatSession.types';
 import { useChatAccountStore } from './chat-account';
@@ -32,6 +33,7 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 	const snapshot = shallowRef<ThreadTimelineSnapshot | null>(null);
 	const accountStore = useChatAccountStore();
 	const userinfoStore = useUserinfoStore();
+	const previewsStore = useChatPreviewsStore();
 	const initialized = ref(false);
 
 	const messages = computed(() => snapshot.value?.messages ?? NO_MESSAGES);
@@ -92,6 +94,10 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 				// chat account answers, so the chat never waits for it
 				self: accountStore.selfContact,
 				pageSize: PAGE_SIZE,
+				// a read drops the chat's unread count in the list at once
+				previews: {
+					applyRead: previewsStore.applyRead,
+				},
 			});
 			timeline = next;
 			snapshot.value = next.getSnapshot();

@@ -155,7 +155,11 @@ test.describe('chat preview', () => {
 		page,
 		socket,
 	}) => {
-		const history = page.waitForResponse('**/api/v1/e2e-thread-1/messages**');
+		const history = page.waitForResponse(
+			(response) =>
+				new URL(response.url()).pathname.endsWith('/api/v1/threads') &&
+				response.url().includes('e2e-thread-1'),
+		);
 
 		await acceptChat(page, socket);
 		await expect(page.locator('.chat-preview')).toBeVisible();

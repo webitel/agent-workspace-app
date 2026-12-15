@@ -30,6 +30,14 @@ vi.mock('../../api/chatSdk', () => ({
 let socket = createFakeChatsSocketClient();
 let socketConnected = true;
 
+// the list's previews read the listed chats from the chats store, which a
+// session does not need
+vi.mock('../chats', () => ({
+	useChatsStore: () => ({
+		listedThreadIds: [],
+	}),
+}));
+
 vi.mock('../../composables/useChatsSocket', () => ({
 	getChatsSocketClient: () => (socketConnected ? socket.asClient() : null),
 }));
@@ -92,6 +100,16 @@ const historyPage = (
 			}
 		: undefined,
 });
+
+/**
+ * The socket's subscribers apart from any session: the list's previews follow
+ * it too, once the agent's account is known, and outlive every session.
+ */
+const subscribersWithoutSessions = async () => {
+	await useChatAccountStore().load();
+	await flushPromises();
+	return socket.subscriberCount();
+};
 
 const shownIds = (store: ReturnType<typeof useChatSessionStore>) =>
 	store.messages.map((shown) => shown.id);
@@ -259,11 +277,12 @@ describe('chat-session store', () => {
 		it('stays uninitialized and leaves the socket when the history read fails', async () => {
 			fetchMessageHistoryMock.mockRejectedValue(new Error('offline'));
 			const store = useChatSessionStore('chat-1');
+			const beforeLoad = await subscribersWithoutSessions();
 
 			await store.load();
 
 			expect(store.initialized).toBe(false);
-			expect(socket.subscriberCount()).toBe(0);
+			expect(socket.subscriberCount()).toBe(beforeLoad);
 		});
 
 		it('loads again after a failed load', async () => {
@@ -304,13 +323,14 @@ describe('chat-session store', () => {
 				}),
 			);
 			const store = useChatSessionStore('chat-1');
+			const beforeLoad = await subscribersWithoutSessions();
 			const loading = store.load();
 
 			disposeChatSession('chat-1');
 			answerThread(thread());
 			await loading;
 
-			expect(socket.subscriberCount()).toBe(0);
+			expect(socket.subscriberCount()).toBe(beforeLoad);
 			expect(fetchMessageHistoryMock).not.toHaveBeenCalled();
 		});
 
@@ -322,6 +342,7 @@ describe('chat-session store', () => {
 				}),
 			);
 			const store = useChatSessionStore('chat-1');
+			const beforeLoad = await subscribersWithoutSessions();
 			const loading = store.load();
 			await vi.waitFor(() =>
 				expect(fetchMessageHistoryMock).toHaveBeenCalled(),
@@ -338,7 +359,7 @@ describe('chat-session store', () => {
 			);
 			await loading;
 
-			expect(socket.subscriberCount()).toBe(0);
+			expect(socket.subscriberCount()).toBe(beforeLoad);
 		});
 
 		it('knows the agent by the user id before the account answers, and never waits for it', async () => {
@@ -751,12 +772,15 @@ describe('chat-session store', () => {
 		});
 
 		it('stops following the thread over the socket', async () => {
+			// the list's previews follow the socket too, and outlive a session
+			useChatSessionStore('chat-1');
+			const beforeLoad = socket.subscriberCount();
 			await loadedStore();
-			expect(socket.subscriberCount()).toBeGreaterThan(0);
+			expect(socket.subscriberCount()).toBeGreaterThan(beforeLoad);
 
 			disposeChatSession('chat-1');
 
-			expect(socket.subscriberCount()).toBe(0);
+			expect(socket.subscriberCount()).toBe(beforeLoad);
 		});
 
 		it("disposes the chat's variables store with it", () => {

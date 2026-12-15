@@ -62,7 +62,7 @@ const threadId = computed(() => props.task.thread?.id ?? '');
 const preview = computed(() =>
 	toChatPreview(
 		props.task,
-		previewsStore.lastMessages[threadId.value],
+		previewsStore.lastMessage(threadId.value),
 		accountStore.account,
 	),
 );
