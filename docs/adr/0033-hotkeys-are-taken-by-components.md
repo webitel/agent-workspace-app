@@ -9,9 +9,11 @@ the design note Danya left on WTEL-1822 for `cc-workspaces`.
 
 ## Context
 
-A hotkey stands in for a button, and what that button acts on depends on what
-the agent has open: Alt+E ends the chat in the central area, or hangs up the
-call in the Call window, or, with neither open, the live call. Only the
+Most hotkeys stand in for a button, and what that button acts on depends on
+what the agent has open: Alt+E ends the chat in the central area, or hangs up
+the call in the Call window, or, with neither open, the call in the task dock.
+The others act on what is on screen as well: the chat's draft, a processing
+form's buttons. Only the
 component showing that thing knows it; a store asked "what is current" would
 have to rebuild it from the route, the task dock and the call list.
 

@@ -1,11 +1,14 @@
 import { createTestingPinia } from '@pinia/testing';
-import { flushPromises, mount } from '@vue/test-utils';
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 
 import { useChatSessionStore } from '../../../../../../features/chats/store/chat-session';
 import TheChatThread from '../the-chat-thread.vue';
+
+// a thread left mounted would stay subscribed to the hotkeys of the next test
+enableAutoUnmount(afterEach);
 
 vi.mock('vue-router', () => ({
 	useRoute: () => ({
@@ -382,11 +385,6 @@ describe('the-chat-thread', () => {
 
 		let wrapper: ReturnType<typeof mountThread> | undefined;
 
-		afterEach(() => {
-			wrapper?.unmount();
-			wrapper = undefined;
-		});
-
 		const mountComposer = async () => {
 			wrapper = mount(TheChatThread, {
 				props: {
@@ -410,14 +408,15 @@ describe('the-chat-thread', () => {
 			return wrapper.find('textarea');
 		};
 
-		const pressAltD = () =>
-			document.body.dispatchEvent(
-				new KeyboardEvent('keydown', {
-					code: 'KeyD',
-					altKey: true,
-					cancelable: true,
-				}),
-			);
+		const pressAltD = () => {
+			const event = new KeyboardEvent('keydown', {
+				code: 'KeyD',
+				altKey: true,
+				cancelable: true,
+			});
+			document.body.dispatchEvent(event);
+			return event;
+		};
 
 		const quickRepliesPanel = () =>
 			wrapper?.findComponent({
@@ -440,10 +439,12 @@ describe('the-chat-thread', () => {
 			await field.setValue('Добрий день');
 			(field.element as HTMLTextAreaElement).blur();
 
-			pressAltD();
+			const event = pressAltD();
 			await nextTick();
 
 			expect((field.element as HTMLTextAreaElement).value).toBe('Добрий день');
+			// taken all the same while the chat is on screen: the browser's Alt+D is not given back
+			expect(event.defaultPrevented).toBe(true);
 		});
 
 		it('opens the quick replies on "/" typed into the empty field, without the "/"', async () => {

@@ -1,7 +1,7 @@
 import { createTestingPinia } from '@pinia/testing';
-import { flushPromises, mount } from '@vue/test-utils';
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { reactive } from 'vue';
+import { defineComponent, h, KeepAlive, nextTick, reactive, ref } from 'vue';
 
 import type { ProcessingFormData } from '../../types/ProcessingForm.types';
 import ProcessingFormTable from '../fields/form-table/processing-form-table.vue';
@@ -32,6 +32,9 @@ vi.mock('@webitel/api-services/api', () => ({
 			}),
 	},
 }));
+
+// a form left mounted would stay subscribed to the hotkeys of the next test
+enableAutoUnmount(afterEach);
 
 const globalStubs = {
 	'wt-single-select': true,
@@ -381,13 +384,6 @@ describe('the-processing-form', () => {
 	});
 
 	describe('Alt+1…Alt+9 (WS-164)', () => {
-		let unmount: (() => void) | undefined;
-
-		afterEach(() => {
-			unmount?.();
-			unmount = undefined;
-		});
-
 		const mountAttached = () => {
 			const task = makeTask({
 				title: '',
@@ -425,7 +421,6 @@ describe('the-processing-form', () => {
 					stubs: globalStubs,
 				},
 			});
-			unmount = () => wrapper.unmount();
 			return {
 				wrapper,
 				task,
@@ -472,6 +467,61 @@ describe('the-processing-form', () => {
 
 			expect(document.activeElement).toBe(before);
 			expect(event.defaultPrevented).toBe(true);
+		});
+
+		it('takes nothing while its tab is hidden under keep-alive, and again once shown', async () => {
+			const task = makeTask({
+				title: '',
+				metadata: {
+					isInited: true,
+				},
+				actions: [
+					{
+						id: 'ok',
+						view: {
+							text: 'OK',
+						},
+					},
+				],
+				body: [],
+			});
+			const isFormTabShown = ref(true);
+			const OtherTab = defineComponent({
+				render: () => h('div'),
+			});
+			mount(
+				defineComponent({
+					setup: () => () =>
+						h(KeepAlive, () =>
+							isFormTabShown.value
+								? h(TheProcessingForm, {
+										task: task as never,
+									})
+								: h(OtherTab),
+						),
+				}),
+				{
+					attachTo: document.body,
+					global: {
+						plugins: [
+							createTestingPinia({
+								stubActions: false,
+								createSpy: vi.fn,
+							}),
+						],
+						stubs: globalStubs,
+					},
+				},
+			);
+
+			isFormTabShown.value = false;
+			await nextTick();
+			expect(pressAlt('Digit1').defaultPrevented).toBe(false);
+
+			isFormTabShown.value = true;
+			await nextTick();
+			expect(pressAlt('Digit1').defaultPrevented).toBe(true);
+			expect(document.activeElement?.textContent).toBe('OK');
 		});
 	});
 });
