@@ -351,6 +351,50 @@ describe('task-dock-call-lane', () => {
 		expect(wrapper.find('.the-numpad-panel').exists()).toBe(true);
 	});
 
+	describe('expanding a pill beside the numpad panel (WS-201)', () => {
+		beforeEach(() => {
+			calls.value = [
+				buildCall(),
+			];
+		});
+
+		it('closes the numpad and collapses the outbound call cards when the agent expands the pill', async () => {
+			const wrapper = mountCallLane();
+			const numpadStore = useNumpadStore();
+			numpadStore.open();
+
+			await wrapper.find('.floating-call-widget').trigger('click');
+
+			expect(numpadStore.isOpen).toBe(false);
+			expect(numpadStore.collapseOutboundCallCards).toHaveBeenCalledOnce();
+		});
+
+		it('leaves the numpad and the cards alone when the agent collapses the pill', async () => {
+			const wrapper = mountCallLane();
+			const numpadStore = useNumpadStore();
+			useTaskDockStore().setCallExpanded('call-1', true);
+			await wrapper.vm.$nextTick();
+			numpadStore.open();
+
+			await wrapper.find('.floating-call-widget').trigger('click');
+
+			expect(numpadStore.isOpen).toBe(true);
+			expect(numpadStore.collapseOutboundCallCards).not.toHaveBeenCalled();
+		});
+
+		it('keeps the numpad open when the pill expands by itself', async () => {
+			const wrapper = mountCallLane();
+			const numpadStore = useNumpadStore();
+			numpadStore.open();
+
+			useTaskDockStore().setCallExpanded('call-1', true);
+			await wrapper.vm.$nextTick();
+
+			expect(numpadStore.isOpen).toBe(true);
+			expect(numpadStore.collapseOutboundCallCards).not.toHaveBeenCalled();
+		});
+	});
+
 	describe("hotkeys on the dock's call (WS-164)", () => {
 		const heldAndLive = () => [
 			buildCall({

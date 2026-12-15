@@ -8,3 +8,15 @@
 	min-height: 0;
 	max-height: 100%;
 }
+
+/**
+ * @author Oleksandr Palonnyi
+ * TODO: remove once @webitel/styleguide ships `Dialer/Sizes/Root/offset-bottom` as
+ * in the Dialer spec (48px). Styleguide 26.12.10 still has it as 0px, which leaves
+ * the numpad panel over the conversation tray. Set on `body`, so it wins over the
+ * styleguide's `:root` value whatever order the stylesheets load in
+ * [WS-201](https://webitel.atlassian.net/browse/WS-201) [FE][NWS] Плашка вихідного дзвінка перекриває плашку активного дзвінка
+ */
+body {
+	--wt-ws-dialer-sizes-root-offset-bottom: 48px;
+}

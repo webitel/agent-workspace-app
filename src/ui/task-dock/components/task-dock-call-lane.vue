@@ -19,7 +19,7 @@
                     :expanded="taskDockStore.expandedCallId === windowedCall.id"
                     :outside-click-ignored-targets="outsideClickIgnoredTargets"
                     :can-bridge="windowedCall.canBridge"
-                    @update:expanded="taskDockStore.setCallExpanded(windowedCall.id, $event)"
+                    @update:expanded="onCallExpandedUpdate(windowedCall.id, $event)"
                     @open-full-view="openCallWindow(windowedCall.id)"
                     @toggle-mute="callsStore.toggleMute(windowedCall.id)"
                     @toggle-hold="callsStore.toggleHold(windowedCall.id)"
@@ -79,6 +79,7 @@ import { useCallTransferPopupStore } from '../../call/modules/transfer/store/cal
 import { useHotkey } from '../../hotkeys/composables/useHotkey';
 import { HotkeyAction } from '../../hotkeys/enums/HotkeyAction.enum';
 import TheNumpadPanel from '../../numpad/components/the-numpad-panel.vue';
+import { useNumpadStore } from '../../numpad/store/numpad';
 import { CallsRouteName } from '../../pages/modules/calls/enums/CallsRouteName.enum';
 import { useTaskDockStore } from '../store/task-dock';
 
@@ -96,6 +97,7 @@ const outsideClickIgnoredTargets = [
 ];
 
 const taskDockStore = useTaskDockStore();
+const numpadStore = useNumpadStore();
 const router = useRouter();
 const callsStore = useCallsStore();
 const callTransferPopupStore = useCallTransferPopupStore();
@@ -163,6 +165,22 @@ const ringingConsultCards = computed(() =>
 		isMuted: Boolean(call.muted),
 	})),
 );
+
+/**
+ * @author Oleksandr Palonnyi
+ * The agent expanding a pill takes the space the numpad panel shares with it: the
+ * numpad closes and the outbound call cards collapse, their calls still ringing.
+ * Only the agent's own click does this: the pill expanding any other way (WS-155
+ * expands it by itself on an answer) leaves the numpad open
+ * [WS-201](https://webitel.atlassian.net/browse/WS-201) [FE][NWS] Плашка вихідного дзвінка перекриває плашку активного дзвінка
+ */
+function onCallExpandedUpdate(callId: string, isExpanded: boolean): void {
+	taskDockStore.setCallExpanded(callId, isExpanded);
+	if (!isExpanded) return;
+
+	numpadStore.close();
+	numpadStore.collapseOutboundCallCards();
+}
 
 function onHangup(callId: string): void {
 	taskDockStore.setCallExpanded(callId, false);
