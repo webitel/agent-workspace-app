@@ -93,4 +93,23 @@ describe('closed-chat-top-bar', () => {
 		expect(wrapper.find('.task-top-bar__trailing').text()).toBe('');
 		expect(wrapper.find('button').exists()).toBe(false);
 	});
+
+	it('keeps Alt+E and Alt+T from the live call, with nothing to end or transfer', () => {
+		const wrapper = mountBar();
+		const pressAlt = (code: string) => {
+			const event = new KeyboardEvent('keydown', {
+				code,
+				altKey: true,
+				cancelable: true,
+			});
+			document.body.dispatchEvent(event);
+			return event;
+		};
+
+		expect(pressAlt('KeyE').defaultPrevented).toBe(true);
+		expect(pressAlt('KeyT').defaultPrevented).toBe(true);
+		// mute and hold are not a chat's
+		expect(pressAlt('KeyM').defaultPrevented).toBe(false);
+		wrapper.unmount();
+	});
 });

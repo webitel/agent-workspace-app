@@ -1,5 +1,6 @@
 import { createTestingPinia } from '@pinia/testing';
 import { flushPromises, mount } from '@vue/test-utils';
+import { setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useChatSessionStore } from '../../../../../../features/chats/store/chat-session';
@@ -43,7 +44,9 @@ vi.mock('@webitel/ui-chats/v2', () => ({
 		emits: [
 			'seen',
 		],
-		template: '<div class="chat-thread-stub"><slot name="history-end" /></div>',
+		// the history element is where the quick replies panel teleports to
+		template:
+			'<div class="chat-thread-stub"><div class="chat-thread__history" /><slot name="history-end" /><slot name="actions" :focus="() => {}" :disabled="false" /></div>',
 	},
 }));
 
@@ -66,17 +69,45 @@ const ChatSnoozeButtonStub = {
 	template: '<button class="chat-snooze-button-stub" />',
 };
 
-const mountThread = (props = {}) =>
+const QuickRepliesButtonStub = {
+	name: 'QuickRepliesButton',
+	props: [
+		'isOpen',
+		'disabled',
+	],
+	emits: [
+		'toggle',
+	],
+	template:
+		'<button class="quick-replies-button-stub" @click="$emit(\x27toggle\x27)" />',
+};
+
+const QuickRepliesPanelStub = {
+	name: 'QuickRepliesPanel',
+	props: [
+		'search',
+	],
+	template: '<section class="quick-replies-panel-stub" />',
+};
+
+const mountThread = (
+	props = {},
+	pinia = createTestingPinia({
+		createSpy: vi.fn,
+	}),
+	stubs: Record<string, unknown> = {},
+) =>
 	mount(TheChatThread, {
 		props,
 		global: {
 			plugins: [
-				createTestingPinia({
-					createSpy: vi.fn,
-				}),
+				pinia,
 			],
 			stubs: {
 				ChatSnoozeButton: ChatSnoozeButtonStub,
+				QuickRepliesButton: QuickRepliesButtonStub,
+				QuickRepliesPanel: QuickRepliesPanelStub,
+				...stubs,
 			},
 		},
 	});
@@ -228,5 +259,102 @@ describe('the-chat-thread', () => {
 		await flushPromises();
 
 		expect(wrapper.exists()).toBe(true);
+	});
+
+	// US_3.3: the list opens over the history, which it finds once rendered
+	describe('quick replies', () => {
+		const openQuickReplies = async (
+			wrapper: ReturnType<typeof mountThread>,
+		) => {
+			await wrapper.find('.quick-replies-button-stub').trigger('click');
+			return wrapper.findComponent({
+				name: 'QuickRepliesPanel',
+			});
+		};
+
+		it('stops taking keys once closed, while the panel slides away', async () => {
+			const handleKeydown = vi.fn();
+			const wrapper = mountThread(
+				{
+					mode: 'active',
+				},
+				undefined,
+				{
+					// a panel that stays mounted when closed, as during its leave transition
+					SlideUpOverlay: {
+						template: '<div><slot /></div>',
+					},
+					QuickRepliesPanel: {
+						...QuickRepliesPanelStub,
+						methods: {
+							handleKeydown,
+						},
+					},
+				},
+			);
+			await withThread(wrapper);
+			const button = wrapper.find('.quick-replies-button-stub');
+
+			await button.trigger('click');
+			await wrapper.trigger('keydown', {
+				key: 'Enter',
+			});
+			expect(handleKeydown).toHaveBeenCalledOnce();
+
+			await button.trigger('click');
+			await wrapper.trigger('keydown', {
+				key: 'Enter',
+			});
+			expect(handleKeydown).toHaveBeenCalledOnce();
+		});
+
+		it('closes when the chat stops being active', async () => {
+			const wrapper = mountThread({
+				mode: 'active',
+			});
+			await withThread(wrapper);
+			expect((await openQuickReplies(wrapper)).exists()).toBe(true);
+
+			// the chat ends: the window passes a new mode to this same instance
+			await wrapper.setProps({
+				mode: 'readonly',
+			});
+
+			expect(
+				wrapper
+					.findComponent({
+						name: 'QuickRepliesPanel',
+					})
+					.exists(),
+			).toBe(false);
+		});
+
+		it('opens over a thread that loads after mounting', async () => {
+			const wrapper = mountThread({
+				mode: 'active',
+			});
+			await withThread(wrapper);
+
+			expect((await openQuickReplies(wrapper)).exists()).toBe(true);
+		});
+
+		it('opens over a thread already loaded when mounting', async () => {
+			const pinia = createTestingPinia({
+				createSpy: vi.fn,
+			});
+			setActivePinia(pinia);
+			useChatSessionStore('chat-1').thread = {
+				id: 'chat-1',
+				members: [],
+			} as never;
+			const wrapper = mountThread(
+				{
+					mode: 'active',
+				},
+				pinia,
+			);
+
+			expect((await openQuickReplies(wrapper)).exists()).toBe(true);
+		});
 	});
 });
