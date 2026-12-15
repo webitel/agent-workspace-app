@@ -47,11 +47,12 @@ A failed send stays on screen as `failed` and the send resolves, so the
 composer clears: the text lives in the failed message, which ui-chats shows
 with its reason and Retry (US_30.02, DES-782). Retry goes through
 `timeline.retry`: a message the server never got is sent again from the
-timeline's copy; one the server could not deliver is sent with `retryOf`, and
-the server replaces the old one. A send rejects only when no failed message
-appeared (before the chat loaded, or an error the timeline did not show), and
-then the composer keeps the text. Failed messages are never discarded by the
-app.
+timeline's copy, and the attempt takes its place. One the server could not
+deliver is sent with `retryOf` and stays until the server replaces it; an
+attempt that fails is dropped and the retry rejects, so the original keeps its
+Retry and no second failed copy appears. A send rejects only when no failed
+message appeared (before the chat loaded, or an error the timeline did not
+show), and then the composer keeps the text.
 
 A closed (left) chat has no timeline: its history is read from the left-thread
 endpoint and converted with `toChatMessage`.

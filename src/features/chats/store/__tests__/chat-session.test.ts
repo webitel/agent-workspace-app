@@ -813,6 +813,34 @@ describe('chat-session store', () => {
 			});
 		});
 
+		it('keeps one bubble when a message the server holds fails to go again', async () => {
+			const store = await loadedStore([
+				{
+					...message('m1', 1, 'hello'),
+					type: 1,
+					failures: [
+						{
+							memberId: 'client',
+							error: {
+								code: 'channel_unavailable',
+							},
+						},
+					],
+				} as ReturnType<typeof message>,
+			]);
+			const failed = store.messages.at(-1);
+			if (!failed) throw new Error('no failed message');
+			const offline = new Error('offline');
+			sendMessageMock.mockRejectedValueOnce(offline);
+
+			await expect(store.retry(failed)).rejects.toBe(offline);
+
+			expect(shownIds(store)).toEqual([
+				'm1',
+			]);
+			expect(store.messages.at(-1)?.status).toBe('failed');
+		});
+
 		it('rejects for a message that has not failed', async () => {
 			const store = await loadedStore();
 			const delivered = store.messages.at(-1);
