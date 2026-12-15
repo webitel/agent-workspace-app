@@ -1,6 +1,7 @@
 <template>
     <main class="the-agent-workspace">
         <wt-page
+            :size="ComponentDensity.COMPACT"
             :navigation-rail="navRail"
             @navigation-select="onNavSelect"
         >
@@ -24,6 +25,7 @@
     lang="ts"
 >
 import { WtPage } from '@webitel/ui-sdk/components';
+import { ComponentDensity } from '@webitel/ui-sdk/enums';
 
 import TheWorkspaceHeader from '../../ui/header/components/the-workspace-header.vue';
 import { useHotkey } from '../../ui/hotkeys/composables/useHotkey';
