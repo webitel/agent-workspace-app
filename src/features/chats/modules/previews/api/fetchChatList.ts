@@ -1,10 +1,10 @@
 import { ThreadTag } from '@webitel/chat-web-sdk';
 
 import { threadsService } from '../../../api/chatSdk';
-import type { ChatList, ChatListCursor } from '../types/ChatList.types';
+import type { ChatListCursor, ChatListPage } from '../types/ChatList.types';
 
 /** Enough rows to fill the panel with room to scroll. */
-const PAGE_SIZE = 2;
+const PAGE_SIZE = 20;
 
 /**
  * One page of the Active tab: the agent's threads, newest last message first,
@@ -19,7 +19,7 @@ export async function fetchChatList({
 	query: string;
 	onlyUnread: boolean;
 	cursor?: ChatListCursor;
-}): Promise<ChatList> {
+}): Promise<ChatListPage> {
 	const result = await threadsService.fetchThreads({
 		sort: '-last_msg_at',
 		size: PAGE_SIZE,

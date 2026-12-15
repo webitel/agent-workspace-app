@@ -14,7 +14,7 @@ A term that is not here is a new term: propose options before introducing it.
 | chat session | Per-thread loaded state (history, thread), keyed by thread id | `useChatSessionStore(id)`, `hasChatSession`, `retainChatSessions`, `disposeChatSession` |
 | chat account | The agent's own account on the chat backend | `useChatAccountStore`; SDK `AccountModel` |
 | chat window | The central-area card of one chat | `the-chat-window.vue`, `OpenChat`, `openChats`, `mainChat`, route `chat-window`; see "window mode / kind" below |
-| chat list | Left panel of the Chats section, paged from threads | `chat-list` store, `fetchChatList`, `ChatList`, `ChatListCursor`, `ChatListTab`, `chat-list-items.vue` (the items that scroll and load more) |
+| chat list | Left panel of the Chats section, paged from threads | `chat-list` store, `fetchChatList`, `ChatListPage` (one page), `ChatListThread` (a thread of a page), `ChatListCursor`, `ChatListTab`, `chat-list-items.vue` (the items that scroll and load more); in the store: `threadIds` (loaded pages, in list order), `loadedTasks` (those with an active task), `loadedPageCount`; `useChatActiveStore().findActiveTask`, `matchesUnreadFilter` |
 | chat preview | One item of the chat list | `ChatPreview`, `toChatPreview`, `chat-preview.vue`, `useChatPreviewsStore`; parts: `PreviewChannel`, `PreviewClient` |
 | last message | Newest message as the chat preview shows it | `LastMessage`, `LastMessageSender`, `toLastMessage`, `last-chat-message.vue` |
 | last message text | The bubble a last message is shown in, with its tail; looks `client-unread` / `client-read` / `agent` (AC_02.03.01) | `last-message-text.vue` (`ui/components`), tail halves `app/assets/message-tail/message-tail-top.svg`, `message-tail-bottom.svg` |
@@ -66,9 +66,9 @@ A term that is not here is a new term: propose options before introducing it.
 | Term | Meaning | Where / example |
 |------|---------|-----------------|
 | `to<Shape>` | Pure mapper from SDK / API data to a display shape; one per file in `scripts/` | `toChatPreview`, `toChatTitle`, `toVariableRows` |
-| `is<X>` / `has<X>` / `can<X>` | Predicate, as a script or a computed flag | `isChatTask`, `hasCallWindow`, `canSnooze` |
+| `is<X>` / `has<X>` / `can<X>` / `matches<X>` | Predicate, as a script or a computed flag; `matches<X>` tests an item against a search or filter | `isChatTask`, `hasCallWindow`, `canSnooze`, `matchesChatSearch`, `matchesUnreadFilter` |
 | `find<X>` / `get<X>` | Look up in data already at hand; a `get<X>` in `api/` is a backend read (see Not settled) | `findClientContact`, `getCallContactId` |
-| `fetch<X>` | One backend read, in `api/` | `fetchChatList` |
+| `fetch<X>` | One backend read, in `api/`; a store's private wrapper of one keeps the verb | `fetchChatList`; `fetchPage` in the `chat-list` store |
 | `<x>ApiModule` | The API object a datalist table reads through | `closedChatsApiModule`, `callsHistoryApiModule` |
 | `use<X>Store` | Pinia store; `use<X>DataListStore` when made by `createTableStore` | `useChatsStore`, `useClosedChatsDataListStore` |
 | keyed store | One store instance per id, via `defineKeyedStore`; freed with `dispose<X>` | `useChatSessionStore(id)`, `disposeClosedChat` |
@@ -107,8 +107,10 @@ Not settled — both forms exist, so check the neighbouring files before naming:
 |------|---------|-----------------|
 | `initialize` | One-time store bootstrap, called from the workspace store | `useChatsStore().initialize()` |
 | `load` / `loadMore` | First read from the backend / the next page | `session.load()`, `closedChat.loadMore()` |
+| `append<X>` | Add what a backend read returned after what is held | `appendPage` in the `chat-list` store |
 | `reload` / `refresh<X>` / `catchUp` | Read again from scratch / re-read one part / fetch what a socket outage missed | `chatListStore.reload()`, `refreshThread()`, `catchUp()` |
 | `receive<Event>` | Apply a socket event to a store | `receiveMessage`, `receiveTagsChanged` |
+| `moveToTop` / `move<X>ToTop` | Put a thread first in the chat list, as the server would sort it | `moveToTop`, `moveMatchingToTop` |
 | `on<Event>` | Register a socket listener | `onThreadMessage`, `onThreadTagsChanged`, `onReconnected` |
 | `subscribeTo<X>` | Start a watcher inside a store | `subscribeToOffers`, `subscribeToSessions` |
 | `open` / `close` | Windows and overlays only | `openChat`, `closeChat`, `openCallWindow` |

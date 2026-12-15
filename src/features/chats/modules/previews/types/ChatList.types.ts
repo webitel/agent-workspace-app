@@ -9,7 +9,7 @@ export interface ChatListThread {
 }
 
 /** One page of the Active tab; no `nextCursor` means it was the last one. */
-export interface ChatList {
+export interface ChatListPage {
 	threads: ChatListThread[];
 	nextCursor?: ChatListCursor;
 }

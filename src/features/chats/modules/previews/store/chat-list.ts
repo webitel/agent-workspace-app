@@ -7,7 +7,7 @@ import type { ISocketMessage } from '../../../types/ChatSession.types';
 import { fetchChatList } from '../api/fetchChatList';
 import { ChatListTab } from '../enums/ChatListTab.enum';
 import { matchesChatSearch } from '../scripts/matchesChatSearch';
-import type { ChatList, ChatListCursor } from '../types/ChatList.types';
+import type { ChatListCursor, ChatListPage } from '../types/ChatList.types';
 import { useChatActiveStore } from './chat-active';
 import { useChatPreviewsStore } from './chat-previews';
 import { useChatSnoozedStore } from './chat-snoozed';
@@ -35,6 +35,9 @@ export const useChatListStore = defineStore('chat-list', () => {
 	const nextCursor = shallowRef<ChatListCursor>();
 	const isLoading = ref(false);
 	const isLoadingMore = ref(false);
+	// bumped by every page that lands, even one that adds no row, so the end of
+	// the list is watched afresh
+	const loadedPageCount = ref(0);
 	const hasMore = computed(() => Boolean(nextCursor.value));
 
 	// only the newest reload's pages may land: a page read for an older search or
@@ -70,7 +73,7 @@ export const useChatListStore = defineStore('chat-list', () => {
 		query.value = value.trim();
 	}
 
-	function readPage(cursor?: ChatListCursor) {
+	function fetchPage(cursor?: ChatListCursor) {
 		return fetchChatList({
 			query: query.value,
 			onlyUnread: activeStore.isFilteringUnread,
@@ -78,7 +81,7 @@ export const useChatListStore = defineStore('chat-list', () => {
 		});
 	}
 
-	function receivePage({ threads, nextCursor: cursor }: ChatList) {
+	function appendPage({ threads, nextCursor: cursor }: ChatListPage) {
 		for (const thread of threads)
 			previewsStore.setUnreadCount(thread.id, thread.unreadCount);
 		// a thread moved on top while the page was in flight is already listed
@@ -88,6 +91,7 @@ export const useChatListStore = defineStore('chat-list', () => {
 			...threads.flatMap(({ id }) => (listed.has(id) ? [] : id)),
 		];
 		nextCursor.value = cursor;
+		loadedPageCount.value += 1;
 	}
 
 	/** Reads the Active tab again from its first page. */
@@ -96,10 +100,10 @@ export const useChatListStore = defineStore('chat-list', () => {
 		isLoading.value = true;
 		isLoadingMore.value = false;
 		try {
-			const page = await readPage();
+			const page = await fetchPage();
 			if (reloadId !== latestReload) return;
 			threadIds.value = [];
-			receivePage(page);
+			appendPage(page);
 		} catch {
 			// the rows shown stay; nothing more is read until the next reload
 			if (reloadId === latestReload) nextCursor.value = undefined;
@@ -114,8 +118,8 @@ export const useChatListStore = defineStore('chat-list', () => {
 		const reloadId = latestReload;
 		isLoadingMore.value = true;
 		try {
-			const page = await readPage(nextCursor.value);
-			if (reloadId === latestReload) receivePage(page);
+			const page = await fetchPage(nextCursor.value);
+			if (reloadId === latestReload) appendPage(page);
 		} catch {
 			// stop here: the end of the list stays in view and would ask again at once
 			if (reloadId === latestReload) nextCursor.value = undefined;
@@ -129,6 +133,13 @@ export const useChatListStore = defineStore('chat-list', () => {
 			threadId,
 			...threadIds.value.filter((id) => id !== threadId),
 		];
+	}
+
+	// a chat that joins the tab under a search shows only if the search finds it
+	function moveMatchingToTop(threadId: string) {
+		const task = activeStore.findActiveTask(threadId);
+		if (task && !matchesChatSearch(task, query.value)) return;
+		moveToTop(threadId);
 	}
 
 	/**
@@ -176,7 +187,7 @@ export const useChatListStore = defineStore('chat-list', () => {
 			] as const,
 		([ids, isReady], [previousIds, wasReady]) => {
 			if (!isReady || !wasReady) return;
-			addedIds(ids, previousIds).forEach(moveToTop);
+			addedIds(ids, previousIds).forEach(moveMatchingToTop);
 		},
 	);
 
@@ -185,7 +196,7 @@ export const useChatListStore = defineStore('chat-list', () => {
 		() => [
 			...snoozedStore.threadIds,
 		],
-		(ids, previousIds) => addedIds(previousIds, ids).forEach(moveToTop),
+		(ids, previousIds) => addedIds(previousIds, ids).forEach(moveMatchingToTop),
 	);
 
 	watch(
@@ -207,6 +218,7 @@ export const useChatListStore = defineStore('chat-list', () => {
 		threadIds,
 		isLoading,
 		isLoadingMore,
+		loadedPageCount,
 
 		// getters
 		currentTasks,
