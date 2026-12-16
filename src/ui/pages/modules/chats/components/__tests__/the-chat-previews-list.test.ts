@@ -11,21 +11,21 @@ const chatPreviewsStore = reactive({
 	hasUnreadData: false,
 });
 vi.mock(
-	'../../../../../../features/chats/modules/previews/store/chat-list',
+	'../../../../../../features/chats/modules/chat-list/store/chat-list',
 	() => ({
 		useChatListStore: () => chatListStore,
 	}),
 );
 
 vi.mock(
-	'../../../../../../features/chats/modules/previews/store/chat-previews',
+	'../../../../../../features/chats/modules/chat-list/modules/previews/store/chat-previews',
 	() => ({
 		useChatPreviewsStore: () => chatPreviewsStore,
 	}),
 );
 
 vi.mock(
-	'../../../../../../features/chats/modules/previews/components/chat-preview/chat-preview.vue',
+	'../../../../../../features/chats/modules/chat-list/modules/previews/components/chat-preview/chat-preview.vue',
 	() => ({
 		default: {
 			name: 'ChatPreview',
@@ -34,7 +34,7 @@ vi.mock(
 	}),
 );
 vi.mock(
-	'../../../../../../features/chats/modules/previews/components/chat-list-tabs/chat-list-tabs.vue',
+	'../../../../../../features/chats/modules/chat-list/components/chat-list-tabs/chat-list-tabs.vue',
 	() => ({
 		default: {
 			name: 'ChatListTabs',
@@ -43,7 +43,7 @@ vi.mock(
 	}),
 );
 vi.mock(
-	'../../../../../../features/chats/modules/previews/components/chat-list-search/chat-list-search.vue',
+	'../../../../../../features/chats/modules/chat-list/components/chat-list-search/chat-list-search.vue',
 	() => ({
 		default: {
 			name: 'ChatListSearch',
@@ -52,7 +52,7 @@ vi.mock(
 	}),
 );
 vi.mock(
-	'../../../../../../features/chats/modules/previews/components/chat-unread-filter/chat-unread-filter.vue',
+	'../../../../../../features/chats/modules/chat-list/components/chat-unread-filter/chat-unread-filter.vue',
 	() => ({
 		default: {
 			name: 'ChatUnreadFilter',

@@ -83,7 +83,7 @@ vi.mock('../chat-account', () => ({
 const loadSnoozedMock = vi.fn();
 const receiveTagsChangedMock = vi.fn();
 
-vi.mock('../../modules/previews/store/chat-snoozed', () => ({
+vi.mock('../../modules/chat-list/modules/tabs/store/chat-snoozed', () => ({
 	useChatSnoozedStore: () => ({
 		load: loadSnoozedMock,
 		receiveTagsChanged: receiveTagsChangedMock,

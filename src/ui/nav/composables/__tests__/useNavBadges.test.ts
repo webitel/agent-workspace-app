@@ -14,7 +14,7 @@ vi.mock('../../../../features/calls/store/calls', () => ({
 	}),
 }));
 vi.mock(
-	'../../../../features/chats/modules/previews/store/chat-active',
+	'../../../../features/chats/modules/chat-list/modules/tabs/store/chat-active',
 	() => ({
 		useChatActiveStore: () => ({
 			unreadCount: unreadChatsCount,

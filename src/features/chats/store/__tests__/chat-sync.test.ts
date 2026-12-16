@@ -143,8 +143,8 @@ vi.mock('../../../../app/router', () => ({
 }));
 
 import { useChatsSocket } from '../../composables/useChatsSocket';
-import { useChatListStore } from '../../modules/previews/store/chat-list';
-import { useChatPreviewsStore } from '../../modules/previews/store/chat-previews';
+import { useChatPreviewsStore } from '../../modules/chat-list/modules/previews/store/chat-previews';
+import { useChatListStore } from '../../modules/chat-list/store/chat-list';
 import { retainChatSessions, useChatSessionStore } from '../chat-session';
 import { useChatVariablesStore } from '../chat-variables';
 import { useChatsStore } from '../chats';

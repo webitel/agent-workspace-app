@@ -24,12 +24,12 @@
 >
 import { WtDivider } from '@webitel/ui-sdk/components';
 import { type Task } from 'webitel-sdk';
-import ChatListSearch from '../../../../../features/chats/modules/previews/components/chat-list-search/chat-list-search.vue';
-import ChatListTabs from '../../../../../features/chats/modules/previews/components/chat-list-tabs/chat-list-tabs.vue';
-import ChatPreview from '../../../../../features/chats/modules/previews/components/chat-preview/chat-preview.vue';
-import ChatUnreadFilter from '../../../../../features/chats/modules/previews/components/chat-unread-filter/chat-unread-filter.vue';
-import { useChatListStore } from '../../../../../features/chats/modules/previews/store/chat-list';
-import { useChatPreviewsStore } from '../../../../../features/chats/modules/previews/store/chat-previews';
+import ChatListSearch from '../../../../../features/chats/modules/chat-list/components/chat-list-search/chat-list-search.vue';
+import ChatListTabs from '../../../../../features/chats/modules/chat-list/components/chat-list-tabs/chat-list-tabs.vue';
+import ChatUnreadFilter from '../../../../../features/chats/modules/chat-list/components/chat-unread-filter/chat-unread-filter.vue';
+import ChatPreview from '../../../../../features/chats/modules/chat-list/modules/previews/components/chat-preview/chat-preview.vue';
+import { useChatPreviewsStore } from '../../../../../features/chats/modules/chat-list/modules/previews/store/chat-previews';
+import { useChatListStore } from '../../../../../features/chats/modules/chat-list/store/chat-list';
 
 const chatListStore = useChatListStore();
 const chatPreviewsStore = useChatPreviewsStore();
