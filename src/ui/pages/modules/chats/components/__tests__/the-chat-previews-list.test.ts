@@ -7,8 +7,8 @@ const chatListStore = reactive({
 		id: number;
 	}[],
 });
-const chatActiveStore = reactive({
-	isUnreadFilterAvailable: false,
+const chatPreviewsStore = reactive({
+	hasUnreadData: false,
 });
 vi.mock(
 	'../../../../../../features/chats/modules/previews/store/chat-list',
@@ -18,9 +18,9 @@ vi.mock(
 );
 
 vi.mock(
-	'../../../../../../features/chats/modules/previews/store/chat-active',
+	'../../../../../../features/chats/modules/previews/store/chat-previews',
 	() => ({
-		useChatActiveStore: () => chatActiveStore,
+		useChatPreviewsStore: () => chatPreviewsStore,
 	}),
 );
 
@@ -75,7 +75,7 @@ const mountList = () =>
 describe('the-chat-previews-list', () => {
 	beforeEach(() => {
 		chatListStore.currentTasks = [];
-		chatActiveStore.isUnreadFilterAvailable = false;
+		chatPreviewsStore.hasUnreadData = false;
 	});
 
 	it('has the search', () => {
@@ -112,7 +112,7 @@ describe('the-chat-previews-list', () => {
 	});
 
 	it('shows the unread filter once it is available', () => {
-		chatActiveStore.isUnreadFilterAvailable = true;
+		chatPreviewsStore.hasUnreadData = true;
 
 		const wrapper = mountList();
 

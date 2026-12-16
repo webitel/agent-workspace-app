@@ -2,7 +2,8 @@
     <div class="the-chat-previews-list">
         <header class="the-chat-previews-list__toolbar">
             <chat-list-tabs />
-            <chat-unread-filter v-if="chatActiveStore.isUnreadFilterAvailable" />
+            <!-- offered once the listed chats' unread counts are there -->
+            <chat-unread-filter v-if="chatPreviewsStore.hasUnreadData" />
         </header>
         <chat-list-search class="the-chat-previews-list__search" />
         <ul>
@@ -27,11 +28,11 @@ import ChatListSearch from '../../../../../features/chats/modules/previews/compo
 import ChatListTabs from '../../../../../features/chats/modules/previews/components/chat-list-tabs/chat-list-tabs.vue';
 import ChatPreview from '../../../../../features/chats/modules/previews/components/chat-preview/chat-preview.vue';
 import ChatUnreadFilter from '../../../../../features/chats/modules/previews/components/chat-unread-filter/chat-unread-filter.vue';
-import { useChatActiveStore } from '../../../../../features/chats/modules/previews/store/chat-active';
 import { useChatListStore } from '../../../../../features/chats/modules/previews/store/chat-list';
+import { useChatPreviewsStore } from '../../../../../features/chats/modules/previews/store/chat-previews';
 
 const chatListStore = useChatListStore();
-const chatActiveStore = useChatActiveStore();
+const chatPreviewsStore = useChatPreviewsStore();
 </script>
 
 <style scoped>

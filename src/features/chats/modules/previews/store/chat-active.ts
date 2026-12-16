@@ -28,28 +28,21 @@ export const useChatActiveStore = defineStore('chat-active', () => {
 		),
 	);
 
-	/**
-	 * The toggle exists once the listed chats' unread counts have been read (see
-	 * `chat-previews`, ADR-0038): before that, "nothing is unread" would be a
-	 * gap and not a fact, and the filter would empty the list for no reason.
-	 */
-	const isUnreadFilterAvailable = computed(() => previewsStore.hasUnreadData);
-
-	// a chosen filter without data would empty the list for no reason
+	// a chosen filter only filters once the counts are there (`chat-previews`,
+	// ADR-0038): before that, "nothing is unread" would be a gap and not a
+	// fact, and the filter would empty the list for no reason
 	const isFilteringUnread = computed(
-		() => onlyUnread.value && isUnreadFilterAvailable.value,
+		() => onlyUnread.value && previewsStore.hasUnreadData,
 	);
 
-	const isUnread = (task: {
-		thread?: {
-			id?: string;
-		};
-	}) => previewsStore.isUnread(task.thread?.id ?? '');
+	const unreadTasks = computed(() =>
+		activeTasks.value.filter((task) =>
+			previewsStore.isUnread(task.thread?.id ?? ''),
+		),
+	);
 
 	const tasks = computed(() =>
-		isFilteringUnread.value
-			? activeTasks.value.filter(isUnread)
-			: activeTasks.value,
+		isFilteringUnread.value ? unreadTasks.value : activeTasks.value,
 	);
 
 	// the tab's indicator counts its chats, not what the unread filter leaves
@@ -60,9 +53,7 @@ export const useChatActiveStore = defineStore('chat-active', () => {
 	 * rather than claiming nothing is unread.
 	 */
 	const unreadCount = computed(() =>
-		isUnreadFilterAvailable.value
-			? activeTasks.value.filter(isUnread).length
-			: 0,
+		previewsStore.hasUnreadData ? unreadTasks.value.length : 0,
 	);
 
 	function toggleOnlyUnread() {
@@ -78,7 +69,6 @@ export const useChatActiveStore = defineStore('chat-active', () => {
 		onlyUnread,
 
 		// getters
-		isUnreadFilterAvailable,
 		isFilteringUnread,
 		tasks,
 		count,

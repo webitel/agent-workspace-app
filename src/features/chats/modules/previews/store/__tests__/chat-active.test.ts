@@ -111,12 +111,6 @@ describe('chat-active store', () => {
 	});
 
 	describe('unread filter', () => {
-		it('is unavailable while there is no unread data', () => {
-			const store = useChatActiveStore();
-
-			expect(store.isUnreadFilterAvailable).toBe(false);
-		});
-
 		it('does not filter on a choice made while it was unavailable', () => {
 			chatTaskList.value = buildChats(3);
 			const store = useChatActiveStore();
@@ -139,7 +133,7 @@ describe('chat-active store', () => {
 			store.toggleOnlyUnread();
 			await nextTick();
 
-			expect(store.isUnreadFilterAvailable).toBe(true);
+			expect(store.isFilteringUnread).toBe(true);
 			expect(store.tasks.map((task) => task.id)).toEqual([
 				2,
 				4,
