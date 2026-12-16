@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import type { ReportingDraft } from '../../types/Reporting.types';
+import type { ReportingFormValues } from '../../types/Reporting.types';
 import { toReportingRequest } from '../toReportingRequest';
 
 const NEXT_DISTRIBUTE_AT = Date.UTC(2026, 11, 10, 15, 30);
 
-const draft = (overrides: Partial<ReportingDraft> = {}): ReportingDraft => ({
+const formValues = (
+	overrides: Partial<ReportingFormValues> = {},
+): ReportingFormValues => ({
 	isSuccessful: true,
 	description: 'called back',
 	isNextDistributionScheduled: true,
@@ -24,7 +26,7 @@ describe('toReportingRequest', () => {
 
 	it('sends a success with its description and no next distribution', () => {
 		expect(
-			toReportingRequest(draft(), {
+			toReportingRequest(formValues(), {
 				canScheduleNextDistribution: true,
 			}),
 		).toEqual({
@@ -36,7 +38,7 @@ describe('toReportingRequest', () => {
 	it('schedules the next distribution for a failure on a member call, as naive UTC', () => {
 		expect(
 			toReportingRequest(
-				draft({
+				formValues({
 					isSuccessful: false,
 				}),
 				{
@@ -52,7 +54,7 @@ describe('toReportingRequest', () => {
 
 	it('does not schedule the next distribution when the agent chose not to', () => {
 		const request = toReportingRequest(
-			draft({
+			formValues({
 				isSuccessful: false,
 				isNextDistributionScheduled: false,
 			}),
@@ -66,7 +68,7 @@ describe('toReportingRequest', () => {
 
 	it('does not schedule the next distribution for a call with no member behind it', () => {
 		const request = toReportingRequest(
-			draft({
+			formValues({
 				isSuccessful: false,
 			}),
 			{

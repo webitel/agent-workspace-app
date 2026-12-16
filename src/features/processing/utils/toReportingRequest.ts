@@ -1,5 +1,5 @@
 import type {
-	ReportingDraft,
+	ReportingFormValues,
 	ReportingRequest,
 } from '../types/Reporting.types';
 import { toNaiveUtcTimestamp } from './naiveUtcTimestamp';
@@ -12,7 +12,7 @@ import { toNaiveUtcTimestamp } from './naiveUtcTimestamp';
  * [WS-205](https://webitel.atlassian.net/browse/WS-205) [FE][NWS] Не відображається вкладка Post-processing, якщо в черзі увімкнено постобробку без схеми постобробки
  */
 export function toReportingRequest(
-	draft: ReportingDraft,
+	formValues: ReportingFormValues,
 	{
 		canScheduleNextDistribution,
 	}: {
@@ -20,16 +20,16 @@ export function toReportingRequest(
 	},
 ): ReportingRequest {
 	const request: ReportingRequest = {
-		success: draft.isSuccessful,
-		description: draft.description,
+		success: formValues.isSuccessful,
+		description: formValues.description,
 	};
 	const isNextDistributionScheduled =
 		canScheduleNextDistribution &&
-		!draft.isSuccessful &&
-		draft.isNextDistributionScheduled;
+		!formValues.isSuccessful &&
+		formValues.isNextDistributionScheduled;
 	if (isNextDistributionScheduled) {
 		request.nextDistributeAt = toNaiveUtcTimestamp(
-			draft.nextDistributeAt,
+			formValues.nextDistributeAt,
 		) as number;
 	}
 	return request;

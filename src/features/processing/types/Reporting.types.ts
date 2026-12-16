@@ -1,4 +1,4 @@
-export interface ReportingDraft {
+export interface ReportingFormValues {
 	isSuccessful: boolean;
 	description: string;
 	isNextDistributionScheduled: boolean;
