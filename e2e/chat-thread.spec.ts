@@ -288,7 +288,7 @@ const composerField = (page: Page) => page.locator('.chat-composer textarea');
 /**
  * Answers the storage upload only when `release()` is called, so a test can
  * look at the message while its files are still uploading; then answers the
- * document send. Returns the document sends' bodies.
+ * document send. Returns the document sends' bodies and the order of sends.
  */
 async function mockHeldUpload(page: Page) {
 	let release = () => {};
@@ -297,22 +297,28 @@ async function mockHeldUpload(page: Page) {
 	});
 	const documentSends: Record<string, unknown>[] = [];
 	await page.route('**/storage/file/*/upload', async (route) => {
+		// one stored file per multipart part, as storage answers
+		const names = [
+			...(route.request().postData() ?? '').matchAll(/filename="([^"]+)"/g),
+		].map(([, name]) => name);
 		await released;
 		await route.fulfill({
 			status: 200,
 			contentType: 'application/json',
-			body: JSON.stringify([
-				{
-					id: 501,
-					name: 'uploaded',
+			body: JSON.stringify(
+				names.map((name, index) => ({
+					id: 501 + index,
+					name,
 					size: 68,
 					mime: 'image/png',
-					shared: '/e2e-media/uploaded.png',
-				},
-			]),
+					shared: `/e2e-media/${name}`,
+				})),
+			),
 		});
 	});
+	const sendOrder: string[] = [];
 	await page.route('**/api/v1/messages/document', async (route) => {
+		sendOrder.push('document');
 		documentSends.push(route.request().postDataJSON());
 		await route.fulfill({
 			status: 200,
@@ -322,27 +328,34 @@ async function mockHeldUpload(page: Page) {
 			}),
 		});
 	});
+	// registered after mockThread's, so it sees each text send first, then lets
+	// mockThread's route answer it
+	await page.route('**/api/v1/messages/text', async (route) => {
+		sendOrder.push(`text: ${route.request().postDataJSON().body}`);
+		await route.fallback();
+	});
 	return {
 		release,
 		documentSends,
+		/** document and text sends, in the order they reached the server */
+		sendOrder,
 	};
 }
 
 /** Paperclip → menu item → OS picker with `files` → the "Attach files" modal. */
-async function pickAttachments(
-	page: Page,
-	{
-		kind,
-		files,
-	}: {
-		kind: 'media' | 'files';
-		files: {
-			name: string;
-			mimeType: string;
-			buffer: Buffer;
-		}[];
-	},
-) {
+async function pickAttachments({
+	page,
+	kind,
+	files,
+}: {
+	page: Page;
+	kind: 'media' | 'files';
+	files: {
+		name: string;
+		mimeType: string;
+		buffer: Buffer;
+	}[];
+}) {
 	await page.locator('[data-test="chat-attach-button"]').click();
 	const chooser = page.waitForEvent('filechooser');
 	await page.locator(`[data-test="chat-attach-menu-${kind}"]`).click();
@@ -775,7 +788,8 @@ test.describe('chat thread', () => {
 			await openChat(page, socket);
 
 			await composerField(page).fill('Here are the photos');
-			await pickAttachments(page, {
+			await pickAttachments({
+				page,
 				kind: 'media',
 				files: [
 					png('one.png'),
@@ -816,10 +830,28 @@ test.describe('chat thread', () => {
 			expect(upload.documentSends).toEqual([
 				expect.objectContaining({
 					body: 'Here are the photos',
+					documents: [
+						expect.objectContaining({
+							file_name: 'one.png',
+						}),
+						expect.objectContaining({
+							file_name: 'two.png',
+						}),
+						expect.objectContaining({
+							file_name: 'three.png',
+						}),
+					],
 				}),
 			]);
 			await composerField(page).press('Enter');
 			await expect(composerField(page)).toHaveValue('');
+			// the text waited behind the files, so the server got them in order
+			await expect
+				.poll(() => upload.sendOrder)
+				.toEqual([
+					'document',
+					'text: One more thing',
+				]);
 		});
 
 		test('sends a document through File as a file card', async ({
@@ -830,7 +862,8 @@ test.describe('chat thread', () => {
 			const upload = await mockHeldUpload(page);
 			await openChat(page, socket);
 
-			await pickAttachments(page, {
+			await pickAttachments({
+				page,
 				kind: 'files',
 				files: [
 					{
@@ -870,7 +903,8 @@ test.describe('chat thread', () => {
 			await openChat(page, socket);
 
 			await composerField(page).fill('Not yet');
-			await pickAttachments(page, {
+			await pickAttachments({
+				page,
 				kind: 'media',
 				files: [
 					png('one.png'),
