@@ -1,6 +1,6 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { nextTick, ref } from 'vue';
+import { ref } from 'vue';
 
 type FakeTask = {
 	id: number;
@@ -20,15 +20,10 @@ vi.mock('../../../../store/chats', () => ({
 	}),
 }));
 
-const syncMock = vi.fn();
-vi.mock('../chat-previews', () => ({
-	useChatPreviewsStore: () => ({
-		sync: syncMock,
-	}),
-}));
-
 const activeTasks = ref<FakeTask[]>([]);
 const activeUnreadCount = ref(0);
+const setOnlyUnreadMock = vi.fn();
+const toggleOnlyUnreadMock = vi.fn();
 vi.mock('../chat-active', () => ({
 	useChatActiveStore: () => ({
 		get tasks() {
@@ -40,6 +35,8 @@ vi.mock('../chat-active', () => ({
 		get unreadCount() {
 			return activeUnreadCount.value;
 		},
+		setOnlyUnread: setOnlyUnreadMock,
+		toggleOnlyUnread: toggleOnlyUnreadMock,
 	}),
 }));
 
@@ -77,7 +74,8 @@ const idsOf = (tasks: FakeTask[]) => tasks.map((task) => task.id);
 
 describe('chat-list store', () => {
 	beforeEach(() => {
-		syncMock.mockReset();
+		setOnlyUnreadMock.mockClear();
+		toggleOnlyUnreadMock.mockClear();
 		chatTaskList.value = [];
 		snoozedTasks.value = [];
 		activeTasks.value = [];
@@ -89,50 +87,6 @@ describe('chat-list store', () => {
 	// would keep calling the shared sync mock from every later test
 	afterEach(() => {
 		useChatListStore().$dispose();
-	});
-
-	describe('chat previews', () => {
-		it('gives the previews the thread ids of every listed chat', () => {
-			chatTaskList.value = buildChats(3);
-
-			useChatListStore();
-
-			expect(syncMock).toHaveBeenLastCalledWith([
-				't1',
-				't2',
-				't3',
-			]);
-		});
-
-		it('follows the list as chats join and leave', async () => {
-			useChatListStore();
-
-			chatTaskList.value = buildChats(1);
-			await nextTick();
-			expect(syncMock).toHaveBeenLastCalledWith([
-				't1',
-			]);
-
-			chatTaskList.value = [];
-			await nextTick();
-			expect(syncMock).toHaveBeenLastCalledWith([]);
-		});
-
-		// a task with no thread has no history to read
-		it('leaves out a chat without a thread', () => {
-			chatTaskList.value = [
-				{
-					id: 1,
-				},
-				...buildChats(1, 2),
-			];
-
-			useChatListStore();
-
-			expect(syncMock).toHaveBeenLastCalledWith([
-				't2',
-			]);
-		});
 	});
 
 	describe('tabs', () => {
@@ -238,6 +192,29 @@ describe('chat-list store', () => {
 
 			expect(store.activeCount).toBe(2);
 			expect(store.snoozedCount).toBe(1);
+		});
+	});
+
+	describe('unread filter', () => {
+		it('switches the filter on the Active tab', () => {
+			const store = useChatListStore();
+
+			store.toggleOnlyUnread();
+
+			expect(toggleOnlyUnreadMock).toHaveBeenCalledOnce();
+			expect(store.currentTab).toBe(ChatListTab.Active);
+		});
+
+		// AC_02.02.04
+		it('hands the agent over to the Active tab with the filter on, from Snoozed', () => {
+			const store = useChatListStore();
+			store.setTab(ChatListTab.Snoozed);
+
+			store.toggleOnlyUnread();
+
+			expect(store.currentTab).toBe(ChatListTab.Active);
+			expect(setOnlyUnreadMock).toHaveBeenCalledWith(true);
+			expect(toggleOnlyUnreadMock).not.toHaveBeenCalled();
 		});
 	});
 

@@ -9,6 +9,7 @@
 			v-model:draft="draft"
 			:thread="thread"
 			:messages="messages"
+			:read-states="readStates"
 			:self-member-id="selfMemberId"
 			:mode="props.mode"
 			:has-more="hasMore"
@@ -16,6 +17,7 @@
 			:on-send="quickReplies.isOpen.value ? undefined : chatSession.sendText"
 			@load-more="chatSession.loadMore"
 			@attach="chatSession.sendFiles"
+			@retry="handleRetry"
 			@seen="handleSeen"
 		>
 			<template
@@ -61,7 +63,6 @@ import {
 	ChatComposerAction,
 	ChatThread,
 	ChatThreadMode,
-	type MessageModel,
 } from '@webitel/ui-chats/v2';
 import {
 	computed,
@@ -81,6 +82,7 @@ import { toQuickReplyVariables } from '../../../../../features/chats/modules/qui
 import { useChatSessionStore } from '../../../../../features/chats/store/chat-session';
 import { useChatVariablesStore } from '../../../../../features/chats/store/chat-variables';
 import { useChatsStore } from '../../../../../features/chats/store/chats';
+import type { ChatMessage } from '../../../../../features/chats/types/ChatSession.types';
 import SlideUpOverlay from '../../../../components/slide-up-overlay/slide-up-overlay.vue';
 import { useHotkey } from '../../../../hotkeys/composables/useHotkey';
 import { HotkeyAction } from '../../../../hotkeys/enums/HotkeyAction.enum';
@@ -103,6 +105,7 @@ const threadId = computed(() => route.params.threadId as string);
 const chatSession = computed(() => useChatSessionStore(threadId.value));
 const thread = computed(() => chatSession.value.thread);
 const messages = computed(() => chatSession.value.messages);
+const readStates = computed(() => chatSession.value.readStates);
 const hasMore = computed(() => chatSession.value.hasMore);
 const selfMemberId = computed(() => chatSession.value.selfMemberId);
 
@@ -219,16 +222,21 @@ watch(
 	},
 );
 
-// ui-chats never calls SDK methods. Read through the thread: a history message
-// may carry no threadId, and then its own markRead() rejects.
-function handleSeen(message: MessageModel) {
-	if (!message.id) return;
-	thread.value
-		?.markRead({
-			id: message.id,
+// ui-chats never calls SDK methods. The timeline reads up to its newest
+// message on the server (the one seen may still be sending), once per message.
+function handleSeen() {
+	chatSession.value.markRead().catch(() => {
+		// a read receipt is not worth an error banner; the next one catches up
+	});
+}
+
+async function handleRetry({ message }: { message: ChatMessage }) {
+	await chatSession.value
+		.retry({
+			message,
 		})
 		.catch(() => {
-			// a read receipt is not worth an error banner; the next one catches up
+			// the timeline shows the message as failed again, with Retry
 		});
 }
 </script>
