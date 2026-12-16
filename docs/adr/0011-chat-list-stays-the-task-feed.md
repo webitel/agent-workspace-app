@@ -4,9 +4,11 @@ Date: 2026-10-29
 
 ## Status
 
-Superseded by [ADR-0039](0039-chat-list-pages-threads-by-cursor.md). Was
-accepted for [WS-55](https://webitel.atlassian.net/browse/WS-55); the backend
-side is [WS-54](https://webitel.atlassian.net/browse/WS-54). Builds on
+Accepted. Implemented by [WS-55](https://webitel.atlassian.net/browse/WS-55); the
+backend side is [WS-54](https://webitel.atlassian.net/browse/WS-54). Its decision
+that the list is searched on the client with no paging, and its rejection of rows
+from `GET /v1/threads`, are superseded for the Active tab by
+[ADR-0039](0039-chat-list-pages-threads-by-cursor.md); the rest stands. Builds on
 [ADR-0008](0008-snoozed-chats-split-the-task-feed.md), which it leaves standing.
 How a row's last message and unread count are read is
 [ADR-0038](0038-chat-list-rows-from-sdk-thread-previews.md).

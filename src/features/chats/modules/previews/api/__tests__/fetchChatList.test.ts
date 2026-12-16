@@ -104,13 +104,9 @@ describe('fetchChatList', () => {
 				onlyUnread: false,
 			}),
 		).resolves.toEqual({
-			threads: [
-				{
-					id: 't1',
-				},
-				{
-					id: 't2',
-				},
+			threadIds: [
+				't1',
+				't2',
 			],
 			nextCursor: undefined,
 		});

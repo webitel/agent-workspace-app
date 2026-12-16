@@ -89,12 +89,15 @@ export const useChatListStore = defineStore('chat-list', () => {
 		});
 	}
 
-	function appendPage({ threads, nextCursor: cursor }: ChatListPage) {
+	function appendPage({
+		threadIds: pageThreadIds,
+		nextCursor: cursor,
+	}: ChatListPage) {
 		// a thread that moved up can come again on a later page
 		const listed = new Set(threadIds.value);
 		threadIds.value = [
 			...threadIds.value,
-			...threads.flatMap(({ id }) => (listed.has(id) ? [] : id)),
+			...pageThreadIds.filter((threadId) => !listed.has(threadId)),
 		];
 		nextCursor.value = cursor;
 		loadedPageCount.value += 1;

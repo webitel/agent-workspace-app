@@ -107,9 +107,7 @@ const page = (
 	threadIds: string[],
 	nextCursor?: ChatListCursor,
 ): ChatListPage => ({
-	threads: threadIds.map((id) => ({
-		id,
-	})),
+	threadIds,
 	nextCursor,
 });
 

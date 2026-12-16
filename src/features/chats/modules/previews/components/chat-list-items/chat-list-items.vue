@@ -17,7 +17,7 @@
 			:key="chatListStore.loadedPageCount"
 			:can-load-more="chatListStore.hasMore && !chatListStore.isLoadingMore"
 			:loading="chatListStore.isLoadingMore"
-			@next="chatListStore.loadMore"
+			@next="chatListStore.loadMore()"
 		/>
 	</div>
 </template>

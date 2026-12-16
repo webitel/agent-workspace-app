@@ -35,9 +35,7 @@ export async function fetchChatList({
 		cursorValue: cursor?.value,
 	});
 	return {
-		threads: result.items.map(({ id }) => ({
-			id,
-		})),
+		threadIds: result.items.map(({ id }) => id),
 		nextCursor: result.next ? result.nextCursor : undefined,
 	};
 }

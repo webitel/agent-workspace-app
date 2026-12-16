@@ -45,7 +45,7 @@ export const useChatActiveStore = defineStore('chat-active', () => {
 		};
 	}) => previewsStore.isUnread(task.thread?.id ?? '');
 
-	const activeTaskByThreadId = computed(
+	const activeTaskByThreadId = computed<Map<string, Task>>(
 		() =>
 			new Map(
 				activeTasks.value.map((task) => [

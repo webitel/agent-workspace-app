@@ -42,8 +42,9 @@ and should not be carried over wholesale.
   the threads the agent has left, opened in the same chat window once no task
   backs them, read without a socket, and shown without what the backend does
   not return.
-- [ADR-0011](docs/adr/0011-chat-list-stays-the-task-feed.md) — superseded by
-  ADR-0039.
+- [ADR-0011](docs/adr/0011-chat-list-stays-the-task-feed.md) — the chat list
+  stays the task feed (call-center chats only); its client-side search and no
+  paging are superseded for the Active tab by ADR-0039.
 - [ADR-0012](docs/adr/0012-contact-card-communication.md) — the contact card's
   Communication section lists the phones, emails and messengers the contact
   returns, shows a messenger's name as it comes, and a messenger without one as
