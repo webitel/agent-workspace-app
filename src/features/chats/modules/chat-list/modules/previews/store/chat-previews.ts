@@ -16,6 +16,9 @@ import type { LastMessage } from '../types/ChatPreview.types';
 /** The threads API answers at most 100 threads per read (`size` <= 100). */
 const SEED_PAGE_SIZE = 100;
 
+/** How long a failed read of listed chats waits before it is tried once more. */
+const SEED_RETRY_DELAY_MS = 5000;
+
 /**
  * What a preview is made of. Asked for by name: without `fields` the backend
  * answers a default set that leaves out `last_msg`, so a row would have no
@@ -82,8 +85,15 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 
 	let previews: IThreadPreviews | null = null;
 	let stopFollowing: (() => void) | null = null;
+	let retryTimer: ReturnType<typeof setTimeout> | undefined;
+
+	function cancelRetry() {
+		clearTimeout(retryTimer);
+		retryTimer = undefined;
+	}
 
 	function stop() {
+		cancelRetry();
 		stopFollowing?.();
 		previews?.dispose();
 		stopFollowing = null;
@@ -92,11 +102,32 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 	}
 
 	/**
-	 * Reads one page of listed chats into the previews. A chat the answer
-	 * leaves out, or a page that fails, is not held, so the next change of the
-	 * list asks for it again; its row shows nothing meanwhile.
+	 * Tries the chats not held yet once more after a failed read, so their rows
+	 * do not wait for the list to change. Once: a retry that fails too waits for
+	 * the next change of the list or a reconnect.
 	 */
-	async function seedPage(threadIds: string[]) {
+	function retryLater() {
+		if (retryTimer) return;
+		retryTimer = setTimeout(() => {
+			retryTimer = undefined;
+			seed({
+				retryOnFailure: false,
+			});
+		}, SEED_RETRY_DELAY_MS);
+	}
+
+	/**
+	 * Reads one page of listed chats into the previews. A chat the answer
+	 * leaves out, or a page that fails, is not held, so a later read asks for
+	 * it again; its row shows nothing meanwhile.
+	 */
+	async function seedPage({
+		threadIds,
+		retryOnFailure,
+	}: {
+		threadIds: string[];
+		retryOnFailure: boolean;
+	}) {
 		try {
 			const { items = [] } = await previewThreadsService.fetchThreads({
 				ids: threadIds,
@@ -106,7 +137,7 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 			// holds for them too
 			previews?.seed(items);
 		} catch {
-			// not held, so the next change of the list asks again
+			if (retryOnFailure) retryLater();
 		}
 	}
 
@@ -115,13 +146,18 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 	 * thread they hold with an unread count was answered for; one they heard of
 	 * only from the socket has none until they read it.
 	 */
-	function seed() {
+	function seed({ retryOnFailure = true } = {}) {
 		const held = previews?.getSnapshot().byThread;
 		if (!held) return;
 		const unheld = chatsStore.listedThreadIds.filter(
 			(threadId) => held[threadId]?.unreadCount === undefined,
 		);
-		for (const page of toPages(unheld)) void seedPage(page);
+		for (const page of toPages(unheld)) {
+			void seedPage({
+				threadIds: page,
+				retryOnFailure,
+			});
+		}
 	}
 
 	// Built once the chats socket exists, and again only if who the agent is
@@ -142,9 +178,16 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 			});
 			previews = next;
 			snapshot.value = next.getSnapshot();
-			stopFollowing = next.subscribe(() => {
+			const unsubscribe = next.subscribe(() => {
 				snapshot.value = next.getSnapshot();
 			});
+			// the previews re-read the chats they hold after a reconnect; the
+			// ones whose read failed are not held, so they are read here
+			const stopReadingOnReconnect = socket.onReconnected(() => seed());
+			stopFollowing = () => {
+				unsubscribe();
+				stopReadingOnReconnect();
+			};
 			seed();
 		},
 		{
@@ -154,7 +197,10 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 
 	// the previews follow every listed chat, whatever the search or the unread
 	// filter leaves showing
-	watch(() => chatsStore.listedThreadIds, seed);
+	watch(
+		() => chatsStore.listedThreadIds,
+		() => seed(),
+	);
 
 	onScopeDispose(stop);
 
