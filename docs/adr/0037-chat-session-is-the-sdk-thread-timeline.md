@@ -43,9 +43,15 @@ The coordinator does not route socket messages to sessions or catch them up on
 reconnect. A session's lifetime (ADR-0007) is: while its chat is listed or has
 a window.
 
-A failed send is taken off the screen and rejects, so the composer keeps the
-text. The timeline can retry or discard a failed message; the UI for it needs
-a design (DES-782).
+A failed send stays on screen as `failed` and the send resolves, so the
+composer clears: the text lives in the failed message, which ui-chats shows
+with its reason and Retry (US_30.02, DES-782). The app relies on the SDK for
+this: by the time `send` rejects, the timeline shows the message as `failed`.
+Only a send before the chat loaded rejects, and then the composer keeps the
+text. Retry is `timeline.retry` as is; the timeline keeps one copy of the
+message (a message the server never got is replaced by the attempt; one it
+could not deliver stays until the server replaces it, and a failed attempt
+goes), and a retry that fails again rejects so ui-chats offers Retry again.
 
 A closed (left) chat has no timeline: its history is read from the left-thread
 endpoint and converted with `toChatMessage`.
