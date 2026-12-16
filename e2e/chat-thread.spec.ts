@@ -454,6 +454,52 @@ test.describe('chat thread', () => {
 		await expect(composerField(page)).toHaveValue('');
 	});
 
+	test('sends a failed message once more on Retry', async ({
+		page,
+		socket,
+	}) => {
+		await mockThread(page, {
+			sendStatus: 500,
+		});
+		await openChat(page, socket);
+
+		await composerField(page).fill('Will this go through?');
+		await composerField(page).press('Enter');
+		const bubble = page.locator('.chat-message').filter({
+			hasText: 'Will this go through?',
+		});
+		await expect(bubble.locator('.message-failure')).toContainText('Not sent');
+
+		const sends: unknown[] = [];
+		await page.route('**/api/v1/messages/text', async (route) => {
+			sends.push(route.request().postDataJSON());
+			await route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify({
+					id: 'msg-sent',
+				}),
+			});
+		});
+		await bubble
+			.getByRole('button', {
+				name: 'Retry',
+			})
+			.click();
+
+		await expect(bubble.locator('.message-failure')).toHaveCount(0);
+		await expect(page.locator('.chat-message')).toHaveCount(
+			HISTORY.filter(({ system }) => !system).length + 1,
+		);
+		await expect
+			.poll(() => sends)
+			.toEqual([
+				expect.objectContaining({
+					body: 'Will this go through?',
+				}),
+			]);
+	});
+
 	test('loads older messages at the top and keeps the reading position', async ({
 		page,
 		socket,
