@@ -434,7 +434,7 @@ describe('the-chat-thread', () => {
 			expect((field.element as HTMLTextAreaElement).value).toBe('');
 		});
 
-		it('leaves the draft alone on Alt+D with focus elsewhere', async () => {
+		it('leaves the draft and the key alone on Alt+D with focus elsewhere', async () => {
 			const field = await mountComposer();
 			await field.setValue('Добрий день');
 			(field.element as HTMLTextAreaElement).blur();
@@ -443,8 +443,15 @@ describe('the-chat-thread', () => {
 			await nextTick();
 
 			expect((field.element as HTMLTextAreaElement).value).toBe('Добрий день');
-			// taken all the same while the chat is on screen: the browser's Alt+D is not given back
-			expect(event.defaultPrevented).toBe(true);
+			// declined: the browser's own Alt+D goes ahead
+			expect(event.defaultPrevented).toBe(false);
+		});
+
+		it('takes Alt+D from the browser while the field has focus', async () => {
+			const field = await mountComposer();
+			(field.element as HTMLTextAreaElement).focus();
+
+			expect(pressAltD().defaultPrevented).toBe(true);
 		});
 
 		it('opens the quick replies on "/" typed into the empty field, without the "/"', async () => {

@@ -199,14 +199,14 @@ watch(draft, (value, previous) => {
 /**
  * @author Polina Sukhorukova
  * Alt+D clears the draft while the composer's field has focus; with the quick
- * replies open they stay open, searching for nothing. With focus elsewhere it
- * does nothing, and the browser's own Alt+D is not given back while the chat is
- * on screen
+ * replies open they stay open, searching for nothing. With focus elsewhere the
+ * press is declined and stays the browser's own Alt+D
  * [WS-164](https://webitel.atlassian.net/browse/WS-164) [NWS][FE] Додати Hotkey у Новий воркспейс
  */
 useHotkey(HotkeyAction.ClearDraft, () => {
 	const field = composerField();
-	if (field && document.activeElement === field) draft.value = '';
+	if (!field || document.activeElement !== field) return false;
+	draft.value = '';
 });
 
 // The chat ending (or turning read-only) swaps the mode on this same instance:
