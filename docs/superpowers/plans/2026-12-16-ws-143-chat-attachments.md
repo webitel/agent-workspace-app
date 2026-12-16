@@ -35,6 +35,8 @@
 
 ### Task 1.1: Pending attachments carry object URLs
 
+> **As built (webitel/chat-sdk-web#100, ADR 0013):** no exported `revokePendingObjectUrls`; the timeline tracks the URLs it made and revokes each one once, after any state change that drops it (the server's copy arriving, not the HTTP response; `discardUnsent`; abort) and on `dispose()`. A retry drops the failed message and sends a new one with new URLs. Creating or revoking a URL never fails a send.
+
 **Files:**
 - Modify: `src/modules/timeline/utils/toPendingMessage.ts` (images map ~:65, documents ~:70)
 - Create: `src/modules/timeline/utils/pendingObjectUrls.ts`

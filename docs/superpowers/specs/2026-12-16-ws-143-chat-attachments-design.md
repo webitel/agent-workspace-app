@@ -83,6 +83,9 @@ shows nothing but a clock icon.
 - `toPendingMessage` gives each pending image and document `url = URL.createObjectURL(file)`.
 - The timeline revokes it when the pending message is replaced by the server message, when
   `discardUnsent` drops it, and on `dispose()`. A failed message keeps its URL (Retry re-sends the same file).
+- As built (chat-web-sdk ADR 0013): URLs are revoked after any state change that drops them (the server's
+  copy, not the HTTP response) and on `dispose()`; a retry sends a new message with new URLs; a failing
+  create or revoke never fails the send.
 - A new SDK ADR next to ADR 5: "pending attachments carry object URLs; the timeline owns their lifetime".
 - Unit tests: URL present while sending; revoked on each of the three exits; retained on failure.
 - Release: version bump commit on main + `gh workflow run publish.yml -f bump=none -f version_tag=latest`.

@@ -296,21 +296,28 @@ async function mockHeldUpload(page: Page) {
 		release = resolve;
 	});
 	const documentSends: Record<string, unknown>[] = [];
+	let uploadRequests = 0;
 	await page.route('**/storage/file/*/upload', async (route) => {
-		// one stored file per multipart part, as storage answers
-		const names = [
-			...(route.request().postData() ?? '').matchAll(/filename="([^"]+)"/g),
-		].map(([, name]) => name);
+		uploadRequests += 1;
+		// one stored file per multipart part, with its name and type, as storage answers
+		const parts = [
+			...(route.request().postData() ?? '').matchAll(
+				/filename="([^"]+)"\r\nContent-Type: ([^\r\n]+)/g,
+			),
+		].map(([, name, mime]) => ({
+			name,
+			mime,
+		}));
 		await released;
 		await route.fulfill({
 			status: 200,
 			contentType: 'application/json',
 			body: JSON.stringify(
-				names.map((name, index) => ({
+				parts.map(({ name, mime }, index) => ({
 					id: 501 + index,
 					name,
 					size: 68,
-					mime: 'image/png',
+					mime,
 					shared: `/e2e-media/${name}`,
 				})),
 			),
@@ -337,6 +344,8 @@ async function mockHeldUpload(page: Page) {
 	return {
 		release,
 		documentSends,
+		/** how many uploads started, answered or still held */
+		uploadRequests: () => uploadRequests,
 		/** document and text sends, in the order they reached the server */
 		sendOrder,
 	};
@@ -890,7 +899,16 @@ test.describe('chat thread', () => {
 			await expect(
 				card.locator('[data-test="chat-attachment-sending"]'),
 			).toHaveCount(0);
-			expect(upload.documentSends).toHaveLength(1);
+			expect(upload.documentSends).toEqual([
+				expect.objectContaining({
+					documents: [
+						expect.objectContaining({
+							file_name: 'invoice.pdf',
+							mime_type: 'application/pdf',
+						}),
+					],
+				}),
+			]);
 			expect(upload.documentSends[0]).not.toHaveProperty('body');
 		});
 
@@ -916,7 +934,8 @@ test.describe('chat thread', () => {
 				0,
 			);
 			await expect(composerField(page)).toHaveValue('Not yet');
-			expect(upload.documentSends).toHaveLength(0);
+			// the upload is held, so a send would show up only as a started upload
+			expect(upload.uploadRequests()).toBe(0);
 		});
 	});
 
