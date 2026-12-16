@@ -15,6 +15,12 @@ import { expect, test } from './fixtures/test';
 const THREAD_ID = 'e2e-thread-chat';
 const ATTEMPT_ID = 102;
 
+/** 1x1 png: served for history images and picked as an attachment */
+const PNG_1X1 = Buffer.from(
+	'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==',
+	'base64',
+);
+
 const AGENT = {
 	id: 'm-agent',
 	contact: {
@@ -143,10 +149,7 @@ async function mockThread(
 		await route.fulfill({
 			status: 200,
 			contentType: 'image/png',
-			body: Buffer.from(
-				'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==',
-				'base64',
-			),
+			body: PNG_1X1,
 		});
 	});
 	await page.route('**/api/v1/auth/token', async (route) => {
@@ -281,6 +284,77 @@ async function scrollUpUntil(page: Page, expected: () => Promise<void>) {
 }
 
 const composerField = (page: Page) => page.locator('.chat-composer textarea');
+
+/**
+ * Answers the storage upload only when `release()` is called, so a test can
+ * look at the message while its files are still uploading; then answers the
+ * document send. Returns the document sends' bodies.
+ */
+async function mockHeldUpload(page: Page) {
+	let release = () => {};
+	const released = new Promise<void>((resolve) => {
+		release = resolve;
+	});
+	const documentSends: Record<string, unknown>[] = [];
+	await page.route('**/storage/file/*/upload', async (route) => {
+		await released;
+		await route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			body: JSON.stringify([
+				{
+					id: 501,
+					name: 'uploaded',
+					size: 68,
+					mime: 'image/png',
+					shared: '/e2e-media/uploaded.png',
+				},
+			]),
+		});
+	});
+	await page.route('**/api/v1/messages/document', async (route) => {
+		documentSends.push(route.request().postDataJSON());
+		await route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			body: JSON.stringify({
+				id: 'msg-files',
+			}),
+		});
+	});
+	return {
+		release,
+		documentSends,
+	};
+}
+
+/** Paperclip → menu item → OS picker with `files` → the "Attach files" modal. */
+async function pickAttachments(
+	page: Page,
+	{
+		kind,
+		files,
+	}: {
+		kind: 'media' | 'files';
+		files: {
+			name: string;
+			mimeType: string;
+			buffer: Buffer;
+		}[];
+	},
+) {
+	await page.locator('[data-test="chat-attach-button"]').click();
+	const chooser = page.waitForEvent('filechooser');
+	await page.locator(`[data-test="chat-attach-menu-${kind}"]`).click();
+	await (await chooser).setFiles(files);
+	await expect(page.locator('[data-test="chat-attach-modal"]')).toBeVisible();
+}
+
+const png = (name: string) => ({
+	name,
+	mimeType: 'image/png',
+	buffer: PNG_1X1,
+});
 
 /** Answers the snooze request with `status`; returns how many were made. */
 async function mockSnooze(page: Page, status = 200) {
@@ -626,14 +700,14 @@ test.describe('chat thread', () => {
 
 		// the newer message's image is 2 of 2 across the whole history; a gallery
 		// per message would say 1/1
-		await page.locator('.message-attachments__image').last().click();
+		await page.locator('[data-test="chat-image-cell"]').last().click();
 		await expect(gallery).toBeVisible();
 		await expect(gallery).toContainText('2/2');
 
 		await page.keyboard.press('Escape');
 		await expect(gallery).toHaveCount(0);
 
-		await page.locator('.message-attachments__image').first().click();
+		await page.locator('[data-test="chat-image-cell"]').first().click();
 		await expect(gallery).toContainText('1/2');
 	});
 
@@ -670,9 +744,9 @@ test.describe('chat thread', () => {
 		});
 		await openChat(page, socket);
 
-		const cards = page.locator('.message-attachments__file');
+		const cards = page.locator('[data-test="chat-file-card"]');
 		await expect(cards).toHaveCount(2);
-		await expect(page.locator('.message-attachments__image')).toHaveCount(0);
+		await expect(page.locator('[data-test="chat-image-cell"]')).toHaveCount(0);
 
 		await expect(
 			cards.filter({
@@ -690,6 +764,128 @@ test.describe('chat thread', () => {
 		).toBeVisible();
 	});
 	// AC_03.02.01, AC_03.02.03
+	// AC_30.01.01–06, AC_30.01.11
+	test.describe('attaching files', () => {
+		test('sends photos with the draft as caption, blurred while they upload', async ({
+			page,
+			socket,
+		}) => {
+			await mockThread(page);
+			const upload = await mockHeldUpload(page);
+			await openChat(page, socket);
+
+			await composerField(page).fill('Here are the photos');
+			await pickAttachments(page, {
+				kind: 'media',
+				files: [
+					png('one.png'),
+					png('two.png'),
+					png('three.png'),
+				],
+			});
+			const modal = page.locator('[data-test="chat-attach-modal"]');
+			await expect(modal).toContainText('Selected files (3)');
+			await expect(
+				modal.locator('[data-test="chat-attach-caption"] textarea'),
+			).toHaveValue('Here are the photos');
+
+			await modal.locator('[data-test="chat-attach-send"]').click();
+
+			await expect(modal).toHaveCount(0);
+			await expect(composerField(page)).toHaveValue('');
+			const bubble = page.locator('.chat-message').filter({
+				hasText: 'Here are the photos',
+			});
+			await expect(bubble.locator('[data-test="chat-image-cell"]')).toHaveCount(
+				3,
+			);
+			await expect(
+				bubble.locator('[data-test="chat-attachment-sending"]'),
+			).toHaveCount(3);
+
+			// the operator keeps typing while the upload runs, but the send waits
+			await composerField(page).fill('One more thing');
+			await composerField(page).press('Enter');
+			await expect(composerField(page)).toHaveValue('One more thing');
+
+			upload.release();
+
+			await expect(
+				bubble.locator('[data-test="chat-attachment-sending"]'),
+			).toHaveCount(0);
+			expect(upload.documentSends).toEqual([
+				expect.objectContaining({
+					body: 'Here are the photos',
+				}),
+			]);
+			await composerField(page).press('Enter');
+			await expect(composerField(page)).toHaveValue('');
+		});
+
+		test('sends a document through File as a file card', async ({
+			page,
+			socket,
+		}) => {
+			await mockThread(page);
+			const upload = await mockHeldUpload(page);
+			await openChat(page, socket);
+
+			await pickAttachments(page, {
+				kind: 'files',
+				files: [
+					{
+						name: 'invoice.pdf',
+						mimeType: 'application/pdf',
+						buffer: Buffer.from('%PDF-1.4'),
+					},
+				],
+			});
+			const modal = page.locator('[data-test="chat-attach-modal"]');
+			await expect(modal).toContainText('invoice.pdf');
+			await modal.locator('[data-test="chat-attach-send"]').click();
+
+			const card = page.locator('[data-test="chat-file-card"]').filter({
+				hasText: 'invoice.pdf',
+			});
+			await expect(card).toBeVisible();
+			await expect(
+				card.locator('[data-test="chat-attachment-sending"]'),
+			).toBeVisible();
+
+			upload.release();
+
+			await expect(
+				card.locator('[data-test="chat-attachment-sending"]'),
+			).toHaveCount(0);
+			expect(upload.documentSends).toHaveLength(1);
+			expect(upload.documentSends[0]).not.toHaveProperty('body');
+		});
+
+		test('cancelling the modal sends nothing and keeps the draft', async ({
+			page,
+			socket,
+		}) => {
+			await mockThread(page);
+			const upload = await mockHeldUpload(page);
+			await openChat(page, socket);
+
+			await composerField(page).fill('Not yet');
+			await pickAttachments(page, {
+				kind: 'media',
+				files: [
+					png('one.png'),
+				],
+			});
+			await page.locator('[data-test="chat-attach-cancel"]').click();
+
+			await expect(page.locator('[data-test="chat-attach-modal"]')).toHaveCount(
+				0,
+			);
+			await expect(composerField(page)).toHaveValue('Not yet');
+			expect(upload.documentSends).toHaveLength(0);
+		});
+	});
+
 	test.describe('snooze', () => {
 		test('moves the open chat to Snoozed and keeps it open', async ({
 			page,
