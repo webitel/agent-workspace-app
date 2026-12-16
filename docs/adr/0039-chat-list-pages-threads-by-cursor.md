@@ -41,8 +41,9 @@ then stays in view and the next page is read.
 ([ADR-0038](0038-chat-list-rows-from-sdk-thread-previews.md)), newest last
 message first, as the backend sorts it: a thread with a new message moves up,
 from a page not loaded yet too, so the rows are the previews' order down to the
-last loaded thread; under a search, only the found threads. A chat whose task
-leaves the feed leaves the list. A newly accepted chat and a chat back from
+last loaded thread, and all of it once the last page is in, so a chat that
+joined the tab since shows too; under a search, only the found threads. A chat
+whose task leaves the feed leaves the list. A newly accepted chat and a chat back from
 Snoozed take their place by their last message, not on top: the previews cannot
 move a thread up without a message yet, a gap left to chat-web-sdk rather than
 worked around here.

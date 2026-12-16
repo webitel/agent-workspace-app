@@ -15,7 +15,11 @@
 		<wt-intersection-observer
 			v-if="chatListStore.currentTab === ChatListTab.Active"
 			:key="chatListStore.loadedPageCount"
-			:can-load-more="chatListStore.hasMore && !chatListStore.isLoadingMore"
+			:can-load-more="
+				chatListStore.hasMore &&
+				!chatListStore.isLoadingMore &&
+				!chatListStore.error
+			"
 			:loading="chatListStore.isLoadingMore"
 			@next="chatListStore.loadMore()"
 		/>

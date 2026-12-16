@@ -284,6 +284,30 @@ describe('chat-list store', () => {
 			]);
 		});
 
+		// a chat back from Snoozed or transferred keeps the place its last message
+		// gives it, below every loaded thread, and no page will bring it any more
+		it('shows every thread once the last page is in', async () => {
+			activeTasks.value = buildChats(3);
+			order.value = [
+				't1',
+				't2',
+				't3',
+			];
+
+			const store = await loadStore(
+				page([
+					't1',
+					't2',
+				]),
+			);
+
+			expect(idsOf(store.currentTasks)).toEqual([
+				1,
+				2,
+				3,
+			]);
+		});
+
 		// an internal chat has no task, so there is no row for it
 		it('leaves out a thread without a chat', async () => {
 			activeTasks.value = buildChats(1);
@@ -645,11 +669,13 @@ describe('chat-list store', () => {
 			fetchChatListMock.mockRejectedValueOnce(new Error('offline'));
 
 			await store.loadMore();
+			await store.loadMore();
 
 			expect(store.threadIds).toEqual([
 				't1',
 			]);
-			expect(store.hasMore).toBe(false);
+			expect(store.error).toBeInstanceOf(Error);
+			expect(fetchChatListMock).toHaveBeenCalledTimes(2);
 			expect(store.isLoadingMore).toBe(false);
 		});
 	});
@@ -697,8 +723,44 @@ describe('chat-list store', () => {
 			expect(store.threadIds).toEqual([
 				't1',
 			]);
-			expect(store.hasMore).toBe(false);
+			expect(store.error).toBeInstanceOf(Error);
 			expect(store.isLoading).toBe(false);
+		});
+
+		it('reads on again after a reload that follows a failed page', async () => {
+			const store = await loadStore(
+				page(
+					[
+						't1',
+					],
+					cursor('t1'),
+				),
+			);
+			fetchChatListMock
+				.mockRejectedValueOnce(new Error('offline'))
+				.mockResolvedValueOnce(
+					page(
+						[
+							't1',
+						],
+						cursor('t1'),
+					),
+				)
+				.mockResolvedValueOnce(
+					page([
+						't2',
+					]),
+				);
+			await store.loadMore();
+
+			await store.reload();
+			await store.loadMore();
+
+			expect(store.error).toBeNull();
+			expect(store.threadIds).toEqual([
+				't1',
+				't2',
+			]);
 		});
 
 		// a page read for an older search would mix in rows it no longer matches

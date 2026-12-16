@@ -30,6 +30,9 @@ export const useChatListStore = defineStore('chat-list', () => {
 	const nextCursor = shallowRef<ChatListCursor>();
 	const isLoading = ref(false);
 	const isLoadingMore = ref(false);
+	// the last read failed; reading stops here until the next reload, as the end
+	// of the list stays in view and would ask again at once
+	const error = ref<unknown>(null);
 	// bumped by every page that lands, even one that adds no row, so the end of
 	// the list is watched afresh
 	const loadedPageCount = ref(0);
@@ -42,12 +45,16 @@ export const useChatListStore = defineStore('chat-list', () => {
 	/**
 	 * The Active tab's rows in the previews' order. Without a search that is
 	 * every thread down to the last loaded one, so a thread that moved up from a
-	 * page not loaded yet shows too; under a search only the found threads show.
+	 * page not loaded yet shows too, and every thread once the last page is in,
+	 * so a chat that joined the tab since (back from Snoozed, transferred)
+	 * shows wherever its last message puts it; under a search only the found
+	 * threads show.
 	 */
 	const shownThreadIds = computed(() => {
 		const loaded = new Set(threadIds.value);
 		const { order } = previewsStore;
 		if (query.value) return order.filter((threadId) => loaded.has(threadId));
+		if (loadedPageCount.value > 0 && !hasMore.value) return order;
 		const lastLoaded = order.findLastIndex((threadId) => loaded.has(threadId));
 		return order.slice(0, lastLoaded + 1);
 	});
@@ -108,14 +115,15 @@ export const useChatListStore = defineStore('chat-list', () => {
 		const reloadId = ++latestReload;
 		isLoading.value = true;
 		isLoadingMore.value = false;
+		error.value = null;
 		try {
 			const page = await fetchPage();
 			if (reloadId !== latestReload) return;
 			threadIds.value = [];
 			appendPage(page);
-		} catch {
-			// the rows shown stay; nothing more is read until the next reload
-			if (reloadId === latestReload) nextCursor.value = undefined;
+		} catch (err) {
+			// the rows shown stay
+			if (reloadId === latestReload) error.value = err;
 		} finally {
 			if (reloadId === latestReload) isLoading.value = false;
 		}
@@ -123,15 +131,20 @@ export const useChatListStore = defineStore('chat-list', () => {
 
 	/** Reads the page after the last one, from where the server said it stopped. */
 	async function loadMore() {
-		if (!nextCursor.value || isLoading.value || isLoadingMore.value) return;
+		if (
+			!nextCursor.value ||
+			isLoading.value ||
+			isLoadingMore.value ||
+			error.value
+		)
+			return;
 		const reloadId = latestReload;
 		isLoadingMore.value = true;
 		try {
 			const page = await fetchPage(nextCursor.value);
 			if (reloadId === latestReload) appendPage(page);
-		} catch {
-			// stop here: the end of the list stays in view and would ask again at once
-			if (reloadId === latestReload) nextCursor.value = undefined;
+		} catch (err) {
+			if (reloadId === latestReload) error.value = err;
 		} finally {
 			if (reloadId === latestReload) isLoadingMore.value = false;
 		}
@@ -169,6 +182,7 @@ export const useChatListStore = defineStore('chat-list', () => {
 		threadIds,
 		isLoading,
 		isLoadingMore,
+		error,
 		loadedPageCount,
 
 		// getters
