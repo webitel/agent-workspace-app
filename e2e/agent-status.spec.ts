@@ -100,7 +100,6 @@ test.describe('agent status select', () => {
 			channels: [],
 		});
 
-		// ui-sdk paints pause as warning (StatusOptions.lookup)
 		await expect(indicator).toHaveClass(/wt-indicator__indicator--warning/, {
 			timeout: 15_000,
 		});
