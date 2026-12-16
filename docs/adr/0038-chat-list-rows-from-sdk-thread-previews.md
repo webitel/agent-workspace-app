@@ -7,7 +7,9 @@ Date: 2026-12-09
 Accepted ([WS-218](https://webitel.atlassian.net/browse/WS-218)).
 Builds on [ADR-0011](./0011-chat-list-stays-the-task-feed.md), whose rows are
 the agent's tasks; this record says how a row's last message and unread count
-are read.
+are read. ADR-0011's paging and search are superseded by
+[ADR-0039](./0039-chat-list-pages-threads-by-cursor.md), which pages the rows and
+shows them in these previews' order.
 
 ## Context
 
