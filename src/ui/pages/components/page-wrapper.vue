@@ -1,5 +1,5 @@
 <template>
-  <wt-layout :size="ComponentDensity.DEFAULT" class="page-wrapper">
+  <wt-layout :density="ComponentDensity.DEFAULT" class="page-wrapper">
     <div class="page-wrapper__header">
       <slot name="header"></slot>
       <wt-tabs

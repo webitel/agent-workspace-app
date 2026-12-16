@@ -1,7 +1,7 @@
 <template>
     <main class="the-agent-workspace">
         <wt-page
-            :size="ComponentDensity.COMPACT"
+            :density="ComponentDensity.COMPACT"
             :navigation-rail="navRail"
             @navigation-select="onNavSelect"
         >
