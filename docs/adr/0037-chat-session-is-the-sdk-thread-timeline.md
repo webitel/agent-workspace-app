@@ -53,6 +53,17 @@ message (a message the server never got is replaced by the attempt; one it
 could not deliver stays until the server replaces it, and a failed attempt
 goes), and a retry that fails again rejects so ui-chats offers Retry again.
 
+Files come from ui-chats' "Attach files" modal as one intent,
+`onAttach({ files, caption })` (US_30.01, WS-143). `sendFiles` sends them in
+one `timeline.send` with the trimmed caption as the body (none when empty):
+`images` when every file is an image, otherwise `documents`, since the SDK
+takes one attachment kind per send. It resolves only once the upload and the
+send settle, and the composer holds its Send, Enter and paperclip until then
+while the field stays editable: a text sent during an upload would reach the
+server first and the file message would jump below it. The pending message
+shows a blurred preview from the `blob:` URLs the SDK gives it (chat-web-sdk
+ADR 0013); the app neither makes nor revokes them.
+
 A closed (left) chat has no timeline: its history is read from the left-thread
 endpoint and converted with `toChatMessage`.
 

@@ -162,8 +162,20 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 		);
 	}
 
-	async function sendFiles(files: File[], body?: string) {
+	/**
+	 * Sends the files picked in the composer's "Attach files" modal, with its
+	 * caption as the body. Resolves once the upload and send settle: the
+	 * composer holds its Send until then, while the operator keeps typing.
+	 */
+	async function sendFiles({
+		files,
+		caption,
+	}: {
+		files: File[];
+		caption: string;
+	}) {
 		if (files.length === 0) return;
+		const body = caption.trim() || undefined;
 		// The SDK tags one attachment kind per send; treat the batch as images
 		// only when every file is an image, otherwise send them as documents.
 		const type = files.every((file) => file.type.startsWith('image/'))
