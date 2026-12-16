@@ -185,7 +185,8 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 	 * attempt shows as `failed` again, and the retry rejects.
 	 */
 	async function retry({ message }: { message: ChatMessage }) {
-		await timeline?.retry(message.id);
+		if (!timeline) throw new Error('The chat is not loaded');
+		await timeline.retry(message.id);
 	}
 
 	/** The operator saw the newest message: read the thread up to it. */

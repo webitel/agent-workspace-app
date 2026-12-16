@@ -832,6 +832,19 @@ describe('chat-session store', () => {
 				}),
 			).rejects.toThrow();
 		});
+
+		it('rejects before the chat has loaded', async () => {
+			const store = await loadedStore();
+			const delivered = store.messages.at(-1);
+			if (!delivered) throw new Error('no message');
+			const unloaded = useChatSessionStore('chat-not-loaded');
+
+			await expect(
+				unloaded.retry({
+					message: delivered,
+				}),
+			).rejects.toThrow('The chat is not loaded');
+		});
 	});
 
 	describe('markRead', () => {

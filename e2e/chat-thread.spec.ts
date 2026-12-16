@@ -488,16 +488,15 @@ test.describe('chat thread', () => {
 			.click();
 
 		await expect(bubble.locator('.message-failure')).toHaveCount(0);
+		await expect(bubble.locator('.message-status--sending')).toHaveCount(0);
 		await expect(page.locator('.chat-message')).toHaveCount(
 			HISTORY.filter(({ system }) => !system).length + 1,
 		);
-		await expect
-			.poll(() => sends)
-			.toEqual([
-				expect.objectContaining({
-					body: 'Will this go through?',
-				}),
-			]);
+		expect(sends).toEqual([
+			expect.objectContaining({
+				body: 'Will this go through?',
+			}),
+		]);
 	});
 
 	test('loads older messages at the top and keeps the reading position', async ({
