@@ -43,8 +43,8 @@ and should not be carried over wholesale.
   backs them, read without a socket, and shown without what the backend does
   not return.
 - [ADR-0011](docs/adr/0011-chat-list-stays-the-task-feed.md) — the chat list
-  stays the task feed (call-center chats only), with unread read from the thread
-  list, and search over the tasks on the client.
+  stays the task feed (call-center chats only), searched over the tasks on the
+  client, with no paging.
 - [ADR-0012](docs/adr/0012-contact-card-communication.md) — the contact card's
   Communication section lists the phones, emails and messengers the contact
   returns, shows a messenger's name as it comes, and a messenger without one as
@@ -129,7 +129,13 @@ and should not be carried over wholesale.
   else a readable username, else their messenger name, logo and title
   by channel type, and a timer from acceptance that runs on through
   post-processing.
-- [ADR-0037](docs/adr/0037-reporting-for-calls.md) — a call from a queue with
+- [ADR-0037](docs/adr/0037-chat-session-is-the-sdk-thread-timeline.md) — a chat
+  session wraps chat-web-sdk's thread timeline, which pages, follows the socket
+  and catches up; the coordinator does not route messages to sessions.
+- [ADR-0038](docs/adr/0038-chat-list-rows-from-sdk-thread-previews.md) — a list
+  row's last message and unread count come from one read of the listed threads
+  by id, kept current by chat-web-sdk's thread previews.
+- [ADR-0039](docs/adr/0039-reporting-for-calls.md) — a call from a queue with
   post-processing and no form schema shows Reporting on its Post-processing tab
   from the answer on, its values in a store per attempt, the request in
   `cc-workspaces`' shape; calls only, no draft autosave yet.
@@ -380,13 +386,13 @@ one the chat has no variable for stays as written. The spec calls them
 
 **Unread chat** — a chat with messages the agent has not seen. The chat backend
 counts them per thread for the agent asking, leaving out their own and system
-messages; the app reads that count once and keeps it from the chats socket
-(ADR-0011). The chat list can be narrowed to unread chats, and the agent seeing a
+messages; the app reads that count with the listed chats and keeps it from the
+chats socket (ADR-0038). The chat list can be narrowed to unread chats, and the agent seeing a
 chat's messages clears its count here at once. The spec words "read" as the agent
 having opened the chat and clicked its input field (AC_02.03.03); the app counts it
 read as the thread view marks the messages seen, which is what the backend counts.
-Another tab or device reading the chat is not heard of until the unread chats are
-read again. The narrowing control shows once that first read has answered, since
+Another tab or device reading the chat is heard of when the chats socket says the
+agent read it. The narrowing control shows once that first read has answered, since
 before it nothing can be said to be unread.
 
 **Snoozed chat** — a chat the agent has set aside to wait for the client or for

@@ -2,11 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const connectMock = vi.fn();
 const disconnectMock = vi.fn();
-// Captures the SDK-level ThreadMessage callback so tests can emit an event.
-let sdkMessageHandler: ((data: unknown) => void) | null = null;
+// Captures the SDK-level ThreadTagsChanged callback so tests can emit one.
 let sdkTagsChangedHandler: ((data: unknown) => void) | null = null;
 const onMessageMock = vi.fn((event: string, cb: (data: unknown) => void) => {
-	if (event === 'messageEvent') sdkMessageHandler = cb;
 	if (event === 'threadTagsChangedEvent') sdkTagsChangedHandler = cb;
 });
 // Captures the SDK's reconnected callback so tests can report a recovery.
@@ -28,7 +26,6 @@ const createSocketConfigMock = vi.fn((...args: unknown[]) => args[0]);
 
 vi.mock('@webitel/chat-web-sdk', () => ({
 	ChatsSocketMessage: {
-		ThreadMessage: 'messageEvent',
 		ThreadTagsChanged: 'threadTagsChangedEvent',
 	},
 	createChatsSocketClient: (...args: unknown[]) =>
@@ -42,12 +39,11 @@ vi.mock('../../api/chatSdk', () => ({
 	},
 }));
 
-import { useChatsSocket } from '../useChatsSocket';
+import { getChatsSocketClient, useChatsSocket } from '../useChatsSocket';
 
 describe('useChatsSocket', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-		sdkMessageHandler = null;
 		sdkTagsChangedHandler = null;
 		sdkReconnectedHandler = null;
 		// clearAllMocks keeps queued once-answers; a test that leaves one unused
@@ -119,37 +115,13 @@ describe('useChatsSocket', () => {
 		expect(createChatsSocketClientMock).toHaveBeenCalledOnce();
 	});
 
-	it('fans a ThreadMessage out to every registered handler', async () => {
-		const { connect, onThreadMessage } = useChatsSocket();
+	it('hands out the client once it is built, for timelines and previews to follow', async () => {
+		const { connect } = useChatsSocket();
+		expect(getChatsSocketClient()).toBeNull();
+
 		await connect();
-		const first = vi.fn();
-		const second = vi.fn();
-		onThreadMessage(first);
-		onThreadMessage(second);
 
-		const message = {
-			id: 'm1',
-			threadId: 'chat-1',
-		};
-		sdkMessageHandler?.(message);
-
-		expect(first).toHaveBeenCalledWith(message);
-		expect(second).toHaveBeenCalledWith(message);
-	});
-
-	it('stops delivering to a handler after its unsubscribe runs', async () => {
-		const { connect, onThreadMessage } = useChatsSocket();
-		await connect();
-		const handler = vi.fn();
-		const stop = onThreadMessage(handler);
-
-		stop();
-		sdkMessageHandler?.({
-			id: 'm1',
-			threadId: 'chat-1',
-		});
-
-		expect(handler).not.toHaveBeenCalled();
+		expect(getChatsSocketClient()).not.toBeNull();
 	});
 
 	it('hands a thread tags change to every registered handler', async () => {
