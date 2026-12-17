@@ -2,24 +2,24 @@ import { mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { reactive } from 'vue';
 
-import { ChatListTab } from '../../../enums/ChatListTab.enum';
+import { ChatPreviewsListTab } from '../../../enums/ChatPreviewsListTab.enum';
 
-const chatListStore = reactive({
-	currentTab: ChatListTab.Active as ChatListTab,
+const chatPreviewsListStore = reactive({
+	currentTab: ChatPreviewsListTab.Active as ChatPreviewsListTab,
 	activeCount: 0,
 	snoozedCount: 0,
 	unreadCount: 0,
 	setTab: vi.fn(),
 });
-vi.mock('../../../store/chat-list', () => ({
-	useChatListStore: () => chatListStore,
+vi.mock('../../../store/chat-previews-list', () => ({
+	useChatPreviewsListStore: () => chatPreviewsListStore,
 }));
 
-import ChatListTabs from '../chat-list-tabs.vue';
+import ChatPreviewsTabs from '../chat-previews-tabs.vue';
 
 // WtTabs is an async component: its import resolves a moment after mounting
 const mountTabs = async () => {
-	const wrapper = mount(ChatListTabs);
+	const wrapper = mount(ChatPreviewsTabs);
 	await vi.waitFor(() => expect(wrapper.find('.wt-tab').exists()).toBe(true));
 	return wrapper;
 };
@@ -33,13 +33,13 @@ const tabButton = (
 	label: string,
 ) => wrapper.findAll('.wt-tab').find((tab) => tab.text().includes(label));
 
-describe('chat-list-tabs', () => {
+describe('chat-previews-tabs', () => {
 	beforeEach(() => {
-		chatListStore.currentTab = ChatListTab.Active;
-		chatListStore.activeCount = 0;
-		chatListStore.snoozedCount = 0;
-		chatListStore.unreadCount = 0;
-		chatListStore.setTab.mockClear();
+		chatPreviewsListStore.currentTab = ChatPreviewsListTab.Active;
+		chatPreviewsListStore.activeCount = 0;
+		chatPreviewsListStore.snoozedCount = 0;
+		chatPreviewsListStore.unreadCount = 0;
+		chatPreviewsListStore.setTab.mockClear();
 	});
 
 	it('has an Active and a Snoozed tab', async () => {
@@ -51,8 +51,8 @@ describe('chat-list-tabs', () => {
 	});
 
 	it('shows a grey count beside each tab', async () => {
-		chatListStore.activeCount = 9;
-		chatListStore.snoozedCount = 3;
+		chatPreviewsListStore.activeCount = 9;
+		chatPreviewsListStore.snoozedCount = 3;
 
 		const wrapper = await mountTabs();
 
@@ -79,8 +79,8 @@ describe('chat-list-tabs', () => {
 	});
 
 	it('shows a green unread count on the Active tab', async () => {
-		chatListStore.activeCount = 9;
-		chatListStore.unreadCount = 2;
+		chatPreviewsListStore.activeCount = 9;
+		chatPreviewsListStore.unreadCount = 2;
 
 		const wrapper = await mountTabs();
 
@@ -95,7 +95,7 @@ describe('chat-list-tabs', () => {
 	});
 
 	it('hides the green count while nothing is unread', async () => {
-		chatListStore.activeCount = 9;
+		chatPreviewsListStore.activeCount = 9;
 
 		const wrapper = await mountTabs();
 
@@ -105,7 +105,7 @@ describe('chat-list-tabs', () => {
 	});
 
 	it('never shows a green count on the Snoozed tab', async () => {
-		chatListStore.unreadCount = 2;
+		chatPreviewsListStore.unreadCount = 2;
 
 		const wrapper = await mountTabs();
 
@@ -115,7 +115,7 @@ describe('chat-list-tabs', () => {
 	});
 
 	it('highlights the current tab', async () => {
-		chatListStore.currentTab = ChatListTab.Snoozed;
+		chatPreviewsListStore.currentTab = ChatPreviewsListTab.Snoozed;
 
 		const wrapper = await mountTabs();
 
@@ -132,6 +132,8 @@ describe('chat-list-tabs', () => {
 
 		await tabButton(wrapper, 'ui.chatList.tabs.snoozed')?.trigger('click');
 
-		expect(chatListStore.setTab).toHaveBeenCalledWith(ChatListTab.Snoozed);
+		expect(chatPreviewsListStore.setTab).toHaveBeenCalledWith(
+			ChatPreviewsListTab.Snoozed,
+		);
 	});
 });

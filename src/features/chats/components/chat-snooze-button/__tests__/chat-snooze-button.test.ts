@@ -3,11 +3,14 @@ import { WtButton } from '@webitel/ui-sdk/components';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const snoozeMock = vi.fn();
-vi.mock('../../../modules/chat-list/modules/tabs/store/chat-snoozed', () => ({
-	useChatSnoozedStore: () => ({
-		snooze: (...args: unknown[]) => snoozeMock(...args),
+vi.mock(
+	'../../../modules/chat-previews-list/modules/tabs/store/chat-snoozed',
+	() => ({
+		useChatSnoozedStore: () => ({
+			snooze: (...args: unknown[]) => snoozeMock(...args),
+		}),
 	}),
-}));
+);
 
 const emitMock = vi.fn();
 vi.mock('@webitel/ui-sdk/scripts', () => ({

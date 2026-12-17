@@ -143,8 +143,8 @@ vi.mock('../../../../app/router', () => ({
 }));
 
 import { useChatsSocket } from '../../composables/useChatsSocket';
-import { useChatPreviewsStore } from '../../modules/chat-list/modules/previews/store/chat-previews';
-import { useChatListStore } from '../../modules/chat-list/store/chat-list';
+import { useChatPreviewsStore } from '../../modules/chat-previews-list/modules/previews/store/chat-previews';
+import { useChatPreviewsListStore } from '../../modules/chat-previews-list/store/chat-previews-list';
 import { retainChatSessions, useChatSessionStore } from '../chat-session';
 import { useChatVariablesStore } from '../chat-variables';
 import { useChatsStore } from '../chats';
@@ -381,7 +381,7 @@ describe('chat session and chat previews, together', () => {
 			const chats = useChatsStore();
 			chats.initialize();
 			// the list store is what hands the listed chats to the previews
-			useChatListStore();
+			useChatPreviewsListStore();
 			chats.openChat('t1');
 			await flushPromises();
 			chats.closeChat('t1');

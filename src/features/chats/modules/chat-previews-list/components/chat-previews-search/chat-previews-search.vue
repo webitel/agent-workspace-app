@@ -1,10 +1,10 @@
 <template>
     <wt-search-bar
-        class="chat-list-search"
+        class="chat-previews-search"
         :value="draft"
         full-width
         @input="draft = $event"
-        @search="chatListStore.setQuery($event)"
+        @search="chatPreviewsListStore.setQuery($event)"
     />
 </template>
 
@@ -12,10 +12,10 @@
 import { WtSearchBar } from '@webitel/ui-sdk/components';
 import { ref } from 'vue';
 
-import { useChatListStore } from '../../store/chat-list';
+import { useChatPreviewsListStore } from '../../store/chat-previews-list';
 
-const chatListStore = useChatListStore();
+const chatPreviewsListStore = useChatPreviewsListStore();
 
 // what is typed; the list is searched when the search bar says typing paused
-const draft = ref(chatListStore.query);
+const draft = ref(chatPreviewsListStore.query);
 </script>

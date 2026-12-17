@@ -73,7 +73,7 @@ import {
 } from 'vue';
 import { useRoute } from 'vue-router';
 import ChatSnoozeButton from '../../../../../features/chats/components/chat-snooze-button/chat-snooze-button.vue';
-import { useChatSnoozedStore } from '../../../../../features/chats/modules/chat-list/modules/tabs/store/chat-snoozed';
+import { useChatSnoozedStore } from '../../../../../features/chats/modules/chat-previews-list/modules/tabs/store/chat-snoozed';
 import QuickRepliesButton from '../../../../../features/chats/modules/quick-replies/components/quick-replies-button.vue';
 import QuickRepliesPanel from '../../../../../features/chats/modules/quick-replies/components/quick-replies-panel.vue';
 import { useQuickReplies } from '../../../../../features/chats/modules/quick-replies/composables/useQuickReplies';

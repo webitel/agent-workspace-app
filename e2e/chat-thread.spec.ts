@@ -303,7 +303,7 @@ async function mockSnooze(page: Page, status = 200) {
 }
 
 const listTab = (page: Page, name: string) =>
-	page.locator('.chat-list-tabs .wt-tab', {
+	page.locator('.chat-previews-tabs .wt-tab', {
 		hasText: name,
 	});
 
