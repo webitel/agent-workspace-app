@@ -16,11 +16,6 @@ import type { LastMessage } from '../types/ChatPreview.types';
 /** The threads API answers at most 100 threads per read (`size` <= 100). */
 const SEED_PAGE_SIZE = 100;
 
-/**
- * What a preview is made of. Asked for by name: without `fields` the backend
- * answers a default set that leaves out `last_msg`, so a row would have no
- * last message after a reload, or keep a stale one after a reconnect.
- */
 const PREVIEW_FIELDS = [
 	'id',
 	'lastMsg',
@@ -29,11 +24,6 @@ const PREVIEW_FIELDS = [
 	'members',
 ];
 
-/**
- * The threads service as the previews read it: every thread read, theirs and
- * the SDK's own re-reads (a thread first heard of live, all of them after a
- * reconnect), asks for the preview's fields.
- */
 const previewThreadsService: Pick<
 	typeof threadsService,
 	'fetchThreads' | 'fetchCounters'
