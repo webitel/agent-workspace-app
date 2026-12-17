@@ -68,7 +68,7 @@
 		"npm-run-all2": "^8.0.4",
 		"typescript": "~5.9.x",
 		"typescript-plugin-css-modules": "^5.x",
-		"vite": "^8.3.5",
+		"vite": "^8.3.8",
 		"vite-plugin-vue-devtools": "^8.1.x",
 		"vitest": "^4.1.12",
 		"vue-tsc": "^3.1.0"
