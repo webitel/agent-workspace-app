@@ -16,7 +16,7 @@ import type { LastMessage } from '../types/ChatPreview.types';
 /** The threads API answers at most 100 threads per read (`size` <= 100). */
 const SEED_PAGE_SIZE = 100;
 
-// TECH-DEBT(TD-3, WS-218): goes with `previewThreadsService` once chat-web-sdk
+// KNOWN-ISSUE(KI-3, WS-218): goes with `previewThreadsService` once chat-web-sdk
 // asks for these itself (`THREAD_PREVIEW_FIELDS`, chat-sdk-web#102)
 const PREVIEW_FIELDS = [
 	'id',
