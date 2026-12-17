@@ -84,6 +84,8 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 		if (initialized.value || loading || !socket) return;
 		loading = true;
 		try {
+			// KNOWN-ISSUE(KI-2, WS-218): the thread comes without `read_states`, so a
+			// read chat is read again after a reload and the server answers 500
 			const fetchedThread = await threadsService.fetchThread(chatId);
 			if (disposed) return;
 			const next = createThreadTimeline({
