@@ -6,6 +6,7 @@
 	>
 		<chat-thread
 			v-if="thread"
+			ref="chat-thread"
 			v-model:draft="draft"
 			:thread="thread"
 			:messages="messages"
@@ -144,6 +145,9 @@ const quickReplies = useQuickReplies({
 });
 
 const root = useTemplateRef<HTMLElement>('root');
+// not `chatThread`: script setup would resolve the <chat-thread> tag to it
+const threadView =
+	useTemplateRef<InstanceType<typeof ChatThread>>('chat-thread');
 const quickRepliesPanel = useTemplateRef<
 	InstanceType<typeof QuickRepliesPanel>
 >('quick-replies-panel');
@@ -182,16 +186,8 @@ watch(threadId, () => {
 	quickReplies.reset();
 });
 
-// The composer's field. ui-chats hands its focus only to the actions slot, which
-// typing "/" and Alt+D do not go through
-function composerField() {
-	return root.value?.querySelector<HTMLTextAreaElement>(
-		'.chat-thread__composer textarea',
-	);
-}
-
 function focusComposer() {
-	composerField()?.focus();
+	threadView.value?.focus();
 }
 
 watch(draft, (value, previous) => {
@@ -207,8 +203,7 @@ watch(draft, (value, previous) => {
  * [WS-164](https://webitel.atlassian.net/browse/WS-164) [NWS][FE] Додати Hotkey у Новий воркспейс
  */
 useHotkey(HotkeyAction.ClearDraft, () => {
-	const field = composerField();
-	if (!field || document.activeElement !== field) return false;
+	if (!threadView.value?.isFocused()) return false;
 	draft.value = '';
 });
 

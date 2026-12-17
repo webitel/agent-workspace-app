@@ -382,7 +382,8 @@ describe('the-chat-thread', () => {
 	});
 
 	describe('Alt+D and "/" in the composer (WS-164)', () => {
-		// a ChatThread with a field bound to the draft, as the real composer is
+		// a ChatThread with a field bound to the draft and the focus methods it
+		// exposes, as the real one does
 		const ComposerChatThreadStub = {
 			name: 'ChatThread',
 			props: [
@@ -399,7 +400,23 @@ describe('the-chat-thread', () => {
 				'update:draft',
 			],
 			template:
-				'<div><div class="chat-thread__history" /><div class="chat-thread__composer"><textarea :value="draft" @input="$emit(\x27update:draft\x27, $event.target.value)" /></div></div>',
+				'<div><div class="chat-thread__history" /><textarea ref="field" :value="draft" @input="$emit(\x27update:draft\x27, $event.target.value)" /></div>',
+			methods: {
+				focus(this: {
+					$refs: {
+						field: HTMLTextAreaElement;
+					};
+				}) {
+					this.$refs.field.focus();
+				},
+				isFocused(this: {
+					$refs: {
+						field: HTMLTextAreaElement;
+					};
+				}) {
+					return document.activeElement === this.$refs.field;
+				},
+			},
 		};
 
 		let wrapper: ReturnType<typeof mountThread> | undefined;
