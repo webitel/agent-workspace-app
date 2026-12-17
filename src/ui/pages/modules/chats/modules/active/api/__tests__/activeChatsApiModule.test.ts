@@ -8,6 +8,14 @@ vi.mock('@webitel/api-services/gen-wire', () => ({
 	}),
 }));
 
+const mockContactsGetList = vi.fn();
+
+vi.mock('@webitel/api-services/api', () => ({
+	ContactsAPI: {
+		getList: (...args: unknown[]) => mockContactsGetList(...args),
+	},
+}));
+
 import { ChatChannelType } from '../../../../../../../../features/chats/enums/ChatChannelType.enum';
 import { activeChatsApiModule } from '../activeChatsApiModule';
 
@@ -55,9 +63,15 @@ const thread = (overrides: Record<string, unknown> = {}) => ({
 		id: '472',
 		name: 'Support',
 	},
-	crm_contact_id: 'contact-7',
 	...overrides,
 });
+
+// the CRM contacts the agent may see, as ContactsAPI returns them (camelCase)
+const respondContacts = (items: Record<string, unknown>[]) =>
+	mockContactsGetList.mockResolvedValue({
+		items,
+		next: false,
+	});
 
 const respond = (data: Record<string, unknown>) =>
 	mockThreadManagementSearch.mockResolvedValue({
@@ -74,9 +88,11 @@ describe('activeChatsApiModule.getList', () => {
 		vi.useFakeTimers();
 		vi.setSystemTime(NOW);
 		mockThreadManagementSearch.mockReset();
+		mockContactsGetList.mockReset();
 		respond({
 			items: [],
 		});
+		respondContacts([]);
 	});
 
 	afterEach(() => {
@@ -190,7 +206,7 @@ describe('activeChatsApiModule.getList', () => {
 						message: 'Hello',
 						startedAt: JOINED_AT,
 						duration: 90,
-						crmContactId: 'contact-7',
+						crmContactId: undefined,
 					},
 				],
 				next: true,
@@ -261,12 +277,11 @@ describe('activeChatsApiModule.getList', () => {
 			});
 		});
 
-		it('leaves the queue empty and has no CRM contact when the thread has neither', async () => {
+		it('leaves the queue empty when the thread has none', async () => {
 			respond({
 				items: [
 					thread({
 						queue: undefined,
-						crm_contact_id: undefined,
 					}),
 				],
 			});
@@ -274,7 +289,137 @@ describe('activeChatsApiModule.getList', () => {
 			const { items } = await getList();
 
 			expect(items[0].queue).toBe('');
-			expect(items[0].crmContactId).toBeUndefined();
+		});
+
+		describe('the CRM contact picked for the thread', () => {
+			it('loads the names of the page’s CRM contacts in one request', async () => {
+				respond({
+					items: [
+						thread({
+							id: 'thread-1',
+							crm_contact_id: 'contact-7',
+						}),
+						thread({
+							id: 'thread-2',
+							crm_contact_id: 'contact-8',
+						}),
+						thread({
+							id: 'thread-3',
+							crm_contact_id: 'contact-7',
+						}),
+					],
+				});
+
+				await getList();
+
+				expect(mockContactsGetList).toHaveBeenCalledExactlyOnceWith({
+					id: [
+						'contact-7',
+						'contact-8',
+					],
+					size: 2,
+					fields: [
+						'id',
+						'name',
+					],
+				});
+			});
+
+			it('does not load contacts when no thread on the page has one', async () => {
+				respond({
+					items: [
+						thread(),
+					],
+				});
+
+				await getList();
+
+				expect(mockContactsGetList).not.toHaveBeenCalled();
+			});
+
+			it("names the row after the CRM contact and keeps the contact's id", async () => {
+				respond({
+					items: [
+						thread({
+							crm_contact_id: 'contact-7',
+						}),
+					],
+				});
+				respondContacts([
+					{
+						id: 'contact-7',
+						name: {
+							commonName: 'John Smith',
+						},
+					},
+				]);
+
+				const { items } = await getList();
+
+				expect(items[0]).toMatchObject({
+					name: 'John Smith',
+					crmContactId: 'contact-7',
+				});
+			});
+
+			it("falls back to the client's messenger name when the contact has none", async () => {
+				respond({
+					items: [
+						thread({
+							crm_contact_id: 'contact-7',
+						}),
+					],
+				});
+				respondContacts([
+					{
+						id: 'contact-7',
+					},
+				]);
+
+				const { items } = await getList();
+
+				expect(items[0]).toMatchObject({
+					name: 'John Doe',
+					crmContactId: 'contact-7',
+				});
+			});
+
+			// the contacts request leaves out a contact the agent may not see
+			it('counts a contact that did not come back as none', async () => {
+				respond({
+					items: [
+						thread({
+							crm_contact_id: 'contact-7',
+						}),
+					],
+				});
+
+				const { items } = await getList();
+
+				expect(items[0]).toMatchObject({
+					name: 'John Doe',
+					crmContactId: undefined,
+				});
+			});
+
+			// api-services notifies the failure itself
+			it('keeps the rows on their messenger names when the contacts request fails', async () => {
+				respond({
+					items: [
+						thread({
+							crm_contact_id: 'contact-7',
+						}),
+					],
+				});
+				mockContactsGetList.mockRejectedValue(new Error('Network Error'));
+
+				const { items } = await getList();
+
+				expect(items[0]).toMatchObject({
+					name: 'John Doe',
+					crmContactId: undefined,
+				});
+			});
 		});
 
 		it('leaves client fields empty when there is no client', async () => {

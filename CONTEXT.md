@@ -135,6 +135,10 @@ and should not be carried over wholesale.
 - [ADR-0038](docs/adr/0038-chat-list-rows-from-sdk-thread-previews.md) — a list
   row's last message and unread count come from one read of the listed threads
   by id, kept current by chat-web-sdk's thread previews.
+- [ADR-0039](docs/adr/0039-active-chats-name-from-the-crm-contact.md) — the
+  Active chats table names a row after its CRM contact, loaded for the whole
+  page in one request before it is shown; a contact that does not come back
+  counts as none, and sorting and the search go by the messenger name.
 
 ## Language
 
@@ -510,8 +514,9 @@ with a task only). The spec calls it "права панель" (ПП),
 the code calls it the sidebar. Only the agent opens and closes it (ADR-0019).
 
 **Unknown contact** — what the right panel of a table page shows for a row with
-no CRM contact behind it: the row has no linked contact, or the search by its
-number finds none or the contacts are hidden. Not a member's or a schema's
+no CRM contact behind it: the row has no linked contact (for a chat, no CRM
+contact picked for its thread, or one the agent may not see), or the search by
+its number finds none or the contacts are hidden. Not a member's or a schema's
 name, which the panel never shows in a contact's place.
 
 **Hotkey** — an Alt key combination (Option on macOS) that does what a button

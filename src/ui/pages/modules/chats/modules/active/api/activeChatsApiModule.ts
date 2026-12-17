@@ -1,3 +1,4 @@
+import { ContactsAPI } from '@webitel/api-services/api';
 import { getDefaultGetListResponse } from '@webitel/api-services/api/defaults';
 import {
 	applyTransform,
@@ -7,7 +8,10 @@ import {
 	translateError,
 } from '@webitel/api-services/api/transformers';
 import type { ApiModule } from '@webitel/api-services/api/types';
-import type { WebitelImApiGatewayV1Thread } from '@webitel/api-services/gen/models';
+import type {
+	WebitelContactsContact,
+	WebitelImApiGatewayV1Thread,
+} from '@webitel/api-services/gen/models';
 import { getWebitelImApiGatewayV1Threadmanagement } from '@webitel/api-services/gen-wire';
 import { ThreadManagementSearchQScope } from '@webitel/api-services/gen-wire/models';
 
@@ -45,9 +49,10 @@ const API_FIELDS = [
 export interface ActiveChatRow {
 	id: string;
 	/**
-	 * The client's messenger name, else their username if a person can read
-	 * it, else their phone (AC_02.06.02). The spec puts the identified CRM
-	 * contact's name first, which the thread does not carry.
+	 * The name of the CRM contact picked for the thread, else the client's
+	 * messenger name, else their username if a person can read it, else their
+	 * phone (AC_02.06.02). Sorting and the search go by the client's name from
+	 * the messenger, as the threads search has no CRM names.
 	 */
 	name: string;
 	username: string;
@@ -65,22 +70,75 @@ export interface ActiveChatRow {
 	startedAt?: number;
 	/** Seconds since `startedAt`; absent with it. */
 	duration?: number;
-	/** The CRM contact an operator picked for the thread, if one did. */
+	/**
+	 * The CRM contact an operator picked for the thread, if one did and the
+	 * agent may see it.
+	 */
 	crmContactId?: string;
 }
 
 /**
- * Duration is fixed at load time and is not updated live.
+ * The names of the CRM contacts picked for the page's threads, by id, from one
+ * request. The thread carries only the id: the IM backend keeps no copy of a
+ * contact's name, which would go stale and skip the contact's access rights.
+ * A contact the agent may not see is not returned, so it is not in the map; a
+ * failed request (notified by api-services) leaves the map empty.
+ */
+const loadCrmContactNames = async (
+	ids: string[],
+): Promise<Map<string, string>> => {
+	if (!ids.length) return new Map();
+
+	try {
+		const {
+			items,
+		}: {
+			items: WebitelContactsContact[];
+		} = await ContactsAPI.getList({
+			id: ids,
+			size: ids.length,
+			fields: [
+				'id',
+				'name',
+			],
+		});
+
+		return new Map(
+			items
+				.filter(({ id }) => Boolean(id))
+				.map(({ id, name }) => [
+					String(id),
+					name?.commonName ?? '',
+				]),
+		);
+	} catch {
+		return new Map();
+	}
+};
+
+/**
+ * Duration is fixed at load time and is not updated live. A CRM contact that
+ * did not come back from the contacts request counts as none: its row shows
+ * the client's messenger name and opens as an unknown contact.
  */
 const toActiveChatRow =
-	(loadedAt: number) =>
+	(loadedAt: number, crmContactNames: Map<string, string>) =>
 	(thread: WebitelImApiGatewayV1Thread): ActiveChatRow => {
 		const client = findClientContact(thread.members);
 		const startedAt = thread.joinedAt ? Number(thread.joinedAt) : undefined;
+		const crmContactId =
+			thread.crmContactId && crmContactNames.has(thread.crmContactId)
+				? thread.crmContactId
+				: undefined;
 
 		return {
 			id: thread.id ?? '',
-			name: client?.name || toReadableUsername(client) || client?.phone || '',
+			name:
+				(crmContactId && crmContactNames.get(crmContactId)) ||
+				client?.name ||
+				toReadableUsername(client) ||
+				client?.phone ||
+				'',
 			username: client?.username ?? '',
 			source: thread.channel?.name ?? '',
 			sourceType: toChatChannelType(thread.channel?.type),
@@ -91,7 +149,7 @@ const toActiveChatRow =
 				startedAt === undefined
 					? undefined
 					: Math.floor((loadedAt - startedAt) / 1000),
-			crmContactId: thread.crmContactId || undefined,
+			crmContactId,
 		};
 	};
 
@@ -104,8 +162,8 @@ const toApiSort = (sort?: string) =>
 const getList = async (params: Record<string, unknown> = {}) => {
 	const { page, size, sort, search } = params;
 
-	const listResponseHandler = (items: WebitelImApiGatewayV1Thread[]) =>
-		items.map(toActiveChatRow(Date.now()));
+	let items: WebitelImApiGatewayV1Thread[];
+	let next: boolean;
 
 	try {
 		const response =
@@ -121,23 +179,26 @@ const getList = async (params: Record<string, unknown> = {}) => {
 				fields: API_FIELDS,
 			});
 
-		const { items, next } = applyTransform(response.data, [
+		({ items, next } = applyTransform(response.data, [
 			snakeToCamel(),
 			merge(getDefaultGetListResponse()),
-		]);
-
-		return {
-			items: applyTransform(items, [
-				listResponseHandler,
-			]),
-			next,
-		};
+		]));
 	} catch (err) {
 		throw applyTransform(err, [
 			translateError,
 			notify,
 		]);
 	}
+
+	// the page waits for the names, so a row does not change its name once shown
+	const crmContactNames = await loadCrmContactNames([
+		...new Set(items.map(({ crmContactId }) => crmContactId).filter(Boolean)),
+	] as string[]);
+
+	return {
+		items: items.map(toActiveChatRow(Date.now(), crmContactNames)),
+		next,
+	};
 };
 
 export const activeChatsApiModule = {
