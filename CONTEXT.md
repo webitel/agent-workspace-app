@@ -135,6 +135,10 @@ and should not be carried over wholesale.
 - [ADR-0038](docs/adr/0038-chat-list-rows-from-sdk-thread-previews.md) — a list
   row's last message and unread count come from one read of the listed threads
   by id, kept current by chat-web-sdk's thread previews.
+- [ADR-0039](docs/adr/0039-reporting-for-calls.md) — a call from a queue with
+  post-processing and no form schema shows Reporting on its Post-processing tab
+  from the answer on, its values in a store per attempt, the request in
+  `cc-workspaces`' shape; calls only, no draft autosave yet.
 
 ## Language
 
@@ -164,16 +168,26 @@ deadline the agent may renew a limited number of times.
 
 A processing form can exist without post-processing (it arrived mid-chat).
 
-**Reporting** — post-processing without a processing form: the agent marks the
-interaction successful or not, and for a failure may set when the client is
-tried next. It is how a queue with post-processing but no form schema lets the
-agent finish before the deadline. Not built yet, for any channel: such an
-interaction shows no Post-processing tab, and its task is released when the
-deadline passes.
+**Reporting** — the agent's report on an interaction from a queue with
+post-processing but no processing form: whether it was successful, a
+description, and for a failure, the **Next distribution**. It is how
+such a queue lets the agent finish before the deadline. It can be filled in as
+soon as the call is answered, not only in post-processing, and sent again after
+it has been sent. A processing form, when there is one, takes its place. Built
+for calls only: a chat from such a queue still shows no Post-processing tab,
+and its task is released when the deadline passes.
+_Avoid_: "default post-processing form" — it is not a **Processing form**,
+which always comes from the backend.
 
-The chat window's
-tab is labelled "Post-processing" by design, but it hosts the processing form
-whenever one exists.
+**Next distribution** — when the queue offers a member's client again after a
+failed attempt, set by the agent in **Reporting**. Only a member has one: a
+call with no member behind it is not tried again.
+_Avoid_: "next call", "next task" — the backend names it `nextDistributeAt`,
+and one name runs from the form to the request. The UI text still says "next
+task", as in `cc-workspaces`.
+
+The Post-processing tab is labelled so by design in both the chat and the Call
+window, but it hosts the processing form or Reporting whenever either exists.
 
 **Thread** — a chat as the chat backend models it: its members, its message
 history, what gets sent to it. It is addressed by its thread id, which is also
