@@ -6,6 +6,7 @@
 	>
 		<chat-thread
 			v-if="thread"
+			ref="chat-thread"
 			v-model:draft="draft"
 			:thread="thread"
 			:messages="messages"
@@ -84,6 +85,8 @@ import { useChatVariablesStore } from '../../../../../features/chats/store/chat-
 import { useChatsStore } from '../../../../../features/chats/store/chats';
 import type { ChatMessage } from '../../../../../features/chats/types/ChatSession.types';
 import SlideUpOverlay from '../../../../components/slide-up-overlay/slide-up-overlay.vue';
+import { useHotkey } from '../../../../hotkeys/composables/useHotkey';
+import { HotkeyAction } from '../../../../hotkeys/enums/HotkeyAction.enum';
 
 const props = withDefaults(
 	defineProps<{
@@ -142,6 +145,9 @@ const quickReplies = useQuickReplies({
 });
 
 const root = useTemplateRef<HTMLElement>('root');
+// not `chatThread`: script setup would resolve the <chat-thread> tag to it
+const threadView =
+	useTemplateRef<InstanceType<typeof ChatThread>>('chat-thread');
 const quickRepliesPanel = useTemplateRef<
 	InstanceType<typeof QuickRepliesPanel>
 >('quick-replies-panel');
@@ -178,6 +184,27 @@ function handleKeydown(event: KeyboardEvent) {
 watch(threadId, () => {
 	draft.value = '';
 	quickReplies.reset();
+});
+
+function focusComposer() {
+	threadView.value?.focus();
+}
+
+watch(draft, (value, previous) => {
+	if (!historyEl.value?.isConnected) findHistory();
+	quickReplies.openOnSlash(value, previous, focusComposer);
+});
+
+/**
+ * @author Polina Sukhorukova
+ * Alt+D clears the draft while the composer's field has focus; with the quick
+ * replies open they stay open, searching for nothing. With focus elsewhere the
+ * press is declined and stays the browser's own Alt+D
+ * [WS-164](https://webitel.atlassian.net/browse/WS-164) [NWS][FE] Додати Hotkey у Новий воркспейс
+ */
+useHotkey(HotkeyAction.ClearDraft, () => {
+	if (!threadView.value?.isFocused()) return false;
+	draft.value = '';
 });
 
 // The chat ending (or turning read-only) swaps the mode on this same instance:

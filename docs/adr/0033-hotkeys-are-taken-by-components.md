@@ -9,9 +9,11 @@ the design note Danya left on WTEL-1822 for `cc-workspaces`.
 
 ## Context
 
-A hotkey stands in for a button, and what that button acts on depends on what
-the agent has open: Alt+E ends the chat in the central area, or hangs up the
-call in the Call window, or, with neither open, the live call. Only the
+Most hotkeys stand in for a button, and what that button acts on depends on
+what the agent has open: Alt+E ends the chat in the central area, or hangs up
+the call in the Call window, or, with neither open, the call in the task dock.
+The others act on what is on screen as well: the chat's draft, a processing
+form's buttons. Only the
 component showing that thing knows it; a store asked "what is current" would
 have to rebuild it from the route, the task dock and the call list.
 
@@ -44,8 +46,10 @@ Info, Post-processing) under `keep-alive`.
   mounted and stands in when nothing more specific is open. Mount order alone
   would have put the dock above a window loaded with the page.
 - The key is prevented only when a subscriber takes it; with none on screen it
-  stays the browser's. The subscriber that takes it keeps it even when it has
-  nothing to do, so a press never falls through to the next one.
+  stays the browser's. The subscriber it goes to keeps it even when it has
+  nothing to do, so a press never falls through to the next one. It may
+  instead decline the press, by returning `false`: the key then stays the
+  browser's, and still goes to no other subscriber.
 
 ## Considered
 
@@ -63,7 +67,9 @@ Info, Post-processing) under `keep-alive`.
   level, not in one place; `useHotkey(` lists them.
 - A subscriber that should not act at the moment (a chat already ended) stays
   subscribed and does nothing, rather than unsubscribing to let the press
-  through to a fallback.
+  through to a fallback. Alt+D outside the draft's field is declined instead:
+  nothing else on screen takes it, and the browser's own Alt+D goes ahead.
 - The window's top bar takes its hotkeys (Call window, chat window, an
-  Offer's window); the task dock's live call and the oldest Offer card are the
-  fallbacks; Alt+N is the layout's.
+  Offer's window); the task dock's call and the oldest Offer card are the
+  fallbacks; Alt+N is the layout's, Alt+D the chat thread's and Alt+1…Alt+9
+  the processing form's.

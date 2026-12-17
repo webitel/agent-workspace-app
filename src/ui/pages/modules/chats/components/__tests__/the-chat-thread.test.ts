@@ -1,10 +1,14 @@
 import { createTestingPinia } from '@pinia/testing';
-import { flushPromises, mount } from '@vue/test-utils';
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { setActivePinia } from 'pinia';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { nextTick } from 'vue';
 
 import { useChatSessionStore } from '../../../../../../features/chats/store/chat-session';
 import TheChatThread from '../the-chat-thread.vue';
+
+// a thread left mounted would stay subscribed to the hotkeys of the next test
+enableAutoUnmount(afterEach);
 
 vi.mock('vue-router', () => ({
 	useRoute: () => ({
@@ -374,6 +378,135 @@ describe('the-chat-thread', () => {
 			);
 
 			expect((await openQuickReplies(wrapper)).exists()).toBe(true);
+		});
+	});
+
+	describe('Alt+D and "/" in the composer (WS-164)', () => {
+		// a ChatThread with a field bound to the draft and the focus methods it
+		// exposes, as the real one does
+		const ComposerChatThreadStub = {
+			name: 'ChatThread',
+			props: [
+				'thread',
+				'messages',
+				'selfMemberId',
+				'mode',
+				'hasMore',
+				'actions',
+				'onSend',
+				'draft',
+			],
+			emits: [
+				'update:draft',
+			],
+			template:
+				'<div><div class="chat-thread__history" /><textarea ref="field" :value="draft" @input="$emit(\x27update:draft\x27, $event.target.value)" /></div>',
+			methods: {
+				focus(this: {
+					$refs: {
+						field: HTMLTextAreaElement;
+					};
+				}) {
+					this.$refs.field.focus();
+				},
+				isFocused(this: {
+					$refs: {
+						field: HTMLTextAreaElement;
+					};
+				}) {
+					return document.activeElement === this.$refs.field;
+				},
+			},
+		};
+
+		let wrapper: ReturnType<typeof mountThread> | undefined;
+
+		const mountComposer = async () => {
+			wrapper = mount(TheChatThread, {
+				props: {
+					mode: 'active',
+				},
+				attachTo: document.body,
+				global: {
+					plugins: [
+						createTestingPinia({
+							createSpy: vi.fn,
+						}),
+					],
+					stubs: {
+						ChatThread: ComposerChatThreadStub,
+						ChatSnoozeButton: ChatSnoozeButtonStub,
+						QuickRepliesPanel: QuickRepliesPanelStub,
+					},
+				},
+			});
+			await withThread(wrapper);
+			return wrapper.find('textarea');
+		};
+
+		const pressAltD = () => {
+			const event = new KeyboardEvent('keydown', {
+				code: 'KeyD',
+				altKey: true,
+				cancelable: true,
+			});
+			document.body.dispatchEvent(event);
+			return event;
+		};
+
+		const quickRepliesPanel = () =>
+			wrapper?.findComponent({
+				name: 'QuickRepliesPanel',
+			});
+
+		it('clears the draft on Alt+D while the field has focus', async () => {
+			const field = await mountComposer();
+			await field.setValue('Добрий день');
+			(field.element as HTMLTextAreaElement).focus();
+
+			pressAltD();
+			await nextTick();
+
+			expect((field.element as HTMLTextAreaElement).value).toBe('');
+		});
+
+		it('leaves the draft and the key alone on Alt+D with focus elsewhere', async () => {
+			const field = await mountComposer();
+			await field.setValue('Добрий день');
+			(field.element as HTMLTextAreaElement).blur();
+
+			const event = pressAltD();
+			await nextTick();
+
+			expect((field.element as HTMLTextAreaElement).value).toBe('Добрий день');
+			// declined: the browser's own Alt+D goes ahead
+			expect(event.defaultPrevented).toBe(false);
+		});
+
+		it('takes Alt+D from the browser while the field has focus', async () => {
+			const field = await mountComposer();
+			(field.element as HTMLTextAreaElement).focus();
+
+			expect(pressAltD().defaultPrevented).toBe(true);
+		});
+
+		it('opens the quick replies on "/" typed into the empty field, without the "/"', async () => {
+			const field = await mountComposer();
+
+			await field.setValue('/');
+
+			expect(quickRepliesPanel()?.exists()).toBe(true);
+			expect((field.element as HTMLTextAreaElement).value).toBe('');
+		});
+
+		it('keeps a "/" typed after text', async () => {
+			const field = await mountComposer();
+			await field.setValue('Добрий день');
+
+			await field.setValue('Добрий день/');
+
+			expect(quickRepliesPanel()?.exists()).toBe(false);
+			expect((field.element as HTMLTextAreaElement).value).toBe('Добрий день/');
 		});
 	});
 });
