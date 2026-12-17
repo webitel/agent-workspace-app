@@ -1,9 +1,9 @@
 <template>
     <section class="the-chats-workspace">
-        <wt-layout :default-width="320" resizable>
+        <wt-layout :density="ComponentDensity.COMPACT" :default-width="320" resizable>
             <the-chat-previews-list />
         </wt-layout>
-        <wt-layout>
+        <wt-layout :density="ComponentDensity.COMPACT">
             <router-view />
         </wt-layout>
     </section>
@@ -14,6 +14,7 @@
     lang="ts"
 >
 import { WtLayout } from '@webitel/ui-sdk/components';
+import { ComponentDensity } from '@webitel/ui-sdk/enums';
 import { watchEffect } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 

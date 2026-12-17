@@ -1,24 +1,23 @@
 <template>
-  <wt-layout :density="ComponentDensity.COMPACT" class="page-wrapper">
-    <div class="page-wrapper__header">
-      <slot name="header"></slot>
-      <wt-tabs
-        v-if="tabs.length"
-        :current="currentTab"
-        :tabs="tabs"
-        @change="changeTab"
-      />
-      <div
-        v-if="actionsPanel"
-        class="page-wrapper__actions-panel"
-      >
-        <slot name="actions-panel"></slot>
+  <wt-layout :density="ComponentDensity.COMPACT">
+    <wt-content-wrapper align="stretch">
+      <div class="page-wrapper__header">
+        <slot name="header" />
+        <wt-tabs
+            v-if="tabs.length"
+            :current="currentTab"
+            :tabs="tabs"
+            @change="changeTab"
+        />
+        <div v-if="actionsPanel" class="page-wrapper__actions-panel">
+          <slot name="actions-panel" />
+        </div>
       </div>
-    </div>
+    </wt-content-wrapper>
 
-    <div class="page-wrapper__main">
-      <slot name="main" > </slot>
-    </div>
+    <wt-content-wrapper align="stretch" class="page-wrapper__main">
+      <slot name="main" />
+    </wt-content-wrapper>
   </wt-layout>
 </template>
 
@@ -61,14 +60,6 @@ const changeTab = ({ pathName }: WsPageTab) => {
 </script>
 
 <style scoped>
-.page-wrapper {}
-
-.page-wrapper__header,
-.page-wrapper__actions-panel,
-.page-wrapper__main {
-  box-sizing: border-box;
-}
-
 .page-wrapper__header,
 .page-wrapper__actions-panel {
   display: flex;
@@ -80,8 +71,7 @@ const changeTab = ({ pathName }: WsPageTab) => {
 }
 
 .page-wrapper__main {
-  display: flex;
-  flex: 1;
-  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 </style>

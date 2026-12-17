@@ -1,5 +1,5 @@
 <template>
-	<wt-layout class="the-call-workspace">
+	<wt-layout :density="ComponentDensity.COMPACT" class="the-call-workspace">
 		<the-call-window />
 	</wt-layout>
 </template>
@@ -9,6 +9,7 @@
 	lang="ts"
 >
 import { WtLayout } from '@webitel/ui-sdk/components';
+import { ComponentDensity } from '@webitel/ui-sdk/enums';
 import { watch } from 'vue';
 import {
 	onBeforeRouteLeave,
