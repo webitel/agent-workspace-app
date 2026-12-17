@@ -129,15 +129,17 @@ const toActiveChatRow =
 	(thread: WebitelImApiGatewayV1Thread): ActiveChatRow => {
 		const client = findClientContact(thread.members);
 		const startedAt = thread.joinedAt ? Number(thread.joinedAt) : undefined;
+		// a returned contact without a name is '' here, still a contact
+		const crmContactName = thread.crmContactId
+			? crmContactNames.get(thread.crmContactId)
+			: undefined;
 		const crmContactId =
-			thread.crmContactId && crmContactNames.has(thread.crmContactId)
-				? thread.crmContactId
-				: undefined;
+			crmContactName === undefined ? undefined : thread.crmContactId;
 
 		return {
 			id: thread.id ?? '',
 			name:
-				(crmContactId && crmContactNames.get(crmContactId)) ||
+				crmContactName ||
 				client?.name ||
 				toReadableUsername(client) ||
 				client?.phone ||
@@ -195,8 +197,12 @@ const getList = async (params: Record<string, unknown> = {}) => {
 
 	// the page waits for the names, so a row does not change its name once shown
 	const crmContactNames = await loadCrmContactNames([
-		...new Set(items.map(({ crmContactId }) => crmContactId).filter(Boolean)),
-	] as string[]);
+		...new Set(
+			items
+				.map(({ crmContactId }) => crmContactId)
+				.filter((id): id is string => Boolean(id)),
+		),
+	]);
 
 	return {
 		items: items.map(toActiveChatRow(Date.now(), crmContactNames)),
