@@ -2,6 +2,7 @@ import { useTimeoutFn } from '@vueuse/core';
 import {
 	createThreadPreviews,
 	type IThreadPreviews,
+	THREAD_PREVIEW_FIELDS,
 	type ThreadPreviewsSnapshot,
 } from '@webitel/chat-web-sdk';
 import { acceptHMRUpdate, defineStore } from 'pinia';
@@ -14,33 +15,11 @@ import { useChatsStore } from '../../../../../store/chats';
 import { toLastMessage } from '../scripts/toLastMessage';
 import type { LastMessage } from '../types/ChatPreview.types';
 
-/** The threads API answers at most 100 threads per read (`size` <= 100). */
+/** threads API max `size` */
 const SEED_PAGE_SIZE = 100;
 
-/** How long a failed read of listed chats waits before it is tried once more. */
+/** wait before the one retry of a failed read */
 const SEED_RETRY_DELAY_MS = 5000;
-
-// KNOWN-ISSUE(KI-3, WS-218): goes with `previewThreadsService` once chat-web-sdk
-// asks for these itself (`THREAD_PREVIEW_FIELDS`, chat-sdk-web#102)
-const PREVIEW_FIELDS = [
-	'id',
-	'lastMsg',
-	'unreadCount',
-	'updatedAt',
-	'members',
-];
-
-const previewThreadsService: Pick<
-	typeof threadsService,
-	'fetchThreads' | 'fetchCounters'
-> = {
-	fetchThreads: (params) =>
-		threadsService.fetchThreads({
-			fields: PREVIEW_FIELDS,
-			...params,
-		}),
-	fetchCounters: (params) => threadsService.fetchCounters(params),
-};
 
 const toPages = (threadIds: string[]) =>
 	Array.from(
@@ -52,35 +31,26 @@ const toPages = (threadIds: string[]) =>
 	);
 
 /**
- * The last message and unread count of every chat in the list, kept by
- * chat-web-sdk's thread previews (ADR-0038). Lives apart from the per-chat
- * session stores on purpose: a session exists only for a chat that was opened
- * (ADR-0007), while a chat preview needs its row for every listed chat.
- *
- * The listed chats are read by id, in as few `fetchThreads({ ids })` as a page
- * allows; from there the previews follow the chats socket (new, edited and
- * deleted messages, reads) and re-read what the socket cannot tell, a
- * reconnect included.
+ * Last message and unread count of every listed chat, via chat-web-sdk thread
+ * previews (ADR-0038). Apart from chat sessions, which exist only for opened
+ * chats (ADR-0007). Seeded by id, then kept by the socket.
  */
 export const useChatPreviewsStore = defineStore('chat-previews', () => {
 	const chatsStore = useChatsStore();
 	const accountStore = useChatAccountStore();
 
-	// who the agent is, as a value: the previews tell the agent's own messages
-	// apart by it, so they do not count as unread
+	// the agent's own messages do not count as unread
 	const selfKey = computed(() => {
 		const self = accountStore.selfContact;
 		return self ? `${self.iss}|${self.sub}` : '';
 	});
 
-	// the SDK's own snapshot: a new object only after something changed
 	const snapshot = shallowRef<ThreadPreviewsSnapshot | null>(null);
 
 	let previews: IThreadPreviews | null = null;
 	let stopFollowing: (() => void) | null = null;
 
-	// a failed read is tried once more, so its rows do not wait for the list to
-	// change; a retry that fails too waits for that, or for a reconnect
+	// one retry; after that, the next list change or reconnect reads it
 	const retry = useTimeoutFn(
 		() =>
 			seed({
@@ -101,11 +71,7 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 		snapshot.value = null;
 	}
 
-	/**
-	 * Reads one page of listed chats into the previews. A chat the answer
-	 * leaves out, or a page that fails, is not held, so a later read asks for
-	 * it again; its row shows nothing meanwhile.
-	 */
+	/** A chat left out or failed stays unheld, so a later seed asks again. */
 	async function seedPage({
 		threadIds,
 		retryOnFailure,
@@ -114,23 +80,20 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 		retryOnFailure: boolean;
 	}) {
 		try {
-			const { items = [] } = await previewThreadsService.fetchThreads({
+			const { items = [] } = await threadsService.fetchThreads({
 				ids: threadIds,
 				size: threadIds.length,
+				fields: [
+					...THREAD_PREVIEW_FIELDS,
+				],
 			});
-			// the previews may have been rebuilt meanwhile: the server's answer
-			// holds for them too
 			previews?.seed(items);
 		} catch {
 			if (retryOnFailure && !retry.isPending.value) retry.start();
 		}
 	}
 
-	/**
-	 * Reads the listed chats the previews do not hold yet, a page at a time. A
-	 * thread they hold with an unread count was answered for; one they heard of
-	 * only from the socket has none until they read it.
-	 */
+	/** Reads listed chats not held yet; socket-only ones have no unread count. */
 	function seed({ retryOnFailure = true } = {}) {
 		const held = previews?.getSnapshot().byThread;
 		if (!held) return;
@@ -145,8 +108,7 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 		}
 	}
 
-	// Built once the chats socket exists, and again only if who the agent is
-	// changes: the chat account loading names the same contact as the user id
+	// rebuilt only when the socket or the agent identity changes
 	watch(
 		() =>
 			[
@@ -159,15 +121,14 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 			const next = createThreadPreviews({
 				socket,
 				self: accountStore.selfContact,
-				threadsService: previewThreadsService,
+				threadsService,
 			});
 			previews = next;
 			snapshot.value = next.getSnapshot();
 			const unsubscribe = next.subscribe(() => {
 				snapshot.value = next.getSnapshot();
 			});
-			// the previews re-read the chats they hold after a reconnect; the
-			// ones whose read failed are not held, so they are read here
+			// the SDK re-reads held chats on reconnect; failed ones are read here
 			const stopReadingOnReconnect = socket.onReconnected(() => seed());
 			stopFollowing = () => {
 				unsubscribe();
@@ -180,8 +141,7 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 		},
 	);
 
-	// the previews follow every listed chat, whatever the search or the unread
-	// filter leaves showing
+	// every listed chat, whatever the search or unread filter shows
 	watch(
 		() => chatsStore.listedThreadIds,
 		() => seed(),
@@ -189,19 +149,13 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 
 	onScopeDispose(stop);
 
-	/**
-	 * A chat's last message as its row shows it: the thread's newest, whatever
-	 * it is (a system notice shows no text).
-	 */
+	/** The thread's newest message as the row shows it. */
 	function lastMessage(threadId: string): LastMessage | undefined {
 		const newest = snapshot.value?.byThread[threadId]?.lastMessage;
 		return newest && toLastMessage(newest);
 	}
 
-	/**
-	 * A chat's unread messages, from the server and counted on from live
-	 * messages; `undefined` while it has not been read.
-	 */
+	/** `undefined` until the chat has been read from the server. */
 	function unreadCount(threadId: string): number | undefined {
 		return snapshot.value?.byThread[threadId]?.unreadCount;
 	}
@@ -215,11 +169,7 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 		),
 	);
 
-	/**
-	 * The agent read a chat up to `upToSeq` (all of it when omitted): its
-	 * unread count drops at once. Sends nothing; a chat session's timeline
-	 * calls this after it sent the read.
-	 */
+	/** Drops the unread count locally up to `upToSeq` (all when omitted); sends nothing. */
 	function applyRead(threadId: string, upToSeq?: number) {
 		previews?.applyRead(threadId, upToSeq);
 	}
