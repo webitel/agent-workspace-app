@@ -1,6 +1,9 @@
 import { createTestingPinia } from '@pinia/testing';
 import { flushPromises } from '@vue/test-utils';
-import { ChatsSocketMessage } from '@webitel/chat-web-sdk';
+import {
+	ChatsSocketMessage,
+	THREAD_PREVIEW_FIELDS,
+} from '@webitel/chat-web-sdk';
 import { setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { reactive } from 'vue';
@@ -109,14 +112,8 @@ const serveThreads = (...threads: Record<string, unknown>[]) => {
 	}));
 };
 
-// what the previews ask the threads endpoint for: its default answer leaves out
-// the last message
 const PREVIEW_FIELDS = [
-	'id',
-	'lastMsg',
-	'unreadCount',
-	'updatedAt',
-	'members',
+	...THREAD_PREVIEW_FIELDS,
 ];
 
 describe('chat-previews store', () => {
