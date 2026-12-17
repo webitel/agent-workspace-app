@@ -18,31 +18,6 @@ import { disposeChatVariables } from './chat-variables';
 
 const PAGE_SIZE = 30;
 
-/**
- * The thread as its timeline starts from. `GET /threads/{id}` answers without
- * `read_states`, and the timeline would then not know the agent already read
- * the newest message: it reads it again, which the server refuses (500). The
- * thread list's default answer carries them, so they are read from there
- * alongside; if that read fails the chat still opens, as it did without them.
- */
-async function fetchThreadWithReadStates(threadId: string) {
-	const [thread, listed] = await Promise.all([
-		threadsService.fetchThread(threadId),
-		threadsService
-			.fetchThreads({
-				ids: [
-					threadId,
-				],
-				size: 1,
-			})
-			.catch(() => undefined),
-	]);
-	if (!thread.readStates?.length) {
-		thread.readStates = listed?.items?.[0]?.readStates;
-	}
-	return thread;
-}
-
 const NO_MESSAGES: readonly ChatMessage[] = Object.freeze([]);
 
 // One store per chat; a chat has a session exactly while it has one here.
@@ -109,7 +84,7 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 		if (initialized.value || loading || !socket) return;
 		loading = true;
 		try {
-			const fetchedThread = await fetchThreadWithReadStates(chatId);
+			const fetchedThread = await threadsService.fetchThread(chatId);
 			if (disposed) return;
 			const next = createThreadTimeline({
 				thread: fetchedThread,

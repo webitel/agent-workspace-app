@@ -7,7 +7,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFakeChatsSocketClient } from '../../__tests__/helpers/fakeChatsSocketClient';
 
 const fetchThreadMock = vi.fn();
-const fetchThreadsMock = vi.fn();
 const fetchMessageHistoryMock = vi.fn();
 const sendMessageMock = vi.fn();
 const markReadMock = vi.fn();
@@ -24,7 +23,6 @@ vi.mock('../../api/chatSdk', () => ({
 	},
 	threadsService: {
 		fetchThread: (...args: unknown[]) => fetchThreadMock(...args),
-		fetchThreads: (...args: unknown[]) => fetchThreadsMock(...args),
 	},
 	messagesService: {},
 }));
@@ -144,10 +142,6 @@ describe('chat-session store', () => {
 		sendMessageMock.mockReset();
 		markReadMock.mockReset();
 		fetchThreadMock.mockResolvedValue(thread());
-		fetchThreadsMock.mockReset();
-		fetchThreadsMock.mockResolvedValue({
-			items: [],
-		});
 	});
 
 	describe('load', () => {
@@ -764,97 +758,6 @@ describe('chat-session store', () => {
 			await store.markRead();
 
 			expect(markReadMock).not.toHaveBeenCalled();
-		});
-
-		// the thread read alone carries no read positions: they come from the
-		// thread list, or the timeline reads again what the server has
-		describe('what the agent already read', () => {
-			const AGENT = {
-				id: 'm-agent',
-				contact: {
-					sub: '42',
-					iss: 'webitel',
-				},
-			};
-
-			beforeEach(async () => {
-				fetchThreadMock.mockResolvedValue(
-					thread({
-						members: [
-							AGENT,
-						],
-					}),
-				);
-				markReadMock.mockResolvedValue(undefined);
-				await useChatAccountStore().load();
-			});
-
-			it('sends no read for a message the agent read before', async () => {
-				fetchThreadsMock.mockResolvedValue({
-					items: [
-						{
-							id: 'chat-1',
-							readStates: [
-								{
-									memberId: 'm-agent',
-									readUpToSeq: '2',
-								},
-							],
-						},
-					],
-				});
-				const store = await loadedStore([
-					message('m2', 2),
-					message('m1', 1),
-				]);
-
-				await store.markRead();
-
-				expect(fetchThreadsMock).toHaveBeenCalledWith({
-					ids: [
-						'chat-1',
-					],
-					size: 1,
-				});
-				expect(markReadMock).not.toHaveBeenCalled();
-			});
-
-			it('reads a message newer than the agent’s position', async () => {
-				fetchThreadsMock.mockResolvedValue({
-					items: [
-						{
-							id: 'chat-1',
-							readStates: [
-								{
-									memberId: 'm-agent',
-									readUpToSeq: '1',
-								},
-							],
-						},
-					],
-				});
-				const store = await loadedStore([
-					message('m2', 2),
-					message('m1', 1),
-				]);
-
-				await store.markRead();
-
-				expect(markReadMock).toHaveBeenCalledExactlyOnceWith({
-					id: 'm2',
-				});
-			});
-
-			it('still opens the chat when the read positions fail to load', async () => {
-				fetchThreadsMock.mockRejectedValue(new Error('offline'));
-				const store = await loadedStore([
-					message('m2', 2),
-				]);
-
-				expect(store.initialized).toBe(true);
-				await store.markRead();
-				expect(markReadMock).toHaveBeenCalledOnce();
-			});
 		});
 	});
 
