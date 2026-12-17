@@ -20,7 +20,7 @@ const SEED_PAGE_SIZE = 100;
 /** How long a failed read of listed chats waits before it is tried once more. */
 const SEED_RETRY_DELAY_MS = 5000;
 
-// TECH-DEBT(TD-3, WS-218): goes with `previewThreadsService` once chat-web-sdk
+// KNOWN-ISSUE(KI-3, WS-218): goes with `previewThreadsService` once chat-web-sdk
 // asks for these itself (`THREAD_PREVIEW_FIELDS`, chat-sdk-web#102)
 const PREVIEW_FIELDS = [
 	'id',
