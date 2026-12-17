@@ -1,4 +1,4 @@
-# 39. The Active chats table names a row after its CRM contact, loaded per page; sorting and the search go by the messenger name
+# 40. The Active chats table names a row after its CRM contact, loaded per page; sorting and the search go by the messenger name
 
 Date: 2026-12-17
 

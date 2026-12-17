@@ -57,7 +57,7 @@ holds what the agent picked in a table, as one of:
 - `Contact`, with an id: the row has a linked contact;
 - `Unknown`: the row has none (History; Active chats, where a thread has a
   contact only once an operator picks one, and only one the agent may see,
-  ADR-0039);
+  ADR-0040);
 - `PhoneNumber`: the row carries only a number, and the panel searches the
   contacts by it (Missed, Offline, and Self-assigned without a linked contact;
   ADR-0014, ADR-0015).
