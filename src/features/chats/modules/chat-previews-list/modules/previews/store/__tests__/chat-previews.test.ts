@@ -2,7 +2,7 @@ import { createTestingPinia } from '@pinia/testing';
 import { flushPromises } from '@vue/test-utils';
 import { ChatsSocketMessage } from '@webitel/chat-web-sdk';
 import { setActivePinia } from 'pinia';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { reactive } from 'vue';
 
 import { createFakeChatsSocketClient } from '../../../../../../__tests__/helpers/fakeChatsSocketClient';
@@ -462,6 +462,64 @@ describe('chat-previews store', () => {
 			await flushPromises();
 
 			expect(store.lastMessage('t1')?.id).toBe('m2');
+		});
+	});
+
+	// a read that fails leaves rows empty: it is tried again, not only when the
+	// list changes
+	describe('a failed read', () => {
+		beforeEach(() => {
+			vi.useFakeTimers();
+		});
+
+		afterEach(() => {
+			vi.useRealTimers();
+		});
+
+		it('is tried once more after a while', async () => {
+			fetchThreadsMock.mockRejectedValueOnce(new Error('offline'));
+			const store = useChatPreviewsStore();
+			list([
+				't1',
+			]);
+			await flushPromises();
+			expect(store.lastMessage('t1')).toBeUndefined();
+
+			serveThreads(thread('t1', restMessage('m1', 1)));
+			await vi.advanceTimersByTimeAsync(5000);
+
+			expect(fetchThreadsMock).toHaveBeenCalledTimes(2);
+			expect(store.lastMessage('t1')?.id).toBe('m1');
+		});
+
+		it('is tried only once, so a backend that stays down is not polled', async () => {
+			fetchThreadsMock.mockRejectedValue(new Error('offline'));
+			useChatPreviewsStore();
+			list([
+				't1',
+			]);
+			await flushPromises();
+
+			await vi.advanceTimersByTimeAsync(5000);
+			await vi.advanceTimersByTimeAsync(5000);
+
+			expect(fetchThreadsMock).toHaveBeenCalledTimes(2);
+		});
+
+		it('is read again after a reconnect', async () => {
+			fetchThreadsMock.mockRejectedValue(new Error('offline'));
+			const store = useChatPreviewsStore();
+			list([
+				't1',
+			]);
+			await flushPromises();
+			await vi.advanceTimersByTimeAsync(5000);
+
+			serveThreads(thread('t1', restMessage('m1', 1)));
+			socket.reconnect();
+			await flushPromises();
+
+			expect(store.lastMessage('t1')?.id).toBe('m1');
 		});
 	});
 
