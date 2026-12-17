@@ -58,7 +58,7 @@ shell's. A second left column, or a page with no dock, needs a new named view
 or a change to this decision, not a layout inside the page.
 
 Not everything follows the spec yet. The call window, the chat window and the
-chats table (`chats-panel-wrapper`, which keeps its own padding) are plain
+chats table (`chats-panel-wrapper`) are plain
 `<section>`s in the layout, not content wrappers; wrapping them changes their
 spacing and is left for its own change. The page body also holds
 `the-notifications-layer`, which is not a layout: it is positioned absolutely
