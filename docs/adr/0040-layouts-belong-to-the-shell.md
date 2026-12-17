@@ -38,8 +38,12 @@ another.
 - A page that needs a column of its own on the left gives it as the route's
   `aside` component, which is a `wt-layout` (Default size, resizable). Chats
   gives the chat list this way (`the-chats-aside`).
-- The shell's layout, the page's content wrappers and the aside share one
-  density (Compact), as the Layout spec asks.
+- The workspace's layouts are Compact: square and edge to edge, as the
+  New-WorkSpace design draws them. That design pads a layout 4px with a 4px
+  gap (its `ws-layout` tokens), where ui-sdk's Compact gives 2px, so the shell
+  points the Compact padding, gap and radius variables at the `ws-layout`
+  tokens for every layout inside it. A page therefore adds no padding of its
+  own around its content.
 
 ## Considered options
 

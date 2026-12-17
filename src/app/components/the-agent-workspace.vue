@@ -57,7 +57,18 @@ useHotkey(HotkeyAction.ToggleNumpad, () =>
 </script>
 
 <style scoped>
+/**
+ * @author Oleksandr Palonnyi
+ * the workspace's layouts are compact (square, edge to edge) but the
+ * New-WorkSpace design pads them 4px, as its own `ws-layout` tokens say, not
+ * the 2px of ui-sdk's compact density; set here, every wt-layout inside takes it
+ * [WS-225](https://webitel.atlassian.net/browse/WS-225)
+ */
 .the-agent-workspace {
+    --wt-layout-compact-padding: var(--wt-ws-layout-sizes-root-padding);
+    --wt-layout-compact-gap: var(--wt-ws-layout-sizes-root-gap);
+    --wt-layout-compact-border-radius: var(--wt-ws-layout-sizes-root-border-radius);
+
     height: 100vh;
 }
 
