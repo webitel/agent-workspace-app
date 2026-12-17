@@ -51,7 +51,7 @@ const thread = (overrides: Record<string, unknown> = {}) => ({
 		}),
 		client,
 	],
-	last_content_msg: {
+	last_msg: {
 		body: 'Hello',
 	},
 	channel: {
@@ -116,7 +116,7 @@ describe('activeChatsApiModule.getList', () => {
 					'id',
 					'joined_at',
 					'members',
-					'last_content_msg',
+					'last_msg',
 					'channel',
 					'queue',
 					'crm_contact_id',
@@ -433,7 +433,7 @@ describe('activeChatsApiModule.getList', () => {
 								name: 'Agent',
 							}),
 						],
-						last_content_msg: undefined,
+						last_msg: undefined,
 					}),
 				],
 			});
@@ -462,22 +462,21 @@ describe('activeChatsApiModule.getList', () => {
 			expect(items[0].duration).toBeUndefined();
 		});
 
-		// last_content_msg leaves system messages ("Member added") out
-		it('leaves the message empty when the thread has only system messages', async () => {
+		// the agent sees who joined or left the chat
+		it('shows a system message as the backend sends it', async () => {
 			respond({
 				items: [
 					thread({
 						last_msg: {
 							body: 'Member added',
 						},
-						last_content_msg: undefined,
 					}),
 				],
 			});
 
 			const { items } = await getList();
 
-			expect(items[0].message).toBe('');
+			expect(items[0].message).toBe('Member added');
 		});
 
 		// an internal thread has no channel to come in through
