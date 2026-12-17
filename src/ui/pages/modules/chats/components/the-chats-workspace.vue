@@ -1,24 +1,15 @@
 <template>
-    <section class="the-chats-workspace">
-        <wt-layout :default-width="320" resizable>
-            <the-chat-previews-list />
-        </wt-layout>
-        <wt-layout>
-            <router-view />
-        </wt-layout>
-    </section>
+    <router-view />
 </template>
 
 <script
     setup
     lang="ts"
 >
-import { WtLayout } from '@webitel/ui-sdk/components';
 import { watchEffect } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
 import { useChatsStore } from '../../../../../features/chats/store/chats';
-import TheChatPreviewsList from './the-chat-previews-list.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -32,15 +23,3 @@ watchEffect(() => {
 	if (threadId && !chatsStore.isOpen(threadId)) router.replace('/chats');
 });
 </script>
-
-<style scoped>
-.the-chats-workspace {
-    display: flex;
-    gap: var(--wt-page-body-gap);
-    min-height: 0;
-}
-
-.the-chat-previews-list {
-    overflow-y: auto;
-}
-</style>

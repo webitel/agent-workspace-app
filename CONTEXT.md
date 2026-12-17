@@ -139,6 +139,10 @@ and should not be carried over wholesale.
   post-processing and no form schema shows Reporting on its Post-processing tab
   from the answer on, its values in a store per attempt, the request in
   `cc-workspaces`' shape; calls only, no draft autosave yet.
+- [ADR-0040](docs/adr/0040-layouts-belong-to-the-shell.md) — the shell renders
+  the one Fluid `wt-layout` with the routed page and the call dock at its
+  bottom; a page renders only its content, and a left column of its own comes
+  as the route's `aside` named view.
 
 ## Language
 

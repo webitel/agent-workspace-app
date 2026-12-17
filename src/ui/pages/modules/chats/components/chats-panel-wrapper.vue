@@ -71,7 +71,6 @@ const slottedTabs = computed(() =>
 	height: 100%;
 	min-height: 0;
 	min-width: 0;
-	padding: var(--wt-ws-layout-sizes-root-padding);
 }
 
 /* the page toolbar of DES-730 */

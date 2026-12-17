@@ -1,29 +1,31 @@
 <template>
-  <wt-layout class="page-wrapper">
+  <wt-content-wrapper :density="ComponentDensity.COMPACT" align="stretch">
     <div class="page-wrapper__header">
-      <slot name="header"></slot>
+      <slot name="header" />
       <wt-tabs
         v-if="tabs.length"
         :current="currentTab"
         :tabs="tabs"
         @change="changeTab"
       />
-      <div
-        v-if="actionsPanel"
-        class="page-wrapper__actions-panel"
-      >
-        <slot name="actions-panel"></slot>
+      <div v-if="actionsPanel" class="page-wrapper__actions-panel">
+        <slot name="actions-panel" />
       </div>
     </div>
+  </wt-content-wrapper>
 
-    <div class="page-wrapper__main">
-      <slot name="main" > </slot>
-    </div>
-  </wt-layout>
+  <wt-content-wrapper
+    :density="ComponentDensity.COMPACT"
+    align="stretch"
+    class="page-wrapper__main"
+  >
+    <slot name="main" />
+  </wt-content-wrapper>
 </template>
 
 <script lang="ts" setup>
-import { WtLayout } from '@webitel/ui-sdk/components';
+import { WtContentWrapper } from '@webitel/ui-sdk/components';
+import { ComponentDensity } from '@webitel/ui-sdk/enums';
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
@@ -60,17 +62,6 @@ const changeTab = ({ pathName }: WsPageTab) => {
 </script>
 
 <style scoped>
-.page-wrapper {
-  padding: var(--spacing-sm);
-  gap: var(--spacing-xs);
-}
-
-.page-wrapper__header,
-.page-wrapper__actions-panel,
-.page-wrapper__main {
-  box-sizing: border-box;
-}
-
 .page-wrapper__header,
 .page-wrapper__actions-panel {
   display: flex;
@@ -82,8 +73,7 @@ const changeTab = ({ pathName }: WsPageTab) => {
 }
 
 .page-wrapper__main {
-  display: flex;
-  flex: 1;
-  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 </style>

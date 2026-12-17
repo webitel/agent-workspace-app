@@ -1,11 +1,12 @@
 <template>
-	<wt-layout class="the-tasks-workspace">
+	<wt-content-wrapper :density="ComponentDensity.COMPACT">
 		<h1>Tasks Workspace</h1>
-	</wt-layout>
+	</wt-content-wrapper>
 </template>
 
 <script setup lang="ts">
-import { WtLayout } from '@webitel/ui-sdk/components';
+import { WtContentWrapper } from '@webitel/ui-sdk/components';
+import { ComponentDensity } from '@webitel/ui-sdk/enums';
 </script>
 
 <style scoped>
