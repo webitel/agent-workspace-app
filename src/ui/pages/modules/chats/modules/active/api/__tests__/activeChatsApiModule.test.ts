@@ -12,7 +12,7 @@ import { ChatChannelType } from '../../../../../../../../features/chats/enums/Ch
 import { activeChatsApiModule } from '../activeChatsApiModule';
 
 const NOW = 1790947800000;
-const CREATED_AT = NOW - 90_000;
+const JOINED_AT = NOW - 90_000;
 
 const member = (contact: Record<string, unknown>) => ({
 	contact,
@@ -28,7 +28,7 @@ const client = member({
 // the API responds in snake_case, the module converts it with snakeToCamel
 const thread = (overrides: Record<string, unknown> = {}) => ({
 	id: 'thread-1',
-	created_at: String(CREATED_AT),
+	joined_at: String(JOINED_AT),
 	members: [
 		member({
 			sub: 'bot',
@@ -43,7 +43,7 @@ const thread = (overrides: Record<string, unknown> = {}) => ({
 		}),
 		client,
 	],
-	last_msg: {
+	last_content_msg: {
 		body: 'Hello',
 	},
 	channel: {
@@ -94,12 +94,13 @@ describe('activeChatsApiModule.getList', () => {
 				page: 2,
 				size: 20,
 				q: undefined,
-				sort: '+created_at',
+				q_scope: 'THREAD_SEARCH_QUERY_SCOPE_COUNTERPARTS',
+				sort: '+joined_at',
 				fields: [
 					'id',
-					'created_at',
+					'joined_at',
 					'members',
-					'last_msg',
+					'last_content_msg',
 					'channel',
 					'queue',
 					'crm_contact_id',
@@ -115,6 +116,17 @@ describe('activeChatsApiModule.getList', () => {
 			expect(requestParams().q).toBe('john');
 		});
 
+		// by Name only: not the subject, the variables or the agent's own name
+		it('searches among the counterparts only', async () => {
+			await getList({
+				search: 'john',
+			});
+
+			expect(requestParams().q_scope).toBe(
+				'THREAD_SEARCH_QUERY_SCOPE_COUNTERPARTS',
+			);
+		});
+
 		it('does not send an empty search', async () => {
 			await getList({
 				search: '',
@@ -126,19 +138,19 @@ describe('activeChatsApiModule.getList', () => {
 		it.each([
 			[
 				undefined,
-				'+created_at',
+				'+joined_at',
 			],
 			[
 				'+duration',
-				'-created_at',
+				'-joined_at',
 			],
 			[
 				'-duration',
-				'+created_at',
+				'+joined_at',
 			],
 			[
-				'-created_at',
-				'-created_at',
+				'-joined_at',
+				'-joined_at',
 			],
 			[
 				'+channel_name',
@@ -176,7 +188,7 @@ describe('activeChatsApiModule.getList', () => {
 						sourceType: ChatChannelType.ThreadChannelTypeWhatsapp,
 						queue: 'Support',
 						message: 'Hello',
-						startedAt: CREATED_AT,
+						startedAt: JOINED_AT,
 						duration: 90,
 						crmContactId: 'contact-7',
 					},
@@ -276,7 +288,7 @@ describe('activeChatsApiModule.getList', () => {
 								name: 'Agent',
 							}),
 						],
-						last_msg: undefined,
+						last_content_msg: undefined,
 					}),
 				],
 			});
@@ -288,6 +300,39 @@ describe('activeChatsApiModule.getList', () => {
 				username: '',
 				message: '',
 			});
+		});
+
+		it('has no start and no duration for a thread the agent is not a member of', async () => {
+			respond({
+				items: [
+					thread({
+						joined_at: undefined,
+					}),
+				],
+			});
+
+			const { items } = await getList();
+
+			expect(items[0].startedAt).toBeUndefined();
+			expect(items[0].duration).toBeUndefined();
+		});
+
+		// last_content_msg leaves system messages ("Member added") out
+		it('leaves the message empty when the thread has only system messages', async () => {
+			respond({
+				items: [
+					thread({
+						last_msg: {
+							body: 'Member added',
+						},
+						last_content_msg: undefined,
+					}),
+				],
+			});
+
+			const { items } = await getList();
+
+			expect(items[0].message).toBe('');
 		});
 
 		// an internal thread has no channel to come in through
