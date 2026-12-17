@@ -417,7 +417,7 @@ test.describe('chat info tab', () => {
 		await openActiveChat(page, socket);
 
 		// the chat window's strip, not the chat list's Active / Snoozed one
-		const windowTabs = page.locator('.wt-tabs:not(.chat-list-tabs)');
+		const windowTabs = page.locator('.wt-tabs:not(.chat-previews-tabs)');
 		await expect(windowTabs.locator('.wt-tab')).toHaveText([
 			'Chat',
 			'Info',

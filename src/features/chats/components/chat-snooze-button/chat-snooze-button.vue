@@ -15,7 +15,7 @@ import { WtButton } from '@webitel/ui-sdk/components';
 import { eventBus } from '@webitel/ui-sdk/scripts';
 import { useI18n } from 'vue-i18n';
 
-import { useChatSnoozedStore } from '../../modules/previews/store/chat-snoozed';
+import { useChatSnoozedStore } from '../../modules/chat-previews-list/modules/tabs/store/chat-snoozed';
 
 const props = defineProps<{
 	threadId: string;
