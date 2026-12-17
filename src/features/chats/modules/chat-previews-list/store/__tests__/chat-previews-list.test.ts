@@ -52,8 +52,8 @@ vi.mock('../../modules/tabs/store/chat-snoozed', () => ({
 	}),
 }));
 
-import { ChatListTab } from '../../enums/ChatListTab.enum';
-import { useChatListStore } from '../chat-list';
+import { ChatPreviewsListTab } from '../../enums/ChatPreviewsListTab.enum';
+import { useChatPreviewsListStore } from '../chat-previews-list';
 
 // `null`, not `undefined`: passing undefined would re-apply the default
 const buildChats = (count: number, firstId = 1): FakeTask[] =>
@@ -72,7 +72,7 @@ const buildChats = (count: number, firstId = 1): FakeTask[] =>
 
 const idsOf = (tasks: FakeTask[]) => tasks.map((task) => task.id);
 
-describe('chat-list store', () => {
+describe('chat-previews-list store', () => {
 	beforeEach(() => {
 		setOnlyUnreadMock.mockClear();
 		toggleOnlyUnreadMock.mockClear();
@@ -86,18 +86,20 @@ describe('chat-list store', () => {
 	// the store's watcher reads the shared task list, so a store left running
 	// would keep calling the shared sync mock from every later test
 	afterEach(() => {
-		useChatListStore().$dispose();
+		useChatPreviewsListStore().$dispose();
 	});
 
 	describe('tabs', () => {
 		it('opens on the Active tab', () => {
-			expect(useChatListStore().currentTab).toBe(ChatListTab.Active);
+			expect(useChatPreviewsListStore().currentTab).toBe(
+				ChatPreviewsListTab.Active,
+			);
 		});
 
 		it('shows the active chats on the Active tab', () => {
 			activeTasks.value = buildChats(2);
 			snoozedTasks.value = buildChats(1, 9);
-			const store = useChatListStore();
+			const store = useChatPreviewsListStore();
 
 			expect(idsOf(store.currentTasks)).toEqual([
 				1,
@@ -108,9 +110,9 @@ describe('chat-list store', () => {
 		it('shows the snoozed chats on the Snoozed tab', () => {
 			activeTasks.value = buildChats(1);
 			snoozedTasks.value = buildChats(1, 9);
-			const store = useChatListStore();
+			const store = useChatPreviewsListStore();
 
-			store.setTab(ChatListTab.Snoozed);
+			store.setTab(ChatPreviewsListTab.Snoozed);
 
 			expect(idsOf(store.currentTasks)).toEqual([
 				9,
@@ -141,7 +143,7 @@ describe('chat-list store', () => {
 		});
 
 		it('narrows the tab to the chats whose client matches', () => {
-			const store = useChatListStore();
+			const store = useChatPreviewsListStore();
 
 			store.setQuery('jane');
 
@@ -151,7 +153,7 @@ describe('chat-list store', () => {
 		});
 
 		it('trims what was typed', () => {
-			const store = useChatListStore();
+			const store = useChatPreviewsListStore();
 
 			store.setQuery('  john ');
 
@@ -162,8 +164,8 @@ describe('chat-list store', () => {
 		});
 
 		it('searches the Snoozed tab too', () => {
-			const store = useChatListStore();
-			store.setTab(ChatListTab.Snoozed);
+			const store = useChatPreviewsListStore();
+			store.setTab(ChatPreviewsListTab.Snoozed);
 
 			store.setQuery('janet');
 
@@ -173,7 +175,7 @@ describe('chat-list store', () => {
 		});
 
 		it('lists the whole tab again once the search is cleared', () => {
-			const store = useChatListStore();
+			const store = useChatPreviewsListStore();
 			store.setQuery('jane');
 
 			store.setQuery('');
@@ -186,7 +188,7 @@ describe('chat-list store', () => {
 
 		// the indicator is the tab's chat count, not what the search leaves of it
 		it('does not change the tab indicators', () => {
-			const store = useChatListStore();
+			const store = useChatPreviewsListStore();
 
 			store.setQuery('jane');
 
@@ -197,22 +199,22 @@ describe('chat-list store', () => {
 
 	describe('unread filter', () => {
 		it('switches the filter on the Active tab', () => {
-			const store = useChatListStore();
+			const store = useChatPreviewsListStore();
 
 			store.toggleOnlyUnread();
 
 			expect(toggleOnlyUnreadMock).toHaveBeenCalledOnce();
-			expect(store.currentTab).toBe(ChatListTab.Active);
+			expect(store.currentTab).toBe(ChatPreviewsListTab.Active);
 		});
 
 		// AC_02.02.04
 		it('hands the agent over to the Active tab with the filter on, from Snoozed', () => {
-			const store = useChatListStore();
-			store.setTab(ChatListTab.Snoozed);
+			const store = useChatPreviewsListStore();
+			store.setTab(ChatPreviewsListTab.Snoozed);
 
 			store.toggleOnlyUnread();
 
-			expect(store.currentTab).toBe(ChatListTab.Active);
+			expect(store.currentTab).toBe(ChatPreviewsListTab.Active);
 			expect(setOnlyUnreadMock).toHaveBeenCalledWith(true);
 			expect(toggleOnlyUnreadMock).not.toHaveBeenCalled();
 		});
@@ -222,7 +224,7 @@ describe('chat-list store', () => {
 		it('counts the chats of each tab', () => {
 			activeTasks.value = buildChats(3);
 			snoozedTasks.value = buildChats(2, 9);
-			const store = useChatListStore();
+			const store = useChatPreviewsListStore();
 
 			expect(store.activeCount).toBe(3);
 			expect(store.snoozedCount).toBe(2);
@@ -230,7 +232,7 @@ describe('chat-list store', () => {
 
 		it('carries the unread count of the Active tab', () => {
 			activeUnreadCount.value = 4;
-			const store = useChatListStore();
+			const store = useChatPreviewsListStore();
 
 			expect(store.unreadCount).toBe(4);
 		});

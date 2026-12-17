@@ -9,11 +9,11 @@ vi.mock('../../../modules/tabs/store/chat-active', () => ({
 	useChatActiveStore: () => chatActiveStore,
 }));
 
-const chatListStore = {
+const chatPreviewsListStore = {
 	toggleOnlyUnread: vi.fn(),
 };
-vi.mock('../../../store/chat-list', () => ({
-	useChatListStore: () => chatListStore,
+vi.mock('../../../store/chat-previews-list', () => ({
+	useChatPreviewsListStore: () => chatPreviewsListStore,
 }));
 
 import ChatUnreadFilter from '../chat-unread-filter.vue';
@@ -40,7 +40,7 @@ const mountFilter = () =>
 describe('chat-unread-filter', () => {
 	beforeEach(() => {
 		chatActiveStore.onlyUnread = false;
-		chatListStore.toggleOnlyUnread.mockClear();
+		chatPreviewsListStore.toggleOnlyUnread.mockClear();
 	});
 
 	it('reports being off', () => {
@@ -67,7 +67,7 @@ describe('chat-unread-filter', () => {
 
 		await wrapper.trigger('click');
 
-		expect(chatListStore.toggleOnlyUnread).toHaveBeenCalledOnce();
+		expect(chatPreviewsListStore.toggleOnlyUnread).toHaveBeenCalledOnce();
 	});
 
 	it('is named for what it does', () => {

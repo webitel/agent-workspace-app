@@ -96,7 +96,7 @@ test.describe('chat list', () => {
 		acceptChats(socket, 3);
 		await expect(page.locator('.chat-preview')).toHaveCount(3);
 
-		await page.locator('.chat-list-search input').fill('client 2');
+		await page.locator('.chat-previews-search input').fill('client 2');
 
 		await expect(page.locator('.chat-preview')).toHaveCount(1);
 	});
@@ -107,10 +107,10 @@ test.describe('chat list', () => {
 	}) => {
 		await openChats(page);
 		acceptChats(socket, 3);
-		await page.locator('.chat-list-search input').fill('client 2');
+		await page.locator('.chat-previews-search input').fill('client 2');
 		await expect(page.locator('.chat-preview')).toHaveCount(1);
 
-		await page.locator('.chat-list-search input').fill('');
+		await page.locator('.chat-previews-search input').fill('');
 
 		await expect(page.locator('.chat-preview')).toHaveCount(3);
 	});
@@ -151,7 +151,7 @@ test.describe('chat list', () => {
 		await expect(page.locator('.chat-preview')).toHaveCount(3);
 		await expect(
 			page
-				.locator('.chat-list-tabs .wt-tab', {
+				.locator('.chat-previews-tabs .wt-tab', {
 					hasText: 'Active',
 				})
 				.locator('.wt-badge'),
@@ -184,7 +184,7 @@ test.describe('chat list', () => {
 
 	test.describe('tabs', () => {
 		const tab = (page: Page, name: string) =>
-			page.locator('.chat-list-tabs .wt-tab', {
+			page.locator('.chat-previews-tabs .wt-tab', {
 				hasText: name,
 			});
 

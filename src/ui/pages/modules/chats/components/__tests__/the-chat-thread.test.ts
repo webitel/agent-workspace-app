@@ -54,7 +54,7 @@ vi.mock('@webitel/ui-chats/v2', () => ({
 // why a chat cannot snooze is the store's to decide; the view only asks
 const unsnoozableThreadIds = new Set<string>();
 vi.mock(
-	'../../../../../../features/chats/modules/chat-list/modules/tabs/store/chat-snoozed',
+	'../../../../../../features/chats/modules/chat-previews-list/modules/tabs/store/chat-snoozed',
 	() => ({
 		useChatSnoozedStore: () => ({
 			canSnooze: (threadId: string) => !unsnoozableThreadIds.has(threadId),

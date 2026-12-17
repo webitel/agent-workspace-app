@@ -6,7 +6,7 @@ import { router } from '../../../app/router';
 import { useOffersStore } from '../../../ui/notifications/modules/offers/store/offers';
 import { OfferKind } from '../../../ui/notifications/modules/offers/types/Offer.types';
 import { useChatsSocket } from '../composables/useChatsSocket';
-import { useChatSnoozedStore } from '../modules/chat-list/modules/tabs/store/chat-snoozed';
+import { useChatSnoozedStore } from '../modules/chat-previews-list/modules/tabs/store/chat-snoozed';
 import { disposeClosedChat } from '../modules/closed/store/closed-chat';
 import { isChatTask } from '../scripts/isChatTask';
 import { isIncomingChatOffer } from '../scripts/isIncomingChatOffer';

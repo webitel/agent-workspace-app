@@ -10,7 +10,7 @@ import { defineKeyedStore } from '../../../app/scripts/defineKeyedStore';
 import { useUserinfoStore } from '../../userinfo/stores/userinfoStore';
 import { threadsService } from '../api/chatSdk';
 import { getChatsSocketClient } from '../composables/useChatsSocket';
-import { useChatPreviewsStore } from '../modules/chat-list/modules/previews/store/chat-previews';
+import { useChatPreviewsStore } from '../modules/chat-previews-list/modules/previews/store/chat-previews';
 import { findSelfMemberId } from '../scripts/findSelfMemberId';
 import type { ChatMessage, IThread } from '../types/ChatSession.types';
 import { useChatAccountStore } from './chat-account';
