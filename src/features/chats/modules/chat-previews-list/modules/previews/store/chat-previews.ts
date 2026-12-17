@@ -1,3 +1,4 @@
+import { useTimeoutFn } from '@vueuse/core';
 import {
 	createThreadPreviews,
 	type IThreadPreviews,
@@ -75,35 +76,27 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 
 	let previews: IThreadPreviews | null = null;
 	let stopFollowing: (() => void) | null = null;
-	let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
-	function cancelRetry() {
-		clearTimeout(retryTimer);
-		retryTimer = undefined;
-	}
+	// a failed read is tried once more, so its rows do not wait for the list to
+	// change; a retry that fails too waits for that, or for a reconnect
+	const retry = useTimeoutFn(
+		() =>
+			seed({
+				retryOnFailure: false,
+			}),
+		SEED_RETRY_DELAY_MS,
+		{
+			immediate: false,
+		},
+	);
 
 	function stop() {
-		cancelRetry();
+		retry.stop();
 		stopFollowing?.();
 		previews?.dispose();
 		stopFollowing = null;
 		previews = null;
 		snapshot.value = null;
-	}
-
-	/**
-	 * Tries the chats not held yet once more after a failed read, so their rows
-	 * do not wait for the list to change. Once: a retry that fails too waits for
-	 * the next change of the list or a reconnect.
-	 */
-	function retryLater() {
-		if (retryTimer) return;
-		retryTimer = setTimeout(() => {
-			retryTimer = undefined;
-			seed({
-				retryOnFailure: false,
-			});
-		}, SEED_RETRY_DELAY_MS);
 	}
 
 	/**
@@ -127,7 +120,7 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 			// holds for them too
 			previews?.seed(items);
 		} catch {
-			if (retryOnFailure) retryLater();
+			if (retryOnFailure && !retry.isPending.value) retry.start();
 		}
 	}
 
