@@ -129,6 +129,10 @@ and should not be carried over wholesale.
   else a readable username, else their messenger name, logo and title
   by channel type, and a timer from acceptance that runs on through
   post-processing.
+- [ADR-0038](docs/adr/0038-layouts-belong-to-the-shell.md) — the shell renders
+  the one Fluid `wt-layout` with the routed page and the call dock at its
+  bottom; a page renders only its content, and a left column of its own comes
+  as the route's `aside` named view.
 
 ## Language
 

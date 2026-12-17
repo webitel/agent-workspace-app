@@ -1,15 +1,11 @@
 <template>
-	<wt-layout :density="ComponentDensity.COMPACT" class="the-call-workspace">
-		<the-call-window />
-	</wt-layout>
+	<the-call-window />
 </template>
 
 <script
 	setup
 	lang="ts"
 >
-import { WtLayout } from '@webitel/ui-sdk/components';
-import { ComponentDensity } from '@webitel/ui-sdk/enums';
 import { watch } from 'vue';
 import {
 	onBeforeRouteLeave,
@@ -67,10 +63,3 @@ function forgetReturnTargetOfThisVisit() {
 onBeforeRouteUpdate(forgetReturnTargetOfThisVisit);
 onBeforeRouteLeave(forgetReturnTargetOfThisVisit);
 </script>
-
-<style scoped>
-.the-call-workspace {
-	display: flex;
-	min-height: 0;
-}
-</style>
