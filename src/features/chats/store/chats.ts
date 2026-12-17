@@ -6,16 +6,14 @@ import { router } from '../../../app/router';
 import { useOffersStore } from '../../../ui/notifications/modules/offers/store/offers';
 import { OfferKind } from '../../../ui/notifications/modules/offers/types/Offer.types';
 import { useChatsSocket } from '../composables/useChatsSocket';
+import { useChatSnoozedStore } from '../modules/chat-previews-list/modules/tabs/store/chat-snoozed';
 import { disposeClosedChat } from '../modules/closed/store/closed-chat';
-import { useChatPreviewsStore } from '../modules/previews/store/chat-previews';
-import { useChatSnoozedStore } from '../modules/previews/store/chat-snoozed';
 import { isChatTask } from '../scripts/isChatTask';
 import { isIncomingChatOffer } from '../scripts/isIncomingChatOffer';
 import { toChatOfferContent } from '../scripts/toChatOfferContent';
 import type { ChatWindowMode, OpenChat } from '../types/ChatSession.types';
 import { useChatAccountStore } from './chat-account';
 import {
-	chatSessionIds,
 	hasChatSession,
 	retainChatSessions,
 	useChatSessionStore,
@@ -31,12 +29,10 @@ export const useChatsStore = defineStore('chats', () => {
 	const { getClient, tasks, isTaskFeedReady } = useWebSocketClient();
 	const {
 		connect: connectChatsSocket,
-		onThreadMessage,
 		onThreadTagsChanged,
 		onReconnected,
 	} = useChatsSocket();
 	const offersStore = useOffersStore();
-	const previewsStore = useChatPreviewsStore();
 	const accountStore = useChatAccountStore();
 
 	const allChatTasks = computed<Task[]>(
@@ -67,9 +63,6 @@ export const useChatsStore = defineStore('chats', () => {
 	const incomingOffers = computed(() =>
 		allChatTasks.value.filter(isIncomingChatOffer),
 	);
-
-	// TODO: замінити на реальний підрахунок нових чатів
-	const newChatsCount = computed(() => 5);
 
 	// The route param threadId equals task.thread.id, so the open chat's SDK task
 	// (carrying its processing form) is looked up by thread id. An offered chat is
@@ -264,37 +257,25 @@ export const useChatsStore = defineStore('chats', () => {
 		// which chats are snoozed lives on the chat backend only (ADR-0008)
 		void snoozedStore.load();
 
+		// the list's previews and every session's timeline follow the socket
+		// and catch up after a drop by themselves
 		connectChatsSocket();
-		onThreadMessage((message) => {
-			// every listed chat keeps its last message current, open or not
-			previewsStore.receiveMessage(message);
-			// a session outlives its window while its chat is listed, so it is
-			// kept current whether its window is open or not
-			if (!message.threadId || !hasChatSession(message.threadId)) return;
-			useChatSessionStore(message.threadId).receiveMessage(message);
-		});
 		onThreadTagsChanged((changed) => snoozedStore.receiveTagsChanged(changed));
 		onReconnected(() => {
-			// the socket was down, so anything written meanwhile was never pushed:
-			// read the list's last messages, the snoozed chats and every session's
-			// newest page again
-			previewsStore.reseed();
+			// the socket was down, so a snooze changed meanwhile was never pushed
 			void snoozedStore.load();
-			for (const threadId of chatSessionIds()) {
-				useChatSessionStore(threadId).catchUp();
-			}
 		});
 	}
 
 	return {
 		// getters
 		chatTaskList,
+		listedThreadIds,
 		taskThreadIds,
 		isTaskFeedReady,
 		hasChatTask,
 		getTaskByThreadId,
 		incomingOffers,
-		newChatsCount,
 		openChats,
 		mainChat,
 		minimizedChats,

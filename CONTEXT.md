@@ -43,8 +43,8 @@ and should not be carried over wholesale.
   backs them, read without a socket, and shown without what the backend does
   not return.
 - [ADR-0011](docs/adr/0011-chat-list-stays-the-task-feed.md) — the chat list
-  stays the task feed (call-center chats only), with unread read from the thread
-  list, and search over the tasks on the client.
+  stays the task feed (call-center chats only), searched over the tasks on the
+  client, with no paging.
 - [ADR-0012](docs/adr/0012-contact-card-communication.md) — the contact card's
   Communication section lists the phones, emails and messengers the contact
   returns, shows a messenger's name as it comes, and a messenger without one as
@@ -129,7 +129,17 @@ and should not be carried over wholesale.
   else a readable username, else their messenger name, logo and title
   by channel type, and a timer from acceptance that runs on through
   post-processing.
-- [ADR-0038](docs/adr/0038-layouts-belong-to-the-shell.md) — the shell renders
+- [ADR-0037](docs/adr/0037-chat-session-is-the-sdk-thread-timeline.md) — a chat
+  session wraps chat-web-sdk's thread timeline, which pages, follows the socket
+  and catches up; the coordinator does not route messages to sessions.
+- [ADR-0038](docs/adr/0038-chat-list-rows-from-sdk-thread-previews.md) — a list
+  row's last message and unread count come from one read of the listed threads
+  by id, kept current by chat-web-sdk's thread previews.
+- [ADR-0039](docs/adr/0039-reporting-for-calls.md) — a call from a queue with
+  post-processing and no form schema shows Reporting on its Post-processing tab
+  from the answer on, its values in a store per attempt, the request in
+  `cc-workspaces`' shape; calls only, no draft autosave yet.
+- [ADR-0040](docs/adr/0040-layouts-belong-to-the-shell.md) — the shell renders
   the one Fluid `wt-layout` with the routed page and the call dock at its
   bottom; a page renders only its content, and a left column of its own comes
   as the route's `aside` named view.
@@ -162,16 +172,26 @@ deadline the agent may renew a limited number of times.
 
 A processing form can exist without post-processing (it arrived mid-chat).
 
-**Reporting** — post-processing without a processing form: the agent marks the
-interaction successful or not, and for a failure may set when the client is
-tried next. It is how a queue with post-processing but no form schema lets the
-agent finish before the deadline. Not built yet, for any channel: such an
-interaction shows no Post-processing tab, and its task is released when the
-deadline passes.
+**Reporting** — the agent's report on an interaction from a queue with
+post-processing but no processing form: whether it was successful, a
+description, and for a failure, the **Next distribution**. It is how
+such a queue lets the agent finish before the deadline. It can be filled in as
+soon as the call is answered, not only in post-processing, and sent again after
+it has been sent. A processing form, when there is one, takes its place. Built
+for calls only: a chat from such a queue still shows no Post-processing tab,
+and its task is released when the deadline passes.
+_Avoid_: "default post-processing form" — it is not a **Processing form**,
+which always comes from the backend.
 
-The chat window's
-tab is labelled "Post-processing" by design, but it hosts the processing form
-whenever one exists.
+**Next distribution** — when the queue offers a member's client again after a
+failed attempt, set by the agent in **Reporting**. Only a member has one: a
+call with no member behind it is not tried again.
+_Avoid_: "next call", "next task" — the backend names it `nextDistributeAt`,
+and one name runs from the form to the request. The UI text still says "next
+task", as in `cc-workspaces`.
+
+The Post-processing tab is labelled so by design in both the chat and the Call
+window, but it hosts the processing form or Reporting whenever either exists.
 
 **Thread** — a chat as the chat backend models it: its members, its message
 history, what gets sent to it. It is addressed by its thread id, which is also
@@ -192,7 +212,8 @@ page name, the Viber BM sender name; a widget or portal has none. A tenant can
 run several gateways of one type, so neither the name nor the address is ever
 stood in for by the type. Viber BM is the gateway the spec calls Infobip. Not the task's
 `channel`, which is only the interaction kind (`im` for every chat). An internal
-chat has no chat channel.
+chat has no chat channel. The chats tables call it Source and show its logo and
+name, the name alone for a type without a logo.
 
 **Task variables** and **thread variables** — the two places a chat keeps
 variables, and not the same set. Task variables are attached by the queue when it
@@ -359,15 +380,23 @@ thread, so the chats socket's events can be matched to the chat; its text and it
 members are never shown or relied on, and a row shows no message until the first
 read of the Last message answers.
 
+**Quick reply** — a prepared text the agent adds to a chat's draft instead of
+typing it. Quick replies are kept in Admin; which ones an agent gets, and in
+what order, the backend decides. The agent cannot create or change them here —
+only edit the text once it is in the draft. A `${name}` placeholder in it is
+filled from the chat's variables as it is added (the thread's over the task's);
+one the chat has no variable for stays as written. The spec calls them
+"швидкі відповіді".
+
 **Unread chat** — a chat with messages the agent has not seen. The chat backend
 counts them per thread for the agent asking, leaving out their own and system
-messages; the app reads that count once and keeps it from the chats socket
-(ADR-0011). The chat list can be narrowed to unread chats, and the agent seeing a
+messages; the app reads that count with the listed chats and keeps it from the
+chats socket (ADR-0038). The chat list can be narrowed to unread chats, and the agent seeing a
 chat's messages clears its count here at once. The spec words "read" as the agent
 having opened the chat and clicked its input field (AC_02.03.03); the app counts it
 read as the thread view marks the messages seen, which is what the backend counts.
-Another tab or device reading the chat is not heard of until the unread chats are
-read again. The narrowing control shows once that first read has answered, since
+Another tab or device reading the chat is heard of when the chats socket says the
+agent read it. The narrowing control shows once that first read has answered, since
 before it nothing can be said to be unread.
 
 **Snoozed chat** — a chat the agent has set aside to wait for the client or for
@@ -511,10 +540,12 @@ field they are typed in (ADR-0033).
 **Hotkey target** — the interaction a hotkey acts on, which the spec calls
 "активна взаємодія". It is not an **Active call**: it can be a chat, an
 **Offer**, or a call already on hold. For accepting, it is the Offer whose window
-is open, otherwise the oldest Offer card. For the rest, it is what the central
-area shows (the call in the Call window, or the chat, or an Offer's window, which
-is then declined rather than ended), and failing that the one call that is live.
-A hotkey with no target does nothing.
+is open, otherwise the oldest Offer card. For the rest, it is the call in the
+Call window, whatever the hotkey; the chat in the chat window, for ending and
+transferring only; otherwise the live call, or the only call on hold (with
+several on hold and none live, there is none). An Offer's window is
+declined rather than ended. A hotkey whose target cannot do it at that moment
+(a call already hung up, a closed chat) does nothing.
 
 ## Conventions
 

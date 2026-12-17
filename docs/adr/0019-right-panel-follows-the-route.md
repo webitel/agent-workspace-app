@@ -12,8 +12,9 @@ Accepted, recorded after the fact. Built in
 [WS-93](https://webitel.atlassian.net/browse/WS-93) (US_13.06). Later panels
 plug into it the same way: [WS-33](https://webitel.atlassian.net/browse/WS-33)
 (Missed), [WS-34](https://webitel.atlassian.net/browse/WS-34) (Offline),
-[WS-39](https://webitel.atlassian.net/browse/WS-39) (Self-assigned) and
-[WS-30](https://webitel.atlassian.net/browse/WS-30) (Users).
+[WS-39](https://webitel.atlassian.net/browse/WS-39) (Self-assigned),
+[WS-30](https://webitel.atlassian.net/browse/WS-30) (Users) and
+[WS-44](https://webitel.atlassian.net/browse/WS-44) (Active chats).
 ADR-0013, ADR-0014 and ADR-0015 build on it.
 
 ## Context
@@ -54,7 +55,8 @@ Containers do not read the route or look their data up themselves.
 holds what the agent picked in a table, as one of:
 
 - `Contact`, with an id: the row has a linked contact;
-- `Unknown`: the row has none (History);
+- `Unknown`: the row has none (History; Active chats, where a thread has a
+  contact only once an operator picks one);
 - `PhoneNumber`: the row carries only a number, and the panel searches the
   contacts by it (Missed, Offline, and Self-assigned without a linked contact;
   ADR-0014, ADR-0015).

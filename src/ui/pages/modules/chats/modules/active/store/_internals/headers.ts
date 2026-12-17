@@ -1,6 +1,8 @@
 import type { DatalistTableHeader } from '@webitel/ui-datalist';
 import { SortSymbols } from '@webitel/ui-sdk/scripts/sortQueryAdapters';
 
+// Name is not sortable yet: the threads search ignores a sort key it does not
+// know, and has none for the client's name.
 export const headers: DatalistTableHeader[] = [
 	{
 		value: 'name',
@@ -12,7 +14,8 @@ export const headers: DatalistTableHeader[] = [
 		value: 'source',
 		locale: 'cases.source',
 		show: true,
-		field: 'source',
+		field: 'channel_name',
+		sort: SortSymbols.NONE,
 	},
 	{
 		value: 'queue',
@@ -21,7 +24,8 @@ export const headers: DatalistTableHeader[] = [
 			1,
 		],
 		show: true,
-		field: 'queue',
+		field: 'queue_name',
+		sort: SortSymbols.NONE,
 	},
 	{
 		value: 'startedAt',
