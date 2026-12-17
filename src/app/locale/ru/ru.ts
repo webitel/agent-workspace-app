@@ -37,6 +37,10 @@ export default {
 				runFlowSuccess: 'Схема успешно запущена',
 				runFlowError: 'Не удалось запустить схему',
 			},
+			connectionQuality: {
+				low: 'Во время звонка было обнаружено низкое качество сети',
+				medium: 'Во время звонка были обнаружены задержки в сети',
+			},
 		},
 		reusable: {
 			run: 'Запустить',
@@ -62,6 +66,11 @@ export default {
 				title: 'Пост-обработка',
 				extend: 'Продлить пост-обработку',
 				extensionsLeft: 'Осталось продлений: {count}',
+			},
+			reporting: {
+				isSuccess: 'Была ли задача успешной?',
+				nextDistributeAtTitle: 'Запланировать следующую задачу?',
+				nextDistributeAt: 'Время следующей задачи',
 			},
 		},
 		variables: {

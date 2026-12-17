@@ -53,8 +53,6 @@ vi.mock('../../modules/closed/store/closed-chat', () => ({
 
 const loadMock = vi.fn();
 const refreshThreadMock = vi.fn();
-const catchUpMock = vi.fn();
-const receiveMessageMock = vi.fn();
 // chats that have a session, the way the real registry tracks them
 const sessionIds = new Set<string>();
 let sessionInitialized = false;
@@ -64,8 +62,6 @@ const useChatSessionStoreMock = vi.fn((chatId: string) => {
 		initialized: sessionInitialized,
 		load: loadMock,
 		refreshThread: refreshThreadMock,
-		catchUp: catchUpMock,
-		receiveMessage: receiveMessageMock,
 	};
 });
 const retainChatSessionsMock = vi.fn();
@@ -73,9 +69,6 @@ const retainChatSessionsMock = vi.fn();
 vi.mock('../chat-session', () => ({
 	useChatSessionStore: (chatId: string) => useChatSessionStoreMock(chatId),
 	hasChatSession: (chatId: string) => sessionIds.has(chatId),
-	chatSessionIds: () => [
-		...sessionIds,
-	],
 	retainChatSessions: (...args: unknown[]) => retainChatSessionsMock(...args),
 }));
 
@@ -84,16 +77,6 @@ const loadAccountMock = vi.fn();
 vi.mock('../chat-account', () => ({
 	useChatAccountStore: () => ({
 		load: loadAccountMock,
-	}),
-}));
-
-const receivePreviewMessageMock = vi.fn();
-const reseedPreviewsMock = vi.fn();
-
-vi.mock('../../modules/previews/store/chat-previews', () => ({
-	useChatPreviewsStore: () => ({
-		receiveMessage: receivePreviewMessageMock,
-		reseed: reseedPreviewsMock,
 	}),
 }));
 
@@ -118,15 +101,6 @@ const onThreadTagsChangedMock = vi.fn(
 );
 
 const connectChatsSocketMock = vi.fn();
-// Captures the handler chats registers so tests can emit a socket message.
-let threadMessageHandler: ((message: { threadId?: string }) => void) | null =
-	null;
-const onThreadMessageMock = vi.fn(
-	(cb: (message: { threadId?: string }) => void) => {
-		threadMessageHandler = cb;
-		return () => {};
-	},
-);
 
 let reconnectedHandler: (() => void) | null = null;
 const onReconnectedMock = vi.fn((callback: () => void) => {
@@ -138,7 +112,6 @@ vi.mock('../../composables/useChatsSocket', () => ({
 	useChatsSocket: () => ({
 		connect: connectChatsSocketMock,
 		disconnect: vi.fn(),
-		onThreadMessage: onThreadMessageMock,
 		onReconnected: onReconnectedMock,
 		onThreadTagsChanged: onThreadTagsChangedMock,
 	}),
@@ -225,7 +198,6 @@ describe('chats store', () => {
 		sessionInitialized = false;
 		tasks.value = [];
 		agent.value = undefined;
-		threadMessageHandler = null;
 		tagsChangedHandler = null;
 		reconnectedHandler = null;
 		routerCurrentRoute.value.params = {};
@@ -250,43 +222,12 @@ describe('chats store', () => {
 	});
 
 	describe('chats socket routing', () => {
-		it('connects the chats socket and registers a message handler on initialize', () => {
+		it('connects the chats socket on initialize', () => {
 			const store = useChatsStore();
 
 			store.initialize();
 
 			expect(connectChatsSocketMock).toHaveBeenCalledOnce();
-			expect(onThreadMessageMock).toHaveBeenCalledWith(expect.any(Function));
-		});
-
-		it("routes a live message to the chat's session", () => {
-			const store = useChatsStore();
-			store.initialize();
-			store.openChat('chat-1');
-			useChatSessionStoreMock.mockClear();
-
-			threadMessageHandler?.({
-				threadId: 'chat-1',
-			});
-
-			expect(useChatSessionStoreMock).toHaveBeenCalledWith('chat-1');
-			expect(receiveMessageMock).toHaveBeenCalledWith({
-				threadId: 'chat-1',
-			});
-		});
-
-		// the list shows every accepted chat, not only the open ones
-		// whatever was written while the socket was down was never pushed
-		it('catches up the list and every chat session once the socket is back', () => {
-			const store = useChatsStore();
-			store.initialize();
-			store.openChat('chat-1');
-			store.openChat('chat-2', 'minimized');
-
-			reconnectedHandler?.();
-
-			expect(reseedPreviewsMock).toHaveBeenCalledOnce();
-			expect(catchUpMock).toHaveBeenCalledTimes(2);
 		});
 
 		// which chats are snoozed lives on the chat backend only (ADR-0008)
@@ -319,48 +260,9 @@ describe('chats store', () => {
 
 			expect(loadSnoozedMock).toHaveBeenCalledOnce();
 		});
-
-		// a listed chat's session outlives its window and must stay current
-		it('keeps routing to a session whose window was closed', () => {
-			const store = useChatsStore();
-			store.initialize();
-			store.openChat('chat-1');
-			store.closeChat('chat-1');
-
-			threadMessageHandler?.({
-				threadId: 'chat-1',
-			});
-
-			expect(receiveMessageMock).toHaveBeenCalledWith({
-				threadId: 'chat-1',
-			});
-		});
-
-		it('keeps the previews current for a chat that is not open', () => {
-			const store = useChatsStore();
-			store.initialize();
-
-			threadMessageHandler?.({
-				threadId: 'chat-unknown',
-			});
-
-			expect(receivePreviewMessageMock).toHaveBeenCalledWith({
-				threadId: 'chat-unknown',
-			});
-		});
-
-		it('ignores a message for a chat with no session', () => {
-			const store = useChatsStore();
-			store.initialize();
-
-			threadMessageHandler?.({
-				threadId: 'chat-unknown',
-			});
-
-			expect(receiveMessageMock).not.toHaveBeenCalled();
-		});
 	});
 
+	// the nav badge
 	it('exposes only im-channel tasks in chatTaskList', () => {
 		tasks.value = [
 			{

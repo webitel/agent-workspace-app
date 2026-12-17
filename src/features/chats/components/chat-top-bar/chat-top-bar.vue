@@ -99,6 +99,8 @@ import { eventBus } from '@webitel/ui-sdk/scripts';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { Task } from 'webitel-sdk';
+import { useHotkey } from '../../../../ui/hotkeys/composables/useHotkey';
+import { HotkeyAction } from '../../../../ui/hotkeys/enums/HotkeyAction.enum';
 import { useOffersStore } from '../../../../ui/notifications/modules/offers/store/offers';
 import TaskTopBar from '../../../../ui/task-top-bar/task-top-bar.vue';
 import TaskTopBarOfferActions from '../../../../ui/task-top-bar/task-top-bar-offer-actions.vue';
@@ -162,6 +164,28 @@ async function end() {
 		});
 	}
 }
+
+const canTransfer = computed(
+	() => !isOffered.value && Boolean(threadId.value) && !isPostProcessing.value,
+);
+
+/**
+ * @author Polina Sukhorukova
+ * The chat window's chat is the hotkey target for ending and transferring, and
+ * the bar does what its buttons do: Alt+E declines an offered chat and ends an
+ * accepted one, Alt+T opens or closes the transfer popup. Whatever the bar cannot
+ * do at the moment, the press stops here rather than reaching the live call.
+ * Mute and hold are not a chat's, so those go on to the live call
+ * [WS-164](https://webitel.atlassian.net/browse/WS-164) [NWS][FE] Додати Hotkey у Новий воркспейс
+ */
+useHotkey(HotkeyAction.End, () => {
+	if (isOffered.value) offersStore.decline(offerId.value);
+	else if (!isPostProcessing.value && !isEnding.value) end();
+});
+useHotkey(HotkeyAction.ToggleTransfer, () => {
+	if (isTransferPopupOpen.value) isTransferPopupOpen.value = false;
+	else if (canTransfer.value) isTransferPopupOpen.value = true;
+});
 </script>
 
 <style scoped>

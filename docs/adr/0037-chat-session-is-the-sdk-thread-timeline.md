@@ -1,0 +1,70 @@
+# 37. A chat session is chat-web-sdk's thread timeline
+
+Date: 2026-12-09
+
+## Status
+
+Accepted ([WS-218](https://webitel.atlassian.net/browse/WS-218)).
+Amends [ADR-0007](./0007-chat-session-lifetime.md): what keeps a live session
+current.
+
+## Context
+
+A chat session shows one thread's messages and keeps them current: history
+pages, messages and edits from the chats socket, read positions, sends, and
+catching up after a dropped socket. History and the socket give messages in
+two shapes (REST strings for `seq` and time, numbers from the socket, no
+`fileId` on socket images).
+
+chat-web-sdk has a thread timeline (`createThreadTimeline`) that does this for
+one thread. It subscribes to the socket before its first page, pages back,
+applies every socket event of the thread (messages, edits, deletions,
+reactions, read positions), sends optimistically, acks delivery, and catches
+up after a reconnect. Its messages come in one shape, `ChatMessage`, which
+ui-chats v2 takes.
+
+Options considered:
+
+1. **The session keeps its own copy**, merging history pages with socket
+   messages the coordinator routes to it. Two shapes in one list, and every
+   socket event the SDK already handles written again in the app.
+2. **The session wraps the SDK timeline.**
+
+## Decision
+
+Option 2. **A chat session wraps one thread timeline.** `load` reads the
+thread, then creates a timeline over it and the app's chats socket and loads
+the newest page. The store mirrors the timeline's snapshot (messages, read
+positions, whether there is older history) into Vue. Sending, paging and
+reading go through the timeline. Disposing the session disposes the timeline,
+which unsubscribes it.
+
+The coordinator does not route socket messages to sessions or catch them up on
+reconnect. A session's lifetime (ADR-0007) is: while its chat is listed or has
+a window.
+
+A failed send stays on screen as `failed` and the send resolves, so the
+composer clears: the text lives in the failed message, which ui-chats shows
+with its reason and Retry (US_30.02, DES-782). The app relies on the SDK for
+this: by the time `send` rejects, the timeline shows the message as `failed`.
+Only a send before the chat loaded rejects, and then the composer keeps the
+text. Retry is `timeline.retry` as is; the timeline keeps one copy of the
+message (a message the server never got is replaced by the attempt; one it
+could not deliver stays until the server replaces it, and a failed attempt
+goes), and a retry that fails again rejects so ui-chats offers Retry again.
+
+A closed (left) chat has no timeline: its history is read from the left-thread
+endpoint and converted with `toChatMessage`.
+
+## Consequences
+
+- Paging, merging and catching up are chat-web-sdk's behaviour and tested
+  there.
+- Delivery and read ticks move live from `MessageStatus` events. A session
+  shown again re-reads the thread only for its members.
+- The session needs the chats socket to exist before it loads; `load` fails
+  without one.
+- Edited and deleted messages show as such as far as ui-chats renders them.
+- The unit tests drive the real timeline over a fake socket client
+  (`src/features/chats/__tests__/helpers/fakeChatsSocketClient.ts`), shaped
+  like the SDK's: every subscriber is called, each has its own unsubscribe.

@@ -6,7 +6,9 @@ const buildMessage = (overrides: Record<string, unknown> = {}) =>
 	({
 		id: 'm1',
 		body: 'hello',
-		createdAt: '1760000000000',
+		threadId: 't1',
+		type: 'text',
+		createdAt: 1760000000000,
 		sender: {
 			id: 'member-client',
 			contact: {
@@ -31,16 +33,20 @@ describe('toLastMessage', () => {
 	});
 
 	// a system notice is nobody's message: it must not replace the real last one
-	it('skips system notices', () => {
-		expect(
-			toLastMessage(
-				buildMessage({
-					system: {
-						memberJoined: {},
-					},
-				}),
-			),
-		).toBeUndefined();
+	it('shows a system notice without text or sender', () => {
+		const lastMessage = toLastMessage(
+			buildMessage({
+				type: 'system',
+				body: '',
+				sender: undefined,
+				system: {
+					memberJoined: {},
+				},
+			}),
+		);
+
+		expect(lastMessage.body).toBeUndefined();
+		expect(lastMessage.senderContact).toBeUndefined();
 	});
 
 	it('keeps a deleted message in place, without a body', () => {
@@ -51,30 +57,28 @@ describe('toLastMessage', () => {
 			}),
 		);
 
-		expect(lastMessage?.id).toBe('m1');
-		expect(lastMessage?.body).toBeUndefined();
+		expect(lastMessage.id).toBe('m1');
+		expect(lastMessage.body).toBeUndefined();
 	});
 
-	it.each([
-		[
-			undefined,
-		],
-		[
-			'',
-		],
-		[
-			'not-a-number',
-		],
-		[
-			'0',
-		],
-	])('drops an unusable timestamp: %s', (createdAt) => {
+	// chat-web-sdk gives 0 when the message carried no time
+	it('drops a missing timestamp', () => {
 		expect(
 			toLastMessage(
 				buildMessage({
-					createdAt,
+					createdAt: 0,
 				}),
 			)?.at,
+		).toBeUndefined();
+	});
+
+	it('shows no text for a deleted message, even if it still carries some', () => {
+		expect(
+			toLastMessage(
+				buildMessage({
+					deleted: true,
+				}),
+			)?.body,
 		).toBeUndefined();
 	});
 

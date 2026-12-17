@@ -72,7 +72,7 @@ function listen() {
  * is on screen. A component kept alive and hidden is not on screen: it
  * unsubscribes on deactivation and comes back on top when shown again, which
  * cc-workspaces missed, leaving its cached windows to answer
- * [WS-164](https://webitel.atlassian.net/browse/WS-164)
+ * [WS-164](https://webitel.atlassian.net/browse/WS-164) [NWS][FE] Додати Hotkey у Новий воркспейс
  */
 export function useHotkey(
 	action: HotkeyAction,

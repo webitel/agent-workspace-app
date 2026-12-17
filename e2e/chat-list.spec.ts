@@ -4,6 +4,7 @@ import {
 	chatDistribute,
 	chatTaskFrame,
 	type MockedSocket,
+	serveListedThread,
 } from './fixtures/mocks';
 import { expect, test } from './fixtures/test';
 
@@ -126,6 +127,61 @@ test.describe('chat list', () => {
 		await expect(page.locator('.chat-unread-filter')).toHaveCount(0);
 	});
 
+	// the chat backend counts each thread's unread messages for the agent; the
+	// list reads them with the listed chats (ADR-0038)
+	test('narrows to the chats the backend counts as unread', async ({
+		page,
+		socket,
+	}) => {
+		for (const [index, unreadCount] of [
+			0,
+			2,
+			0,
+		].entries()) {
+			await serveListedThread(page, {
+				id: `e2e-thread-${index}`,
+				subject: `Client ${index}`,
+				unread_count: unreadCount,
+			});
+		}
+		await openChats(page);
+
+		acceptChats(socket, 3);
+
+		await expect(page.locator('.chat-preview')).toHaveCount(3);
+		await expect(
+			page
+				.locator('.chat-list-tabs .wt-tab', {
+					hasText: 'Active',
+				})
+				.locator('.wt-badge'),
+		).toHaveCount(2);
+		await page.locator('.chat-unread-filter').click();
+		await expect(page.locator('.chat-preview')).toHaveCount(1);
+	});
+
+	// AC_02.03.03
+	test('counts the unread messages on the row', async ({ page, socket }) => {
+		for (const [index, unreadCount] of [
+			0,
+			2,
+		].entries()) {
+			await serveListedThread(page, {
+				id: `e2e-thread-${index}`,
+				subject: `Client ${index}`,
+				unread_count: unreadCount,
+			});
+		}
+		await openChats(page);
+
+		acceptChats(socket, 2);
+
+		await expect(page.locator('.chat-preview')).toHaveCount(2);
+		await expect(page.locator('.chat-preview .wt-badge')).toHaveText([
+			'2',
+		]);
+	});
+
 	test.describe('tabs', () => {
 		const tab = (page: Page, name: string) =>
 			page.locator('.chat-list-tabs .wt-tab', {
@@ -183,6 +239,42 @@ test.describe('chat list', () => {
 			await expect(tab(page, 'Snoozed').locator('.wt-badge')).toHaveText('1');
 			await tab(page, 'Snoozed').click();
 			await expect(page.locator('.chat-preview')).toHaveCount(1);
+		});
+
+		// AC_02.02.04
+		test('hands over to Active with the unread filter on, from Snoozed', async ({
+			page,
+			socket,
+		}) => {
+			for (const [index, unreadCount] of [
+				0,
+				2,
+				0,
+			].entries()) {
+				await serveListedThread(page, {
+					id: `e2e-thread-${index}`,
+					subject: `Client ${index}`,
+					unread_count: unreadCount,
+				});
+			}
+			await snoozeThreads(page, [
+				'e2e-thread-2',
+			]);
+			await openChats(page);
+
+			acceptChats(socket, 3);
+			await expect(page.locator('.chat-preview')).toHaveCount(2);
+			await tab(page, 'Snoozed').click();
+			await expect(page.locator('.chat-preview')).toHaveCount(1);
+			await expect(page.locator('.chat-preview .wt-badge')).toHaveCount(0);
+
+			await page.locator('.chat-unread-filter').click();
+
+			// the one unread chat, which only the Active tab holds
+			await expect(page.locator('.chat-preview')).toHaveCount(1);
+			await expect(page.locator('.chat-preview .wt-badge')).toHaveText([
+				'2',
+			]);
 		});
 
 		test('moves a chat to Snoozed when it is snoozed', async ({

@@ -37,6 +37,10 @@ export default {
 				runFlowSuccess: 'Schema a fost lansată cu succes',
 				runFlowError: 'Eroare la rularea schemei',
 			},
+			connectionQuality: {
+				low: 'În timpul apelului a fost detectată o calitate scăzută a rețelei',
+				medium: 'În timpul apelului au fost detectate întârzieri în rețea',
+			},
 		},
 		reusable: {
 			run: 'Rulează',
@@ -62,6 +66,11 @@ export default {
 				title: 'Post-procesare',
 				extend: 'Prelungește post-procesarea',
 				extensionsLeft: 'Prelungiri rămase: {count}',
+			},
+			reporting: {
+				isSuccess: 'A fost această sarcină un succes?',
+				nextDistributeAtTitle: 'Programați următoarea sarcină?',
+				nextDistributeAt: 'Ora următoarei sarcini',
 			},
 		},
 		variables: {

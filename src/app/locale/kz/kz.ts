@@ -37,6 +37,10 @@ export default {
 				runFlowSuccess: 'Схема сәтті іске қосылды',
 				runFlowError: 'Схеманы іске қосу сәтсіз аяқталды',
 			},
+			connectionQuality: {
+				low: 'Қоңырау кезінде желі сапасының төмендігі анықталды',
+				medium: 'Қоңырау кезінде желіде кідірістер анықталды',
+			},
 		},
 		reusable: {
 			run: 'Іске қосу',
@@ -62,6 +66,11 @@ export default {
 				title: 'Кейінгі өңдеу',
 				extend: 'Кейінгі өңдеуді ұзарту',
 				extensionsLeft: 'Қалған ұзартулар: {count}',
+			},
+			reporting: {
+				isSuccess: 'Тапсырма сәтті болды ма?',
+				nextDistributeAtTitle: 'Келесі тапсырманы жоспарлайсыз ба?',
+				nextDistributeAt: 'Келесі тапсырманың уақыты',
 			},
 		},
 		variables: {

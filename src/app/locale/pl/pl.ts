@@ -37,6 +37,10 @@ export default {
 				runFlowSuccess: 'Schemat uruchomiony pomyślnie',
 				runFlowError: 'Nie udało się uruchomić schematu',
 			},
+			connectionQuality: {
+				low: 'Podczas połączenia wykryto niską jakość sieci',
+				medium: 'Podczas połączenia wykryto opóźnienia w sieci',
+			},
 		},
 		reusable: {
 			run: 'Uruchom',
@@ -62,6 +66,11 @@ export default {
 				title: 'Przetwarzanie końcowe',
 				extend: 'Przedłuż przetwarzanie końcowe',
 				extensionsLeft: 'Pozostałe przedłużenia: {count}',
+			},
+			reporting: {
+				isSuccess: 'Czy zadanie zakończyło się sukcesem?',
+				nextDistributeAtTitle: 'Zaplanować następne zadanie?',
+				nextDistributeAt: 'Czas następnego zadania',
 			},
 		},
 		variables: {

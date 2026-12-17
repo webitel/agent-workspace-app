@@ -37,6 +37,10 @@ export default {
 				runFlowSuccess: 'Sxema muvaffaqiyatli ishga tushirildi',
 				runFlowError: 'Sxemani ishga tushirib boʻlmadi',
 			},
+			connectionQuality: {
+				low: 'Qoʻngʻiroq vaqtida tarmoq sifati pastligi aniqlandi',
+				medium: 'Qoʻngʻiroq vaqtida tarmoqda kechikishlar aniqlandi',
+			},
 		},
 		reusable: {
 			run: 'Ishga tushirish',
@@ -62,6 +66,11 @@ export default {
 				title: 'Keyingi ishlov',
 				extend: 'Keyingi ishlovni uzaytirish',
 				extensionsLeft: 'Qolgan uzaytirishlar: {count}',
+			},
+			reporting: {
+				isSuccess: 'Vazifa muvaffaqiyatli bajarildimi?',
+				nextDistributeAtTitle: 'Keyingi vazifani rejalashtirasizmi?',
+				nextDistributeAt: 'Keyingi vazifa vaqti',
 			},
 		},
 		variables: {

@@ -6,7 +6,10 @@
 		/>
 		<wt-dark-mode-switcher @changed-mode="setTheme" />
     <user-dnd-switcher />
-    <agent-status-select />
+    <div class="the-workspace-header__status">
+      <agent-status-select />
+      <agent-status-type-chip />
+    </div>
 		
 		<!--@author Polina Sukhorukova
 		comment for temporary removing
@@ -19,6 +22,7 @@
 		</wt-chip>
 		<wt-call-media-metric
 			:quality="level"
+			:size="ComponentSize.SM"
 			show-tooltip
 		/>
     <wt-app-navigator
@@ -44,7 +48,7 @@ import {
 	WtHeaderActions,
 	WtLogo,
 } from '@webitel/ui-sdk/components';
-import { WtApplication } from '@webitel/ui-sdk/enums';
+import { ComponentSize, WtApplication } from '@webitel/ui-sdk/enums';
 import { WtDarkModeSwitcher } from '@webitel/ui-sdk/modules/Appearance';
 import { storeToRefs } from 'pinia';
 import { computed, onMounted, ref } from 'vue';
@@ -56,6 +60,7 @@ import { useGlobalHandlersStore } from '../../../features/global-handlers/store/
 import { useUserinfoStore } from '../../../features/userinfo/stores/userinfoStore';
 import { useConnectionQualityStore } from '../modules/connectionQuality/store/connectionQuality';
 import AgentStatusSelect from './agent-status-select.vue';
+import AgentStatusTypeChip from './agent-status-type-chip.vue';
 import UserDndSwitcher from './user-dnd-switcher.vue';
 
 const { t } = useI18n();
@@ -142,7 +147,14 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.agent-status-select {
+/*
+ * the status type chip is not always there, so the push to the right sits on
+ * the wrapper rather than on whichever control happens to be last
+ */
+.the-workspace-header__status {
+	display: flex;
+	align-items: center;
+	gap: var(--wt-app-header-content-gap);
 	margin-right: auto;
 }
 </style>

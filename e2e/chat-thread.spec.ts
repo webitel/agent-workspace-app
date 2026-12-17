@@ -185,7 +185,7 @@ async function mockThread(
 	await page.route(`**/api/v1/${THREAD_ID}/messages**`, async (route) => {
 		const url = new URL(route.request().url());
 		requests.push(url);
-		const isOlderPage = url.searchParams.has('cursor_id');
+		const isOlderPage = url.searchParams.has('cursor.id');
 		await route.fulfill({
 			status: 200,
 			contentType: 'application/json',
@@ -336,6 +336,30 @@ test.describe('chat thread', () => {
 		).toHaveCount(0);
 	});
 
+	test('reads the thread up to the newest message on open', async ({
+		page,
+		socket,
+	}) => {
+		await mockThread(page);
+		const reads: unknown[] = [];
+		await page.route(`**/api/v1/threads/${THREAD_ID}/read`, async (route) => {
+			reads.push(route.request().postDataJSON());
+			await route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: '{}',
+			});
+		});
+		await openChat(page, socket);
+
+		// history messages carry no thread id, so the read goes through the thread
+		await expect
+			.poll(() => reads)
+			.toContainEqual({
+				id: 'msg-3',
+			});
+	});
+
 	test.describe('between colleagues', () => {
 		const internalMembers = [
 			SIGNED_IN_AGENT,
@@ -411,7 +435,10 @@ test.describe('chat thread', () => {
 		await expect(composerField(page)).toHaveValue('');
 	});
 
-	test('keeps the text when sending fails', async ({ page, socket }) => {
+	test('keeps a failed message in the history and clears the field', async ({
+		page,
+		socket,
+	}) => {
 		await mockThread(page, {
 			sendStatus: 500,
 		});
@@ -420,8 +447,56 @@ test.describe('chat thread', () => {
 		await composerField(page).fill('Will this go through?');
 		await composerField(page).press('Enter');
 
+		await expect(
+			page.locator('.chat-history').getByText('Will this go through?'),
+		).toBeVisible();
 		await expect(composerField(page)).toBeEnabled();
-		await expect(composerField(page)).toHaveValue('Will this go through?');
+		await expect(composerField(page)).toHaveValue('');
+	});
+
+	test('sends a failed message once more on Retry', async ({
+		page,
+		socket,
+	}) => {
+		await mockThread(page, {
+			sendStatus: 500,
+		});
+		await openChat(page, socket);
+
+		await composerField(page).fill('Will this go through?');
+		await composerField(page).press('Enter');
+		const bubble = page.locator('.chat-message').filter({
+			hasText: 'Will this go through?',
+		});
+		await expect(bubble.locator('.message-failure')).toContainText('Not sent');
+
+		const sends: unknown[] = [];
+		await page.route('**/api/v1/messages/text', async (route) => {
+			sends.push(route.request().postDataJSON());
+			await route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify({
+					id: 'msg-sent',
+				}),
+			});
+		});
+		await bubble
+			.getByRole('button', {
+				name: 'Retry',
+			})
+			.click();
+
+		await expect(bubble.locator('.message-failure')).toHaveCount(0);
+		await expect(bubble.locator('.message-status--sending')).toHaveCount(0);
+		await expect(page.locator('.chat-message')).toHaveCount(
+			HISTORY.filter(({ system }) => !system).length + 1,
+		);
+		expect(sends).toEqual([
+			expect.objectContaining({
+				body: 'Will this go through?',
+			}),
+		]);
 	});
 
 	test('loads older messages at the top and keeps the reading position', async ({
@@ -462,9 +537,8 @@ test.describe('chat thread', () => {
 		).toBeAttached();
 		await expect
 			.poll(() =>
-				requests.some(
-					(url) => url.searchParams.get('cursor_id') === 'cursor-older',
-				),
+				// the page before the oldest message shown
+				requests.some((url) => url.searchParams.get('cursor.id') === 'bulk-11'),
 			)
 			.toBe(true);
 		await expect(page.locator('.chat-history__sentinel')).toHaveCount(0);
@@ -630,9 +704,12 @@ test.describe('chat thread', () => {
 			await snooze.click();
 
 			await expect(snooze).toHaveCount(0);
-			expect(calls).toEqual([
-				'POST',
-			]);
+			// the button leaves at once (optimistic); the request follows
+			await expect
+				.poll(() => calls)
+				.toEqual([
+					'POST',
+				]);
 			await expect(page.locator('.chat-history')).toBeVisible();
 			await expect(listTab(page, 'Snoozed').locator('.wt-badge')).toHaveText(
 				'1',

@@ -55,13 +55,18 @@ import { IconColor } from '@webitel/ui-sdk/enums';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { Call } from 'webitel-sdk';
+import { useCallTransferPopupStore } from '../../../../ui/call/modules/transfer/store/callTransferPopup';
+import { useHotkey } from '../../../../ui/hotkeys/composables/useHotkey';
+import { HotkeyAction } from '../../../../ui/hotkeys/enums/HotkeyAction.enum';
 import { useOffersStore } from '../../../../ui/notifications/modules/offers/store/offers';
 import TaskTopBar from '../../../../ui/task-top-bar/task-top-bar.vue';
 import TaskTopBarOfferActions from '../../../../ui/task-top-bar/task-top-bar-offer-actions.vue';
 import PostProcessingTimer from '../../../processing/components/post-processing-timer.vue';
 import { useProcessingStore } from '../../../processing/store/processing';
+import { canTransferCall } from '../../scripts/canTransferCall';
 import { isActiveCall } from '../../scripts/isActiveCall';
 import { toActiveCallContent } from '../../scripts/toActiveCallContent';
+import { useCallsStore } from '../../store/calls';
 import CallTopBarActions from './call-top-bar-actions.vue';
 
 const props = defineProps<{
@@ -74,6 +79,8 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const offersStore = useOffersStore();
+const callsStore = useCallsStore();
+const callTransferPopupStore = useCallTransferPopupStore();
 
 // Same identity as the dock's pill, masking included. The bar shows the number
 // alone (AC_13.01.01): the contact's name is the right panel's (US_13.06).
@@ -104,6 +111,34 @@ const postProcessingTask = computed(() => {
 	const { task } = props.call;
 	if (isConnected.value || !task) return null;
 	return useProcessingStore(task).isPostProcessing ? task : null;
+});
+
+/**
+ * @author Polina Sukhorukova
+ * The Call window's call is the hotkey target for every call hotkey, whichever
+ * call is live: the bar takes them all while it is on screen and does what its
+ * buttons do. Alt+E declines while the call is still an offer. Once the call has
+ * hung up there is nothing to act on, and the press is not passed on to the live
+ * call (ADR-0033)
+ * [WS-164](https://webitel.atlassian.net/browse/WS-164) [NWS][FE] Додати Hotkey у Новий воркспейс
+ */
+useHotkey(HotkeyAction.End, () => {
+	if (isOffered.value) offersStore.decline(props.call.id);
+	else if (isConnected.value) callsStore.hangup(props.call.id);
+});
+useHotkey(HotkeyAction.ToggleMute, () => {
+	if (isConnected.value) callsStore.toggleMute(props.call.id);
+});
+useHotkey(HotkeyAction.ToggleHold, () => {
+	if (isConnected.value) callsStore.toggleHold(props.call.id);
+});
+// toggles, like cc-workspaces: a popup open for any call is closed
+useHotkey(HotkeyAction.ToggleTransfer, () => {
+	if (callTransferPopupStore.isOpenTransferPopup) {
+		callTransferPopupStore.close();
+	} else if (canTransferCall(props.call)) {
+		callTransferPopupStore.open(props.call.id);
+	}
 });
 </script>
 

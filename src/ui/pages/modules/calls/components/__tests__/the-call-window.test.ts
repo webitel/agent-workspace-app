@@ -56,6 +56,19 @@ vi.mock(
 );
 
 vi.mock(
+	'../../../../../../features/processing/components/the-reporting.vue',
+	() => ({
+		default: {
+			name: 'TheReporting',
+			props: [
+				'task',
+			],
+			template: '<div class="reporting-stub" />',
+		},
+	}),
+);
+
+vi.mock(
 	'../../../../../../features/calls/modules/info/components/call-info/call-info.vue',
 	() => ({
 		default: {
@@ -114,10 +127,15 @@ function makeTask({ withForm = false, state = 'bridged' } = {}) {
 	});
 }
 
-function makeCall(id: string, task: ReturnType<typeof makeTask> | null) {
+function makeCall(
+	id: string,
+	task: ReturnType<typeof makeTask> | null,
+	{ allowReporting = false } = {},
+) {
 	return reactive({
 		id,
 		task,
+		allowReporting,
 	});
 }
 
@@ -136,7 +154,6 @@ const mountWindow = () =>
 type StripTab = {
 	value: string;
 	text: string;
-	disabled?: boolean;
 };
 
 const tabsOf = (wrapper: ReturnType<typeof mountWindow>) =>
@@ -165,6 +182,9 @@ const selectTab = async (
 const showsForm = (wrapper: ReturnType<typeof mountWindow>) =>
 	wrapper.find('.processing-form-stub').exists();
 
+const showsReporting = (wrapper: ReturnType<typeof mountWindow>) =>
+	wrapper.find('.reporting-stub').exists();
+
 describe('the-call-window', () => {
 	beforeEach(() => {
 		route.params.callId = 'call-1';
@@ -188,10 +208,6 @@ describe('the-call-window', () => {
 
 		expect(tabValues(wrapper)).toEqual([
 			'info',
-			'interaction',
-			'screenshots',
-			'contact',
-			'iframe',
 		]);
 		const info = wrapper.findComponent({
 			name: 'CallInfo',
@@ -226,10 +242,6 @@ describe('the-call-window', () => {
 		expect(tabsOf(wrapper).map((tab) => tab.text)).toEqual([
 			'ui.processing.postProcessing.title',
 			'ui.reusable.info',
-			'ui.reusable.interactions',
-			'objects.screenshots',
-			'objects.contact',
-			'ui.pages.calls.tabs.iframe',
 		]);
 	});
 
@@ -240,10 +252,6 @@ describe('the-call-window', () => {
 
 		expect(tabValues(wrapper)).toEqual([
 			'info',
-			'interaction',
-			'screenshots',
-			'contact',
-			'iframe',
 		]);
 		expect(wrapper.find('.info-stub').exists()).toBe(true);
 	});
@@ -254,30 +262,20 @@ describe('the-call-window', () => {
 		expect(wrapper.find('.the-call-window').exists()).toBe(false);
 	});
 
-	it('marks the tabs whose content is not built yet as disabled, and ignores selecting them', async () => {
-		callsById['call-1'] = makeCall('call-1', makeTask());
+	it('lists only Post-processing and Info, with no placeholders for tabs not built yet', () => {
+		callsById['call-1'] = makeCall(
+			'call-1',
+			makeTask({
+				withForm: true,
+			}),
+		);
+
 		const wrapper = mountWindow();
 
-		expect(
-			tabsOf(wrapper)
-				.filter((tab) => tab.disabled)
-				.map((tab) => tab.value),
-		).toEqual([
-			'interaction',
-			'screenshots',
-			'contact',
-			'iframe',
+		expect(tabValues(wrapper)).toEqual([
+			'processing',
+			'info',
 		]);
-
-		for (const value of [
-			'interaction',
-			'screenshots',
-			'contact',
-			'iframe',
-		]) {
-			await selectTab(wrapper, value);
-			expect(wrapper.find('.info-stub').exists()).toBe(true);
-		}
 	});
 
 	it('adds the post-processing tab when a form arrives mid-call, without switching to it', async () => {
@@ -292,10 +290,6 @@ describe('the-call-window', () => {
 		expect(tabValues(wrapper)).toEqual([
 			'processing',
 			'info',
-			'interaction',
-			'screenshots',
-			'contact',
-			'iframe',
 		]);
 		expect(showsForm(wrapper)).toBe(false);
 
@@ -363,5 +357,93 @@ describe('the-call-window', () => {
 		expect(showsForm(wrapper)).toBe(false);
 		expect(wrapper.find('.info-stub').exists()).toBe(true);
 		expect(tabValues(wrapper)).not.toContain('processing');
+	});
+
+	describe('Reporting (a queue with post-processing and no form)', () => {
+		it('adds the post-processing tab once the call allows reporting, without switching to it', async () => {
+			const call = makeCall('call-1', makeTask());
+			callsById['call-1'] = call;
+			const wrapper = mountWindow();
+			expect(tabValues(wrapper)).not.toContain('processing');
+
+			call.allowReporting = true;
+			await nextTick();
+
+			expect(tabValues(wrapper)[0]).toBe('processing');
+			expect(showsReporting(wrapper)).toBe(false);
+
+			await selectTab(wrapper, 'processing');
+			expect(showsReporting(wrapper)).toBe(true);
+			expect(
+				wrapper
+					.findComponent({
+						name: 'TheReporting',
+					})
+					.props('task'),
+			).toStrictEqual(call.task);
+		});
+
+		it('switches to Reporting when the call hangs up', async () => {
+			const task = makeTask();
+			callsById['call-1'] = makeCall('call-1', task, {
+				allowReporting: true,
+			});
+			const wrapper = mountWindow();
+			expect(showsReporting(wrapper)).toBe(false);
+
+			task.state = 'processing';
+			await nextTick();
+
+			expect(showsReporting(wrapper)).toBe(true);
+		});
+
+		it('opens a call already in post-processing on Reporting', () => {
+			callsById['call-1'] = makeCall(
+				'call-1',
+				makeTask({
+					state: 'processing',
+				}),
+				{
+					allowReporting: true,
+				},
+			);
+
+			const wrapper = mountWindow();
+
+			expect(showsReporting(wrapper)).toBe(true);
+		});
+
+		it('waits for the form of a queue with a schema rather than offering Reporting', () => {
+			const task = makeTask({
+				state: 'processing',
+			});
+			task.hasForm = true;
+			callsById['call-1'] = makeCall('call-1', task, {
+				allowReporting: true,
+			});
+
+			const wrapper = mountWindow();
+
+			expect(tabValues(wrapper)).not.toContain('processing');
+			expect(showsReporting(wrapper)).toBe(false);
+		});
+
+		it('shows the form instead of Reporting when the call has one', () => {
+			callsById['call-1'] = makeCall(
+				'call-1',
+				makeTask({
+					withForm: true,
+					state: 'processing',
+				}),
+				{
+					allowReporting: true,
+				},
+			);
+
+			const wrapper = mountWindow();
+
+			expect(showsForm(wrapper)).toBe(true);
+			expect(showsReporting(wrapper)).toBe(false);
+		});
 	});
 });

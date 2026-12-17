@@ -18,9 +18,16 @@ type ModelValue = InstanceType<
 	typeof import('@webitel/ui-sdk/components').WtDatepicker
 >['$props']['modelValue'];
 
+/**
+ * @author Oleksandr Palonnyi
+ * Typed as what the field takes, not as `ModelValue`: ui-sdk types the
+ * datepicker's model as `(Date | Date[]) & number`, which no value satisfies,
+ * so Reporting could not pass its epoch ms through a typed template.
+ * [WS-205](https://webitel.atlassian.net/browse/WS-205) [FE][NWS] Не відображається вкладка Post-processing, якщо в черзі увімкнено постобробку без схеми постобробки
+ */
 const props = defineProps<{
 	// backend may also send the string sentinel 'now'
-	modelValue?: ModelValue | string;
+	modelValue?: number | string | null;
 }>();
 
 const emit = defineEmits<{

@@ -9,7 +9,7 @@ import { hotkeyActionByCode } from '../mappings/hotkeyBindings';
  * and the OS. A key held down repeats its keydown, which would toggle what it
  * toggles over and over, so only the first one counts. A key pressed while an
  * IME composes text belongs to the composition
- * [WS-164](https://webitel.atlassian.net/browse/WS-164)
+ * [WS-164](https://webitel.atlassian.net/browse/WS-164) [NWS][FE] Додати Hotkey у Новий воркспейс
  */
 export function getHotkeyAction(
 	event: KeyboardEvent,

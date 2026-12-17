@@ -1,6 +1,6 @@
 import { createTestingPinia } from '@pinia/testing';
-import { mount } from '@vue/test-utils';
-import { describe, expect, it, vi } from 'vitest';
+import { enableAutoUnmount, mount } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nextTick, reactive } from 'vue';
 import type { Call } from 'webitel-sdk';
 
@@ -27,9 +27,26 @@ vi.mock('../../../../../app/locale/i18n', () => ({
 	},
 }));
 
+import { useCallTransferPopupStore } from '../../../../../ui/call/modules/transfer/store/callTransferPopup';
 import { useOffersStore } from '../../../../../ui/notifications/modules/offers/store/offers';
 import type { Offer } from '../../../../../ui/notifications/modules/offers/types/Offer.types';
+import { useCallsStore } from '../../../store/calls';
 import CallTopBar from '../call-top-bar.vue';
+
+// a bar left mounted would stay subscribed to the hotkeys of the next test
+enableAutoUnmount(afterEach);
+
+// not bubbling: the hotkeys listen in the capture phase, and the offer sounds'
+// unlock-on-first-key listener, which jsdom has no AudioContext for, does not
+const pressAlt = (code: string) => {
+	const event = new KeyboardEvent('keydown', {
+		code,
+		altKey: true,
+		cancelable: true,
+	});
+	document.body.dispatchEvent(event);
+	return event;
+};
 
 let nextTaskId = 1;
 
@@ -271,6 +288,114 @@ describe('call-top-bar', () => {
 			await bar.find('.decline').trigger('click');
 
 			expect(decline).toHaveBeenCalledWith('call-1');
+		});
+
+		it('declines the offer on Alt+E, without hanging anything up', async () => {
+			await mountOfferedBar();
+			const decline = vi
+				.spyOn(useOffersStore(), 'decline')
+				.mockResolvedValue(undefined);
+			const hangup = vi
+				.spyOn(useCallsStore(), 'hangup')
+				.mockResolvedValue(undefined);
+
+			pressAlt('KeyE');
+
+			expect(decline).toHaveBeenCalledWith('call-1');
+			expect(hangup).not.toHaveBeenCalled();
+		});
+
+		it('leaves mute, hold and transfer alone', async () => {
+			await mountOfferedBar();
+			const calls = useCallsStore();
+			const toggleMute = vi
+				.spyOn(calls, 'toggleMute')
+				.mockResolvedValue(undefined);
+			const toggleHold = vi
+				.spyOn(calls, 'toggleHold')
+				.mockResolvedValue(undefined);
+
+			pressAlt('KeyM');
+			pressAlt('KeyH');
+			pressAlt('KeyT');
+
+			expect(toggleMute).not.toHaveBeenCalled();
+			expect(toggleHold).not.toHaveBeenCalled();
+			expect(useCallTransferPopupStore().isOpenTransferPopup).toBe(false);
+		});
+	});
+
+	describe('hotkeys (WS-164)', () => {
+		it('hangs up the connected call on Alt+E', () => {
+			mountBar(buildCall());
+			const hangup = vi
+				.spyOn(useCallsStore(), 'hangup')
+				.mockResolvedValue(undefined);
+
+			pressAlt('KeyE');
+
+			expect(hangup).toHaveBeenCalledWith('call-1');
+		});
+
+		it('toggles mute on Alt+M and hold on Alt+H', () => {
+			mountBar(buildCall());
+			const calls = useCallsStore();
+			const toggleMute = vi
+				.spyOn(calls, 'toggleMute')
+				.mockResolvedValue(undefined);
+			const toggleHold = vi
+				.spyOn(calls, 'toggleHold')
+				.mockResolvedValue(undefined);
+
+			pressAlt('KeyM');
+			pressAlt('KeyH');
+
+			expect(toggleMute).toHaveBeenCalledWith('call-1');
+			expect(toggleHold).toHaveBeenCalledWith('call-1');
+		});
+
+		it('opens the transfer popup on Alt+T and closes it on the next', () => {
+			mountBar(
+				buildCall({
+					allowTransfer: true,
+				}),
+			);
+			const popup = useCallTransferPopupStore();
+
+			pressAlt('KeyT');
+			expect(popup.transferCallId).toBe('call-1');
+
+			pressAlt('KeyT');
+			expect(popup.isOpenTransferPopup).toBe(false);
+		});
+
+		it('does not open the transfer popup for a call that may not be transferred', () => {
+			mountBar(
+				buildCall({
+					allowTransfer: false,
+				}),
+			);
+
+			pressAlt('KeyT');
+
+			expect(useCallTransferPopupStore().isOpenTransferPopup).toBe(false);
+		});
+
+		it('keeps the press once hung up, with nothing to act on', () => {
+			mountBar(
+				buildCall({
+					hangupAt: 2,
+				}),
+			);
+			const hangup = vi
+				.spyOn(useCallsStore(), 'hangup')
+				.mockResolvedValue(undefined);
+
+			const event = pressAlt('KeyE');
+
+			expect(hangup).not.toHaveBeenCalled();
+			// taken, so it never reaches the live call in the dock
+			expect(event.defaultPrevented).toBe(true);
 		});
 	});
 

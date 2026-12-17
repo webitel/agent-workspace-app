@@ -37,6 +37,10 @@ export default {
 				runFlowSuccess: 'Esquema lanzado con éxito',
 				runFlowError: 'Error al ejecutar el esquema',
 			},
+			connectionQuality: {
+				low: 'Se detectó una baja calidad de red durante la llamada',
+				medium: 'Se detectaron retrasos de red durante la llamada',
+			},
 		},
 		reusable: {
 			run: 'Ejecutar',
@@ -62,6 +66,11 @@ export default {
 				title: 'Posprocesamiento',
 				extend: 'Ampliar el posprocesamiento',
 				extensionsLeft: 'Ampliaciones restantes: {count}',
+			},
+			reporting: {
+				isSuccess: '¿Fue exitosa esta tarea?',
+				nextDistributeAtTitle: '¿Programar próxima tarea?',
+				nextDistributeAt: 'Hora de la próxima tarea',
 			},
 		},
 		variables: {

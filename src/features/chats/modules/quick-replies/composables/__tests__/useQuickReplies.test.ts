@@ -1,0 +1,116 @@
+import { describe, expect, it, vi } from 'vitest';
+import { nextTick, ref } from 'vue';
+
+import { useQuickReplies } from '../useQuickReplies';
+
+const setup = (initialDraft = '') => {
+	const draft = ref(initialDraft);
+	const focus = vi.fn();
+	const onOpen = vi.fn();
+	const quickReplies = useQuickReplies({
+		draft,
+		variables: () => ({
+			name: 'Emily',
+		}),
+		onOpen,
+	});
+	return {
+		draft,
+		focus,
+		onOpen,
+		quickReplies,
+	};
+};
+
+describe('useQuickReplies', () => {
+	it('searches what is typed after the draft it was opened on', () => {
+		const { draft, focus, quickReplies } = setup('Добрий день,');
+
+		quickReplies.open(focus);
+		draft.value = 'Добрий день, дяк';
+
+		expect(quickReplies.search.value).toBe('дяк');
+	});
+
+	it('searches nothing while closed', () => {
+		const { quickReplies } = setup('дяк');
+
+		expect(quickReplies.search.value).toBe('');
+	});
+
+	it('focuses the composer and tells the host on opening', () => {
+		const { focus, onOpen, quickReplies } = setup();
+
+		quickReplies.open(focus);
+
+		expect(quickReplies.isOpen.value).toBe(true);
+		expect(focus).toHaveBeenCalledOnce();
+		expect(onOpen).toHaveBeenCalledOnce();
+	});
+
+	it('adds a filled reply to the draft it was opened on, dropping the search', async () => {
+		const { draft, focus, quickReplies } = setup('Добрий день,');
+
+		quickReplies.open(focus);
+		draft.value = 'Добрий день, дяк';
+		focus.mockClear();
+		// biome-ignore lint/suspicious/noTemplateCurlyInString: a quick reply's own placeholder
+		quickReplies.pick('Дякуємо, ${name}!');
+
+		expect(draft.value).toBe('Добрий день, Дякуємо, Emily!');
+		expect(quickReplies.isOpen.value).toBe(false);
+		await nextTick();
+		expect(focus).toHaveBeenCalledOnce();
+	});
+
+	it('puts the reply alone in a draft opened empty', () => {
+		const { draft, focus, quickReplies } = setup();
+
+		quickReplies.open(focus);
+		draft.value = 'дяк';
+		quickReplies.pick('Дякуємо за звернення!');
+
+		expect(draft.value).toBe('Дякуємо за звернення!');
+	});
+
+	it('adds nothing, not even a space, for an empty reply', () => {
+		const { draft, focus, quickReplies } = setup('Добрий день,');
+
+		quickReplies.open(focus);
+		draft.value = 'Добрий день, дяк';
+		quickReplies.pick('');
+
+		expect(draft.value).toBe('Добрий день,');
+	});
+
+	it('leaves the field as it reads when closed without a pick', () => {
+		const { draft, focus, quickReplies } = setup('Добрий день,');
+
+		quickReplies.open(focus);
+		draft.value = 'Добрий день, дяк';
+		quickReplies.close();
+
+		expect(draft.value).toBe('Добрий день, дяк');
+		expect(quickReplies.isOpen.value).toBe(false);
+	});
+
+	it('toggles open and closed', () => {
+		const { focus, quickReplies } = setup();
+
+		quickReplies.toggle(focus);
+		expect(quickReplies.isOpen.value).toBe(true);
+		quickReplies.toggle(focus);
+		expect(quickReplies.isOpen.value).toBe(false);
+	});
+
+	it('drops the list on reset without refocusing the composer', () => {
+		const { focus, quickReplies } = setup();
+
+		quickReplies.open(focus);
+		focus.mockClear();
+		quickReplies.reset();
+
+		expect(quickReplies.isOpen.value).toBe(false);
+		expect(focus).not.toHaveBeenCalled();
+	});
+});
