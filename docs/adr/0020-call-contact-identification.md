@@ -1,14 +1,14 @@
-# 17. A call's contact is its linked one, otherwise the contacts its number finds; the only match is linked at once
+# 20. A call's contact is its linked one, otherwise the contacts its number finds; the only match is linked at once
 
 Date: 2026-11-13
 
 ## Status
 
-Accepted, recorded after the fact. Implemented in
+Accepted. Implemented in
 [WS-80](https://webitel.atlassian.net/browse/WS-80) (US_07.05, calls); found
 contacts shown from the search's answer in
 [WS-186](https://webitel.atlassian.net/browse/WS-186). Selecting one of several
-found contacts is ADR-0013, which made `useCallContact` the one owner of this
+found contacts is ADR-0013, which makes `useCallContact` the one owner of this
 logic. The number search is reused by the table pages' panels (ADR-0014,
 ADR-0015, Missed).
 
@@ -24,7 +24,7 @@ queue, by another agent, or by an earlier `setContact`. A transferred call may
 carry no contact of its own while the call it is bridged to does. Otherwise
 the client has to be found by the number.
 
-The backend needed no changes for this. Contacts are searched with
+The backend needs no changes for this. Contacts are searched with
 `GET /contacts?qin=phones&q=<number>`; for US_16.03 the backend pointed out that
 `q==+E.164` gives an exact match.
 
@@ -48,7 +48,8 @@ except `groups`.
 transferred call, the contact of the call it is bridged to (`bridgedId`). It
 is loaded by its id (`ContactsAPI.get`), with a loader, unless it is one of the
 contacts the panel already holds: the only match it has just linked, the one the
-agent selected, or a found contact someone else linked. That one is shown at
+agent selected, one created in the panel (ADR-0032), or a found contact someone
+else linked. That one is shown at
 once, with no request and no loader, so the socket event that links it changes
 nothing on screen.
 
@@ -57,7 +58,8 @@ they are separate socket messages, handled as they come. So the panel looks the
 linked contact up in every contact it holds, not only the shown ones: the agent
 search's result, the identified contacts, and the contacts the number search
 found while the only one of them is still being linked
-(`identifyCallContact`'s `onFound`, not shown until the link succeeds). An event
+(`identifyCallContact`'s `onFound`, not shown until the link succeeds), and the
+contact `selectContact` is linking. An event
 that comes first finds the contact there and loads nothing.
 
 **Otherwise the number is searched in the contacts' phones**: `call.displayNumber`,
@@ -69,7 +71,7 @@ the same loose match as `cc-workspaces`, not the exact `q==+E.164`. A call with
 The search asks for the fields the contact card shows, with `id` to link a
 contact (`CONTACT_FIELDS`), and the panel keeps the contacts, not their ids.
 Switching between several found contacts makes no request and shows no loader.
-The agent's own search (ADR-0013) asks for the same fields. The contact card
+The agent's own search (ADR-0035) asks for the same fields. The contact card
 only renders a contact it is given; `contact-card-by-id` loads one known only by
 its id, for the table pages' panels.
 
@@ -98,8 +100,8 @@ error), the block shows neither a card nor the Unknown contact card in its place
 (`isLinkedContactUnavailable`): the call has a contact, and showing it as
 unknown would lead the agent to CREATE a duplicate. The search and the row of
 actions stay, as for any linked contact; `@webitel/api-services` notifies the
-agent of the failure. The agent's search shows its result over it, and Cancel
-brings it back.
+agent of the failure. The agent's search shows its result over it, and
+clearing the query brings it back (ADR-0035).
 
 **A hidden contact is neither searched for nor shown.** With the call's
 `hideContact` or the `WbtHideContact` system setting on, the contact block is
@@ -112,7 +114,8 @@ the newest request may write its result.
 
 **It lives in the calls feature, not in the panel.** `features/calls/modules/contact`
 holds everything about a call's contact: `getCallContactId`,
-`identifyCallContact`, `findContactsByNumber`, `CONTACT_FIELDS`, and
+`identifyCallContact`, `findContactsByNumber`, `createContactReloader`,
+`CONTACT_FIELDS`, and
 `useCallContact`, which the call panel uses. The panel only renders the result. The incoming call's offer
 card, which will need a call's contacts too, is meant to use the same module.
 
@@ -144,9 +147,9 @@ card, which will need a call's contacts too, is meant to use the same module.
   still hold the old one, so switching away and back would lose what was added.
 - **The `getList` default fields.** The card would show no groups for a found
   contact, but would for the same contact once it is linked and loaded by id.
-- **Identification inside the panel component.** Kept out of it in review: it
-  is the call's logic, and the offer card and later actions (selecting, linking
-  a created contact) need the same state.
+- **Identification inside the panel component.** It is the call's logic, and
+  the offer card and the panel's other actions (selecting, linking a created
+  contact) need the same state.
 
 ## Consequences
 

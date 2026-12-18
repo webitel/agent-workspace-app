@@ -13,19 +13,18 @@ How a row's last message and unread count are read is
 ## Context
 
 WS-55 asks for the left panel's Active tab to page on scroll, search by name and
-narrow to unread chats. The chat backend now answers each of those for its own
+narrow to unread chats. The chat backend answers each of those for its own
 thread list: `GET /v1/threads` pages (`page`, `size`, `next`), searches (`q`) and
 filters on unread (`unread=true`), and each thread carries `unreadCount`. The
-chats table in the central panel already reads from that endpoint.
+chats table in the central panel reads from that endpoint.
 
 That raised the question this record settles: should the left panel be built from
 those threads instead of the call-center task feed (`chatTaskList`)?
 
-It was built that way once, as a trial, and the product owner's answer on WS-55
-is that the left Active panel holds **only active call-center chats**, and that
-snoozed ones live on the Snoozed tab and nowhere else. A thread list also holds
-internal chats, which have a thread and no task. They are reached from the chats
-table, not from the left panel.
+The product owner's answer on WS-55 is that the left Active panel holds **only
+active call-center chats**, and that snoozed ones live on the Snoozed tab and
+nowhere else. A thread list also holds internal chats, which have a thread and
+no task. They are reached from the chats table, not from the left panel.
 
 ## Decision
 
@@ -52,8 +51,8 @@ whatever the search or the filter leaves showing.
 
 ## Considered options
 
-- **Rows from `GET /v1/threads`.** Built as a trial. It lists internal chats in
-  the left panel, which the product owner rules out, and filtering the threads
+- **Rows from `GET /v1/threads`.** It lists internal chats in the left panel,
+  which the product owner rules out, and filtering the threads
   down to those that have a task by hand leaves each page part hidden, so counts
   and paging are inexact. It also changes what a chat with no task opens as.
   Rejected.
@@ -61,9 +60,8 @@ whatever the search or the filter leaves showing.
   that restarts from zero on every load reads as fact (ADR-0001). Rejected for the
   backend's own.
 - **A window over the feed** (twenty chats, growing on scroll), to bound the
-  history requests. Built as a trial and dropped: the feed is whole, so paging it
-  only hides chats the agent has, and the call-center list is not paged.
-  Rejected.
+  history requests. The feed is whole, so paging it only hides chats the agent
+  has, and the call-center list is not paged. Rejected.
 
 ## Consequences
 

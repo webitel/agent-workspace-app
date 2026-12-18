@@ -5,7 +5,7 @@ Date: 2026-11-11
 ## Status
 
 Accepted. Implemented by [WS-95](https://webitel.atlassian.net/browse/WS-95).
-Bridging is built since, see [ADR-0018](0018-bridge-is-offered-from-the-live-call.md).
+Bridging: [ADR-0018](0018-bridge-is-offered-from-the-live-call.md).
 Cancelling a Consult call is not built (see Consequences).
 
 ## Context
@@ -36,7 +36,9 @@ specific is needed: it is an Active call like any other.
 
 **The original is held by the app, not the SDK.** `processTransferAgent` only
 sends `call_to_queue`. `consultTransferToAgent` holds the original first, unless
-it is already held. A hold that fails stops the consult (`holdToggleFailed`).
+it is already held. A Consult transfer to a queue (`consultTransferToQueue`,
+`processTransferQueue`) holds it the same way. A hold that fails stops the
+consult (`holdToggleFailed`).
 A refused consult raises `transferFailed` and leaves the original on hold: the
 agent resumes it by hand, since nothing here knows the consult never started.
 
@@ -69,10 +71,9 @@ the original stays in the call list and nothing else would close it.
   a product decision.
 - `linkAttemptsToCalls` can adopt a ringing Consult call for a numpad attempt
   dialled at the same moment. Accepted risk, like the desk-phone one.
-- Bridging (`call.bridgeTo`) is not built, so there is no bridge icon yet. It is
-  AC_14.02.07, a feature for any two Active calls, and it needs no consult-
-  specific code: the derivation stays. Until it exists the agent ends the consult
-  with Hangup and resumes the original by hand. The spec does not say which two
-  calls Connect joins when there are more than two Active calls.
+- Bridging (`call.bridgeTo`, AC_14.02.07) is a feature for any two Active calls
+  and needs no consult-specific code: the agent bridges from the answered
+  Consult call to the held original (ADR-0018). Without bridging, the agent ends
+  the consult with Hangup and resumes the original by hand.
 - The spec has no "cancel consult" either: the modal's Cancel only closes it. The
   agent abandons a consult with Hangup.

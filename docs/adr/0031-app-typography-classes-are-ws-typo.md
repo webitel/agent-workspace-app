@@ -9,13 +9,13 @@ Accepted, temporary. Supersedes [ADR-0024](0024-work-sans-typography-override.md
 
 ## Context
 
-ADR-0024 redefined the styleguide's `typo-*` classes by name with the Work Sans
+ADR-0024 redefines the styleguide's `typo-*` classes by name with the Work Sans
 values from the "New-WorkSpace" Figma file. Those classes are not only the app's:
 `@webitel/ui-sdk` components put them in their own templates (`wt-label` is
 `typo-subtitle-2`, the field of `wt-input-text` is `typo-body-1`). The Figma tokens
-of the same name have other sizes, so every library component was resized with
-them: `wt-label` went from 12px/500 to 16px/400, while the design keeps it at
-12px/500.
+of the same name have other sizes, so redefining the classes resizes every library
+component with them: `wt-label` goes from 12px/500 to 16px/400, while the design
+keeps it at 12px/500.
 
 ## Decision
 
@@ -52,9 +52,9 @@ The app uses `ws-typo-*` only, never a bare `typo-*`.
 
 ## Consequences
 
-- Text in `wt-*` components returns to the styleguide's sizes (for example the
-  field of `wt-input-text` to 14px/400) and each such screen needs checking
-  against its design.
+- Text in `wt-*` components has the styleguide's sizes (for example the field
+  of `wt-input-text` is 14px/400), and each such screen needs checking against
+  its design.
 - The tooltip, popover content and chip stay Montserrat until the app runs on a
   ui-sdk that no longer sets the font on them directly
   ([WS-210](https://webitel.atlassian.net/browse/WS-210), waiting on design).
@@ -62,7 +62,7 @@ The app uses `ws-typo-*` only, never a bare `typo-*`.
   check that follows it. Those rules are outside any layer,
   so `wt-typography` cannot override them, and the app does not add an unlayered
   override of its own.
-- PrimeVue tokens and the `WtTypography` enum are still not overridden, as in
+- PrimeVue tokens and the `WtTypography` enum are not overridden, as in
   ADR-0024.
 - When the styleguide ships the new tokens, this file goes and `ws-typo-*` are
   renamed to whatever the styleguide names them.

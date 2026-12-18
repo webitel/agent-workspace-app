@@ -10,13 +10,12 @@ Becomes Accepted once the open questions under Consequences are answered.
 
 ## Context
 
-The chat top bar had a disabled Transfer button held for the transfer flow
-(Е6). WS-48 makes it open a popup with two tabs, Agents and Bots, one search
-field above them, and a Transfer button for the picked row.
+The chat top bar holds a Transfer button for the transfer flow (Е6). WS-48
+has it open a popup with two tabs, Agents and Bots, one search field above
+them, and a Transfer button for the picked row.
 
-The call transfer popup (WS-95) already has an Agents tab built on a
-`createTableStore` (ADR-0016), with its own tab enum `TransferTab` in
-`ui/call/modules/transfer`.
+The call transfer popup (WS-95) has an Agents tab built on a
+`createTableStore` (ADR-0016), and a tab enum `TransferTab`.
 
 The chat backend offers two requests on a thread (WS-47):
 
@@ -37,9 +36,9 @@ a chat that goes into post-processing, or a switch to another chat, closes an
 open popup.
 
 **The Agents tab is the call popup's.** `transfer-agents-table.vue`, its store
-and its row type moved from `ui/call/modules/transfer` to `ui/transfer`, and
-both popups mount the same component. The tab enum `TransferTab` moved there
-too and gained `Bots`; the call popup gives `Bots` no transfer mode
+and its row type live in `ui/transfer`, and both popups mount the same
+component. The tab enum `TransferTab` lives there too and includes `Bots`; the
+call popup gives `Bots` no transfer mode
 (`TRANSFER_MODES_BY_TAB`) and never shows it. Every transfer table names its
 search filter `TransferFilterName.Search`.
 
@@ -51,7 +50,8 @@ subject is left out, because a bot joins the thread by them.
 **An agent takes the chat by a transfer, a bot by joining it.**
 `useChatTransfersStore` sends `transfer` with the user's contact for an
 agent, and `addMember` with the bot's issuer and subject for a bot, both as
-`ROLE_MEMBER`.
+`ROLE_MEMBER`. An agent row without a user has no contact to take the chat,
+so Transfer stays disabled for it.
 
 **The app ends the agent's task after either one** with `endChat(task)`, as
 the End chat button does (ADR-0005). The transfer has already gone through by
@@ -60,9 +60,9 @@ still closes. A failed transfer keeps the popup open with the picked row.
 
 ## Considered options
 
-- **A separate `ChatTransferTab` enum** for the chat popup. Built first and
-  replaced in review: the two popups list the same kinds of destination, and
-  one enum keeps the Agents tab one value in both.
+- **A separate `ChatTransferTab` enum** for the chat popup. Rejected: the two
+  popups list the same kinds of destination, and one enum keeps the Agents tab
+  one value in both.
 - **Leaving the task to the backend.** Rejected: nothing ends it, so the chat
   would stay in the agent's feed after it was handed over.
 - **A transfer for bots too.** Rejected: WS-47 names `AddMember` for bots.
@@ -73,12 +73,12 @@ still closes. A failed transfer keeps the popup open with the picked row.
   popup shows.
 - The agents list is the call popup's: it is not filtered by the chat channel
   and shows no channel states.
-- Open questions, each a `TODO WS-48-A*` in the code:
-  - **A2** — the `AddMember` body for a bot (`role`, `iss`), and whether the
-    agent should also leave the thread after the bot joins.
-  - **A3** — that `ThreadManagement_Transfer` takes `ROLE_MEMBER` and the
-    user id (not the agent id) as `sub`.
-  - **A4** — where a bot's description lives; it is read from
-    `metadata.description` for now.
-  - **A5** — whether the chat's agents list is the call's one, and whether it
-    needs channel states (Busy, Offering, Waiting…).
+- Open questions, each a known issue with a marker in the code (WS-48 A2–A5):
+  the `AddMember` body for a bot
+  ([KI-27](../../KNOWN_ISSUES.md#ki-27-the-addmember-body-for-a-bot-is-not-confirmed-ws-48-a2)),
+  the role and `sub` of an agent transfer
+  ([KI-28](../../KNOWN_ISSUES.md#ki-28-the-role-and-sub-of-an-agent-transfer-are-not-confirmed-ws-48-a3)),
+  where a bot's description lives
+  ([KI-29](../../KNOWN_ISSUES.md#ki-29-where-a-bots-description-lives-is-not-confirmed-ws-48-a4)),
+  and the chat's agents list
+  ([KI-30](../../KNOWN_ISSUES.md#ki-30-the-chats-agents-list-is-the-calls-ws-48-a5)).

@@ -10,9 +10,9 @@ Accepted. Implemented alongside
 ## Context
 
 A queue can have post-processing switched on without a processing form
-schema. Such a call carries no `task.form`, so the Call window, which showed
-the Post-processing tab only for a form, showed nothing: the agent could not
-finish before the deadline, and the task was released only when it passed
+schema. Such a call carries no `task.form`. A Call window that shows the
+Post-processing tab only for a form shows nothing for it: the agent cannot
+finish before the deadline, and the task is released only when it passes
 (WS-205). `cc-workspaces` shows **Reporting** in that case: success or failure,
 a description, and for a failed member call, when the client is tried next.
 It is sent with `task.reporting()` (`cc_reporting`).
@@ -38,7 +38,7 @@ untyped field the SDK does not read.
 goes as `nextDistributeAt`, in naive UTC (WTEL-8323): the backend reads that name,
 although the SDK's `Reporting` type names it `next_distribute_at`. It is sent
 only for a failure on a member call, which is all the form shows it for;
-`cc-workspaces` sent it whenever its switch was on.
+`cc-workspaces` sends it whenever its switch is on.
 
 **After sending, the agent can send again** (the button turns into Edit), as in
 `cc-workspaces`.
@@ -52,8 +52,8 @@ as they are.
 - **Show Reporting only in post-processing.** Rejected: the SDK allows it from
   the answer on, and `cc-workspaces` lets the agent fill it in during the call.
 - **Autosave a draft** (`task.reportingDraft()`), as `cc-workspaces` does for
-  calls. Left out of WS-205 to keep the fix to the missing tab; a later change
-  can add it on this store.
+  calls. Not done: WS-205 is scoped to the missing tab; a draft can be added on
+  this store.
 
 ## Consequences
 

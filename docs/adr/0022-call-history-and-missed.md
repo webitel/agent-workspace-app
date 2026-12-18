@@ -1,12 +1,13 @@
-# 19. Call history and Missed read one API module through `getListPost`; the period defaults to all time, worked out per request; History does not sort by Name
+# 22. Call history and Missed read one API module through `getListPost`; the period defaults to all time, worked out per request; Name is not sortable
 
 Date: 2026-11-13
 
 ## Status
 
-Accepted, recorded after the fact. Implemented in US_19.01 (History → Calls,
+Accepted. Implemented in US_19.01 (History → Calls,
 [WS-29](https://webitel.atlassian.net/browse/WS-29)) and US_12.01 (Calls →
-Missed, [WS-33](https://webitel.atlassian.net/browse/WS-33)).
+Missed, [WS-33](https://webitel.atlassian.net/browse/WS-33)), with
+[WS-188](https://webitel.atlassian.net/browse/WS-188) for Missed's Name column.
 
 ## Context
 
@@ -52,8 +53,9 @@ spec says.
 **Search is `q` with a trailing wildcard** (`starToSearch`), as the backend
 matches exactly otherwise.
 
-**History's Name column is not sorted.** No backend field orders rows the way
-the column reads. Date & Time and Duration sort on the server.
+**The Name column is not sorted, on History or on Missed.** No backend field
+orders rows the way the column reads. Date & Time and Duration sort on the
+server.
 
 **Call info is read on its own, for the main call.** The info popup asks
 `getListPost` for the one call `getMainCallId` gives, with `from: 0`, and
@@ -61,17 +63,16 @@ keeps `variables` and `form_fields` unconverted.
 
 ## Considered options
 
-- **`getList` (GET), as first built.** It cannot leave `variables` unconverted,
-  so variable columns would not match their keys.
-- **`AgentCallsAPI.getList` from the library**, asked about in review. It has
-  no `doNotConvertKeys`, pre-formats fields in its own list handler, and skips
-  parent legs by default.
+- **`getList` (GET).** It cannot leave `variables` unconverted, so variable
+  columns would not match their keys.
+- **`AgentCallsAPI.getList` from the library.** It has no `doNotConvertKeys`,
+  pre-formats fields in its own list handler, and skips parent legs by default.
 - **A module per page.** The two tables differ only in `missed`; two modules
   would repeat the field expansion, the period and the search.
 - **A default period as absolute dates in the filter** ("from the 1st of last
-  month", then "today", both tried with the BA). A saved `to` stops at the day
-  the tab was opened, so a tab left open overnight misses the new day's calls.
-  The final default matches `cc-workspaces`: everything up to the end of today.
+  month", or "today"). A saved `to` stops at the day the tab was opened, so a
+  tab left open overnight misses the new day's calls. The chosen default matches
+  `cc-workspaces`: everything up to the end of today.
 - **Sorting Name by `destination`**, the backend's suggestion. `destination`
   is the dialled number: the client's for an outbound call, the internal line
   for an inbound one. Sorted by it, the column would not be in the order it
@@ -81,10 +82,8 @@ keeps `variables` and `form_fields` unconverted.
 
 - With no filter, the first request covers the agent's whole history; only the
   page size bounds it.
-- Sorting History by Name needs a field from the backend that holds what the
-  column shows. Until then it stays off; asking for it is a backend question,
-  not a frontend one.
-- Missed's Name header is declared sortable, so sorting it asks the backend to
-  sort by `name`, the virtual field.
+- Sorting by Name needs a field from the backend that holds what the column
+  shows. Until then it stays off on both tables; asking for it is a backend
+  question, not a frontend one.
 - A cell that needs another API field has to add it to `VIRTUAL_FIELDS`, or
   the field is not requested and the cell renders empty.

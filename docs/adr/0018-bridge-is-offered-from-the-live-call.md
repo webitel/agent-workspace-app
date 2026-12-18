@@ -5,8 +5,8 @@ Date: 2026-11-16
 ## Status
 
 Accepted. Implemented by [WS-95](https://webitel.atlassian.net/browse/WS-95).
-Completes the bridging that [ADR-0017](0017-consult-call-is-derived.md) left
-unbuilt. Not yet confirmed end to end on a live instance (see Consequences).
+Bridges the Consult call of [ADR-0017](0017-consult-call-is-derived.md), among
+others. Not confirmed end to end on a live instance (see Consequences).
 
 ## Context
 
@@ -34,7 +34,8 @@ and the row's call.
 **The app closes nothing after a bridge.** The two connected calls stay active,
 a queue call goes on to its **Post-processing** like any ended call, and the
 windows follow the SDK call list. `bridgeCalls` only sends the request and
-reports a refusal (`bridgeFailed`).
+reports a refusal (`bridgeFailed`). The popup itself closes once the request is
+accepted, or when the call it was opened from ends.
 
 ## Considered options
 
@@ -50,7 +51,7 @@ reports a refusal (`bridgeFailed`).
   bridge from the live call does end to end. To check on a live call with BA
   against the old workspace. If the live call has to be held first, that is a
   change to `bridgeCalls`, not to the popup.
-- The icon is gone from a held call, so an agent who wants to bridge from it
-  has to resume it first.
-- The Call window's top bar has no bridge icon yet; bridging starts from the
-  call dock.
+- A held call has no icon, so an agent who wants to bridge from it has to
+  resume it first.
+- The Call window's top bar has no bridge icon; bridging starts from the call
+  dock.

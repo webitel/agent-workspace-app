@@ -13,9 +13,8 @@ An agent needs to move between Online, Pause and Offline from the header. Both
 transports can carry the change: `ui-sdk` ships `wt-cc-agent-status-select`,
 which renders the dropdown, loads pause causes and activity types, raises the
 popups for both, and writes the new status with
-`PATCH /call_center/agents/{id}/status`; the websocket session separately
-offers `online()` / `pause()` / `offline()`, already wrapped in this app's
-agent store.
+`PATCH /call_center/agents/{id}/status`; the websocket session's `Agent`
+separately offers `online()` / `pause()` / `offline()`.
 
 The display side is not symmetrical with the write side. The status shown comes
 off the websocket session — `agent.status` and `agent.lastStatusChange` on a
@@ -39,23 +38,22 @@ the new status. `initializeAgent` sends that subscription.
 
 ## Alternatives considered
 
-**Writing over the websocket instead**, using the store's existing
-`online()` / `pause()` / `offline()` wrappers, was built first and reversed.
-The appeal was a single channel for both directions. It cost more than it
-saved:
+**Writing over the websocket instead**, through the session's
+`online()` / `pause()` / `offline()`. The appeal is a single channel for both
+directions. It costs more than it saves:
 
 - `wt-cc-agent-status-select` performs the REST patch itself and takes no
-  injectable write, so using the websocket meant reimplementing its
+  injectable write, so using the websocket means reimplementing its
   orchestration here and exporting its popups from `_internals` — two copies of
   one flow, free to drift.
 - `cc_agent_pause` carries a single opaque `payload` and declares no shape, so
-  the cause and the agent's comment had to be mapped onto guessed field names.
+  the cause and the agent's comment would be mapped onto guessed field names.
   The REST body declares `payload` and `status_comment` outright.
 - `pause()` resolves with a `PauseNotAllowedError` rather than throwing it,
-  which is easy to miss and had to be handled by hand.
+  which is easy to miss and has to be handled by hand.
 
-Making the SDK component's write injectable would have kept one component and
-one channel, at the price of an SDK API change and a coordinated release. Worth
+**Making the SDK component's write injectable** keeps one component and one
+channel, at the price of an SDK API change and a coordinated release. Worth
 revisiting if a second app ever needs the websocket write.
 
 ## Consequences
@@ -68,8 +66,8 @@ The two directions differ, so the UI does not move until the server says so. A
 status change is not reflected optimistically; it appears when the
 `agent_status` frame lands. That is the desired behaviour — the header shows
 what the platform believes, not what was requested — but it makes the
-subscription load-bearing rather than an optimisation. If the status ever
-appears frozen again, check for `cc_agent_subscribe_status` on the wire first.
+subscription load-bearing rather than an optimisation. If the status appears
+frozen, check for `cc_agent_subscribe_status` on the wire first.
 
 `Agent.stateDuration` exists but is a plain getter, so it never re-renders; the
 elapsed time comes from a ticking clock in the wrapper instead.
