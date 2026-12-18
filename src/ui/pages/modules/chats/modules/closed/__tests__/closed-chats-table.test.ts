@@ -142,7 +142,8 @@ const mountTable = () =>
 	});
 
 const chat = {
-	id: '1',
+	id: 'period-1',
+	threadId: '1',
 	name: 'John Doe',
 	username: 'john',
 	thread: {

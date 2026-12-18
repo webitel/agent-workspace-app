@@ -20,7 +20,10 @@ import { findClientContact } from '../../../../../../../features/chats/scripts/f
  * membership period.
  */
 export interface ClosedChatRow {
+	/** the agent's membership period: SearchLeft lists one row per period */
 	id: string;
+	/** the thread the chat opens by */
+	threadId: string;
 	name: string;
 	username: string;
 	source?: string;
@@ -40,6 +43,7 @@ const toClosedChatRow = (
 
 	return {
 		id: thread.id ?? '',
+		threadId: thread.threadId || thread.id || '',
 		name: client?.name || client?.username || '',
 		username: client?.username ?? '',
 		source: thread.channel?.name || undefined,
@@ -75,8 +79,8 @@ const getList = async (params: Record<string, unknown> = {}) => {
 
 	const listResponseHandler = (items: WebitelImApiGatewayV1Thread[]) =>
 		items
-			.filter((thread) => !activeThreadIds.has(thread.id ?? ''))
-			.map(toClosedChatRow);
+			.map(toClosedChatRow)
+			.filter((row) => !activeThreadIds.has(row.threadId));
 
 	try {
 		// KNOWN-ISSUE(KI-20, WS-96): SearchLeft takes no search text
