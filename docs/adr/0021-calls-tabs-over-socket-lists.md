@@ -1,10 +1,10 @@
-# 18. The Offline and Self-assigned tabs are datalist tables over socket lists: Offline is read a page at a time and not polled, Self-assigned shows the SDK's own live array
+# 21. The Offline and Self-assigned tabs are datalist tables over socket lists: Offline is read a page at a time and not polled, Self-assigned shows the SDK's own live array
 
 Date: 2026-11-13
 
 ## Status
 
-Accepted, recorded after the fact. Implemented in
+Accepted. Implemented in
 [WS-34](https://webitel.atlassian.net/browse/WS-34) (US_12.02, Offline) and
 [WS-39](https://webitel.atlassian.net/browse/WS-39) (US_12.03, Self-assigned).
 What their rows do (calling, intercepting, the panel) is ADR-0014 and
@@ -62,15 +62,15 @@ session appears or changes.
 ## Considered options
 
 - **Re-reading the offline members on a timer**, as `cc-workspaces` did every
-  15 seconds. It was built (every loaded page re-read in one request, keeping
-  the scroll) and removed in review: no other table in the central area
+  15 seconds, with every loaded page re-read in one request to keep
+  the scroll. Rejected: no other table in the central area
   refreshes on a timer, and a table that appends pages would have to re-read
   all of them each time to stay correct.
 - **Copying `waitingListCalls` into the store**, as a REST reply would be.
   The copy stops following the socket: the SDK splices the original, and the
   store's copy never hears of it.
-- **A separate API module for Self-assigned**, as Offline has. Removed in
-  review: there is nothing to adapt beyond passing the query on, so the
+- **A separate API module for Self-assigned**, as Offline has. Rejected:
+  there is nothing to adapt beyond passing the query on, so the
   `getList` lives in the store.
 
 ## Consequences

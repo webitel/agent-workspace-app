@@ -1,10 +1,10 @@
-# 8. A call's Info tab shows the call's variables only, not merged like a chat's
+# 9. A call's Info tab shows the call's variables only, not merged like a chat's
 
 Date: 2026-10-22
 
 ## Status
 
-Accepted. To be implemented with
+Accepted. Implemented in
 [WS-91](https://webitel.atlassian.net/browse/WS-91).
 
 ## Context
@@ -50,4 +50,4 @@ Chats and calls differ on purpose: a reader comparing the two Info tabs should
 land here and on ADR-0006, not "fix" one to match the other.
 
 The incoming call's offer card shows the same set, so the agent sees one set of
-variables before and after accepting (ADR-0001, amendment of 2026-12-09).
+variables before and after accepting (ADR-0001).

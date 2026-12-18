@@ -67,6 +67,11 @@ export default {
 				extend: 'Keyingi ishlovni uzaytirish',
 				extensionsLeft: 'Qolgan uzaytirishlar: {count}',
 			},
+			reporting: {
+				isSuccess: 'Vazifa muvaffaqiyatli bajarildimi?',
+				nextDistributeAtTitle: 'Keyingi vazifani rejalashtirasizmi?',
+				nextDistributeAt: 'Keyingi vazifa vaqti',
+			},
 		},
 		variables: {
 			empty: "O'zgaruvchilar yo'q",

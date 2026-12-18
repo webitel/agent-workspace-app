@@ -83,7 +83,7 @@ async function mockLeftThreads(
 		});
 	});
 	await page.route(
-		(url) => url.pathname.endsWith('/api/v1/threads/left'),
+		(url) => url.pathname.endsWith('/api/im/v1/threads/left'),
 		async (route) => {
 			await route.fulfill({
 				status: 200,

@@ -22,6 +22,7 @@
 					:tabs="tabs"
 					@change="handleTabChange"
 				/>
+				<!-- KNOWN-ISSUE(KI-18): a chat without a task has no panel -->
 				<!-- the panel shows a chat with a task only (closed and internal chats come later) -->
 				<sidebar-toggle-btn v-if="task" />
 			</div>
@@ -116,6 +117,7 @@ const emptyText = computed(() => {
 	return '';
 });
 
+// KNOWN-ISSUE(KI-24, WS-100): the read can beat the recorded leave
 // Both empty states are final only until asked again: right after a chat turns
 // closed in place, the read can run before the backend has recorded the leave.
 function retryClosedChat() {
@@ -157,6 +159,8 @@ const tabs = computed<ChatWindowTabItem[]>(() => [
 		value: 'info',
 		text: t('ui.reusable.info'),
 	},
+	// KNOWN-ISSUE(KI-22, WS-100): no submitted forms for a left thread
+	// KNOWN-ISSUE(KI-14, WS-205): no form, no tab: chats get no Reporting
 	...(mode.value === 'closed'
 		? [
 				{

@@ -6,8 +6,8 @@ import { router } from '../../../app/router';
 import { useOffersStore } from '../../../ui/notifications/modules/offers/store/offers';
 import { OfferKind } from '../../../ui/notifications/modules/offers/types/Offer.types';
 import { useChatsSocket } from '../composables/useChatsSocket';
+import { useChatSnoozedStore } from '../modules/chat-previews-list/modules/tabs/store/chat-snoozed';
 import { disposeClosedChat } from '../modules/closed/store/closed-chat';
-import { useChatSnoozedStore } from '../modules/previews/store/chat-snoozed';
 import { isChatTask } from '../scripts/isChatTask';
 import { isIncomingChatOffer } from '../scripts/isIncomingChatOffer';
 import { toChatOfferContent } from '../scripts/toChatOfferContent';
@@ -130,6 +130,7 @@ export const useChatsStore = defineStore('chats', () => {
 	 * none (ADR-0005). This is not `closeChat`, which only drops the window.
 	 */
 	function endChat(task: Task) {
+		// KNOWN-ISSUE(KI-15, WS-52): closing an `im` task is unverified live
 		return task.close();
 	}
 
@@ -200,6 +201,7 @@ export const useChatsStore = defineStore('chats', () => {
 					);
 				},
 				{
+					// TECH-DEBT(TD-2): deep watch over SDK objects
 					deep: true,
 				},
 			);

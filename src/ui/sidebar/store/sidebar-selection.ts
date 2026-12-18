@@ -46,7 +46,7 @@ export const useSidebarSelectionStore = defineStore('sidebar-selection', () => {
 	/**
 	 * A row that carries no contact, only a number (an offline member):
 	 * the panel looks the contact up by it
-	 * [WS-30](https://webitel.atlassian.net/browse/WS-30)
+	 * [WS-34](https://webitel.atlassian.net/browse/WS-34)
 	 */
 	function selectPhoneNumber(phoneNumber?: string) {
 		selection.value = {

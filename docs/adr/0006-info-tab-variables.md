@@ -7,11 +7,6 @@ Date: 2026-10-01
 Accepted. Implemented alongside
 [WS-50](https://webitel.atlassian.net/browse/WS-50).
 
-Tabs note: the disabled tabs below were first drawn through a slot, as `WtTabs`
-had no disabled state. Since `@webitel/ui-sdk` 26.12.50
-([WS-193](https://webitel.atlassian.net/browse/WS-193)) the window passes
-`disabled` to `WtTabs` itself (WS-103).
-
 ## Context
 
 AC_03.02.06 describes the Info tab as "the variables that were passed", as one
@@ -78,5 +73,6 @@ The thread read costs one request per visit to the tab.
 
 The three tabs after Post-processing (Interaction, Contact, Iframe) are in the
 strip per DES-730 but disabled: the window marks them `disabled` in its tab list,
-and `WtTabs` greys them out and does not select them. Enabling one is dropping
-that flag.
+and `WtTabs` (`@webitel/ui-sdk` 26.12.50 and later,
+[WS-193](https://webitel.atlassian.net/browse/WS-193)) greys them out and does
+not select them. Enabling one is dropping that flag.

@@ -26,6 +26,7 @@
 					:icon-badge="item.status"
 					:color-variable="getBadgeColorVariable(item.status)"
 				/>
+				<!-- KNOWN-ISSUE(KI-51, WS-95): `wt-badge` takes no label -->
 				{{ getStatusLabel(item.status) }}
 			</div>
 		</template>
@@ -77,6 +78,7 @@ const { dataList, shownHeaders, next, isLoading } = storeToRefs(store);
  * store is still being set up needs no separate path
  * [WS-95](https://webitel.atlassian.net/browse/WS-95)
  */
+// KNOWN-ISSUE(KI-49, WS-95): a stale answer can replace a newer list
 function applySearch(search: string): void {
 	addFilter({
 		name: TransferFilterName.Search,

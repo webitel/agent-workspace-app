@@ -4,7 +4,7 @@ Date: 2026-10-23
 
 ## Status
 
-Accepted. To be implemented in [WS-46](https://webitel.atlassian.net/browse/WS-46)
+Accepted. Implemented in [WS-46](https://webitel.atlassian.net/browse/WS-46)
 (Closed tab) and [WS-100](https://webitel.atlassian.net/browse/WS-100) (Closed
 chat card), as one stack; the backend side is
 [WS-45](https://webitel.atlassian.net/browse/WS-45) and
@@ -12,16 +12,16 @@ chat card), as one stack; the backend side is
 
 ## Context
 
-Everything the app shows about a chat so far starts from the agent's call-center
+Everything else the app shows about a chat starts from the agent's call-center
 **Task**: the chat list, the chat window, the top bar, the processing form. Once
 post-processing ends the task is released and leaves the feed, and the app has
 nothing left to hang the chat on.
 
 The chat backend has its own answer: `GET /v1/threads/left` lists the threads the
 caller has left, and `GET /v1/threads/{id}/left_threads/messages` returns their
-history limited to the caller's closed **Membership periods**. Neither is in
-`@webitel/chat-web-sdk` yet. A left thread carries members, variables, its channel
-and, since WS-96, a queue, but nothing about when the agent joined or left.
+history limited to the caller's closed **Membership periods**.
+A left thread carries members, variables, its channel
+and a queue (WS-96), but nothing about when the agent joined or left.
 
 The spec says "closed" for two different things: a chat whose interaction is
 over but which still sits on the Active list (AC_02.03.05–06), and the history on
@@ -40,7 +40,9 @@ link is a different case: it is sent back to `/chats` and opens no window, see
 Consequences.) A thread that is
 neither active nor left shows "not found". When the agent leaves the thread with
 its window open, the window turns into the Closed chat card in place, and its
-history is read again from the left-threads endpoint.
+history is read again from the left-threads endpoint. "Not found" and a failed
+read offer Retry: right after the window turns closed in place, the read can
+run before the backend has recorded the leave.
 
 **A Closed chat has its own small store**, separate from the chat session: the
 thread from `/threads/left`, history by cursor from `left_threads/messages`, and
@@ -49,15 +51,16 @@ by following the socket.
 
 **Two clients, as on the Active side.** The Closed tab is a datalist table on
 `@webitel/api-services`, like the Active table. The card reads through
-`@webitel/chat-web-sdk`, which has to learn `searchLeft` (with paging) and the
-left-thread history, and returns a thread that cannot send and messages that
-cannot be marked read.
+`@webitel/chat-web-sdk` (`findLeftThread`, which pages `searchLeft`, and the
+left thread's `fetchMessageHistory`), which returns a thread that cannot send
+and messages that cannot be marked read.
 
 **What the backend does not return is left out, not approximated** (as in
 ADR-0001): no Started/Ended/Duration from `thread.created_at`, no Message
 from `thread.last_msg`, Duration not sortable, search hidden until it exists.
-Source and Queue come from the thread's `channel` and `queue` (added on WS-96
-after this was first written), and only they sort, as the endpoint does. The client is the member whose contact the chat backend issued as
+Source and Queue come from the thread's `channel` and `queue` (WS-96), and
+only they sort, as the endpoint does. The client is the member whose contact the
+chat backend issued as
 neither `webitel` (agents) nor `bot` (WS-96), so a transfer that leaves other
 agents in the thread does not confuse it.
 
@@ -95,7 +98,7 @@ says the task's are not available.
   [WS-88](https://webitel.atlassian.net/browse/WS-88)) are not linked to the
   contact mini-card here.
 - ADR-0007's "a deep-linked chat that was never listed lives as long as its
-  window" now applies to active chats only. A window over a thread with no task
+  window" applies to active chats only. A window over a thread with no task
   keeps no chat session, and the Closed chat's store is dropped whenever its
   thread has a task again.
 - "Feed ready" is taken to be the agent session being loaded, and that holds:
@@ -105,6 +108,6 @@ says the task's are not available.
   app mounts. The feed is complete at startup, so `pending` is a guard users
   rarely see. It does stay in place for a session that has no agent (the
   workspace store only warns then), where the feed is never ready.
-- The chats workspace still sends a URL for a chat not opened this session back
+- The chats workspace sends a URL for a chat not opened this session back
   to `/chats`, as it does for active chats, so a deep link or a refresh does not
   reach a Closed chat card. The Closed tab opens its rows from inside the app.

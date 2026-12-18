@@ -193,14 +193,13 @@ export const useOffersStore = defineStore('offers', () => {
 	 *
 	 * Offers are derived, so a successful accept or decline removes the card on
 	 * its own: the interaction stops matching its producer's predicate and
-	 * `retainOnly` drops it. Dismissing here only hid that latency — and on the
-	 * failure path it lied. A denied microphone returns from `answer()` without
-	 * ever reaching the SDK, so the optimistic dismiss left the agent with an
-	 * invisible, silent, still-ringing call.
+	 * `retainOnly` drops it. Dismissing here would only hide that latency, and on
+	 * the failure path it would lie: a denied microphone returns from `answer()`
+	 * without ever reaching the SDK, so an optimistic dismiss would leave the
+	 * agent with an invisible, silent, still-ringing call.
 	 *
-	 * The in-flight marker replaces the double-click guard the dismiss used to
-	 * provide: while an action runs the card disables both buttons, so the SDK
-	 * is never asked twice.
+	 * The in-flight marker guards against a double click: while an action runs
+	 * the card disables both buttons, so the SDK is never asked twice.
 	 */
 	async function runAction(id: string, action: OfferAction) {
 		const offer = find(id);
