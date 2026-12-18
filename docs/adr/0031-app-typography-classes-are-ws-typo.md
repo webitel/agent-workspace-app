@@ -52,9 +52,9 @@ The app uses `ws-typo-*` only, never a bare `typo-*`.
 
 ## Consequences
 
-- Text in `wt-*` components has the styleguide's sizes (for example the field
-  of `wt-input-text` is 14px/400), and each such screen needs checking against
-  its design.
+- Text in `wt-*` components has the styleguide's sizes (for example the
+  field of `wt-input-text` is 14px/400), and each such screen needs checking
+  against its design.
 - The tooltip, popover content and chip stay Montserrat until the app runs on a
   ui-sdk that no longer sets the font on them directly
   ([WS-210](https://webitel.atlassian.net/browse/WS-210), waiting on design).

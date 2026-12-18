@@ -63,16 +63,17 @@ keeps `variables` and `form_fields` unconverted.
 
 ## Considered options
 
-- **`getList` (GET).** It cannot leave `variables` unconverted, so variable
-  columns would not match their keys.
-- **`AgentCallsAPI.getList` from the library.** It has no `doNotConvertKeys`,
-  pre-formats fields in its own list handler, and skips parent legs by default.
+- **`getList` (GET).** It cannot leave `variables` unconverted,
+  so variable columns would not match their keys.
+- **`AgentCallsAPI.getList` from the library.** It has
+  no `doNotConvertKeys`, pre-formats fields in its own list handler, and skips
+  parent legs by default.
 - **A module per page.** The two tables differ only in `missed`; two modules
   would repeat the field expansion, the period and the search.
 - **A default period as absolute dates in the filter** ("from the 1st of last
-  month", or "today"). A saved `to` stops at the day the tab was opened, so a
-  tab left open overnight misses the new day's calls. The chosen default matches
-  `cc-workspaces`: everything up to the end of today.
+  month", or "today"). A saved `to` stops at the day
+  the tab was opened, so a tab left open overnight misses the new day's calls.
+  The chosen default matches `cc-workspaces`: everything up to the end of today.
 - **Sorting Name by `destination`**, the backend's suggestion. `destination`
   is the dialled number: the client's for an outbound call, the internal line
   for an inbound one. Sorted by it, the column would not be in the order it

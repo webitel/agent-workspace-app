@@ -22,7 +22,8 @@
 					:tabs="tabs"
 					@change="handleTabChange"
 				/>
-				<!-- KNOWN-ISSUE(KI-18): the panel shows a chat with a task only (closed and internal chats come later) -->
+				<!-- KNOWN-ISSUE(KI-18): a chat without a task has no panel -->
+				<!-- the panel shows a chat with a task only (closed and internal chats come later) -->
 				<sidebar-toggle-btn v-if="task" />
 			</div>
 
@@ -116,9 +117,9 @@ const emptyText = computed(() => {
 	return '';
 });
 
-// KNOWN-ISSUE(KI-24, WS-100): both empty states are final only until asked
-// again: right after a chat turns closed in place, the read can run before the
-// backend has recorded the leave.
+// KNOWN-ISSUE(KI-24, WS-100): the read can beat the recorded leave
+// Both empty states are final only until asked again: right after a chat turns
+// closed in place, the read can run before the backend has recorded the leave.
 function retryClosedChat() {
 	void closedChat.value?.load();
 }
@@ -147,6 +148,8 @@ const activeTab = ref<ChatWindowTab>(defaultTab());
 // The strip follows Figma (DES-730): Chat, Info, Post-processing, then the tabs
 // whose content is not built yet. Only Post-processing comes and goes with the
 // form, and a form arriving mid-chat does not pull the agent away from the chat.
+// A closed chat always shows it, disabled, until the backend returns the
+// submitted forms (ADR-0010).
 const tabs = computed<ChatWindowTabItem[]>(() => [
 	{
 		value: 'chat',
@@ -156,10 +159,8 @@ const tabs = computed<ChatWindowTabItem[]>(() => [
 		value: 'info',
 		text: t('ui.reusable.info'),
 	},
-	// KNOWN-ISSUE(KI-22, WS-100): a closed chat always shows it, disabled, until
-	// the backend returns the submitted forms (ADR-0010)
-	// KNOWN-ISSUE(KI-14, WS-205): otherwise only a processing form gets the tab,
-	// so a queue with post-processing and no form gets no Reporting
+	// KNOWN-ISSUE(KI-22, WS-100): no submitted forms for a left thread
+	// KNOWN-ISSUE(KI-14, WS-205): no form, no tab: chats get no Reporting
 	...(mode.value === 'closed'
 		? [
 				{

@@ -16,10 +16,11 @@ reads its rows from thread previews, not from each chat's history.
 ## Context
 
 A chat's thread and message history live in a per-chat session store, created
-when its window opens. Disposing it when the window closes would make reopening
-a chat re-read the thread and its newest 30 messages and lose every older page
-the agent had scrolled back to. Keeping it past its window is only safe if it
-stays current without one.
+when its window opens. Disposing it when the window closes would make
+reopening a chat re-read the thread and its newest 30 messages and lose every
+older page the agent had scrolled back to. Keeping it
+past its window is only safe if
+it stays current without one.
 
 The chat list's last messages and unread counts live in a separate chat
 previews store (ADR-0038), which does not read history.

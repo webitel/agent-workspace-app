@@ -41,11 +41,12 @@ the post-processing countdown needs, with `renew()`.
 ## Alternatives considered
 
 **Draft values in the store, the SDK form left untouched.** Cleaner in isolation
-— no mutation of SDK objects, no "is this form initialised" flag. Rejected:
-the SDK form is what the backend persists (`saveForm` sends the form and its
-fields, and `processing_autosave` builds on that), what `formAction` falls back
-to, and what survives as long as the task does. A second copy would need
-re-seeding on every `setForm()` and would drift from what the backend saves.
+— no mutation of SDK objects, no "is this form initialised" flag.
+Rejected: the SDK form is what the backend persists
+(`saveForm` sends the form and its fields, and `processing_autosave` builds on
+that), what `formAction` falls back to, and what survives as long as the task
+does. A second copy would need re-seeding on every `setForm()` and would drift
+from what the backend saves.
 
 **Keying by thread.** Chats reach their task by thread id, but the form belongs
 to the attempt: a transfer or re-offer gives the same thread a new attempt and

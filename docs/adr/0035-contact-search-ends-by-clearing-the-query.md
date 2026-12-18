@@ -13,8 +13,8 @@ unavailable linked contact, after the agent's search.
 
 The Call window's right panel lets the agent search contacts by Name,
 Destination or Attribute (US_07.05, WS-76). Its result replaces the identified
-contacts while it is shown, so the agent needs a way to end it and get the
-identified contacts back.
+contacts while it is shown, so the agent needs a way to end it
+and get the identified contacts back.
 
 The design for WS-182 has no Cancel button in the panel's action row: a search
 that found nothing shows a small "No results were found" empty state, and the

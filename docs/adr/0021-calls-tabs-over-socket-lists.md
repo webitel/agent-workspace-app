@@ -62,16 +62,16 @@ session appears or changes.
 ## Considered options
 
 - **Re-reading the offline members on a timer**, as `cc-workspaces` did every
-  15 seconds, with every loaded page re-read in one request to keep the scroll.
-  Rejected: no other table in the central area refreshes on a timer, and a
-  table that appends pages would have to re-read all of them each time to stay
-  correct.
+  15 seconds, with every loaded page re-read in one request to keep
+  the scroll. Rejected: no other table in the central area
+  refreshes on a timer, and a table that appends pages would have to re-read
+  all of them each time to stay correct.
 - **Copying `waitingListCalls` into the store**, as a REST reply would be.
   The copy stops following the socket: the SDK splices the original, and the
   store's copy never hears of it.
-- **A separate API module for Self-assigned**, as Offline has. Rejected: there
-  is nothing to adapt beyond passing the query on, so the `getList` lives in the
-  store.
+- **A separate API module for Self-assigned**, as Offline has. Rejected:
+  there is nothing to adapt beyond passing the query on, so the
+  `getList` lives in the store.
 
 ## Consequences
 

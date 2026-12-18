@@ -10,8 +10,8 @@ Accepted. Implemented alongside
 ## Context
 
 A queue can have post-processing switched on without a processing form
-schema. Such a call carries no `task.form`. A Call window that shows the
-Post-processing tab only for a form shows nothing for it: the agent cannot
+schema. Such a call carries no `task.form`. A Call window that shows
+the Post-processing tab only for a form shows nothing for it: the agent cannot
 finish before the deadline, and the task is released only when it passes
 (WS-205). `cc-workspaces` shows **Reporting** in that case: success or failure,
 a description, and for a failed member call, when the client is tried next.
@@ -52,8 +52,8 @@ as they are.
 - **Show Reporting only in post-processing.** Rejected: the SDK allows it from
   the answer on, and `cc-workspaces` lets the agent fill it in during the call.
 - **Autosave a draft** (`task.reportingDraft()`), as `cc-workspaces` does for
-  calls. Not done: WS-205 is scoped to the missing tab; a draft can be added on
-  this store.
+  calls. Not done: WS-205 is scoped to the missing tab; a draft
+  can be added on this store.
 
 ## Consequences
 

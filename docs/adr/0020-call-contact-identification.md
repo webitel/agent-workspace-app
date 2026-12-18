@@ -100,8 +100,9 @@ error), the block shows neither a card nor the Unknown contact card in its place
 (`isLinkedContactUnavailable`): the call has a contact, and showing it as
 unknown would lead the agent to CREATE a duplicate. The search and the row of
 actions stay, as for any linked contact; `@webitel/api-services` notifies the
-agent of the failure. The agent's search shows its result over it, and
-clearing the query brings it back (ADR-0035).
+agent of the failure. The agent's search shows its result over it, and clearing
+the query
+brings it back (ADR-0035).
 
 **A hidden contact is neither searched for nor shown.** With the call's
 `hideContact` or the `WbtHideContact` system setting on, the contact block is

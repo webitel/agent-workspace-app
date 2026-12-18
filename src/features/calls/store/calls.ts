@@ -71,7 +71,7 @@ export const useCallsStore = defineStore('calls', () => {
 
 	const isCallInProgress = computed(() => callList.value.some(isCallAudible));
 
-	// TECH-DEBT(TD-21): a placeholder, so the nav badge always reads 3
+	// TECH-DEBT(TD-21): placeholder: the badge always reads 3
 	// TODO: замінити на реальний підрахунок нових/пропущених дзвінків
 	const newCallsCount = computed(() => 3);
 
@@ -119,8 +119,7 @@ export const useCallsStore = defineStore('calls', () => {
 			returnTargets.delete(callId);
 			return;
 		}
-		// KNOWN-ISSUE(KI-6, WS-32): AC_14.01.02 keeps the agent where they are after
-		// Accept; this follows WS-87 and opens the Call window
+		// KNOWN-ISSUE(KI-6, WS-32): opens the Call window, against AC_14.01.02
 		openWindowOnceConnected(callId);
 	}
 
@@ -216,8 +215,7 @@ export const useCallsStore = defineStore('calls', () => {
 	 * still put it on hold by hand, but a call left unanswered is lost
 	 * [WS-23](https://webitel.atlassian.net/browse/WS-23)
 	 */
-	// TECH-DEBT(TD-10): calls held before an intercept or an offline call are not
-	// resumed when the request is refused
+	// TECH-DEBT(TD-10): held calls are not resumed on a refusal
 	async function holdOtherLiveCalls(exceptCallId?: string) {
 		const liveCalls = callList.value.filter(
 			(existingCall) =>
@@ -352,8 +350,7 @@ export const useCallsStore = defineStore('calls', () => {
 		}
 
 		try {
-			// KNOWN-ISSUE(KI-54, WS-95): not seen on a live call, nor whether
-			// `bridgeTo` needs one of the calls held
+			// KNOWN-ISSUE(KI-54, WS-95): unverified on a live call
 			await call.bridgeTo(otherCall);
 			return true;
 		} catch (err) {
@@ -381,8 +378,7 @@ export const useCallsStore = defineStore('calls', () => {
 	 * instances. `reconcile` does the diff.
 	 */
 	function subscribeToOffers() {
-		// TECH-DEBT(TD-1): started outside `storeScope`, so `$dispose()` leaves it
-		// running
+		// TECH-DEBT(TD-1): started outside `storeScope`
 		watch(
 			incomingOffers,
 			(offers) => {
@@ -406,8 +402,7 @@ export const useCallsStore = defineStore('calls', () => {
 				);
 			},
 			{
-				// TECH-DEBT(TD-2): walks the whole SDK object graph on every change;
-				// watch the ids and the fields the offer predicate reads
+				// TECH-DEBT(TD-2): deep watch over SDK objects
 				deep: true,
 			},
 		);
@@ -419,8 +414,7 @@ export const useCallsStore = defineStore('calls', () => {
 	 * [WS-133](https://webitel.atlassian.net/browse/WS-133)
 	 */
 	function subscribeToCallInProgress() {
-		// TECH-DEBT(TD-1): started outside `storeScope`, so `$dispose()` leaves it
-		// running
+		// TECH-DEBT(TD-1): started outside `storeScope`
 		watch(
 			isCallInProgress,
 			(inProgress) => offersStore.setCallInProgress(inProgress),

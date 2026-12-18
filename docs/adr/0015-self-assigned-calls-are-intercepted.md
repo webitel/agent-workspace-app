@@ -17,8 +17,8 @@ AC_12.03.02 asks the row's call icon to answer the call, so the agent talks to
 the client as on any queue call, sees the call's dock entry, and stays on the
 tab. AC_12.03.04 asks the name to open the right panel with the contact card.
 
-The shared `phone-call-table-cell` dials the number as an **Outbound
-attempt**.
+The shared `phone-call-table-cell` dials the
+number as an **Outbound attempt**.
 
 `cc-workspaces` took such a call with `agent.interceptAttempt(attemptId)`
 (`cc_intercept_attempt`), with a loader on the row, and did nothing after it:

@@ -4,19 +4,19 @@ Date: 2026-11-25
 
 ## Status
 
-Accepted. [WS-163](https://webitel.atlassian.net/browse/WS-163) (NWS
-localization).
+Accepted. [WS-163](https://webitel.atlassian.net/browse/WS-163) (NWS localization).
 
 ## Context
 
 The app's messages (`src/app/locale/`) are written per screen, and a module
-tends to add its own key even when another module has the same text with the
-same meaning: "Message", "Unknown contact" or "Post-processing" under several
-keys, "Queue" as an app key next to ui-sdk's `objects.queue.queue`. The values
-of the other seven locales are generated rather than written by a translator, so
-two keys that read the same in English drift apart in the others ("Maʼlumot"
-next to "Ma'lumot" in `uz`). ui-sdk's messages are merged into the same i18n
-instance and translated into all nine locales.
+tends to add
+its own key even when another module has the same text with the same
+meaning: "Message", "Unknown contact" or "Post-processing" under several keys,
+"Queue" as an app key next to ui-sdk's `objects.queue.queue`.
+The values of the other seven locales are generated rather than written
+by a translator, so two keys that read the same in English drift apart in the
+others ("Maʼlumot" next to "Ma'lumot" in `uz`). ui-sdk's messages are
+merged into the same i18n instance and translated into all nine locales.
 
 ## Decision
 

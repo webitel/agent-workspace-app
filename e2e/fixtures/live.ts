@@ -14,8 +14,7 @@ export const test = base.extend({
 		 * endpoint is genuinely missing, so this stops applying on its own once
 		 * the instance catches up.
 		 */
-		// TECH-DEBT(TD-20): the app reads `GET /api/user`, so this route matches
-		// nothing
+		// TECH-DEBT(TD-20): the app never calls this route
 		await page.route('**/api/user-status', async (route) => {
 			const response = await route.fetch();
 

@@ -73,13 +73,13 @@ expired lock reads as no lock at all; it is also released on `beforeunload`, and
 every storage access is wrapped — in a private window or with site data blocked
 it degrades to "always allowed". Silence must never be the resting state.
 
-**There is no "main tab" slot, and the keys are ours.** The ui-sdk original
-keeps one under the bare `currentTabId` key, claimed by whichever tab arrives
-first and never expiring. Both halves fail here. Every Webitel app shares this
-origin, and ui-sdk's Vuex module writes `currentTabId` *unconditionally* on
-load, so opening the admin panel or the CRM would hand the slot to another
-app's tab and mute this one for good; a tab that dies without running its
-unload handler does the same. Locks live under
+**There is no "main tab" slot, and the keys are ours.** The ui-sdk original keeps
+one under the bare `currentTabId` key, claimed by whichever tab arrives first
+and never expiring. Both halves fail here. Every
+Webitel app shares this origin, and ui-sdk's Vuex module writes `currentTabId`
+*unconditionally* on load, so opening the admin panel or the CRM would hand the slot
+to another app's tab and mute this one for good; a tab that dies without
+running its unload handler does the same. Locks live under
 `wt/agent-workspace/sound-lock/<kind>`, which no other app writes, and the
 legacy keys are left alone because they still belong to the apps that read them.
 

@@ -50,5 +50,5 @@ workspace token. The table computes the row from its `dataList` and
   as on the Agents tab (ADR-0016).
 - The list does not leave out a disabled queue: the list API has no `enabled`
   filter.
-- The Agents table uses `active-row` too, so both tabs highlight the selected
-  row the same way.
+- The Agents table uses `active-row` too,
+  so both tabs highlight the selected row the same way.

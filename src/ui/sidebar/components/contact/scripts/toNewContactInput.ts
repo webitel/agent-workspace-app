@@ -51,8 +51,7 @@ export const toNewContactInput = (
 	 * the generated input types require an etag even on create, where there is no version yet; an empty one is what cc-workspaces sends
 	 * [WS-82](https://webitel.atlassian.net/browse/WS-82) [NWS][FE] US_07.06. Картка Контакту. Створити контакт
 	 */
-	// KNOWN-ISSUE(KI-48): the generated input types require `etag` on create, so
-	// an empty one is sent
+	// KNOWN-ISSUE(KI-48): the generated types require `etag`
 	const newRecordEtag = '';
 
 	if (draft.timezone) {

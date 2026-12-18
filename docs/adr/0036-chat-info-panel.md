@@ -21,10 +21,10 @@ What the spec asks for and what the data and the design give differ in places:
   business number, and the backend added the channel's address for exactly
   this line: the WhatsApp number, the Facebook page's name, the Viber BM sender
   name. A widget or a portal has a name and no address.
-- **From.** The spec says "the username, else the phone". The backend gives a
-  Facebook client their page-scoped id (PSID) as username, and a WhatsApp
-  client their number without the plus (wa_id); neither is for an agent to
-  read. WhatsApp, Viber and portal clients carry a phone. A
+- **From.** The spec says "the username, else the phone". The backend gives
+  a Facebook client their page-scoped id (PSID) as username, and
+  a WhatsApp client their number without the plus (wa_id); neither is for
+  an agent to read. WhatsApp, Viber and portal clients carry a phone. A
   Telegram account without a @username has its numeric id as its username (the
   same as the contact's `sub`), and no phone. `cc-workspaces` showed a chat's
   client by their name only.

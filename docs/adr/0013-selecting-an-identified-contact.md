@@ -39,7 +39,8 @@ identification and every action that changes it, sharing one state and one
 guard against stale answers. The panel's search (`search`) and the link of a
 created contact (ADR-0032) go through it too; request logic goes to `scripts/`,
 as `identifyCallContact` does. A chat's panel is meant to reuse the block with
-its own linking.
+its own
+linking.
 
 **SELECT and CREATE only while the call is `active` or on `hold`.** Not while it
 rings (AC_07.04.20), and not in post-processing, as in `cc-workspaces`. Both
@@ -84,8 +85,8 @@ hidden while the contacts are being identified.
 - The switcher's text puts the noun first in `ru`, `uk` and `ro` ("Контакт 2 из
   21"): after a number their noun depends on it, and the app's i18n has no
   plural rules for them.
-- A create form left open is closed when the call hangs up or another call is
-  opened (ADR-0032).
+- A create form left open is closed when the call hangs up or
+  another call is opened (ADR-0032).
 - An agent who wants to link the call in post-processing cannot. If the spec
   asks for it, the change is the call panel's one condition.
 		

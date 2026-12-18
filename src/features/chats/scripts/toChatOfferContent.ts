@@ -7,8 +7,7 @@ import {
 } from '../../../ui/notifications/modules/offers/types/Offer.types';
 import { toOfferVariables } from '../../variables/scripts/toOfferVariables';
 
-// KNOWN-ISSUE(KI-9): webitel-sdk's `RawThreadPreview` does not type `channel`,
-// so the mapper declares its own type
+// KNOWN-ISSUE(KI-9): webitel-sdk does not type `channel`
 /**
  * The call-center adds the gateway to the thread it pushes with a chat task,
  * but the SDK's `RawThreadPreview` does not declare `channel` yet. Drop this
@@ -31,8 +30,7 @@ type ThreadPreviewWithChannel = RawThreadPreview & {
  * is E7's job, not this story's.
  */
 function resolveName(task: Task): string | undefined {
-	// KNOWN-ISSUE(KI-8, WS-35): chats have no contact identification, so the
-	// card often has no name
+	// KNOWN-ISSUE(KI-8, WS-35): chats have no contact identification
 	return task.thread?.subject || task.displayName || undefined;
 }
 
@@ -46,13 +44,10 @@ function resolveIdentifier(task: Task): string | undefined {
 }
 
 function resolveSource(task: Task): OfferCardContent['source'] {
-	// KNOWN-ISSUE(KI-9): casts to the local type until webitel-sdk types
-	// `channel`
 	const thread = task.communication.thread as
 		| ThreadPreviewWithChannel
 		| undefined;
-	// KNOWN-ISSUE(KI-4, WS-35): `thread.channel.name` has not been seen on a
-	// live instance; without it the Channel line stays hidden
+	// KNOWN-ISSUE(KI-4, WS-35): `thread.channel.name` unseen on a live instance
 	const channel = thread?.channel;
 
 	return channel?.name
@@ -72,15 +67,14 @@ export function toChatOfferContent(task: Task): OfferCardContent {
 		queueName: task.queue?.name || undefined,
 		/**
 		 * The schema's variables; the SDK has already dropped the call-center's
-		 * own `cc_*` keys.
+		 * own `cc_*` keys. Every one is shown until US_06.02 (WS-66) lets Flow
+		 * pick which reach the card.
 		 */
-		// KNOWN-ISSUE(KI-7, WS-66): every one is shown until US_06.02 lets Flow
-		// pick which reach the card
+		// KNOWN-ISSUE(KI-7, WS-66): every variable reaches the card
 		variables: toOfferVariables(task.variables),
 		body: task.thread?.lastMsg,
 		offeredAt: task.offeringAt || undefined,
-		// KNOWN-ISSUE(KI-5, WS-32): assumes `team_accept_timeout` is the queue's
-		// Chat accept timeout; not checked against the admin settings
+		// KNOWN-ISSUE(KI-5, WS-32): the accept timeout per channel is unverified
 		acceptTimeoutSec: task.acceptTimeoutSec || undefined,
 	};
 }

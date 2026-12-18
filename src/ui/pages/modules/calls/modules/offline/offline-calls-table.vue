@@ -101,8 +101,7 @@ const callMember = async (
 	callingMemberId.value = member.id;
 
 	try {
-		// TECH-DEBT(TD-10): nothing resumes the held calls when the request is
-		// refused
+		// TECH-DEBT(TD-10): held calls are not resumed on a refusal
 		await holdOtherLiveCalls();
 		await callOfflineMember(member.id, communication.id);
 		updatePage(1);
@@ -114,8 +113,7 @@ const callMember = async (
 	}
 };
 
-// KNOWN-ISSUE(KI-60, WS-34): nothing pushes offline member changes, so the list
-// is read only on open, scroll, sort, search or a call and goes stale
+// KNOWN-ISSUE(KI-60, WS-34): nothing pushes offline member changes
 initialize().finally(() => {
 	isInitializing.value = false;
 });

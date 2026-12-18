@@ -27,8 +27,7 @@ export function useContactIdentificationByNumber(
 	const isLoading = ref(false);
 
 	// as for a call: a hidden contact is neither shown nor searched for
-	// TECH-DEBT(TD-14): this check and the stale-answer guard repeat
-	// `useCallContact`
+	// TECH-DEBT(TD-14): search by number written twice
 	const isContactHidden = computed(() =>
 		Boolean(
 			systemSettingsStore.settings[EngineSystemSettingName.WbtHideContact],

@@ -22,8 +22,8 @@ The variants differ in more than their data:
   shows To before From and no Queue, with a blue one;
 - a call shows when it started under the title and a running timer on the
   right, once answered; an inbound call shows "Ringing" there while it rings;
-- a chat (US_06.03, ADR-0036) shows its own lines, and an email is planned with
-  a message count where a call has its timer;
+- a chat (US_06.03, ADR-0036) shows its own lines, and an email is planned with a
+  message count where a call has its timer;
 - a line the communication has no value for is hidden, not shown empty; a
   number masked by `hideNumber` still counts as a value.
 
@@ -69,7 +69,8 @@ component to render, its markup and its behaviour are not put into config.
   renders can only be worked out by running its config through the computed in
   one's head.
 - **A `call-info-header` with the start time and the timer built in**, shared
-  by the two call panels on top of `communication-info-header`. Not taken: the
+  by the two call panels on top of `communication-info-header`. Not taken:
+  the
   repeated part is small. Worth revisiting if a third call variant appears.
 - **The building blocks inside `features/calls`.** They are not about calls: a
   chat's and an email's panels use them too, so they live with the sidebar's

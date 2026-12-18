@@ -13,8 +13,8 @@ An agent needs to move between Online, Pause and Offline from the header. Both
 transports can carry the change: `ui-sdk` ships `wt-cc-agent-status-select`,
 which renders the dropdown, loads pause causes and activity types, raises the
 popups for both, and writes the new status with
-`PATCH /call_center/agents/{id}/status`; the websocket session's `Agent`
-separately offers `online()` / `pause()` / `offline()`.
+`PATCH /call_center/agents/{id}/status`; the websocket session's `Agent` separately
+offers `online()` / `pause()` / `offline()`.
 
 The display side is not symmetrical with the write side. The status shown comes
 off the websocket session — `agent.status` and `agent.lastStatusChange` on a
@@ -39,8 +39,9 @@ the new status. `initializeAgent` sends that subscription.
 ## Alternatives considered
 
 **Writing over the websocket instead**, through the session's
-`online()` / `pause()` / `offline()`. The appeal is a single channel for both
-directions. It costs more than it saves:
+`online()` / `pause()` / `offline()`.
+The appeal is a single channel for both directions. It costs more than it
+saves:
 
 - `wt-cc-agent-status-select` performs the REST patch itself and takes no
   injectable write, so using the websocket means reimplementing its
@@ -52,8 +53,8 @@ directions. It costs more than it saves:
 - `pause()` resolves with a `PauseNotAllowedError` rather than throwing it,
   which is easy to miss and has to be handled by hand.
 
-**Making the SDK component's write injectable** keeps one component and one
-channel, at the price of an SDK API change and a coordinated release. Worth
+**Making the SDK component's write injectable** keeps one component and
+one channel, at the price of an SDK API change and a coordinated release. Worth
 revisiting if a second app ever needs the websocket write.
 
 ## Consequences
@@ -66,8 +67,8 @@ The two directions differ, so the UI does not move until the server says so. A
 status change is not reflected optimistically; it appears when the
 `agent_status` frame lands. That is the desired behaviour — the header shows
 what the platform believes, not what was requested — but it makes the
-subscription load-bearing rather than an optimisation. If the status appears
-frozen, check for `cc_agent_subscribe_status` on the wire first.
+subscription load-bearing rather than an optimisation. If the status
+appears frozen, check for `cc_agent_subscribe_status` on the wire first.
 
 `Agent.stateDuration` exists but is a plain getter, so it never re-renders; the
 elapsed time comes from a ticking clock in the wrapper instead.

@@ -30,7 +30,7 @@
 				option-label="name"
 				data-key="id"
 			/>
-			<!-- KNOWN-ISSUE(KI-47): the lookup lists only labels some contact has, so typed values are allowed -->
+			<!-- KNOWN-ISSUE(KI-47): lists only labels in use -->
 			<wt-multi-select
 				v-model="draft.labels"
 				:label="t('vocabulary.labels', 2)"
@@ -148,8 +148,7 @@ const draftSchema = z.object({
 		}),
 });
 
-// KNOWN-ISSUE(KI-40): ui-sdk does not translate `invalid_format`, so a
-// malformed email shows the raw code
+// KNOWN-ISSUE(KI-40): ui-sdk does not translate `invalid_format`
 const { r$ } = useRegleSchema(draft, draftSchema, {
 	autoDirty: true,
 });

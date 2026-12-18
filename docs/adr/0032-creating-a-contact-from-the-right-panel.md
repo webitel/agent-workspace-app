@@ -77,9 +77,9 @@ rule CRM and the card's add form use. A phone has no format rule there either.
 
 ## Considered options
 
-- **The form saves by itself and emits `created`.** Rejected: the card's add
-  form (WS-171) leaves saving to its section, and the two forms should not
-  differ.
+- **The form saves by itself and emits `created`.** Rejected:
+  the card's add form (WS-171) leaves saving to its section, and the two forms
+  should not differ.
 - **A store for the form's open state.** Nothing outside the panel reads it, and
   unmounting the panel already resets it.
 - **The first type of the channel when no default exists.** This would choose a

@@ -84,9 +84,9 @@ const slots = defineSlots<{
 	border-top-color: var(--wt-ws-details-sidebar-indicator-colors-chat-color);
 }
 
-/* KNOWN-ISSUE(KI-35): the design fills a chat's icon box like an inbound call's:
-   the styleguide has no chat token for it, so it borrows the inbound call's, as
-   the success box does */
+/* KNOWN-ISSUE(KI-35): no styleguide token for a chat's icon box */
+/* the design fills a chat's icon box like an inbound call's: the styleguide has
+   no chat token for it, so it borrows the inbound call's, as the success box does */
 .communication-info-header--chat .communication-info-header__icon {
 	background: var(--wt-ws-details-sidebar-interaction-icon-colors-inbound-call-background);
 }

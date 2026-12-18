@@ -21,8 +21,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
 		try {
 			await useAgentStore().initializeAgent();
 		} catch (err) {
-			// TECH-DEBT(TD-9): without an agent the task feed is never ready, so
-			// every chat window shows its loader forever
+			// TECH-DEBT(TD-9): without an agent the feed is never ready
 			console.warn('[workspace] agent session unavailable', err);
 		}
 	}

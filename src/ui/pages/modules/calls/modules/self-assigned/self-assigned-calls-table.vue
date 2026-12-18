@@ -123,11 +123,9 @@ const answer = async ({ attemptId }: WaitingMemberCall) => {
 	interceptingAttemptIds.add(attemptId);
 
 	try {
-		// TECH-DEBT(TD-10): nothing resumes the held calls when the intercept is
-		// refused
+		// TECH-DEBT(TD-10): held calls are not resumed on a refusal
 		await holdOtherLiveCalls();
-		// KNOWN-ISSUE(KI-59, WS-39): the app does not answer; without the
-		// platform's `autoAnswer` the call rings with no card and no way to answer
+		// KNOWN-ISSUE(KI-59, WS-39): relies on the platform's `autoAnswer`
 		await agent.value.interceptAttempt(attemptId);
 	} catch (err) {
 		console.error('[calls] intercepting a self-assigned call failed', err);

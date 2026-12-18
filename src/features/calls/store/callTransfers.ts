@@ -88,8 +88,7 @@ export const useCallTransfersStore = defineStore('calls/transfers', () => {
 
 		if (!(await holdCallBeforeConsult(call))) return false;
 
-		// KNOWN-ISSUE(KI-52, WS-95): an agent in DnD or Offline is connected and
-		// dropped ~140 ms later; this resolves, and the original stays on hold
+		// KNOWN-ISSUE(KI-52, WS-95): fails silently for an unavailable agent
 		return sendTransferRequest(() =>
 			call.processTransferAgent(agentNumericId, {
 				disableStun: !getStunEnabled(),
@@ -133,8 +132,7 @@ export const useCallTransfersStore = defineStore('calls/transfers', () => {
 
 		if (!(await holdCallBeforeConsult(call))) return false;
 
-		// KNOWN-ISSUE(KI-55, WS-95): the derived Consult call of a queue consult is
-		// not seen on a live call
+		// KNOWN-ISSUE(KI-55, WS-95): unverified on a live call
 		return sendTransferRequest(() =>
 			call.processTransferQueue(queueNumericId, {
 				disableStun: !getStunEnabled(),

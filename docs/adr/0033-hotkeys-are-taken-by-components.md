@@ -16,11 +16,11 @@ call in the Call window, or, with neither open, the live call. Only the
 component showing that thing knows it; a store asked "what is current" would
 have to rebuild it from the route, the task dock and the call list.
 
-`cc-workspaces` subscribes components to an action through a module of its
-own, but fires every subscriber of a key at once, and its windows sit under
+`cc-workspaces` subscribes components to an action through a module of its own,
+but fires every subscriber of a key at once, and its windows sit under
 `keep-alive`, so a cached window the agent has left keeps answering. Its keys are
-matched by `event.code`, because on macOS Option+digit types a character instead
-of the digit (WTEL-4516).
+matched by `event.code`, because on macOS Option+digit types a character instead of
+the digit (WTEL-4516).
 
 In this app routes are not lazy and come before the task dock in the layout, so
 on a page load straight into a chat or a Call window the window mounts before

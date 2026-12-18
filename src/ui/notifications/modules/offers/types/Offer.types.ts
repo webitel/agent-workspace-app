@@ -35,8 +35,7 @@ export interface OfferCardContent {
 	 * Optional because nothing on the wire carries the count yet — asked for on
 	 * WS-16. Absent renders no chip, which reads the same as "exactly one match".
 	 */
-	// KNOWN-ISSUE(KI-3, WS-16): no payload carries the count, so the `+N` chip
-	// never shows
+	// KNOWN-ISSUE(KI-3, WS-16): no payload carries the `+N` count
 	additionalContacts?: number;
 	/** Masked phone number (calls) or username (chats). */
 	identifier?: string;

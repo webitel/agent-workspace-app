@@ -58,7 +58,7 @@
 			variant="vertical"
 		/>
 
-		<!-- TECH-DEBT(TD-12): no bridge icon here; a bridge starts from the dock only -->
+		<!-- TECH-DEBT(TD-12): no bridge icon here -->
 		<wt-button
 			:aria-label="t('ui.call.activeCall.actions.transfer')"
 			:color="ButtonColor.TRANSFER"

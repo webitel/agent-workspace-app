@@ -6,8 +6,8 @@ Date: 2026-11-18
 
 Superseded by [ADR-0031](0031-app-typography-classes-are-ws-typo.md): the app's
 classes are `ws-typo-*`, and the styleguide's `typo-*` change their font only.
-Source: the Typography section of the "New-WorkSpace" Figma file
-(node 7854:49976).
+Source: the Typography section of the "New-WorkSpace"
+Figma file (node 7854:49976).
 
 ## Context
 

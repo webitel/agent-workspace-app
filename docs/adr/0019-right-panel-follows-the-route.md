@@ -4,7 +4,8 @@ Date: 2026-11-13
 
 ## Status
 
-Accepted. [WS-74](https://webitel.atlassian.net/browse/WS-74) (US_07.02),
+Accepted.
+[WS-74](https://webitel.atlassian.net/browse/WS-74) (US_07.02),
 [WS-65](https://webitel.atlassian.net/browse/WS-65) (US_07.08),
 [WS-125](https://webitel.atlassian.net/browse/WS-125) (US_07.07),
 [WS-72](https://webitel.atlassian.net/browse/WS-72) (US_07.01) and
@@ -57,8 +58,8 @@ Containers do not read the route or look their data up themselves.
 holds what the agent picked in a table, as one of:
 
 - `Contact`, with an id: the row has a linked contact;
-- `Unknown`: the row has none (History, Users; Active chats, where a thread has
-  a contact only once an operator picks one, and only one the agent may see,
+- `Unknown`: the row has none (History, Users; Active chats, where a thread has a
+  contact only once an operator picks one, and only one the agent may see,
   ADR-0040);
 - `PhoneNumber`: the row carries only a number, and the panel searches the
   contacts by it (Missed, Offline, and Self-assigned without a linked contact;
@@ -103,8 +104,8 @@ call does not open it.
   page change, so the URL would keep nothing past the page except across a
   reload; and the resolvers' `props` would have to become a function of the
   query.
-- **The section header and a close button in the shell.** The title changes
-  within one page, which the shell cannot see, and the design
+- **The section header and a close button in the shell.**
+  The title changes within one page, which the shell cannot see, and the design
   has no close button.
 
 ## Consequences

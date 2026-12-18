@@ -6,7 +6,8 @@ Date: 2026-11-16
 
 Accepted. Implemented by [WS-95](https://webitel.atlassian.net/browse/WS-95).
 Bridges the Consult call of [ADR-0017](0017-consult-call-is-derived.md), among
-others. Not confirmed end to end on a live instance (see Consequences).
+others.
+Not confirmed end to end on a live instance (see Consequences).
 
 ## Context
 
@@ -51,7 +52,7 @@ accepted, or when the call it was opened from ends.
   bridge from the live call does end to end. To check on a live call with BA
   against the old workspace. If the live call has to be held first, that is a
   change to `bridgeCalls`, not to the popup.
-- A held call has no icon, so an agent who wants to bridge from it has to
-  resume it first.
-- The Call window's top bar has no bridge icon; bridging starts from the call
-  dock.
+- A held call has no icon, so an agent who wants to bridge from it
+  has to resume it first.
+- The Call window's top bar has no bridge icon; bridging starts from the
+  call dock.

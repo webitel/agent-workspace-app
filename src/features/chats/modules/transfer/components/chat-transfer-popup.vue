@@ -139,8 +139,7 @@ const canTransfer = computed(
 );
 
 // a new search replaces the list the picked row came from
-// KNOWN-ISSUE(KI-49, WS-95): the table store does not drop stale answers, so a
-// slow answer to an older query can replace a newer list
+// KNOWN-ISSUE(KI-49, WS-95): a stale answer can replace a newer list
 function onSearch(search: string): void {
 	searchQuery.value = search;
 	selectedRowId.value = null;

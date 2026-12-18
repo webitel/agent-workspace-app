@@ -59,8 +59,7 @@ const uiSdkUk = flattenMessages(uiSdkMessages.uk);
  * [WS-163](https://webitel.atlassian.net/browse/WS-163) [NWS][FE] Додати локалізації для NWS
  */
 const ALLOWED_APP_DUPLICATES: Record<string, string> = {
-	// KNOWN-ISSUE(KI-64): "iFrame" and "Iframe" stay two keys until the tab is
-	// built with one wording
+	// KNOWN-ISSUE(KI-64): two keys until the tab is built
 	'ui.pages.calls.tabs.iframe':
 		'the iFrame tab is not built yet and may be renamed; its texts wait until then',
 	'ui.pages.chats.tabs.iframe':

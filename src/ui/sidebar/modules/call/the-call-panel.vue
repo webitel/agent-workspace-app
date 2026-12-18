@@ -23,7 +23,7 @@
 				@search="search"
 			>
 				<template #actions>
-					<!-- KNOWN-ISSUE(KI-44): CREATE shows beside a linked contact too; the spec has not said whether it belongs there -->
+					<!-- KNOWN-ISSUE(KI-44): the spec is silent on CREATE beside a contact -->
 					<wt-button
 						v-if="isCallActive"
 						@click="openCreateForm"
@@ -72,8 +72,7 @@ const {
 	search,
 } = useCallContact(() => props.call);
 
-// TECH-DEBT(TD-17): the saving state belongs to the panel, not to a call, so a
-// save on one call makes SAVE wait on another call's form
+// TECH-DEBT(TD-17): saving state per panel, not per call
 const { isSaving, createContact } = useContactCreation();
 
 /**
@@ -88,8 +87,7 @@ const isCreateFormSaving = computed(() => isSaving.value || isLinking.value);
 
 // contacts are created, linked and given phones and emails only while the
 // call is live, as in cc-workspaces: not while ringing, nor after hangup (WS-195)
-// KNOWN-ISSUE(KI-41): the spec does not say whether post-processing allows a
-// contact to be linked
+// KNOWN-ISSUE(KI-41): the spec is silent on post-processing
 const isCallActive = computed(
 	() =>
 		props.call.state === CallActions.Active ||

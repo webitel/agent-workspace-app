@@ -15,8 +15,8 @@ The rows of the Calls section's Offline tab are **Offline members** (see
 a name, a queue and the member's communications (`{ id, destination, type }`).
 A row carries no contact.
 
-The other tables that dial by number — Contacts, Users, History and Missed —
-place a manual call with `useOutboundCall` (`outboundCallAttempts.start(number)`),
+The other tables that dial by number — Contacts, Users, History and Missed
+— place a manual call with `useOutboundCall` (`outboundCallAttempts.start(number)`),
 which gives the agent the outbound call card. Their name cell opens the right
 panel on the row's contact (`selectContact`, `selectContactOrUnknown(contact?.id)`),
 because their rows come with one.

@@ -149,8 +149,7 @@ const { t } = useI18n();
 
 const identificationMode = computed<ContactIdentificationMode>(() => {
 	if (props.isLoading) return ContactIdentificationMode.Loading;
-	// KNOWN-ISSUE(KI-45): the design has no state for an unavailable linked
-	// contact, so the panel is left blank
+	// KNOWN-ISSUE(KI-45): no design for an unavailable contact
 	if (props.isLinkedContactUnavailable)
 		return ContactIdentificationMode.LinkedContactUnavailable;
 	if (!props.contacts.length) return ContactIdentificationMode.NotFound;

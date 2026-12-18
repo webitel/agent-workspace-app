@@ -64,8 +64,8 @@ endpoint and converted with `toChatMessage`.
   there.
 - Delivery and read ticks move live from `MessageStatus` events. A session
   shown again re-reads the thread only for its members.
-- The session needs the chats socket to exist before it loads; `load` does
-  nothing without one, and the next `load` tries again.
+- The session needs the chats socket to exist before it loads; `load` does nothing
+  without one, and the next `load` tries again.
 - Edited and deleted messages show as such as far as ui-chats renders them.
 - The unit tests drive the real timeline over a fake socket client
   (`src/features/chats/__tests__/helpers/fakeChatsSocketClient.ts`), shaped

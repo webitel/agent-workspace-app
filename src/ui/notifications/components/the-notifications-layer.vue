@@ -16,8 +16,7 @@ import TheOffers from '../modules/offers/components/the-offers.vue';
 </script>
 
 <style scoped>
-/* KNOWN-ISSUE(KI-10, WTEL-10464): app-local until ui-sdk ships a primitive that
- * stacks offers with toasts */
+/* KNOWN-ISSUE(KI-10, WTEL-10464): no ui-sdk primitive for offers with toasts */
 /*
  * One stacking context for everything that appears in the corner, so the
  * surfaces stack instead of each fixing itself to the viewport and overlapping.

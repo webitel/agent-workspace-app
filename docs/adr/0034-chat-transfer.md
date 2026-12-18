@@ -10,9 +10,9 @@ Becomes Accepted once the open questions under Consequences are answered.
 
 ## Context
 
-The chat top bar holds a Transfer button for the transfer flow (Е6). WS-48
-has it open a popup with two tabs, Agents and Bots, one search field above
-them, and a Transfer button for the picked row.
+The chat top bar holds a Transfer button for the transfer flow
+(Е6). WS-48 has it open a popup with two tabs, Agents and Bots, one search
+field above them, and a Transfer button for the picked row.
 
 The call transfer popup (WS-95) has an Agents tab built on a
 `createTableStore` (ADR-0016), and a tab enum `TransferTab`.
@@ -36,9 +36,9 @@ a chat that goes into post-processing, or a switch to another chat, closes an
 open popup.
 
 **The Agents tab is the call popup's.** `transfer-agents-table.vue`, its store
-and its row type live in `ui/transfer`, and both popups mount the same
-component. The tab enum `TransferTab` lives there too and includes `Bots`; the
-call popup gives `Bots` no transfer mode
+and its row type live in `ui/transfer`, and
+both popups mount the same component. The tab enum `TransferTab` lives there
+too and includes `Bots`; the call popup gives `Bots` no transfer mode
 (`TRANSFER_MODES_BY_TAB`) and never shows it. Every transfer table names its
 search filter `TransferFilterName.Search`.
 
@@ -60,9 +60,9 @@ still closes. A failed transfer keeps the popup open with the picked row.
 
 ## Considered options
 
-- **A separate `ChatTransferTab` enum** for the chat popup. Rejected: the two
-  popups list the same kinds of destination, and one enum keeps the Agents tab
-  one value in both.
+- **A separate `ChatTransferTab` enum** for the chat popup. Rejected:
+  the two popups list the same kinds of destination, and
+  one enum keeps the Agents tab one value in both.
 - **Leaving the task to the backend.** Rejected: nothing ends it, so the chat
   would stay in the agent's feed after it was handed over.
 - **A transfer for bots too.** Rejected: WS-47 names `AddMember` for bots.

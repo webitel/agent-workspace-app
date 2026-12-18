@@ -9,8 +9,9 @@ Accepted. Implemented by [WS-32](https://webitel.atlassian.net/browse/WS-32)
 (chats, US_06.01).
 
 In code the card's contract is `OfferCardContent`, its mappers are
-`toCallOfferContent` / `toChatOfferContent`, and the `Offer` field is
-`content`: "preview" means only the chat list row (see `CONTEXT.md`).
+`toCallOfferContent`
+/ `toChatOfferContent`, and the `Offer` field is `content`:
+"preview" means only the chat list row (see `CONTEXT.md`).
 `DES-727` keeps its Figma title, "Incoming interaction preview".
 
 ## Context
@@ -20,10 +21,11 @@ distributed to them, and be able to accept or reject it without navigating.
 
 Two constraints shape this.
 
-**One design covers both channels.** `DES-727` specifies a single card for
-calls *and* chats — same corner, same layout, same time to accept. The two
-stories share an assignee. A contract shaped call-first would guarantee a
-rename across the component, its tests and the producer.
+**One design covers both channels.** `DES-727`
+specifies a single card for calls *and* chats — same corner, same layout,
+same time to accept. The two stories share an assignee.
+A contract shaped call-first would guarantee a rename across the
+component, its tests and the producer.
 
 **The two channels arrive through different SDK surfaces.** Calls come from
 `client.subscribeCall` and a reactive `Call` store; chats come from
@@ -236,8 +238,9 @@ three are `false` for every `im` task.
 
 ## Consequences
 
-The notifications module can be unit-tested without an SDK, and adding a
-channel is additive — a predicate, a mapper and a `reconcile` call.
+The notifications module can be unit-tested without an SDK, and adding
+a channel is additive — a predicate, a mapper
+and a `reconcile` call.
 
 Producers own the awkward mappings, which is where the domain knowledge is:
 masking a number to `*****678`, treating an empty `displayName` as "not
@@ -257,8 +260,8 @@ here does (`useElapsedSec`), so clock skew shifts it.
 
 The SDK does not strip `cc_*` keys from the call's payload as it does from a
 task's, and neither the card nor the Info tab filters them, so the two views
-agree. If service keys crowd the first three lines, filtering belongs to both
-views at once.
+agree. If service keys
+crowd the first three lines, filtering belongs to both views at once.
 
 ## Alternatives considered
 

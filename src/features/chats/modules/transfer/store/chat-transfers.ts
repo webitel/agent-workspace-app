@@ -22,8 +22,7 @@ export const useChatTransfersStore = defineStore('chats/transfers', () => {
 	async function endTransferredChat(threadId: string): Promise<void> {
 		const task = chatsStore.getTaskByThreadId(threadId);
 		if (!task) return;
-		// KNOWN-ISSUE(KI-31, WS-47): the backend does not end the task on
-		// transfer, so the app ends it here
+		// KNOWN-ISSUE(KI-31, WS-47): the backend does not end the task on transfer
 		try {
 			await chatsStore.endChat(task);
 		} catch (err) {

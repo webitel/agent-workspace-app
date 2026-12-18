@@ -36,7 +36,7 @@
 			@cancel="isAdding = false"
 		/>
 
-		<!-- KNOWN-ISSUE(KI-38): an empty tab shows an empty list; the design has no empty state -->
+		<!-- KNOWN-ISSUE(KI-38): no designed empty state -->
 		<ul class="contact-card-communication__list">
 			<contact-card-communication-item
 				v-for="item of communication[currentTab.value]"
@@ -152,8 +152,7 @@ const addableTab = computed(() =>
  * [WS-171](https://webitel.atlassian.net/browse/WS-171)
  * [WS-195](https://webitel.atlassian.net/browse/WS-195)
  */
-// KNOWN-ISSUE(KI-39): no rights are checked; an agent who cannot edit the
-// contact learns it from the save error
+// KNOWN-ISSUE(KI-39): no rights check
 const isAddButtonHidden = computed(
 	() => !props.canAddCommunication || !addableTab.value,
 );

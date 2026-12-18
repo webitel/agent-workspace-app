@@ -26,7 +26,7 @@
 					:icon-badge="item.status"
 					:color-variable="getBadgeColorVariable(item.status)"
 				/>
-				<!-- KNOWN-ISSUE(KI-51, WS-95): `wt-badge` cannot show a text, so the label is drawn beside it -->
+				<!-- KNOWN-ISSUE(KI-51, WS-95): `wt-badge` takes no label -->
 				{{ getStatusLabel(item.status) }}
 			</div>
 		</template>
@@ -78,8 +78,7 @@ const { dataList, shownHeaders, next, isLoading } = storeToRefs(store);
  * store is still being set up needs no separate path
  * [WS-95](https://webitel.atlassian.net/browse/WS-95)
  */
-// KNOWN-ISSUE(KI-49, WS-95): `createTableStore` applies the last answer to
-// arrive, so a slow answer to an older search can replace a newer list
+// KNOWN-ISSUE(KI-49, WS-95): a stale answer can replace a newer list
 function applySearch(search: string): void {
 	addFilter({
 		name: TransferFilterName.Search,
