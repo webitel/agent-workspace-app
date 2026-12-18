@@ -151,6 +151,9 @@ and `TECH_DEBT.md` (ours to fix).
   Active chats table names a row after its CRM contact, loaded for the whole
   page in one request before it is shown; a contact that does not come back
   counts as none, and sorting and the search go by the messenger name.
+- [ADR-0041](docs/adr/0041-variables-table-column-widths.md) — the Info tab's
+  Key/Value table splits its width evenly until the agent resizes a column, and
+  keeps the resized widths in localStorage, one set for calls and chats alike.
 
 ## Language
 
