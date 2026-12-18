@@ -219,6 +219,47 @@ describe('closedChatsApiModule.getList', () => {
 		expect(items[0].thread.variables?.variables).toEqual(variables);
 	});
 
+	it('keeps the membership period as the row id and opens by thread_id', async () => {
+		respond({
+			items: [
+				thread({
+					id: 'period-1',
+					thread_id: 'thread-1',
+				}),
+			],
+		});
+
+		const [row] = (await getList()).items;
+
+		expect(row?.id).toBe('period-1');
+		expect(row?.threadId).toBe('thread-1');
+	});
+
+	it('drops a period whose thread a task backs', async () => {
+		respond({
+			items: [
+				thread({
+					id: 'period-1',
+					thread_id: 'thread-1',
+				}),
+				thread({
+					id: 'period-2',
+					thread_id: 'thread-2',
+				}),
+			],
+		});
+
+		const { items } = await getList({
+			taskThreadIds: [
+				'thread-1',
+			],
+		});
+
+		expect(items.map(({ id }) => id)).toEqual([
+			'period-2',
+		]);
+	});
+
 	it('drops a thread any task backs, an offered one included', async () => {
 		respond({
 			items: [

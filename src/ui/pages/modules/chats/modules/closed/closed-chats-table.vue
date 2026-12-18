@@ -83,7 +83,7 @@ const openChat = (row: ClosedChatRow) => {
 			serviceConfig,
 		}),
 	);
-	chatsStore.openChat(row.id);
+	chatsStore.openChat(row.threadId);
 };
 
 initialize().finally(() => {
