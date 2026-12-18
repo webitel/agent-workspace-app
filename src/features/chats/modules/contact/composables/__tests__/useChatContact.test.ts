@@ -10,9 +10,9 @@ import { type EffectScope, effectScope, type Ref, reactive, ref } from 'vue';
 
 import { CONTACT_FIELDS } from '../../../../../../ui/sidebar/components/contact/constants/contactFields';
 import {
-	loadThreadContactCandidates,
-	setThreadCrmContact,
-} from '../../api/threadCrmContact';
+	bindChatContact,
+	loadChatContactCandidates,
+} from '../../api/chatContactApi';
 import { useChatContact } from '../useChatContact';
 
 vi.mock('@webitel/api-services/api', async (importOriginal) => ({
@@ -23,9 +23,9 @@ vi.mock('@webitel/api-services/api', async (importOriginal) => ({
 	},
 }));
 
-vi.mock('../../api/threadCrmContact', () => ({
-	loadThreadContactCandidates: vi.fn(),
-	setThreadCrmContact: vi.fn(),
+vi.mock('../../api/chatContactApi', () => ({
+	loadChatContactCandidates: vi.fn(),
+	bindChatContact: vi.fn(),
 }));
 
 const settings = reactive<Record<string, unknown>>({});
@@ -38,8 +38,8 @@ vi.mock('../../../../../system-settings/store/systemSettings', () => ({
 
 const getList = vi.mocked(ContactsAPI.getList);
 const get = vi.mocked(ContactsAPI.get);
-const loadCandidates = vi.mocked(loadThreadContactCandidates);
-const setCrmContact = vi.mocked(setThreadCrmContact);
+const loadCandidates = vi.mocked(loadChatContactCandidates);
+const bindChat = vi.mocked(bindChatContact);
 
 const buildContact = (id: string): WebitelContactsContact => ({
 	id,
@@ -89,7 +89,7 @@ const setup = (threadId: Ref<string> = ref('thread-1')) => {
 
 describe('useChatContact', () => {
 	beforeEach(() => {
-		setCrmContact.mockResolvedValue(undefined);
+		bindChat.mockResolvedValue(undefined);
 	});
 
 	afterEach(() => {
@@ -104,11 +104,11 @@ describe('useChatContact', () => {
 				'7',
 				'8',
 			],
-			crmContactId: '7',
+			boundContactId: '7',
 		});
 		get.mockResolvedValue(buildContact('7'));
 
-		const { contacts, isUnlinked } = setup();
+		const { contacts, hasBoundContact } = setup();
 		await flushPromises();
 
 		expect(loadCandidates).toHaveBeenCalledWith('thread-1');
@@ -118,7 +118,7 @@ describe('useChatContact', () => {
 		expect(ids(contacts)).toEqual([
 			'7',
 		]);
-		expect(isUnlinked.value).toBe(false);
+		expect(hasBoundContact.value).toBe(true);
 	});
 
 	it("shows the candidates in the backend's order, verified first, when none is bound", async () => {
@@ -136,7 +136,7 @@ describe('useChatContact', () => {
 			next: false,
 		});
 
-		const { contacts, isUnlinked } = setup();
+		const { contacts, hasBoundContact } = setup();
 		await flushPromises();
 
 		expect(getList).toHaveBeenCalledWith({
@@ -151,7 +151,7 @@ describe('useChatContact', () => {
 			'9',
 			'3',
 		]);
-		expect(isUnlinked.value).toBe(true);
+		expect(hasBoundContact.value).toBe(false);
 	});
 
 	it('shows no contact when the backend found none, and loads no contacts', async () => {
@@ -170,7 +170,7 @@ describe('useChatContact', () => {
 	it('marks the bound contact unavailable, not unknown, when it fails to load', async () => {
 		loadCandidates.mockResolvedValue({
 			candidateIds: [],
-			crmContactId: '7',
+			boundContactId: '7',
 		});
 		get.mockRejectedValue(new Error('forbidden'));
 
@@ -203,7 +203,7 @@ describe('useChatContact', () => {
 		expect(contacts.value).toEqual([]);
 	});
 
-	it('identifies the contact again when another chat is opened', async () => {
+	it('loads the candidates again when another chat is opened', async () => {
 		loadCandidates.mockResolvedValue({
 			candidateIds: [],
 		});
@@ -231,12 +231,12 @@ describe('useChatContact', () => {
 			],
 			next: false,
 		});
-		const { contacts, isUnlinked, selectContact } = setup();
+		const { contacts, hasBoundContact, selectContact } = setup();
 		await flushPromises();
 
 		await selectContact(buildContact('3'));
 
-		expect(setCrmContact).toHaveBeenCalledWith(
+		expect(bindChat).toHaveBeenCalledWith(
 			'thread-1',
 			'3',
 			CrmContactSource.CrmContactSourceSelected,
@@ -244,7 +244,7 @@ describe('useChatContact', () => {
 		expect(ids(contacts)).toEqual([
 			'3',
 		]);
-		expect(isUnlinked.value).toBe(false);
+		expect(hasBoundContact.value).toBe(true);
 	});
 
 	it('binds a contact the agent searched for as searched', async () => {
@@ -268,7 +268,7 @@ describe('useChatContact', () => {
 
 		await selectContact(buildContact('5'));
 
-		expect(setCrmContact).toHaveBeenCalledWith(
+		expect(bindChat).toHaveBeenCalledWith(
 			'thread-1',
 			'5',
 			CrmContactSource.CrmContactSourceSearched,
@@ -285,7 +285,7 @@ describe('useChatContact', () => {
 
 		await bindCreatedContact(buildContact('11'));
 
-		expect(setCrmContact).toHaveBeenCalledWith(
+		expect(bindChat).toHaveBeenCalledWith(
 			'thread-1',
 			'11',
 			CrmContactSource.CrmContactSourceCreated,
@@ -298,7 +298,7 @@ describe('useChatContact', () => {
 	it('ignores another select while binding is in progress', async () => {
 		withTwoCandidates();
 		const binding = createDeferred<void>();
-		setCrmContact.mockReturnValueOnce(binding.promise);
+		bindChat.mockReturnValueOnce(binding.promise);
 		const { contacts, selectContact } = setup();
 		await flushPromises();
 
@@ -310,31 +310,24 @@ describe('useChatContact', () => {
 			second,
 		]);
 
-		expect(setCrmContact).toHaveBeenCalledTimes(1);
+		expect(bindChat).toHaveBeenCalledTimes(1);
 		expect(ids(contacts)).toEqual([
 			'9',
 		]);
 	});
 
-	it('binds a created contact once the select still binding answers, so it replaces the selected one', async () => {
+	it("binds a created contact at once, while a select still binds, and shows it over the select's late answer", async () => {
 		withTwoCandidates();
 		const binding = createDeferred<void>();
-		setCrmContact.mockReturnValueOnce(binding.promise);
+		bindChat.mockReturnValueOnce(binding.promise);
 		const { contacts, selectContact, bindCreatedContact } = setup();
 		await flushPromises();
 
 		const selecting = selectContact(buildContact('9'));
-		const creating = bindCreatedContact(buildContact('11'));
-		await flushPromises();
-		expect(setCrmContact).toHaveBeenCalledTimes(1);
+		await bindCreatedContact(buildContact('11'));
 
-		binding.resolve();
-		await Promise.all([
-			selecting,
-			creating,
-		]);
-
-		expect(setCrmContact).toHaveBeenLastCalledWith(
+		expect(bindChat).toHaveBeenCalledTimes(2);
+		expect(bindChat).toHaveBeenLastCalledWith(
 			'thread-1',
 			'11',
 			CrmContactSource.CrmContactSourceCreated,
@@ -342,27 +335,27 @@ describe('useChatContact', () => {
 		expect(ids(contacts)).toEqual([
 			'11',
 		]);
+
+		binding.resolve();
+		await selecting;
+
+		expect(ids(contacts)).toEqual([
+			'11',
+		]);
 	});
 
-	it('does not bind a created contact that waited when another chat was opened meanwhile', async () => {
+	it('binds a created contact while a select hangs', async () => {
 		withTwoCandidates();
-		const binding = createDeferred<void>();
-		setCrmContact.mockReturnValueOnce(binding.promise);
-		const threadId = ref('thread-1');
-		const { selectContact, bindCreatedContact } = setup(threadId);
+		bindChat.mockReturnValueOnce(new Promise(() => {}));
+		const { contacts, selectContact, bindCreatedContact } = setup();
 		await flushPromises();
 
-		const selecting = selectContact(buildContact('9'));
-		const creating = bindCreatedContact(buildContact('11'));
-		threadId.value = 'thread-2';
-		await flushPromises();
-		binding.resolve();
-		await Promise.all([
-			selecting,
-			creating,
+		void selectContact(buildContact('9'));
+		await bindCreatedContact(buildContact('11'));
+
+		expect(ids(contacts)).toEqual([
+			'11',
 		]);
-
-		expect(setCrmContact).toHaveBeenCalledTimes(1);
 	});
 
 	it('keeps the candidates to try again when binding fails', async () => {
@@ -379,7 +372,7 @@ describe('useChatContact', () => {
 			],
 			next: false,
 		});
-		setCrmContact.mockRejectedValue(new Error('forbidden'));
+		bindChat.mockRejectedValue(new Error('forbidden'));
 		const { contacts, selectContact } = setup();
 		await flushPromises();
 

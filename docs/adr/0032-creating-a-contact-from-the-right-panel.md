@@ -47,9 +47,11 @@ add form (WS-171) works the same way. Each panel decides what follows:
   shows it as the **Linked contact**. The link holds the contact it is
   linking, so the socket event of the link, which may come before `setContact`
   resolves, shows it without loading it again behind a loader. A created
-  contact saved while a SELECT on the same call is still linking waits for that
-  link to answer and is linked after it, so it replaces the selected contact
-  rather than being dropped, as a second SELECT is. If the read
+  contact saved while a SELECT on the same call is still linking is linked at
+  once, without waiting for it: only the newest link sent shows its answer, so
+  the created contact replaces the selected one, and a SELECT that hangs (the
+  SDK's socket requests have no timeout) does not hold the form up. Which of
+  the two the backend keeps is the one it handles last, as in `cc-workspaces`. If the read
   fails, the contact is created and left unlinked. It links only to the call the contact was created for:
   if the agent has opened another call, or this one has hung up during the
   save, the contact is created and left unlinked. The form stays open and

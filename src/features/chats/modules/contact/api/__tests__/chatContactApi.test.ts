@@ -24,11 +24,11 @@ vi.mock('@webitel/api-services/api/transformers', () => ({
 	notify,
 }));
 
-const { loadThreadContactCandidates, setThreadCrmContact } = await import(
-	'../threadCrmContact'
+const { loadChatContactCandidates, bindChatContact } = await import(
+	'../chatContactApi'
 );
 
-describe('threadCrmContact', () => {
+describe('chatContactApi', () => {
 	afterEach(() => {
 		vi.clearAllMocks();
 	});
@@ -49,12 +49,12 @@ describe('threadCrmContact', () => {
 			},
 		});
 
-		await expect(loadThreadContactCandidates('thread-1')).resolves.toEqual({
+		await expect(loadChatContactCandidates('thread-1')).resolves.toEqual({
 			candidateIds: [
 				'9',
 				'3',
 			],
-			crmContactId: '9',
+			boundContactId: '9',
 		});
 		expect(listCandidates).toHaveBeenCalledWith('thread-1');
 	});
@@ -66,9 +66,9 @@ describe('threadCrmContact', () => {
 			},
 		});
 
-		await expect(loadThreadContactCandidates('thread-1')).resolves.toEqual({
+		await expect(loadChatContactCandidates('thread-1')).resolves.toEqual({
 			candidateIds: [],
-			crmContactId: undefined,
+			boundContactId: undefined,
 		});
 	});
 
@@ -76,7 +76,7 @@ describe('threadCrmContact', () => {
 		const error = new Error('network');
 		listCandidates.mockRejectedValue(error);
 
-		await expect(loadThreadContactCandidates('thread-1')).rejects.toBe(error);
+		await expect(loadChatContactCandidates('thread-1')).rejects.toBe(error);
 		expect(notify).toHaveBeenCalledWith(error);
 	});
 
@@ -85,7 +85,7 @@ describe('threadCrmContact', () => {
 			data: {},
 		});
 
-		await setThreadCrmContact(
+		await bindChatContact(
 			'thread-1',
 			'42',
 			CrmContactSource.CrmContactSourceCreated,
@@ -102,7 +102,7 @@ describe('threadCrmContact', () => {
 		setCrmContact.mockRejectedValue(error);
 
 		await expect(
-			setThreadCrmContact(
+			bindChatContact(
 				'thread-1',
 				'42',
 				CrmContactSource.CrmContactSourceSelected,

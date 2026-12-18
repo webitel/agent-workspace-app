@@ -55,7 +55,7 @@ type BlockProps = {
 	canSearch?: boolean;
 	canAddCommunication?: boolean;
 	isSearchActive?: boolean;
-	isUnlinked?: boolean;
+	canSelectLoneContact?: boolean;
 };
 
 const mountBlock = (props: BlockProps, slots: Record<string, string> = {}) =>
@@ -292,11 +292,11 @@ describe('contact-identification', () => {
 		expect(findSelectButton(wrapper).exists()).toBe(false);
 	});
 
-	it('offers select for the only match when it is a candidate nobody linked', async () => {
+	it('offers select for the only match when the parent allows it for a lone contact', async () => {
 		const wrapper = mountBlock({
 			contacts: buildContacts('101'),
 			canSelect: true,
-			isUnlinked: true,
+			canSelectLoneContact: true,
 		});
 
 		await findSelectButton(wrapper).trigger('click');
@@ -310,10 +310,10 @@ describe('contact-identification', () => {
 		]);
 	});
 
-	it('offers no select for an unlinked only match without canSelect', () => {
+	it('offers no select for a lone contact without canSelect', () => {
 		const wrapper = mountBlock({
 			contacts: buildContacts('101'),
-			isUnlinked: true,
+			canSelectLoneContact: true,
 		});
 
 		expect(findSelectButton(wrapper).exists()).toBe(false);

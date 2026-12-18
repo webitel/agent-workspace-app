@@ -51,8 +51,8 @@ it**: a candidate as selected, a contact from their own search as searched, a
 contact created in the panel as created. SELECT is offered for a lone
 candidate too, as nobody bound it (an unverified one), unlike a call's lone
 identified contact, which is already linked. A second SELECT while one is
-binding is ignored; a contact created meanwhile waits for that binding and is
-bound after it, so it replaces the selected one.
+binding is ignored; a contact created meanwhile is bound at once, and only the
+newest binding sent shows its answer, so it replaces the selected one.
 
 **The contact block works like a call's.** The search, contact creation, a
 phone or an email added on the card, a bound contact that fails to load, and
@@ -84,8 +84,9 @@ backend.
 
 ## Consequences
 
-- `contact-identification` has an `isUnlinked` prop for a lone contact nobody
-  linked, and `contact-create-form` an `initialDraft`.
+- `contact-identification` has a `canSelectLoneContact` prop, which the chat
+  panel sets while the chat has no bound contact, and `contact-create-form` an
+  `initialDraft`.
 - `useChatContact` and `useCallContact` share the agent's search
   (`useContactSearch`), the contact fields and the contact reloader, which live
   with the panel's contact components in `ui/sidebar/components/contact`.

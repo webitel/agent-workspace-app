@@ -7,22 +7,22 @@ const threadManagement = getWebitelImApiGatewayV1Threadmanagement(
 	getDefaultInstance(),
 );
 
-export interface ThreadContactCandidates {
-	/** CRM contacts the backend identified for the thread, verified first */
+export interface ChatContactCandidates {
+	/** the contacts the backend identified for the chat's client, verified first */
 	candidateIds: string[];
-	/** the CRM contact bound to the thread, if any */
-	crmContactId?: string;
+	/** the chat's Bound contact, if any */
+	boundContactId?: string;
 }
 
 /**
- * The thread's CRM contact and the contacts the backend identified for its
- * client. The backend binds the only verified candidate itself, so a bound
- * contact may come with no action of the agent's. A failed request notifies
- * the agent and is thrown to the caller.
+ * The chat's Bound contact and its Contact candidates (ADR-0041). The backend
+ * binds the only verified candidate itself, so a bound contact may come with
+ * no action of the agent's. A failed request notifies the agent and is thrown
+ * to the caller.
  */
-export async function loadThreadContactCandidates(
+export async function loadChatContactCandidates(
 	threadId: string,
-): Promise<ThreadContactCandidates> {
+): Promise<ChatContactCandidates> {
 	try {
 		const { data } =
 			await threadManagement.threadManagementListContactCandidates(threadId);
@@ -30,7 +30,7 @@ export async function loadThreadContactCandidates(
 			candidateIds: (data.candidates ?? [])
 				.map(({ crm_contact_id }) => crm_contact_id)
 				.filter((id): id is string => Boolean(id)),
-			crmContactId: data.crm_contact_id || undefined,
+			boundContactId: data.crm_contact_id || undefined,
 		};
 	} catch (err) {
 		throw applyTransform(err, [
@@ -40,19 +40,19 @@ export async function loadThreadContactCandidates(
 }
 
 /**
- * Binds a CRM contact to the thread, telling the backend how the agent chose
- * it. With write access to the contact, the backend also links the thread's
- * IM contact to it, so the client is found by it next time. A failed request
- * notifies the agent and is thrown to the caller.
+ * Makes a contact the chat's Bound contact, telling the backend how the agent
+ * chose it. With write access to the contact, the backend also links the
+ * chat client's IM contact to it, so the client is found by it next time. A
+ * failed request notifies the agent and is thrown to the caller.
  */
-export async function setThreadCrmContact(
+export async function bindChatContact(
 	threadId: string,
-	crmContactId: string,
+	contactId: string,
 	source: WebitelImApiGatewayV1CrmContactSource,
 ): Promise<void> {
 	try {
 		await threadManagement.threadManagementSetCrmContact(threadId, {
-			crm_contact_id: crmContactId,
+			crm_contact_id: contactId,
 			source,
 		});
 	} catch (err) {

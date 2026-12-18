@@ -83,7 +83,7 @@ export function useCallContact(call: MaybeRefOrGetter<Call>) {
 
 	/**
 	 * @author Oleksandr Palonnyi
-	 * The contact being linked, per call whose link is in flight. Kept per call:
+	 * The contacts being linked, per link in flight. Kept per link:
 	 * the panel outlives a call, and the SDK's socket requests have no timeout,
 	 * so a hung link must block SELECT only on its own call. The contact is kept
 	 * because one created in the panel is in no list yet: a socket event that
@@ -91,11 +91,14 @@ export function useCallContact(call: MaybeRefOrGetter<Call>) {
 	 * [WS-78](https://webitel.atlassian.net/browse/WS-78) [NWS][FE] US_07.04. Картка Контакту. Знайдено кілька контактів
 	 * [WS-82](https://webitel.atlassian.net/browse/WS-82) [NWS][FE] US_07.06. Картка Контакту. Створити контакт
 	 */
-	const linkingContacts = new Map<string, WebitelContactsContact>();
+	const linkingContacts = new Map<number, WebitelContactsContact>();
 
-	// the link in flight, per call: SELECT ignores a second press, and a
-	// created contact waits for it
-	const linkings = new Map<string, Promise<void>>();
+	// the calls with a SELECT in flight: a second press is ignored
+	const selectingCallIds = new Set<string>();
+
+	// the newest link sent, per call: only its answer is shown
+	let lastLinkId = 0;
+	const newestLinkIds = new Map<string, number>();
 
 	/**
 	 * A contact the panel already holds: shown, searched, or found and being
@@ -199,51 +202,49 @@ export function useCallContact(call: MaybeRefOrGetter<Call>) {
 		currentCall: Call,
 		contact: WebitelContactsContact,
 	) => {
-		linkingContacts.set(currentCall.id, contact);
+		const linkId = ++lastLinkId;
+		linkingContacts.set(linkId, contact);
+		newestLinkIds.set(currentCall.id, linkId);
 		// a search started meanwhile (another call opened) owns the result
 		const requestId = lastRequestId;
 
-		const linking = (async () => {
-			try {
-				await currentCall.setContact(Number(contact.id));
-				if (requestId === lastRequestId)
-					showResult([
-						contact,
-					]);
-			} catch (err) {
-				// as in cc-workspaces, the agent is not notified; the list stays to try again
-				console.warn('[calls] linking the selected contact failed', err);
-			}
-		})();
-		linkings.set(currentCall.id, linking);
-
 		try {
-			await linking;
+			await currentCall.setContact(Number(contact.id));
+			if (
+				requestId === lastRequestId &&
+				newestLinkIds.get(currentCall.id) === linkId
+			)
+				showResult([
+					contact,
+				]);
+		} catch (err) {
+			// as in cc-workspaces, the agent is not notified; the list stays to try again
+			console.warn('[calls] linking the selected contact failed', err);
 		} finally {
-			if (linkings.get(currentCall.id) === linking) {
-				linkings.delete(currentCall.id);
-				linkingContacts.delete(currentCall.id);
-			}
+			linkingContacts.delete(linkId);
+			if (newestLinkIds.get(currentCall.id) === linkId)
+				newestLinkIds.delete(currentCall.id);
 		}
 	};
 
 	const selectContact = async (contact: WebitelContactsContact) => {
 		const currentCall = toValue(call);
-		if (linkings.has(currentCall.id)) return;
-		await linkContact(currentCall, contact);
+		if (selectingCallIds.has(currentCall.id)) return;
+		selectingCallIds.add(currentCall.id);
+		try {
+			await linkContact(currentCall, contact);
+		} finally {
+			selectingCallIds.delete(currentCall.id);
+		}
 	};
 
 	/**
-	 * A contact created while a SELECT is still linking is linked once that
-	 * answers, so it replaces the selected one rather than being dropped, as
-	 * CREATE replaces a linked contact. Not if another call was opened meanwhile.
+	 * A contact created in the panel is linked at once, even while a SELECT is
+	 * still linking: being sent later, it is the link shown, so it replaces the
+	 * selected one, and a SELECT that hangs does not hold it up.
 	 */
-	const linkCreatedContact = async (contact: WebitelContactsContact) => {
-		const currentCall = toValue(call);
-		await linkings.get(currentCall.id);
-		if (toValue(call).id !== currentCall.id) return;
-		await linkContact(currentCall, contact);
-	};
+	const linkCreatedContact = (contact: WebitelContactsContact) =>
+		linkContact(toValue(call), contact);
 
 	watch(
 		[

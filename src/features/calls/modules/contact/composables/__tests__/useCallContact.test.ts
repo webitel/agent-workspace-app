@@ -580,7 +580,7 @@ describe('useCallContact', () => {
 			]);
 		});
 
-		it('links a created contact once the select still linking answers, so it replaces the selected one', async () => {
+		it("links a created contact at once, while a select still links, and shows it over the select's late answer", async () => {
 			getList.mockResolvedValue(found('15', '16'));
 			const linking = createDeferred<object>();
 			const call = buildCall({
@@ -593,50 +593,39 @@ describe('useCallContact', () => {
 			const { contacts, selectContact, linkCreatedContact } = setup(call);
 			await flushPromises();
 			const selecting = selectContact(buildContact('15'));
-			const creating = linkCreatedContact(buildContact('42'));
-			await flushPromises();
+			await linkCreatedContact(buildContact('42'));
 
-			expect(call.setContact).toHaveBeenCalledTimes(1);
-
-			linking.resolve({});
-			await Promise.all([
-				selecting,
-				creating,
+			expect(call.setContact).toHaveBeenCalledTimes(2);
+			expect(call.setContact).toHaveBeenLastCalledWith(42);
+			expect(ids(contacts)).toEqual([
+				'42',
 			]);
 
-			expect(call.setContact).toHaveBeenLastCalledWith(42);
+			linking.resolve({});
+			await selecting;
+
 			expect(ids(contacts)).toEqual([
 				'42',
 			]);
 		});
 
-		it('does not link a created contact that waited when another call was opened meanwhile', async () => {
-			getList.mockResolvedValueOnce(found('15', '16'));
-			const linking = createDeferred<object>();
+		it('links a created contact while a select hangs', async () => {
+			getList.mockResolvedValue(found('15', '16'));
 			const call = buildCall({
-				setContact: vi.fn().mockReturnValue(linking.promise),
+				setContact: vi
+					.fn()
+					.mockReturnValueOnce(new Promise(() => {}))
+					.mockResolvedValue({}),
 			});
 
-			const { selectContact, linkCreatedContact, callRef } = setup(call);
+			const { contacts, selectContact, linkCreatedContact } = setup(call);
 			await flushPromises();
-			const selecting = selectContact(buildContact('15'));
-			const creating = linkCreatedContact(buildContact('42'));
+			void selectContact(buildContact('15'));
+			await linkCreatedContact(buildContact('42'));
 
-			getList.mockResolvedValueOnce(found('20', '21'));
-			const secondCall = buildCall({
-				id: 'call-2',
-				displayNumber: '+12023417843',
-			});
-			callRef.value = secondCall;
-			await flushPromises();
-			linking.resolve({});
-			await Promise.all([
-				selecting,
-				creating,
+			expect(ids(contacts)).toEqual([
+				'42',
 			]);
-
-			expect(call.setContact).toHaveBeenCalledTimes(1);
-			expect(secondCall.setContact).not.toHaveBeenCalled();
 		});
 
 		it('lets the agent select on another call while a link still hangs', async () => {

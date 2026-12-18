@@ -105,11 +105,11 @@ const props = defineProps<{
 	 */
 	isSearchActive?: boolean;
 	/**
-	 * the lone identified contact is a candidate nobody linked, so it gets
-	 * SELECT: a chat's unverified candidate, which the backend does not bind
-	 * itself (ADR-0041)
+	 * SELECT is offered for a lone contact too, not only for several or a
+	 * search match: a chat's lone candidate, which nobody bound, unlike a call's
+	 * lone identified contact, which is already linked (ADR-0041)
 	 */
-	isUnlinked?: boolean;
+	canSelectLoneContact?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -173,7 +173,7 @@ const isSelectShown = computed(() => {
 		return true;
 	return (
 		identificationMode.value === ContactIdentificationMode.Single &&
-		Boolean(props.isSearchActive || props.isUnlinked)
+		Boolean(props.isSearchActive || props.canSelectLoneContact)
 	);
 });
 

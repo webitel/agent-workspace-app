@@ -15,7 +15,7 @@
 				:contacts="contacts"
 				:is-loading="isLoading"
 				:is-linked-contact-unavailable="isLinkedContactUnavailable"
-				:is-unlinked="isUnlinked"
+				:can-select-lone-contact="!hasBoundContact"
 				:can-select="isChatActive"
 				:can-search="isChatActive"
 				:can-add-communication="isChatActive"
@@ -83,7 +83,7 @@ const {
 	isContactHidden,
 	isLinkedContactUnavailable,
 	isSearchActive,
-	isUnlinked,
+	hasBoundContact,
 	selectContact,
 	bindCreatedContact,
 	reloadContact,

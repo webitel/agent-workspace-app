@@ -70,27 +70,27 @@ const createdContact: WebitelContactsContact = {
 	},
 };
 
-const identification = {
+const chatContact = {
 	contacts: ref<WebitelContactsContact[]>([]),
 	isLoading: ref(false),
 	isContactHidden: ref(false),
 	isLinkedContactUnavailable: ref(false),
 	isSearchActive: ref(false),
-	isUnlinked: ref(false),
+	hasBoundContact: ref(true),
 	selectContact: vi.fn(),
 	bindCreatedContact: vi.fn(),
 	reloadContact: vi.fn(),
 	search: vi.fn(),
 };
-let identifiedThreadId: (() => string) | undefined;
+let contactThreadId: (() => string) | undefined;
 
-// the identification itself is covered by the composable's own tests
+// loading the chat's contact is covered by the composable's own tests
 vi.mock(
 	'../../../../../features/chats/modules/contact/composables/useChatContact',
 	() => ({
 		useChatContact: (threadId: () => string) => {
-			identifiedThreadId = threadId;
-			return identification;
+			contactThreadId = threadId;
+			return chatContact;
 		},
 	}),
 );
@@ -102,7 +102,7 @@ vi.mock('../../../components/contact/contact-identification.vue', () => ({
 			'contacts',
 			'isLoading',
 			'isLinkedContactUnavailable',
-			'isUnlinked',
+			'canSelectLoneContact',
 			'canSelect',
 			'canSearch',
 			'canAddCommunication',
@@ -210,7 +210,7 @@ describe('the-chat-panel', () => {
 		vi.clearAllMocks();
 		sessionThread.value = null;
 		processing.isPostProcessing = false;
-		identification.isContactHidden.value = false;
+		chatContact.isContactHidden.value = false;
 		creation.isSaving.value = false;
 	});
 
@@ -253,10 +253,10 @@ describe('the-chat-panel', () => {
 		});
 	});
 
-	it('identifies the contact of the given chat', () => {
+	it('loads the contact of the given chat', () => {
 		mountPanel();
 
-		expect(identifiedThreadId?.()).toBe('thread-1');
+		expect(contactThreadId?.()).toBe('thread-1');
 	});
 
 	it('lets the agent select, search, add to and create a contact in an accepted chat', () => {
@@ -289,16 +289,24 @@ describe('the-chat-panel', () => {
 		expect(findCreateButton(wrapper).exists()).toBe(false);
 	});
 
-	it('tells the block a lone contact is an unlinked candidate', () => {
-		identification.isUnlinked.value = true;
+	it('lets the block select a lone candidate while the chat has no bound contact', async () => {
+		chatContact.hasBoundContact.value = false;
 		const wrapper = mountPanel();
 
-		expect(findIdentification(wrapper).props('isUnlinked')).toBe(true);
-		identification.isUnlinked.value = false;
+		expect(findIdentification(wrapper).props('canSelectLoneContact')).toBe(
+			true,
+		);
+
+		chatContact.hasBoundContact.value = true;
+		await nextTick();
+
+		expect(findIdentification(wrapper).props('canSelectLoneContact')).toBe(
+			false,
+		);
 	});
 
 	it('shows neither the block nor CREATE when the contact is hidden', () => {
-		identification.isContactHidden.value = true;
+		chatContact.isContactHidden.value = true;
 		const wrapper = mountPanel();
 
 		expect(findIdentification(wrapper).exists()).toBe(false);
@@ -310,10 +318,10 @@ describe('the-chat-panel', () => {
 
 		findIdentification(wrapper).vm.$emit('select', createdContact);
 
-		expect(identification.selectContact).toHaveBeenCalledWith(createdContact);
+		expect(chatContact.selectContact).toHaveBeenCalledWith(createdContact);
 	});
 
-	it('passes the search up to the identification', () => {
+	it('passes the search up to the chat contact', () => {
 		const wrapper = mountPanel();
 		const request = {
 			query: 'Jane',
@@ -322,7 +330,7 @@ describe('the-chat-panel', () => {
 
 		findIdentification(wrapper).vm.$emit('search', request);
 
-		expect(identification.search).toHaveBeenCalledWith(request);
+		expect(chatContact.search).toHaveBeenCalledWith(request);
 	});
 
 	it("starts the create form with the chat client's name and phone", async () => {
@@ -361,9 +369,7 @@ describe('the-chat-panel', () => {
 		expect(getContact).toHaveBeenCalledWith({
 			itemId: '42',
 		});
-		expect(identification.bindCreatedContact).toHaveBeenCalledWith(
-			createdContact,
-		);
+		expect(chatContact.bindCreatedContact).toHaveBeenCalledWith(createdContact);
 		expect(findCreateForm(wrapper).exists()).toBe(false);
 	});
 
@@ -375,7 +381,7 @@ describe('the-chat-panel', () => {
 		findCreateForm(wrapper).vm.$emit('submit', draft);
 		await flushPromises();
 
-		expect(identification.bindCreatedContact).not.toHaveBeenCalled();
+		expect(chatContact.bindCreatedContact).not.toHaveBeenCalled();
 		expect(findCreateForm(wrapper).exists()).toBe(true);
 	});
 
@@ -396,7 +402,7 @@ describe('the-chat-panel', () => {
 		resolveCreated('42');
 		await flushPromises();
 
-		expect(identification.bindCreatedContact).not.toHaveBeenCalled();
+		expect(chatContact.bindCreatedContact).not.toHaveBeenCalled();
 	});
 
 	it('closes the create form when the chat ends', async () => {

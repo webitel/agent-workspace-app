@@ -13,12 +13,16 @@ import {
 } from '../../../../../ui/sidebar/components/contact/scripts/createContactReloader';
 import { useSystemSettingsStore } from '../../../../system-settings/store/systemSettings';
 import {
-	loadThreadContactCandidates,
-	setThreadCrmContact,
-} from '../api/threadCrmContact';
+	bindChatContact,
+	loadChatContactCandidates,
+} from '../api/chatContactApi';
 
-/** the contacts of these ids, in this order: the backend's, verified first */
-async function loadContactsInOrder(
+/**
+ * The candidates' contacts, listed as the backend lists the candidates,
+ * verified ones first. The contacts API sorts what it returns by name, so the
+ * answer is put back into the candidates' sequence.
+ */
+async function loadCandidateContacts(
 	ids: string[],
 ): Promise<WebitelContactsContact[]> {
 	const {
@@ -46,11 +50,10 @@ async function loadContactsInOrder(
 export function useChatContact(threadId: MaybeRefOrGetter<string>) {
 	const systemSettingsStore = useSystemSettingsStore();
 
-	const identifiedContacts = ref<WebitelContactsContact[]>([]);
-	const isIdentifying = ref(false);
-
-	/** whether the identified contact is the one bound to the thread */
-	const isBound = ref(false);
+	// the chat's Bound contact, else its Contact candidates (ADR-0041)
+	const boundContact = ref<WebitelContactsContact | null>(null);
+	const candidates = ref<WebitelContactsContact[]>([]);
+	const isLoadingCandidates = ref(false);
 
 	/**
 	 * The thread is bound to a contact that failed to load (no access,
@@ -62,21 +65,28 @@ export function useChatContact(threadId: MaybeRefOrGetter<string>) {
 	const { searchedContacts, isSearching, isSearchActive, resetSearch, search } =
 		useContactSearch();
 
-	// the agent's search replaces the identified contacts while it is active
+	// the bound contact alone, else the candidates; the agent's search replaces
+	// either while it is active
 	const contacts = computed(
-		() => searchedContacts.value ?? identifiedContacts.value,
+		() =>
+			searchedContacts.value ??
+			(boundContact.value
+				? [
+						boundContact.value,
+					]
+				: candidates.value),
 	);
-	const isLoading = computed(() => isIdentifying.value || isSearching.value);
+	const isLoading = computed(
+		() => isLoadingCandidates.value || isSearching.value,
+	);
 
 	const isLinkedContactUnavailable = computed(
 		() => hasBoundContactFailed.value && !isSearchActive.value,
 	);
 
-	/**
-	 * The lone contact shown is a candidate nobody bound (an unverified one,
-	 * which the backend does not bind itself), so it is offered to SELECT.
-	 */
-	const isUnlinked = computed(() => !isBound.value);
+	// whether the chat has a Bound contact; without one, a lone candidate shown
+	// is an unverified one, which the backend does not bind itself
+	const hasBoundContact = computed(() => Boolean(boundContact.value));
 
 	// as for a call: a hidden contact is neither shown nor searched for
 	const isContactHidden = computed(() =>
@@ -85,85 +95,83 @@ export function useChatContact(threadId: MaybeRefOrGetter<string>) {
 		),
 	);
 
-	const showResult = (
-		result: WebitelContactsContact[],
-		{
-			bound = false,
-		}: {
-			bound?: boolean;
-		} = {},
-	) => {
+	const showResult = ({
+		bound = null,
+		found = [],
+	}: {
+		bound?: WebitelContactsContact | null;
+		found?: WebitelContactsContact[];
+	} = {}) => {
 		resetSearch();
-		identifiedContacts.value = result;
-		isBound.value = bound;
+		boundContact.value = bound;
+		candidates.value = found;
 		hasBoundContactFailed.value = false;
-		isIdentifying.value = false;
+		isLoadingCandidates.value = false;
 	};
 
 	const reloadContact = createContactReloader((contact) => {
-		identifiedContacts.value = replaceContact(
-			identifiedContacts.value,
-			contact,
-		);
+		if (boundContact.value?.id === contact.id) boundContact.value = contact;
+		candidates.value = replaceContact(candidates.value, contact);
 		if (searchedContacts.value)
 			searchedContacts.value = replaceContact(searchedContacts.value, contact);
 	});
 
 	let lastRequestId = 0;
 
-	const identify = async () => {
+	const loadCandidates = async () => {
 		const requestId = ++lastRequestId;
 		const isStale = () => requestId !== lastRequestId;
 
-		if (isContactHidden.value) return showResult([]);
+		if (isContactHidden.value) return showResult();
 
 		resetSearch();
-		identifiedContacts.value = [];
-		isBound.value = false;
+		boundContact.value = null;
+		candidates.value = [];
 		hasBoundContactFailed.value = false;
-		isIdentifying.value = true;
+		isLoadingCandidates.value = true;
 
 		let boundContactId: string | undefined;
 		try {
-			const { candidateIds, crmContactId } = await loadThreadContactCandidates(
-				toValue(threadId),
-			);
-			boundContactId = crmContactId;
-			if (crmContactId) {
-				const boundContact: WebitelContactsContact = await ContactsAPI.get({
-					itemId: crmContactId,
+			const { candidateIds, boundContactId: loadedBoundId } =
+				await loadChatContactCandidates(toValue(threadId));
+			boundContactId = loadedBoundId;
+			if (loadedBoundId) {
+				const bound: WebitelContactsContact = await ContactsAPI.get({
+					itemId: loadedBoundId,
 				});
 				if (!isStale())
-					showResult(
-						[
-							boundContact,
-						],
-						{
-							bound: true,
-						},
-					);
+					showResult({
+						bound,
+					});
 				return;
 			}
-			const candidates = candidateIds.length
-				? await loadContactsInOrder(candidateIds)
+			const found = candidateIds.length
+				? await loadCandidateContacts(candidateIds)
 				: [];
-			if (!isStale()) showResult(candidates);
+			if (!isStale())
+				showResult({
+					found,
+				});
 		} catch {
 			// api-services notifies the agent; a bound contact that failed to load
 			// is not the Unknown contact
 			if (isStale()) return;
-			showResult([]);
+			showResult();
 			if (boundContactId) hasBoundContactFailed.value = true;
 		}
 	};
 
-	// the binding in flight, per thread: SELECT ignores a second press, and a
-	// created contact waits for it
-	const bindings = new Map<string, Promise<void>>();
+	// the threads with a SELECT in flight: a second press is ignored
+	const selectingThreadIds = new Set<string>();
+
+	// the newest binding sent, per thread: only its answer is shown
+	let lastBindingId = 0;
+	const newestBindingIds = new Map<string, number>();
 
 	/**
 	 * Binds the contact the agent chose: a candidate, a contact they searched
-	 * for, or one created in the panel. Shown at once as the chat's contact.
+	 * for, or one created in the panel. Shown at once as the chat's contact,
+	 * unless a newer binding was sent for the thread meanwhile.
 	 */
 	const bindContact = async (
 		boundThreadId: string,
@@ -171,70 +179,63 @@ export function useChatContact(threadId: MaybeRefOrGetter<string>) {
 		source: CrmContactSource,
 	) => {
 		if (!contact.id) return;
-		const contactId = contact.id;
-		// an identification started meanwhile (another chat opened) owns the result
+		const bindingId = ++lastBindingId;
+		newestBindingIds.set(boundThreadId, bindingId);
+		// a load started meanwhile (another chat opened) owns the result
 		const requestId = lastRequestId;
 
-		const binding = (async () => {
-			try {
-				await setThreadCrmContact(boundThreadId, contactId, source);
-				if (requestId === lastRequestId)
-					showResult(
-						[
-							contact,
-						],
-						{
-							bound: true,
-						},
-					);
-			} catch {
-				// api-services notifies the agent; the list stays to try again
-			}
-		})();
-		bindings.set(boundThreadId, binding);
-
 		try {
-			await binding;
+			await bindChatContact(boundThreadId, contact.id, source);
+			if (
+				requestId === lastRequestId &&
+				newestBindingIds.get(boundThreadId) === bindingId
+			)
+				showResult({
+					bound: contact,
+				});
+		} catch {
+			// api-services notifies the agent; the list stays to try again
 		} finally {
-			if (bindings.get(boundThreadId) === binding)
-				bindings.delete(boundThreadId);
+			if (newestBindingIds.get(boundThreadId) === bindingId)
+				newestBindingIds.delete(boundThreadId);
 		}
 	};
 
 	const selectContact = async (contact: WebitelContactsContact) => {
 		const currentThreadId = toValue(threadId);
-		if (bindings.has(currentThreadId)) return;
-		await bindContact(
-			currentThreadId,
-			contact,
-			isSearchActive.value
-				? CrmContactSource.CrmContactSourceSearched
-				: CrmContactSource.CrmContactSourceSelected,
-		);
+		if (selectingThreadIds.has(currentThreadId)) return;
+		selectingThreadIds.add(currentThreadId);
+		try {
+			await bindContact(
+				currentThreadId,
+				contact,
+				isSearchActive.value
+					? CrmContactSource.CrmContactSourceSearched
+					: CrmContactSource.CrmContactSourceSelected,
+			);
+		} finally {
+			selectingThreadIds.delete(currentThreadId);
+		}
 	};
 
 	/**
-	 * A contact created while a SELECT is still binding is bound once that
-	 * answers, so it replaces the selected one rather than being dropped, as
-	 * CREATE replaces a bound contact. Not if another chat was opened meanwhile.
+	 * A contact created in the panel is bound at once, even while a SELECT is
+	 * still binding: being sent later, it is the binding shown, so it replaces
+	 * the selected one, and a SELECT that hangs does not hold it up.
 	 */
-	const bindCreatedContact = async (contact: WebitelContactsContact) => {
-		const currentThreadId = toValue(threadId);
-		await bindings.get(currentThreadId);
-		if (toValue(threadId) !== currentThreadId) return;
-		await bindContact(
-			currentThreadId,
+	const bindCreatedContact = (contact: WebitelContactsContact) =>
+		bindContact(
+			toValue(threadId),
 			contact,
 			CrmContactSource.CrmContactSourceCreated,
 		);
-	};
 
 	watch(
 		[
 			() => toValue(threadId),
 			isContactHidden,
 		],
-		identify,
+		loadCandidates,
 		{
 			immediate: true,
 		},
@@ -246,7 +247,7 @@ export function useChatContact(threadId: MaybeRefOrGetter<string>) {
 		isContactHidden,
 		isLinkedContactUnavailable,
 		isSearchActive,
-		isUnlinked,
+		hasBoundContact,
 		selectContact,
 		bindCreatedContact,
 		reloadContact,
