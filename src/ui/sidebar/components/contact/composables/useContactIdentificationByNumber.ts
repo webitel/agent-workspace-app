@@ -15,7 +15,7 @@ import { useSystemSettingsStore } from '../../../../../features/system-settings/
  * The contacts holding a number, searched as a live call's are, for a table
  * row that carries the number but no linked contact (an offline member, a
  * missed call). Nothing is linked: there is no live call to link a contact to.
- * [WS-30](https://webitel.atlassian.net/browse/WS-30)
+ * [WS-34](https://webitel.atlassian.net/browse/WS-34)
  * [WS-33](https://webitel.atlassian.net/browse/WS-33)
  */
 export function useContactIdentificationByNumber(
@@ -27,6 +27,7 @@ export function useContactIdentificationByNumber(
 	const isLoading = ref(false);
 
 	// as for a call: a hidden contact is neither shown nor searched for
+	// TECH-DEBT(TD-14): search by number written twice
 	const isContactHidden = computed(() =>
 		Boolean(
 			systemSettingsStore.settings[EngineSystemSettingName.WbtHideContact],

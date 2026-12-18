@@ -36,6 +36,7 @@
 			@cancel="isAdding = false"
 		/>
 
+		<!-- KNOWN-ISSUE(KI-38): no designed empty state -->
 		<ul class="contact-card-communication__list">
 			<contact-card-communication-item
 				v-for="item of communication[currentTab.value]"
@@ -94,8 +95,7 @@ const props = defineProps<{
 	 * @author Polina Sukhorukova
 	 * whether a phone or an email can be added: on the call panel while the
 	 * call is accepted, and always on the Contacts page; off everywhere else.
-	 * Turning it off leaves an open form open and able to save, as the call
-	 * panel's CREATE form is
+	 * Turning it off leaves an open form open and able to save (ADR-0012)
 	 * [WS-195](https://webitel.atlassian.net/browse/WS-195) [FE][NWS] Права панель: до прийняття комунікації можна додати контакту номер телефону та імейл
 	 * [WS-171](https://webitel.atlassian.net/browse/WS-171) [FE][NWS] У мінікартці контакта в блоці Communication у вкладках Phones та Emails не відображається іконка додавання
 	 */
@@ -152,6 +152,7 @@ const addableTab = computed(() =>
  * [WS-171](https://webitel.atlassian.net/browse/WS-171)
  * [WS-195](https://webitel.atlassian.net/browse/WS-195)
  */
+// KNOWN-ISSUE(KI-39): no rights check
 const isAddButtonHidden = computed(
 	() => !props.canAddCommunication || !addableTab.value,
 );

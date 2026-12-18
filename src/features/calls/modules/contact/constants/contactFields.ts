@@ -5,6 +5,7 @@
  * (`ContactsAPI.getList` adds `mode` itself).
  * [WS-186](https://webitel.atlassian.net/browse/WS-186)
  */
+// TECH-DEBT(TD-16): kept in step with the card by hand
 export const CONTACT_FIELDS = [
 	'id',
 	'name',

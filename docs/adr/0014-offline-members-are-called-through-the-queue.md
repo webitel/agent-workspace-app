@@ -15,11 +15,11 @@ The rows of the Calls section's Offline tab are **Offline members** (see
 a name, a queue and the member's communications (`{ id, destination, type }`).
 A row carries no contact.
 
-The other tables that dial — Contacts, and the Calls section's Self-assigned
-tab — place a manual call by number with `outboundCallAttempts.start(number)`,
+The other tables that dial by number — Contacts, Users, History and Missed
+— place a manual call with `useOutboundCall` (`outboundCallAttempts.start(number)`),
 which gives the agent the outbound call card. Their name cell opens the right
-panel with `selectContactOrUnknown(contact?.id)`, because their rows come with
-a contact.
+panel on the row's contact (`selectContact`, `selectContactOrUnknown(contact?.id)`),
+because their rows come with one.
 
 `cc-workspaces` called an offline member with
 `agent.directMember(memberId, communicationId)` (`cc_member_direct`): the queue
@@ -49,9 +49,10 @@ one would read only that page); a refused request is only logged with
 **The Offline tab has its own panel, which searches the contact by the member's
 number.** The name cell selects the member's first number
 (`selectPhoneNumber`, a selection of its own type, `PhoneNumber`). The panel
-searches the contacts by it with `findContactsByNumber`, the same search a
-call's identification uses, honours `WbtHideContact`, and drops an answer for a
-number no longer selected. None found, or contacts hidden, shows the unknown
+searches the contacts by it with `findContactsByNumber` (through
+`useContactIdentificationByNumber`), the same search a call's identification
+uses, honours `WbtHideContact`, and drops an answer for a number no longer
+selected. None found, or contacts hidden, shows the unknown
 contact card; one or several go to `contact-identification` (ADR-0013), without
 `canSelect`: with no call yet there is nothing to link a contact to, so nothing
 calls `setContact`.
@@ -77,5 +78,6 @@ calls `setContact`.
   the queue sends for the call.
 - The panel keeps its selection after the call, although the member's row has
   left the list.
-- The panel's search repeats the hidden-contact check and the stale-answer guard
-  of `useCallContact`; a shared search by number would serve both.
+- The panel's search (`useContactIdentificationByNumber`, shared with the Missed
+  and Self-assigned panels) repeats the hidden-contact check and the stale-answer
+  guard of `useCallContact`; one search by number would serve both.

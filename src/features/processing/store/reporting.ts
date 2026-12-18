@@ -20,9 +20,11 @@ export const NEXT_DISTRIBUTION_DEFAULT_DELAY_MS = 60 * 60 * 1000;
 const reportingStores = defineKeyedStore(
 	'reporting',
 	(_id: AttemptId, task: Task) => {
+		// TECH-DEBT(TD-6): no `reportingDraft()`
 		const isSuccessful = ref(true);
 		const description = ref('');
 		const isNextDistributionScheduled = ref(true);
+		// TECH-DEBT(TD-7): can be past when sent
 		const nextDistributeAt = ref(
 			Date.now() + NEXT_DISTRIBUTION_DEFAULT_DELAY_MS,
 		);
@@ -53,6 +55,8 @@ const reportingStores = defineKeyedStore(
 				 * backend reads (see `ReportingRequest`).
 				 * [WS-205](https://webitel.atlassian.net/browse/WS-205) [FE][NWS] Не відображається вкладка Post-processing, якщо в черзі увімкнено постобробку без схеми постобробки
 				 */
+				// KNOWN-ISSUE(KI-12, WS-205): unknown whether this releases the task
+				// KNOWN-ISSUE(KI-13, WS-205): webitel-sdk names it `next_distribute_at`
 				await task.reporting(request as Reporting);
 			} catch (err) {
 				eventBus.$emit('notification', {

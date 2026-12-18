@@ -25,6 +25,7 @@ export interface ClosedChatRow {
 	username: string;
 	source?: string;
 	queue?: string;
+	// KNOWN-ISSUE(KI-19, WS-45): no membership period or last message
 	startedAt?: number;
 	endedAt?: number;
 	duration?: number;
@@ -51,6 +52,7 @@ const toClosedChatRow = (
  * The only keys ThreadManagement.SearchLeft sorts by that the table has a
  * column for: source (the channel) and queue, by name.
  */
+// KNOWN-ISSUE(KI-19, WS-45): no membership period or last message
 const SORTABLE_FIELDS = new Set([
 	'channel_name',
 	'queue_name',
@@ -77,6 +79,7 @@ const getList = async (params: Record<string, unknown> = {}) => {
 			.map(toClosedChatRow);
 
 	try {
+		// KNOWN-ISSUE(KI-20, WS-96): SearchLeft takes no search text
 		const response =
 			await getWebitelImApiGatewayV1Threadmanagement().threadManagementSearchLeft(
 				{

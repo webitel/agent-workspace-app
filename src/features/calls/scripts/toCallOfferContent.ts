@@ -48,6 +48,8 @@ export function toCallOfferContent(call: Call): OfferCardContent {
 		 * shows (ADR-0009), so the card and the window agree. The SDK types them
 		 * as a Map but assigns the event payload, a plain object.
 		 */
+		// KNOWN-ISSUE(KI-7, WS-66): every variable reaches the card
+		// TECH-DEBT(TD-4): `cc_*` keys are not filtered
 		variables: toOfferVariables(
 			call.variables as unknown as Record<string, unknown> | undefined,
 		),
@@ -58,6 +60,7 @@ export function toCallOfferContent(call: Call): OfferCardContent {
 		 * with no task (not from a queue) has no accept deadline, so the block hides.
 		 */
 		offeredAt: call.task?.offeringAt || undefined,
+		// KNOWN-ISSUE(KI-5, WS-32): the accept timeout per channel is unverified
 		acceptTimeoutSec: call.task?.acceptTimeoutSec || undefined,
 	};
 }
