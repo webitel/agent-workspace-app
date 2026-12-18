@@ -34,16 +34,19 @@ Options considered:
 Option 2.
 
 **The previews store wraps one thread previews instance**, built once the chats
-socket exists. It is told who the agent is, which tells their own messages
-apart: their chat account's contact, or before it answers the webitel contact
-whose subject is their user id, which is the same contact.
+socket exists and built again only if who the agent is changes. It is told who
+the agent is, which tells their own messages apart: their chat account's
+contact, or before it answers the webitel contact whose subject is their user
+id, which is the same contact.
 
 **The listed chats are read by id**, those the previews do not hold yet, in
-`fetchThreads({ ids })` pages of 100 (the most the API answers), whenever the
-list changes. That read gives each row its last message and unread count. A
-chat the answer leaves out, or a page that fails, is read again on the next
-change of the list. A chat that leaves the list and returns is not read again:
-the previews kept following it. The list is the task feed: the store reads the
+`fetchThreads({ ids })` pages of 100 (the most the API answers), asking for the
+fields the previews need (`THREAD_PREVIEW_FIELDS`), whenever the list changes.
+That read gives each row its last message and unread count. A page that fails
+is read once more after 5 seconds. A chat the answer leaves out, or whose page
+failed again, is read on the next change of the list or the next reconnect. A
+chat that leaves the list and returns is not read again: the previews kept
+following it. The list is the task feed: the store reads the
 chats store's listed threads itself, and only the list's rows ask it for a
 thread, though the previews hear of every thread the agent is in.
 
@@ -55,14 +58,13 @@ previews, and tells them when it read the thread.
 
 **The chats nav badge counts what the Active tab's green indicator counts**: the
 active chats with unread messages. A snoozed chat waits on the Snoozed tab and
-does not call the agent back. No chat counts as unread while it is not known
-who the agent is: the previews could not tell their messages from the
-client's.
+does not call the agent back.
 
 ## Consequences
 
-- The list costs one request per 100 newly listed chats, and no request on
-  reconnect beyond the previews' own.
+- The list costs one request per 100 newly listed chats. On reconnect it reads
+  only the listed chats the previews do not hold yet; the previews read their
+  own threads again.
 - The unread count, the unread filter and the Active tab's green indicator work
   on what the backend counts. They stay hidden until the first read answers:
   before then "nothing is unread" would be a gap, not a fact, and the filter

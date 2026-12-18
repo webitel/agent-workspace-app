@@ -5,7 +5,7 @@ Date: 2026-11-26
 ## Status
 
 Accepted. Implemented in [WS-82](https://webitel.atlassian.net/browse/WS-82)
-(US_07.06).
+(US_07.06). Amends ADR-0013: a hangup closes the create form.
 
 ## Context
 
@@ -61,7 +61,7 @@ add form (WS-171) works the same way. Each panel decides what follows:
   the call already has a **Linked contact** (AC_07.05.15), so a created contact
   replaces that link, as SELECT on a search result does.
 - The **chat panel** does the same for the chat, binding the contact to the
-  chat's thread (ADR-0041). The call and the chat panels share this flow,
+  chat's thread (ADR-0042). The call and the chat panels share this flow,
   the form's open and saving state and when it closes in
   `useContactCreationForm`; each gives it its communication's id, whether it
   is active, and how a loaded contact is linked to it.
@@ -88,8 +88,8 @@ rule CRM and the card's add form use. A phone has no format rule there either.
 
 ## Considered options
 
-- **The form saves by itself and emits `created`.** This was rejected because
-  the WS-171 review moved saving out of the card's add form, and the two forms
+- **The form saves by itself and emits `created`.** Rejected:
+  the card's add form (WS-171) leaves saving to its section, and the two forms
   should not differ.
 - **A store for the form's open state.** Nothing outside the panel reads it, and
   unmounting the panel already resets it.

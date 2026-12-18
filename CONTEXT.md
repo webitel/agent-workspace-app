@@ -10,15 +10,19 @@ and should not be carried over wholesale.
 
 ## Architecture decisions
 
-`docs/adr/` — read the ones touching the area you are about to work in.
+`docs/adr/` — read the ones touching the area you are about to work in. What
+is still open around them is in `KNOWN_ISSUES.md` (blocked outside this repo)
+and `TECH_DEBT.md` (ours to fix).
 - [ADR-0001](docs/adr/0001-incoming-interaction-offers.md) — incoming call and
-  chat offers: the notifications module boundary, the channel-neutral preview
-  contract, offers derived from the SDK feeds, and why a field is left absent
-  rather than approximated. Amended: a chat offer counts down its accept
-  timeout, the queue and the schema's variables are fields of their own, and
-  Accept on a chat keeps the agent where they are.
+  chat offers: the notifications module boundary, the channel-neutral
+  `OfferCardContent` contract, offers derived from the SDK feeds and reconciled
+  per channel, why a field is left absent rather than approximated, one time to
+  accept counted from `offeringAt` for both channels, the queue and the
+  variables (the task's for a chat, the call's for a call) as fields of their
+  own, and what Accept and a click on the card do per channel.
 - [ADR-0002](docs/adr/0002-offer-sound-and-os-notifications.md) — ringtone vs
-  chirp, the cross-tab sound lock, and the notification-only service worker.
+  chirp played through Web Audio, silence while a call is audible, the
+  cross-tab sound lock, and the notification-only service worker.
 - [ADR-0003](docs/adr/0003-agent-status-transport.md) — agent status is written
   over REST by the SDK's status select but read off the websocket session, and
   why that read needs an explicit subscription to stay current.
@@ -31,8 +35,8 @@ and should not be carried over wholesale.
   task's and the thread's variables, shows a key held by both twice, and treats
   a 403/404 on the thread read as "none".
 - [ADR-0007](docs/adr/0007-chat-session-lifetime.md) — a chat session lives
-  while its chat is listed or has a window, and why the chat preview's history
-  read is not deduplicated against it.
+  while its chat is listed or a task backs its open window, and is disposed
+  when neither holds; a session shown again re-reads only its thread.
 - [ADR-0008](docs/adr/0008-snoozed-chats-split-the-task-feed.md) — the chat
   list's tabs stay on the task feed, split by the set of threads the chat backend
   has tagged snoozed, and why the tabs are not listed from threads.
@@ -89,10 +93,10 @@ and should not be carried over wholesale.
 - [ADR-0022](docs/adr/0022-call-history-and-missed.md) — call history and
   Missed share one API module that reads through `getListPost` to keep variable
   keys, default to all time worked out per request rather than seeded into the
-  filter; History does not sort by Name.
+  filter; neither History nor Missed sorts by Name.
 - [ADR-0023](docs/adr/0023-communication-info-panel-composition.md) — a
   communication's info block in the right panel is one component per variant
-  (inbound, outbound call; later chat, email), built from the shared
+  (inbound, outbound call, chat; later email), built from the shared
   `communication-info-header` and `communication-info-fields` and picked from a
   `Record`, not rendered from a config.
 - [ADR-0024](docs/adr/0024-work-sans-typography-override.md) — the new Work Sans
@@ -121,6 +125,10 @@ and should not be carried over wholesale.
   taken by the components on screen through `useHotkey`, Alt and the physical
   key only, and a press goes to one subscriber: the latest regular one, else a
   fallback.
+- [ADR-0034](docs/adr/0034-chat-transfer.md) — a chat is transferred from its
+  top bar: to an agent by a thread transfer, to a bot by adding it as a member
+  (`AddMember`); the Agents tab is the call popup's, and the app then ends the
+  agent's task. Proposed until the WS-48 open questions are answered.
 - [ADR-0035](docs/adr/0035-contact-search-ends-by-clearing-the-query.md) — the
   right panel's contact search has no Cancel: clearing the query ends it and
   gives the identified contacts back, superseding that part of ADR-0020.
@@ -143,7 +151,10 @@ and should not be carried over wholesale.
   Active chats table names a row after its CRM contact, loaded for the whole
   page in one request before it is shown; a contact that does not come back
   counts as none, and sorting and the search go by the messenger name.
-- [ADR-0041](docs/adr/0041-chat-contact-identification.md) — a chat's contact
+- [ADR-0041](docs/adr/0041-variables-table-column-widths.md) — the Info tab's
+  Key/Value table splits its width evenly until the agent resizes a column, and
+  keeps the resized widths in localStorage, one set for calls and chats alike.
+- [ADR-0042](docs/adr/0042-chat-contact-identification.md) — a chat's contact
   is the one bound to its thread, else the candidates the backend identified;
   the agent binds one with SELECT, search or CREATE, only in an accepted chat
   that has not ended.
@@ -160,13 +171,14 @@ has none, and neither has an Online status without an activity type or a Pause
 without a cause. The header shows it beside the status select.
 
 **User status** — a user's presence: `sip`, `web`, `dnd`, `busy`. It lives
-behind REST `/presence` and backs the header's DnD switcher.
+behind REST (read from `/user`'s `presence`, written with `/presence`) and backs
+the header's DnD switcher.
 
 The two are unrelated and both are reachable from the header, one control beside
 the other. An agent can be Online and DnD at once.
 
-**Processing form** — a backend-driven form attached to a task attempt (a chat,
-and later a call). It can arrive at any point — on bridge, mid-interaction, on
+**Processing form** — a backend-driven form attached to a task attempt (a chat
+or a call). It can arrive at any point — on bridge, mid-interaction, on
 transfer — not only after the interaction ends. Submitting one of its actions
 either brings the next form or releases the task.
 
@@ -191,8 +203,8 @@ which always comes from the backend.
 failed attempt, set by the agent in **Reporting**. Only a member has one: a
 call with no member behind it is not tried again.
 _Avoid_: "next call", "next task" — the backend names it `nextDistributeAt`,
-and one name runs from the form to the request. The UI text still says "next
-task", as in `cc-workspaces`.
+and one name runs from the form to the request. The UI text says "next task",
+as in `cc-workspaces`.
 
 The Post-processing tab is labelled so by design in both the chat and the Call
 window, but it hosts the processing form or Reporting whenever either exists.
@@ -509,7 +521,7 @@ shown; clearing the search field gives them back, as there is no Cancel by desig
 (ADR-0035). It only shows contacts and links nothing,
 even when it finds one; the agent links the one on screen with SELECT, whether
 the search found one or several (BA): to the call as its **Linked contact**, to
-the chat as its **Bound contact** (ADR-0041). That differs from **Identified
+the chat as its **Bound contact** (ADR-0042). That differs from **Identified
 contacts**, where the only one is linked automatically. A search that finds nothing
 shows "No results were found", whereas no identified contact at all shows the
 Unknown contact card.
@@ -525,7 +537,7 @@ client, verified (matched a value from the channel platform) or unverified
 (matched a value the client typed). The backend binds the only verified one
 itself; the agent binds any other with SELECT. A chat's **Bound contact** is
 the one bound to its thread (`crm_contact_id`), at most one, the chat's
-counterpart of a call's **Linked contact** (ADR-0041).
+counterpart of a call's **Linked contact** (ADR-0042).
 
 **Contact creation** — the agent adding a new CRM contact from the right panel
 with CREATE, in a create form that replaces the panel's contact block
@@ -533,7 +545,7 @@ with CREATE, in a create form that replaces the panel's contact block
 call**, and while a chat is accepted and has not ended. SAVE opens the new
 contact's card. During a call, SAVE also makes the contact the call's **Linked
 contact**; in a chat, it makes the contact the chat's **Bound contact**, and
-the form starts with the chat client's name and phone (ADR-0041). CANCEL
+the form starts with the chat client's name and phone (ADR-0042). CANCEL
 creates nothing (ADR-0032). CREATE is offered even when the call or the chat
 already has a contact, and the new contact then replaces it.
 
@@ -586,8 +598,8 @@ A module under an `api/` folder only makes the request: whatever it needs from
 a Pinia store (the user's id, holding the other calls) is done by its caller,
 a store or a component, and passed in or done before the call. The socket
 client's composable (`useWebSocketClient`) is not a store and is fine there.
-Raised in review of `callsHistoryApiModule` (US_19.01), where the store now
-adds `ownerId` around `getList`.
+For example, `callsHistoryApiModule` (US_19.01) takes `ownerId` as a parameter,
+and the History and Missed table stores add it around `getList`.
 
 ### Commit messages
 

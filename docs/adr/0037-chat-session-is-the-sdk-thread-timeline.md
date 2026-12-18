@@ -34,8 +34,10 @@ Options considered:
 
 Option 2. **A chat session wraps one thread timeline.** `load` reads the
 thread, then creates a timeline over it and the app's chats socket and loads
-the newest page. The store mirrors the timeline's snapshot (messages, read
-positions, whether there is older history) into Vue. Sending, paging and
+the newest page. The thread shows once that page loaded, so a chat whose
+history failed offers no composer; the next `load` tries again. The store
+mirrors the timeline's snapshot (messages, read positions, whether there is
+older history) into Vue. Sending, paging and
 reading go through the timeline. Disposing the session disposes the timeline,
 which unsubscribes it.
 
@@ -62,8 +64,8 @@ endpoint and converted with `toChatMessage`.
   there.
 - Delivery and read ticks move live from `MessageStatus` events. A session
   shown again re-reads the thread only for its members.
-- The session needs the chats socket to exist before it loads; `load` fails
-  without one.
+- The session needs the chats socket to exist before it loads; `load` does nothing
+  without one, and the next `load` tries again.
 - Edited and deleted messages show as such as far as ui-chats renders them.
 - The unit tests drive the real timeline over a fake socket client
   (`src/features/chats/__tests__/helpers/fakeChatsSocketClient.ts`), shaped

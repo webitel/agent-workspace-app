@@ -81,7 +81,7 @@ const { t } = useI18n();
  * The queue is asked to call a communication, not a number, so the whole
  * communication is emitted; ones without a destination cannot be called
  * and are dropped. A member has no primary communication: the first is shown
- * [WS-30](https://webitel.atlassian.net/browse/WS-30)
+ * [WS-34](https://webitel.atlassian.net/browse/WS-34)
  */
 const callableCommunications = computed(() =>
 	(props.communications ?? []).filter(({ destination }) =>

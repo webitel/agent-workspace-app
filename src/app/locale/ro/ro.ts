@@ -94,6 +94,7 @@ export default {
 				attributes: 'Atribute',
 				noAttributes: 'Nu sunt definite variabile personalizate',
 				communicationOptions: 'Optiuni de comunicare',
+				// TECH-DEBT(TD-19): no plural rules
 				contactPosition: 'Contactul {current} din {count}',
 				search: {
 					title: 'Caută contact',

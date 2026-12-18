@@ -30,6 +30,7 @@
 				option-label="name"
 				data-key="id"
 			/>
+			<!-- KNOWN-ISSUE(KI-47): lists only labels in use -->
 			<wt-multi-select
 				v-model="draft.labels"
 				:label="t('vocabulary.labels', 2)"
@@ -95,7 +96,7 @@ const props = defineProps<{
 	isSaving: boolean;
 	/**
 	 * what the form starts with, taken from the client the contact is created
-	 * for: a chat's client name and phone (ADR-0041); the agent can change it
+	 * for: a chat's client name and phone (ADR-0042); the agent can change it
 	 */
 	initialDraft?: Partial<Pick<NewContactDraft, 'name' | 'phoneNumber'>>;
 }>();
@@ -152,6 +153,7 @@ const draftSchema = z.object({
 		}),
 });
 
+// KNOWN-ISSUE(KI-40): ui-sdk does not translate `invalid_format`
 const { r$ } = useRegleSchema(draft, draftSchema, {
 	autoDirty: true,
 });

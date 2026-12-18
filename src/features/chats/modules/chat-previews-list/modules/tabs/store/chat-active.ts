@@ -41,6 +41,7 @@ export const useChatActiveStore = defineStore('chat-active', () => {
 		),
 	);
 
+	// KNOWN-ISSUE(KI-17, WS-55): no paging on scroll (AC_02.01.02)
 	const tasks = computed(() =>
 		isFilteringUnread.value ? unreadTasks.value : activeTasks.value,
 	);

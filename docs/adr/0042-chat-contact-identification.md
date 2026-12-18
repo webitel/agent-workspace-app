@@ -1,4 +1,4 @@
-# 41. A chat's contact is the one bound to its thread, otherwise the candidates the backend identified; the agent binds one
+# 42. A chat's contact is the one bound to its thread, otherwise the candidates the backend identified; the agent binds one
 
 Date: 2026-12-11
 

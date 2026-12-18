@@ -15,7 +15,7 @@ export interface ChatContactCandidates {
 }
 
 /**
- * The chat's Bound contact and its Contact candidates (ADR-0041). The backend
+ * The chat's Bound contact and its Contact candidates (ADR-0042). The backend
  * binds the only verified candidate itself, so a bound contact may come with
  * no action of the agent's. A failed request notifies the agent and is thrown
  * to the caller.

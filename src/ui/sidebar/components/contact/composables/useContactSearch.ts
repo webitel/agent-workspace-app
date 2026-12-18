@@ -64,6 +64,7 @@ export function useContactSearch() {
 		isSearching.value = true;
 
 		try {
+			// TECH-DEBT(TD-15): inline request, not in `scripts/`
 			const {
 				items,
 			}: {

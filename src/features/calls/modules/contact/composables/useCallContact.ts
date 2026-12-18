@@ -52,6 +52,7 @@ export function useCallContact(call: MaybeRefOrGetter<Call>) {
 	);
 
 	// as in cc-workspaces: a hidden contact is neither shown nor searched for
+	// TECH-DEBT(TD-14): search by number written twice
 	const isContactHidden = computed(
 		() =>
 			toValue(call).hideContact ||
@@ -209,6 +210,7 @@ export function useCallContact(call: MaybeRefOrGetter<Call>) {
 		const requestId = lastRequestId;
 
 		try {
+			// KNOWN-ISSUE(KI-46, WTEL-10527): not sent to the post-processing flow
 			await currentCall.setContact(Number(contact.id));
 			if (
 				requestId === lastRequestId &&
@@ -218,6 +220,7 @@ export function useCallContact(call: MaybeRefOrGetter<Call>) {
 					contact,
 				]);
 		} catch (err) {
+			// KNOWN-ISSUE(KI-42): a failed link is not shown
 			// as in cc-workspaces, the agent is not notified; the list stays to try again
 			console.warn('[calls] linking the selected contact failed', err);
 		} finally {

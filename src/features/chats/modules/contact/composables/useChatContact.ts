@@ -40,7 +40,7 @@ async function loadCandidateContacts(
 }
 
 /**
- * The contact of a chat for the right panel (ADR-0041). The backend
+ * The contact of a chat for the right panel (ADR-0042). The backend
  * identifies the client: the contact bound to the thread is shown, otherwise
  * the candidates it found, verified first, for the agent to SELECT one. The
  * agent may also search contacts, and a contact created in the panel is bound
@@ -50,7 +50,7 @@ async function loadCandidateContacts(
 export function useChatContact(threadId: MaybeRefOrGetter<string>) {
 	const systemSettingsStore = useSystemSettingsStore();
 
-	// the chat's Bound contact, else its Contact candidates (ADR-0041)
+	// the chat's Bound contact, else its Contact candidates (ADR-0042)
 	const boundContact = ref<WebitelContactsContact | null>(null);
 	const candidates = ref<WebitelContactsContact[]>([]);
 	const isLoadingCandidates = ref(false);

@@ -17,7 +17,7 @@ the call preview stays on the left, and everything goes when post-processing
 ends. Of the three options in the ticket (hide the button, disable it, show a
 message) BA picked the hangup state.
 
-Whether the new app gets that for free depended on the SDK marking the call
+Whether the new app gets that for free depends on the SDK marking the call
 hung up after a blind transfer. Checked on a live instance on 2026-11-18, for a
 blind transfer to a queue and to a number, on a queue call that has a task and
 `reporting: "true"`: about 0.5 s after the request is accepted the call goes
