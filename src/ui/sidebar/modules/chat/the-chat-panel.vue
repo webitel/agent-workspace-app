@@ -92,7 +92,7 @@ const {
 
 // Contacts are chosen, searched for, created and given phones and emails only
 // in a chat the agent has accepted and that has not ended: an offer is only
-// previewed, as in cc-workspaces (ADR-0037).
+// previewed, as in cc-workspaces (ADR-0041).
 const isPostProcessing = computed(
 	() => useProcessingStore(props.task).isPostProcessing,
 );

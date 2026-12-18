@@ -95,7 +95,7 @@ const props = defineProps<{
 	isSaving: boolean;
 	/**
 	 * what the form starts with, taken from the client the contact is created
-	 * for: a chat's client name and phone (ADR-0037); the agent can change it
+	 * for: a chat's client name and phone (ADR-0041); the agent can change it
 	 */
 	initialDraft?: Partial<Pick<NewContactDraft, 'name' | 'phoneNumber'>>;
 }>();

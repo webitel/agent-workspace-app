@@ -59,7 +59,7 @@ add form (WS-171) works the same way. Each panel decides what follows:
   the call already has a **Linked contact** (AC_07.05.15), so a created contact
   replaces that link, as SELECT on a search result does.
 - The **chat panel** does the same for the chat, binding the contact to the
-  chat's thread (ADR-0037). The call and the chat panels share this flow,
+  chat's thread (ADR-0041). The call and the chat panels share this flow,
   the form's open and saving state and when it closes in
   `useContactCreationForm`; each gives it its communication's id, whether it
   is active, and how a loaded contact is linked to it.

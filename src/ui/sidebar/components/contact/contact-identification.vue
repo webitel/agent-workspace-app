@@ -107,7 +107,7 @@ const props = defineProps<{
 	/**
 	 * the lone identified contact is a candidate nobody linked, so it gets
 	 * SELECT: a chat's unverified candidate, which the backend does not bind
-	 * itself (ADR-0037)
+	 * itself (ADR-0041)
 	 */
 	isUnlinked?: boolean;
 }>();

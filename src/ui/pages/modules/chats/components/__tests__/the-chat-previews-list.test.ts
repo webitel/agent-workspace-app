@@ -2,30 +2,30 @@ import { mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { reactive } from 'vue';
 
-const chatListStore = reactive({
+const chatPreviewsListStore = reactive({
 	currentTasks: [] as {
 		id: number;
 	}[],
 });
-const chatActiveStore = reactive({
-	isUnreadFilterAvailable: false,
+const chatPreviewsStore = reactive({
+	hasUnreadData: false,
 });
 vi.mock(
-	'../../../../../../features/chats/modules/previews/store/chat-list',
+	'../../../../../../features/chats/modules/chat-previews-list/store/chat-previews-list',
 	() => ({
-		useChatListStore: () => chatListStore,
+		useChatPreviewsListStore: () => chatPreviewsListStore,
 	}),
 );
 
 vi.mock(
-	'../../../../../../features/chats/modules/previews/store/chat-active',
+	'../../../../../../features/chats/modules/chat-previews-list/modules/previews/store/chat-previews',
 	() => ({
-		useChatActiveStore: () => chatActiveStore,
+		useChatPreviewsStore: () => chatPreviewsStore,
 	}),
 );
 
 vi.mock(
-	'../../../../../../features/chats/modules/previews/components/chat-preview/chat-preview.vue',
+	'../../../../../../features/chats/modules/chat-previews-list/modules/previews/components/chat-preview/chat-preview.vue',
 	() => ({
 		default: {
 			name: 'ChatPreview',
@@ -34,25 +34,25 @@ vi.mock(
 	}),
 );
 vi.mock(
-	'../../../../../../features/chats/modules/previews/components/chat-list-tabs/chat-list-tabs.vue',
+	'../../../../../../features/chats/modules/chat-previews-list/components/chat-previews-tabs/chat-previews-tabs.vue',
 	() => ({
 		default: {
-			name: 'ChatListTabs',
-			template: '<div class="chat-list-tabs-stub" />',
+			name: 'ChatPreviewsTabs',
+			template: '<div class="chat-previews-tabs-stub" />',
 		},
 	}),
 );
 vi.mock(
-	'../../../../../../features/chats/modules/previews/components/chat-list-search/chat-list-search.vue',
+	'../../../../../../features/chats/modules/chat-previews-list/components/chat-previews-search/chat-previews-search.vue',
 	() => ({
 		default: {
-			name: 'ChatListSearch',
-			template: '<div class="chat-list-search-stub" />',
+			name: 'ChatPreviewsSearch',
+			template: '<div class="chat-previews-search-stub" />',
 		},
 	}),
 );
 vi.mock(
-	'../../../../../../features/chats/modules/previews/components/chat-unread-filter/chat-unread-filter.vue',
+	'../../../../../../features/chats/modules/chat-previews-list/components/chat-unread-filter/chat-unread-filter.vue',
 	() => ({
 		default: {
 			name: 'ChatUnreadFilter',
@@ -74,16 +74,16 @@ const mountList = () =>
 
 describe('the-chat-previews-list', () => {
 	beforeEach(() => {
-		chatListStore.currentTasks = [];
-		chatActiveStore.isUnreadFilterAvailable = false;
+		chatPreviewsListStore.currentTasks = [];
+		chatPreviewsStore.hasUnreadData = false;
 	});
 
 	it('has the search', () => {
-		expect(mountList().find('.chat-list-search-stub').exists()).toBe(true);
+		expect(mountList().find('.chat-previews-search-stub').exists()).toBe(true);
 	});
 
 	it('renders a row for every chat', () => {
-		chatListStore.currentTasks = [
+		chatPreviewsListStore.currentTasks = [
 			{
 				id: 1,
 			},
@@ -100,7 +100,7 @@ describe('the-chat-previews-list', () => {
 	it('shows the tabs whatever the unread data', () => {
 		const wrapper = mountList();
 
-		expect(wrapper.find('.chat-list-tabs-stub').exists()).toBe(true);
+		expect(wrapper.find('.chat-previews-tabs-stub').exists()).toBe(true);
 	});
 
 	// the unread data is not there yet, and a control with nothing behind it would
@@ -112,7 +112,7 @@ describe('the-chat-previews-list', () => {
 	});
 
 	it('shows the unread filter once it is available', () => {
-		chatActiveStore.isUnreadFilterAvailable = true;
+		chatPreviewsStore.hasUnreadData = true;
 
 		const wrapper = mountList();
 

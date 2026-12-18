@@ -36,7 +36,7 @@ async function loadContactsInOrder(
 }
 
 /**
- * The contact of a chat for the right panel (ADR-0037). The backend
+ * The contact of a chat for the right panel (ADR-0041). The backend
  * identifies the client: the contact bound to the thread is shown, otherwise
  * the candidates it found, verified first, for the agent to SELECT one. The
  * agent may also search contacts, and a contact created in the panel is bound

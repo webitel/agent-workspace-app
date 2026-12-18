@@ -116,7 +116,7 @@ holds everything about a call's contact: `getCallContactId`,
 `useCallContact`, which the call panel uses. The panel only renders the result. The incoming call's offer
 card, which will need a call's contacts too, is meant to use the same module.
 What is not about calls lives with the panel's contact components in
-`ui/sidebar/components/contact`, shared with a chat's contact (ADR-0037): the
+`ui/sidebar/components/contact`, shared with a chat's contact (ADR-0041): the
 fields a contact card shows (`CONTACT_FIELDS`), reloading a contact the card
 changed (`createContactReloader`) and the agent's search (`useContactSearch`).
 

@@ -9,7 +9,7 @@ import { useContactCreation } from './useContactCreation';
  * The create form of a communication's right panel, a call's or a chat's: a
  * contact saved in it is linked to that communication at once, through the
  * same link as SELECT (as cc-workspaces does, WTEL-10527), so the panel then
- * shows it as the communication's contact (ADR-0032, ADR-0037).
+ * shows it as the communication's contact (ADR-0032, ADR-0041).
  */
 export function useContactCreationForm({
 	communicationId,

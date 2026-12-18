@@ -43,8 +43,8 @@ and should not be carried over wholesale.
   backs them, read without a socket, and shown without what the backend does
   not return.
 - [ADR-0011](docs/adr/0011-chat-list-stays-the-task-feed.md) — the chat list
-  stays the task feed (call-center chats only), with unread read from the thread
-  list, and search over the tasks on the client.
+  stays the task feed (call-center chats only), searched over the tasks on the
+  client, with no paging.
 - [ADR-0012](docs/adr/0012-contact-card-communication.md) — the contact card's
   Communication section lists the phones, emails and messengers the contact
   returns, shows a messenger's name as it comes, and a messenger without one as
@@ -129,7 +129,21 @@ and should not be carried over wholesale.
   else a readable username, else their messenger name, logo and title
   by channel type, and a timer from acceptance that runs on through
   post-processing.
-- [ADR-0037](docs/adr/0037-chat-contact-identification.md) — a chat's contact
+- [ADR-0037](docs/adr/0037-chat-session-is-the-sdk-thread-timeline.md) — a chat
+  session wraps chat-web-sdk's thread timeline, which pages, follows the socket
+  and catches up; the coordinator does not route messages to sessions.
+- [ADR-0038](docs/adr/0038-chat-list-rows-from-sdk-thread-previews.md) — a list
+  row's last message and unread count come from one read of the listed threads
+  by id, kept current by chat-web-sdk's thread previews.
+- [ADR-0039](docs/adr/0039-reporting-for-calls.md) — a call from a queue with
+  post-processing and no form schema shows Reporting on its Post-processing tab
+  from the answer on, its values in a store per attempt, the request in
+  `cc-workspaces`' shape; calls only, no draft autosave yet.
+- [ADR-0040](docs/adr/0040-active-chats-name-from-the-crm-contact.md) — the
+  Active chats table names a row after its CRM contact, loaded for the whole
+  page in one request before it is shown; a contact that does not come back
+  counts as none, and sorting and the search go by the messenger name.
+- [ADR-0041](docs/adr/0041-chat-contact-identification.md) — a chat's contact
   is the one bound to its thread, else the candidates the backend identified;
   the agent binds one with SELECT, search or CREATE, only in an accepted chat
   that has not ended.
@@ -162,16 +176,26 @@ deadline the agent may renew a limited number of times.
 
 A processing form can exist without post-processing (it arrived mid-chat).
 
-**Reporting** — post-processing without a processing form: the agent marks the
-interaction successful or not, and for a failure may set when the client is
-tried next. It is how a queue with post-processing but no form schema lets the
-agent finish before the deadline. Not built yet, for any channel: such an
-interaction shows no Post-processing tab, and its task is released when the
-deadline passes.
+**Reporting** — the agent's report on an interaction from a queue with
+post-processing but no processing form: whether it was successful, a
+description, and for a failure, the **Next distribution**. It is how
+such a queue lets the agent finish before the deadline. It can be filled in as
+soon as the call is answered, not only in post-processing, and sent again after
+it has been sent. A processing form, when there is one, takes its place. Built
+for calls only: a chat from such a queue still shows no Post-processing tab,
+and its task is released when the deadline passes.
+_Avoid_: "default post-processing form" — it is not a **Processing form**,
+which always comes from the backend.
 
-The chat window's
-tab is labelled "Post-processing" by design, but it hosts the processing form
-whenever one exists.
+**Next distribution** — when the queue offers a member's client again after a
+failed attempt, set by the agent in **Reporting**. Only a member has one: a
+call with no member behind it is not tried again.
+_Avoid_: "next call", "next task" — the backend names it `nextDistributeAt`,
+and one name runs from the form to the request. The UI text still says "next
+task", as in `cc-workspaces`.
+
+The Post-processing tab is labelled so by design in both the chat and the Call
+window, but it hosts the processing form or Reporting whenever either exists.
 
 **Thread** — a chat as the chat backend models it: its members, its message
 history, what gets sent to it. It is addressed by its thread id, which is also
@@ -370,13 +394,13 @@ one the chat has no variable for stays as written. The spec calls them
 
 **Unread chat** — a chat with messages the agent has not seen. The chat backend
 counts them per thread for the agent asking, leaving out their own and system
-messages; the app reads that count once and keeps it from the chats socket
-(ADR-0011). The chat list can be narrowed to unread chats, and the agent seeing a
+messages; the app reads that count with the listed chats and keeps it from the
+chats socket (ADR-0038). The chat list can be narrowed to unread chats, and the agent seeing a
 chat's messages clears its count here at once. The spec words "read" as the agent
 having opened the chat and clicked its input field (AC_02.03.03); the app counts it
 read as the thread view marks the messages seen, which is what the backend counts.
-Another tab or device reading the chat is not heard of until the unread chats are
-read again. The narrowing control shows once that first read has answered, since
+Another tab or device reading the chat is heard of when the chats socket says the
+agent read it. The narrowing control shows once that first read has answered, since
 before it nothing can be said to be unread.
 
 **Snoozed chat** — a chat the agent has set aside to wait for the client or for
@@ -485,7 +509,7 @@ shown; clearing the search field gives them back, as there is no Cancel by desig
 (ADR-0035). It only shows contacts and links nothing,
 even when it finds one; the agent links the one on screen with SELECT, whether
 the search found one or several (BA): to the call as its **Linked contact**, to
-the chat as its **Bound contact** (ADR-0037). That differs from **Identified
+the chat as its **Bound contact** (ADR-0041). That differs from **Identified
 contacts**, where the only one is linked automatically. A search that finds nothing
 shows "No results were found", whereas no identified contact at all shows the
 Unknown contact card.
@@ -501,7 +525,7 @@ client, verified (matched a value from the channel platform) or unverified
 (matched a value the client typed). The backend binds the only verified one
 itself; the agent binds any other with SELECT. A chat's **Bound contact** is
 the one bound to its thread (`crm_contact_id`), at most one, the chat's
-counterpart of a call's **Linked contact** (ADR-0037).
+counterpart of a call's **Linked contact** (ADR-0041).
 
 **Contact creation** — the agent adding a new CRM contact from the right panel
 with CREATE, in a create form that replaces the panel's contact block
@@ -509,7 +533,7 @@ with CREATE, in a create form that replaces the panel's contact block
 call**, and while a chat is accepted and has not ended. SAVE opens the new
 contact's card. During a call, SAVE also makes the contact the call's **Linked
 contact**; in a chat, it makes the contact the chat's **Bound contact**, and
-the form starts with the chat client's name and phone (ADR-0037). CANCEL
+the form starts with the chat client's name and phone (ADR-0041). CANCEL
 creates nothing (ADR-0032). CREATE is offered even when the call or the chat
 already has a contact, and the new contact then replaces it.
 
@@ -520,8 +544,9 @@ with a task only). The spec calls it "права панель" (ПП),
 the code calls it the sidebar. Only the agent opens and closes it (ADR-0019).
 
 **Unknown contact** — what the right panel of a table page shows for a row with
-no CRM contact behind it: the row has no linked contact, or the search by its
-number finds none or the contacts are hidden. Not a member's or a schema's
+no CRM contact behind it: the row has no linked contact (for a chat, no CRM
+contact picked for its thread, or one the agent may not see), or the search by
+its number finds none or the contacts are hidden. Not a member's or a schema's
 name, which the panel never shows in a contact's place.
 
 **Hotkey** — an Alt key combination (Option on macOS) that does what a button
