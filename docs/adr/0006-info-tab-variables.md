@@ -71,8 +71,8 @@ or role question, not one for this app.
 
 The thread read costs one request per visit to the tab.
 
-The three tabs after Post-processing (Interaction, Contact, Iframe) are in the
-strip per DES-730 but disabled: the window marks them `disabled` in its tab list,
-and `WtTabs` (`@webitel/ui-sdk` 26.12.50 and later,
-[WS-193](https://webitel.atlassian.net/browse/WS-193)) greys them out and does
-not select them. Enabling one is dropping that flag.
+The strip is Chat, Info and Post-processing only. The DES-730 tabs after
+Post-processing (Interaction, Contact, Iframe) are not in the MVP and stay
+commented out in the window's tab list
+([WS-234](https://webitel.atlassian.net/browse/WS-234)); restoring one is
+uncommenting it once its content is built.

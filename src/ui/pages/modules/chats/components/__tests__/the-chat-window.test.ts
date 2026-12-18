@@ -274,9 +274,6 @@ describe('the-chat-window', () => {
 		expect(tabValues(wrapper)).toEqual([
 			'chat',
 			'info',
-			'interaction',
-			'contact',
-			'iframe',
 		]);
 		expect(wrapper.find('.thread-stub').exists()).toBe(true);
 	});
@@ -292,9 +289,6 @@ describe('the-chat-window', () => {
 			'objects.chat.chat',
 			'ui.reusable.info',
 			'ui.processing.postProcessing.title',
-			'ui.reusable.interactions',
-			'objects.contact',
-			'ui.pages.chats.tabs.iframe',
 		]);
 	});
 
@@ -328,28 +322,19 @@ describe('the-chat-window', () => {
 		expect(wrapper.find('.thread-stub').exists()).toBe(false);
 	});
 
-	it('marks the tabs whose content is not built yet as disabled, and ignores selecting them', async () => {
-		tasksByThread['thread-1'] = makeTask();
+	it('lists only Chat, Info and Post-processing, with no placeholders for tabs not built yet', () => {
+		tasksByThread['thread-1'] = makeTask({
+			withForm: true,
+		});
+
 		const wrapper = mountWindow();
 
-		expect(
-			tabsOf(wrapper)
-				.filter((tab) => tab.disabled)
-				.map((tab) => tab.value),
-		).toEqual([
-			'interaction',
-			'contact',
-			'iframe',
+		expect(tabValues(wrapper)).toEqual([
+			'chat',
+			'info',
+			'processing',
 		]);
-
-		for (const value of [
-			'interaction',
-			'contact',
-			'iframe',
-		]) {
-			await selectTab(wrapper, value);
-			expect(wrapper.find('.thread-stub').exists()).toBe(true);
-		}
+		expect(tabsOf(wrapper).some((tab) => tab.disabled)).toBe(false);
 	});
 
 	it('adds the post-processing tab when a form arrives mid-chat, without switching to it', async () => {
@@ -371,9 +356,6 @@ describe('the-chat-window', () => {
 			'chat',
 			'info',
 			'processing',
-			'interaction',
-			'contact',
-			'iframe',
 		]);
 		expect(showsForm(wrapper)).toBe(false);
 	});
@@ -479,9 +461,6 @@ describe('the-chat-window', () => {
 				'chat',
 				'info',
 				'processing',
-				'interaction',
-				'contact',
-				'iframe',
 			]);
 			expect(
 				tabsOf(wrapper)
@@ -489,9 +468,6 @@ describe('the-chat-window', () => {
 					.map((tab) => tab.value),
 			).toEqual([
 				'processing',
-				'interaction',
-				'contact',
-				'iframe',
 			]);
 
 			await selectTab(wrapper, 'processing');
