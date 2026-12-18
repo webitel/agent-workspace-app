@@ -100,6 +100,8 @@ const draft = ref<NewCommunication>({
  * type only keeps save disabled
  * [WS-171](https://webitel.atlassian.net/browse/WS-171)
  */
+// KNOWN-ISSUE(KI-40): ui-sdk does not translate `invalid_format`, so a
+// malformed email shows the raw code
 const { r$ } = useRegleSchema(draft, communicationSchema(props.tab), {
 	autoDirty: true,
 });

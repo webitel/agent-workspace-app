@@ -3,6 +3,7 @@
 		class="last-message-text"
 		:class="`last-message-text--${look}`"
 	>
+		<!-- TECH-DEBT(TD-18): bare `typo-*`, not `ws-typo-*` -->
 		<p class="last-message-text__body typo-body-1">
 			{{ text }}
 		</p>

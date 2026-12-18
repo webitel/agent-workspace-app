@@ -38,6 +38,10 @@ function toMessagingItem({
 }: ContactsIMClient): ContactCommunicationItem {
 	return {
 		id: id ?? '',
+		// KNOWN-ISSUE(KI-36): an IM-stack record has no `user` and nothing else
+		// names the client, so it shows as a bare gateway icon
+		// KNOWN-ISSUE(KI-37): `user.name` is "Name Surname username" in one string,
+		// shown as it comes
 		value: user?.name ?? '',
 		icon: toGatewayIcon(protocol),
 	};

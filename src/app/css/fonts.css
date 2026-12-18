@@ -1,3 +1,5 @@
+/* KNOWN-ISSUE(KI-61, WS-82): Work Sans is served by the app until the
+ * styleguide ships it */
 @font-face {
 	font-family: "Work Sans";
 	src: url("../assets/fonts/work-sans/work-sans-latin-300-normal.woff2")

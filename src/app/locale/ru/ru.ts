@@ -94,6 +94,7 @@ export default {
 				attributes: 'Атрибуты',
 				noAttributes: 'Пользовательские переменные не заданы',
 				communicationOptions: 'Способы связи',
+				// TECH-DEBT(TD-19): no plural rules, so the noun goes first
 				contactPosition: 'Контакт {current} из {count}',
 				search: {
 					title: 'Поиск контакта',

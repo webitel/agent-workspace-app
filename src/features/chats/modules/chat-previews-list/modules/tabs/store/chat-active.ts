@@ -10,9 +10,6 @@ import { useChatSnoozedStore } from './chat-snoozed';
  * the unread ones when the filter is on (AC_02.01.04). The chats themselves
  * belong to the task feed, which `chats` owns; this store is what the Active
  * tab makes of them.
- *
- * Paging on scroll (AC_02.01.02) is deliberately not here yet; the list is every
- * active chat the task feed carries.
  */
 export const useChatActiveStore = defineStore('chat-active', () => {
 	const chatsStore = useChatsStore();
@@ -41,6 +38,8 @@ export const useChatActiveStore = defineStore('chat-active', () => {
 		),
 	);
 
+	// KNOWN-ISSUE(KI-17, WS-55): paging on scroll (AC_02.01.02) is deliberately
+	// not here; the list is every active chat the task feed carries
 	const tasks = computed(() =>
 		isFilteringUnread.value ? unreadTasks.value : activeTasks.value,
 	);

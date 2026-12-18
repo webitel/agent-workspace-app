@@ -130,6 +130,8 @@ export const useChatsStore = defineStore('chats', () => {
 	 * none (ADR-0005). This is not `closeChat`, which only drops the window.
 	 */
 	function endChat(task: Task) {
+		// KNOWN-ISSUE(KI-15, WS-52): closing an `im` task is not checked against a
+		// live backend; if refused, End only shows an error toast
 		return task.close();
 	}
 
@@ -200,6 +202,8 @@ export const useChatsStore = defineStore('chats', () => {
 					);
 				},
 				{
+					// TECH-DEBT(TD-2): a deep watch walks the SDK object graph on every
+					// change; watch the ids and the fields the predicate reads
 					deep: true,
 				},
 			);

@@ -34,6 +34,8 @@ const agent = computed(() => client.value?.agent);
  * loaded: the SDK reads the agent's active tasks before getAgentSession()
  * resolves.
  */
+// TECH-DEBT(TD-9): a user with no agent never gets here, so a chat window waits
+// forever; treat a missing agent as a ready, empty feed
 const isTaskFeedReady = computed(() => agent.value !== undefined);
 
 const readonlyState = readonly(state);

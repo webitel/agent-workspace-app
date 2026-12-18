@@ -26,6 +26,8 @@ const { state: socketState } = useWebSocketClient();
  * `Agent.stateDuration` exists but is a plain getter, so it never re-renders;
  * the elapsed time has to come from a ticking clock instead.
  */
+// KNOWN-ISSUE(KI-11): the app runs its own clock until webitel-sdk exposes a
+// reactive status duration
 const statusElapsedSec = useElapsedSec(lastStatusChange);
 
 const statusDuration = computed(() => convertDuration(statusElapsedSec.value));

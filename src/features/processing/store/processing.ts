@@ -67,6 +67,8 @@ const processingStores = defineKeyedStore(
 
 		// Keeps the SDK form carrying backend-ready values for every channel, so
 		// `formAction` and a later `saveForm` both send what the agent sees.
+		// TECH-DEBT(TD-5): the values live only on the SDK task and are lost on
+		// reload; `processing_autosave` and `saveForm()` are not wired
 		function syncFields() {
 			if (!form.value) return;
 			form.value.fields = formattingFormBeforeSend(form.value.body);

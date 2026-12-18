@@ -25,6 +25,8 @@ export function useTimeToAccept(
 		() => !!toValue(offeredAt) && timeoutSec.value > 0,
 	);
 
+	// TECH-DEBT(TD-3): counts from the server's `offeredAt` on the local clock, so
+	// a skewed clock shifts the countdown
 	const elapsedSec = useElapsedSec(offeredAt);
 
 	const secondsLeft = computed(() =>

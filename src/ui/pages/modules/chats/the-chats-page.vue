@@ -46,7 +46,8 @@ const tabs = computed<PageTab<ChatsPageStore>[]>(() => [
 		component: ChatsActiveTable,
 		store: useActiveChatsDataListStore(),
 	},
-	// no store: the closed chats list is not searchable, so there is no action panel
+	// KNOWN-ISSUE(KI-20, WS-96): no store: the closed chats list is not
+	// searchable, so there is no action panel
 	{
 		text: t('ui.pages.chats.pageTabs.closed'),
 		value: ChatsPageTab.Closed,

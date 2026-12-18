@@ -1,4 +1,6 @@
 <template>
+	<!-- TECH-DEBT(TD-18): the title, a reply's name and its text use bare
+	     `typo-*`, not `ws-typo-*` -->
 	<section class="quick-replies-panel">
 		<header class="quick-replies-panel__header">
 			<span class="quick-replies-panel__title">

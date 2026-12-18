@@ -27,13 +27,19 @@ export function toChatInfoPanelContent({
 	task: Task;
 	thread?: IThread | null;
 }): ChatInfoPanelContent {
+	// KNOWN-ISSUE(KI-34): the task's thread preview has no channel and no client
+	// contact, so Channel and From are absent until the session reads the thread
 	const channel = thread?.channel;
 	const client = findClientContact(thread?.members);
 	const queueName = task.queue?.name;
 
 	return {
 		channelType: toChatChannelType(channel?.type),
+		// KNOWN-ISSUE(KI-33): a Facebook gateway whose stored address is still its
+		// page id shows the page id here until the gateway is saved again
 		channel: channel?.address || channel?.name || undefined,
+		// KNOWN-ISSUE(KI-32): phone, username, name is the team's order, not the
+		// spec's (username, then phone); the BA has not confirmed it
 		from:
 			client?.phone || toReadableUsername(client) || client?.name || undefined,
 		queueName:

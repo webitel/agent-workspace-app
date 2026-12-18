@@ -2,6 +2,7 @@
     <div class="task-dock-call-lane">
         <the-numpad-panel ref="numpadPanel" />
         <transfer-popup v-if="callTransferPopupStore.isOpenTransferPopup" />
+        <!-- KNOWN-ISSUE(KI-53, WS-95): a consult cannot be cancelled; the modal's Cancel only closes it -->
         <bridge-popup
             v-if="bridgeCallId !== null"
             :call-id="bridgeCallId"
@@ -108,6 +109,8 @@ const callTransferPopupStore = useCallTransferPopupStore();
  * share it, as the transfer popup does, and this becomes a store then
  * [WS-95](https://webitel.atlassian.net/browse/WS-95)
  */
+// TECH-DEBT(TD-12): the popup's state is local to the dock lane, so the Call
+// window's top bar cannot open a bridge
 const bridgeCallId = ref<string | null>(null);
 
 /**
@@ -128,6 +131,8 @@ const hasMultipleActiveCalls = computed(
  * confirm on a live instance
  * [WS-95](https://webitel.atlassian.net/browse/WS-95)
  */
+// KNOWN-ISSUE(KI-54, WS-95): a bridge from the live call is not seen end to end
+// on a live call
 const canBridgeFrom = (preview: ActiveCallContent): boolean =>
 	hasMultipleActiveCalls.value && !preview.isHold;
 

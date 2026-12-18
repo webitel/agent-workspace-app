@@ -1,5 +1,7 @@
 <template>
 	<section class="chat-info">
+		<!-- KNOWN-ISSUE(KI-23, WS-100): a left thread has no task, so a closed chat
+		     shows the thread's variables only, with this notice -->
 		<wt-message
 			v-if="isClosed"
 			class="chat-info__notice"

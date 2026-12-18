@@ -39,10 +39,14 @@ export async function identifyCallContact(
 
 	if (contacts.length !== 1) return contacts;
 
+	// KNOWN-ISSUE(KI-43): the automatic link has no call-state condition, so a
+	// call still ringing gets linked
 	try {
 		await call.setContact(Number(contacts[0].id));
 		return contacts;
 	} catch (err) {
+		// KNOWN-ISSUE(KI-42): `setContact` rejects with no displayable error, so a
+		// failed automatic link only logs and looks like "nothing found"
 		console.warn('[calls] linking the found contact failed', err);
 		return [];
 	}

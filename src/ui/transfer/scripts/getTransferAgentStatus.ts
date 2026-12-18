@@ -33,5 +33,7 @@ export function getTransferAgentStatus({
 	if (parseUserStatus(presenceStatus ?? '')[UserStatus.Dnd])
 		return TransferAgentStatus.Dnd;
 
+	// KNOWN-ISSUE(KI-50, WS-95): channel states (Busy, Offering, Waiting, ...)
+	// have no settled mapping, so they are left absent
 	return isKnownAgentStatus(agentStatus) ? agentStatus : undefined;
 }
