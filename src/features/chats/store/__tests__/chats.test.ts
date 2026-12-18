@@ -83,12 +83,15 @@ vi.mock('../chat-account', () => ({
 const loadSnoozedMock = vi.fn();
 const receiveTagsChangedMock = vi.fn();
 
-vi.mock('../../modules/previews/store/chat-snoozed', () => ({
-	useChatSnoozedStore: () => ({
-		load: loadSnoozedMock,
-		receiveTagsChanged: receiveTagsChangedMock,
+vi.mock(
+	'../../modules/chat-previews-list/modules/tabs/store/chat-snoozed',
+	() => ({
+		useChatSnoozedStore: () => ({
+			load: loadSnoozedMock,
+			receiveTagsChanged: receiveTagsChangedMock,
+		}),
 	}),
-}));
+);
 
 let tagsChangedHandler:
 	| ((changed: { threadId: string; tags: string[] }) => void)

@@ -41,6 +41,7 @@ vi.mock('@webitel/ui-chats/v2', () => ({
 			'onLoadMore',
 			'onSend',
 			'onAttach',
+			'onRetry',
 		],
 		emits: [
 			'seen',
@@ -54,7 +55,7 @@ vi.mock('@webitel/ui-chats/v2', () => ({
 // why a chat cannot snooze is the store's to decide; the view only asks
 const unsnoozableThreadIds = new Set<string>();
 vi.mock(
-	'../../../../../../features/chats/modules/previews/store/chat-snoozed',
+	'../../../../../../features/chats/modules/chat-previews-list/modules/tabs/store/chat-snoozed',
 	() => ({
 		useChatSnoozedStore: () => ({
 			canSnooze: (threadId: string) => !unsnoozableThreadIds.has(threadId),
@@ -215,13 +216,32 @@ describe('the-chat-thread', () => {
 		]);
 	});
 
-	it('hands the store’s async actions straight to ChatThread', async () => {
+	it('hands the store’s send and paging actions straight to ChatThread', async () => {
 		const wrapper = mountThread();
 		const store = await withThread(wrapper);
 
 		expect(chatThread(wrapper).props('onSend')).toBe(store.sendText);
 		expect(chatThread(wrapper).props('onAttach')).toBe(store.sendFiles);
 		expect(chatThread(wrapper).props('onLoadMore')).toBe(store.loadMore);
+	});
+
+	it('retries through the store and keeps a failed retry out of the error handler', async () => {
+		const wrapper = mountThread();
+		const store = await withThread(wrapper);
+		const offline = new Error('offline');
+		vi.mocked(store.retry).mockRejectedValueOnce(offline);
+		const message = {
+			id: 'm-failed',
+		} as Parameters<typeof store.retry>[0]['message'];
+
+		await expect(
+			chatThread(wrapper).props('onRetry')({
+				message,
+			}),
+		).resolves.toBeUndefined();
+		expect(store.retry).toHaveBeenCalledWith({
+			message,
+		});
 	});
 
 	it('passes the mode the chat window decided, read-only by default', async () => {
@@ -245,6 +265,19 @@ describe('the-chat-thread', () => {
 		});
 
 		expect(store.markRead).toHaveBeenCalledOnce();
+	});
+
+	it('reads nothing while the chat is only an offer', async () => {
+		const wrapper = mountThread({
+			mode: 'awaiting',
+		});
+		const store = await withThread(wrapper);
+
+		await chatThread(wrapper).vm.$emit('seen', {
+			id: 'm1',
+		});
+
+		expect(store.markRead).not.toHaveBeenCalled();
 	});
 
 	it('does not surface a failed read', async () => {

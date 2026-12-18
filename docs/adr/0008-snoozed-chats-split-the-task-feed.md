@@ -4,14 +4,14 @@ Date: 2026-10-22
 
 ## Status
 
-Accepted. To be implemented in [WS-57](https://webitel.atlassian.net/browse/WS-57);
+Accepted. Implemented in [WS-57](https://webitel.atlassian.net/browse/WS-57);
 the backend side is [WS-56](https://webitel.atlassian.net/browse/WS-56).
 
 ## Context
 
 The chat list's rows are the agent's chat tasks from the call-center feed
-(`chatTaskList`, webitel-sdk), not threads from the chat backend — a decision
-taken for the Active tab in WS-55 and kept since.
+(`chatTaskList`, webitel-sdk), not threads from the chat backend
+([ADR-0011](0011-chat-list-stays-the-task-feed.md)).
 
 Snoozing lives only in the chat backend: a personal `snoozed` tag on the thread,
 set with `POST /v1/threads/{id}/snooze` and cleared by the backend itself when a
@@ -31,6 +31,7 @@ chats feature starts and again after the chats socket reconnects, and is kept
 current between those reads by `thread_tags_changed_event`. A task whose thread
 is in the set is on the Snoozed tab; every other task is on the Active tab. The
 agent's own Snooze adds the id at once and takes it back if the request fails.
+Only a chat with a task offers Snooze; an internal chat has none.
 
 A snoozed thread with no task in the feed is not shown anywhere: not listed
 means not on the chat list, whatever the tag says.
@@ -48,8 +49,7 @@ means not on the chat list, whatever the tag says.
 
 - The `tags` diff in `GET /v1/updates` is not used; the reseed after a reconnect
   covers the same gap.
-- Paging on scroll exists only inside the id read. The tabs show every listed
-  chat, like Active since WS-55.
-- `@webitel/chat-web-sdk` has to learn the `tags` / `exclude_tags` / `fields`
-  search params, `snooze` / `unsnooze`, and the tags-changed socket event before
-  the app can use any of it.
+- Paging on scroll exists only inside the id read. Both tabs show every listed
+  chat (ADR-0011).
+- The `tags` / `fields` search params, `snooze` and the tags-changed socket
+  event come from `@webitel/chat-web-sdk`.

@@ -33,6 +33,7 @@ export const transferQueuesApiModule = {
 		items: TransferQueueRow[];
 		next: boolean;
 	}> => {
+		// KNOWN-ISSUE(KI-57, WS-95): no `enabled` filter
 		const response: TransferQueuesResponse = await QueuesAPI.getList({
 			...params,
 			queueType: QueueType.INBOUND_QUEUE,

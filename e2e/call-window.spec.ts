@@ -70,7 +70,8 @@ async function openAnsweredCall(page: Page, socket: MockedSocket) {
 				queue_id: 1,
 				queue_name: 'Support',
 				member_name: 'John Smith',
-				has_form: false,
+				// the queue has a form schema: the tab waits for its form instead of Reporting
+				has_form: true,
 				has_reporting: true,
 				variables: {
 					fromQueue: 'distribution only',

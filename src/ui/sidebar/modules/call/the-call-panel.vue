@@ -23,6 +23,7 @@
 				@search="search"
 			>
 				<template #actions>
+					<!-- KNOWN-ISSUE(KI-44): the spec is silent on CREATE beside a contact -->
 					<wt-button
 						v-if="isCallActive"
 						@click="openCreateForm"
@@ -71,6 +72,7 @@ const {
 	search,
 } = useCallContact(() => props.call);
 
+// TECH-DEBT(TD-17): saving state per panel, not per call
 const { isSaving, createContact } = useContactCreation();
 
 /**
@@ -85,6 +87,7 @@ const isCreateFormSaving = computed(() => isSaving.value || isLinking.value);
 
 // contacts are created, linked and given phones and emails only while the
 // call is live, as in cc-workspaces: not while ringing, nor after hangup (WS-195)
+// KNOWN-ISSUE(KI-41): the spec is silent on post-processing
 const isCallActive = computed(
 	() =>
 		props.call.state === CallActions.Active ||

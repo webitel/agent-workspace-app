@@ -54,8 +54,9 @@ emails without a value are dropped.
 the row and the mapper stay unaware of them. On Phones the slot holds the shared
 `phone-call-button` (AC_07.07.05), the same green handset as in the phone
 columns of the tables, at the right end of the row. A click dials through
-`useOutboundCall`, so the agent gets the outbound call card; the section's call
-buttons are disabled while a call is starting. It is shown in every panel that
+`useOutboundCall`, so the agent gets the outbound call card; while a call is
+starting, the button of the number being dialled is disabled and a click on
+another is dropped. It is shown in every panel that
 renders the card, during a call too. Send message (AC_07.07.06) is not
 rendered. Every row is as tall as one holding an action button, so tabs whose
 rows have none (Messaging, Emails) are spaced like Phones.
@@ -67,7 +68,8 @@ picked on Users. On the call panel, while the call is accepted (`Active` or
 while it rings, nor while an outbound call is not yet answered, nor after
 hangup. There any contact the panel shows takes one, linked to the call or not:
 one of several identified contacts, a search result. Every other panel that
-renders the card (History, Missed, Offline member, Self-assigned call) shows it
+renders the card (History, Missed, Offline member, Self-assigned call, Active
+chats) shows it
 read-only. The card is told by `canAddCommunication`, off unless one of those
 two panels turns it on.
 
@@ -82,8 +84,7 @@ between the tabs and the list: the value (Phone number / Email) and a
 leaves the open form as it is. Cancel and save sit below, cancel first, as in
 the design. Switching the tab or the contact drops the form and what was typed. A form
 already open stays open and can still save once the call is no longer accepted
-(a hangup mid-typing), as the call panel's CREATE form does; only a new one
-cannot be opened.
+(a hangup mid-typing); only a new one cannot be opened.
 
 The rules are CRM's, and so is the way they are checked: the form runs
 `contactPhoneSchema` / `contactEmailSchema` from api-services through regle's
@@ -137,10 +138,9 @@ rights for it and cc-workspaces checks none. A save the backend refuses fails li
 - **Pushing the saved record into the shown contact,** as cc-workspaces does.
   It would mutate the loaded contact and guess where the backend puts the
   record; a refetch shows what is stored.
-
 - **Validating by hand with the same schemas** (`safeParse` for save, a
-  vuelidate-shaped object for the email error) kept the app off a new direct
-  dependency, but duplicated what regle does and spelled the email error
+  vuelidate-shaped object for the email error). It keeps the app off a new
+  direct dependency, but duplicates what regle does and spells the email error
   differently from CRM.
 
 ## Consequences

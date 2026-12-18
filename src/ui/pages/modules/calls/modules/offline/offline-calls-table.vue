@@ -87,7 +87,7 @@ const callingMemberId = ref<number | null>(null);
  * As cc-workspaces: one request at a time per member, the list reloaded from
  * its first page once the queue has taken the call (the member has left the
  * offline queue), and a refused request left without a notification or a reload
- * [WS-30](https://webitel.atlassian.net/browse/WS-30)
+ * [WS-34](https://webitel.atlassian.net/browse/WS-34)
  *
  * The SDK answers the queue's call by itself, past `callsStore.answer`, so the
  * agent's other live calls are put on hold first (ADR-0015)
@@ -101,6 +101,7 @@ const callMember = async (
 	callingMemberId.value = member.id;
 
 	try {
+		// TECH-DEBT(TD-10): held calls are not resumed on a refusal
 		await holdOtherLiveCalls();
 		await callOfflineMember(member.id, communication.id);
 		updatePage(1);
@@ -112,6 +113,7 @@ const callMember = async (
 	}
 };
 
+// KNOWN-ISSUE(KI-60, WS-34): nothing pushes offline member changes
 initialize().finally(() => {
 	isInitializing.value = false;
 });

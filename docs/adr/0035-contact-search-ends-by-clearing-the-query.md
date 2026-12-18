@@ -13,24 +13,26 @@ unavailable linked contact, after the agent's search.
 
 The Call window's right panel lets the agent search contacts by Name,
 Destination or Attribute (US_07.05, WS-76). Its result replaces the identified
-contacts while it is shown. Until WS-182 a Cancel button in the panel's action
-row ended the search and gave the identified contacts back.
+contacts while it is shown, so the agent needs a way to end it
+and get the identified contacts back.
 
-The design for WS-182 drops that button: a search that found nothing shows a
-small "No results were found" empty state, and the action row keeps only CREATE
-and SELECT.
+The design for WS-182 has no Cancel button in the panel's action row: a search
+that found nothing shows a small "No results were found" empty state, and the
+action row holds only CREATE and SELECT.
 
 ## Decision
 
 The search ends when the agent clears the search field, by the field's reset
-button, Esc, or deleting the text. `wt-search-bar` then emits an empty `search`
-after its 1 s debounce, and `useCallContact.search` treats a blank query as the
-end of the search (`resetSearch`). The panel offers no other way out, and
+button, Esc, or deleting the text. `wt-search-bar` then emits an empty
+`search`: at once for the reset button and Esc, after its 1 s debounce for
+deleted text. `useCallContact.search` treats a blank query as the end of the
+search (`resetSearch`). The panel offers no other way out, and
 `useCallContact` exposes no cancel action.
 
 ## Consequences
 
-- Giving the identified contacts back waits for the search bar's 1 s debounce,
-  as any search does. A Cancel would have been immediate.
+- Deleting the text gives the identified contacts back only after the search
+  bar's 1 s debounce, as any typed search waits; the reset button and Esc give
+  them back at once.
 - A new identification result (another call, a contact linked meanwhile) still
   ends the search, as ADR-0020 says.

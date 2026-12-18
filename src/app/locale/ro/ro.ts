@@ -67,6 +67,11 @@ export default {
 				extend: 'Prelungește post-procesarea',
 				extensionsLeft: 'Prelungiri rămase: {count}',
 			},
+			reporting: {
+				isSuccess: 'A fost această sarcină un succes?',
+				nextDistributeAtTitle: 'Programați următoarea sarcină?',
+				nextDistributeAt: 'Ora următoarei sarcini',
+			},
 		},
 		variables: {
 			empty: 'Nu există variabile',
@@ -89,6 +94,7 @@ export default {
 				attributes: 'Atribute',
 				noAttributes: 'Nu sunt definite variabile personalizate',
 				communicationOptions: 'Optiuni de comunicare',
+				// TECH-DEBT(TD-19): no plural rules
 				contactPosition: 'Contactul {current} din {count}',
 				search: {
 					title: 'Caută contact',

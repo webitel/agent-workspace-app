@@ -36,9 +36,10 @@ which of the found contacts is on screen and emits `select` with that contact. I
 knows nothing of the call; the panel passes `canSelect`. Linking is
 `selectContact` in `useCallContact`, the one owner of the call's contacts: the
 identification and every action that changes it, sharing one state and one
-guard against stale answers. Coming actions (the panel's search, linking a
-created contact) join it the same way; their request logic goes to `scripts/`,
-as `identifyCallContact` does. A chat's panel reuses the block with its own
+guard against stale answers. The panel's search (`search`) and the link of a
+created contact (ADR-0032) go through it too; request logic goes to `scripts/`,
+as `identifyCallContact` does. A chat's panel is meant to reuse the block with
+its own
 linking.
 
 **SELECT and CREATE only while the call is `active` or on `hold`.** Not while it
@@ -73,7 +74,7 @@ hidden while the contacts are being identified.
   arrives.
 - **A loading state on SELECT.** `cc-workspaces` had none; the double-click
   guard already prevents a second request.
-- **CREATE shown from `answeredAt`, as it was.** `answeredAt` stays set after
+- **CREATE shown from `answeredAt`.** `answeredAt` stays set after
   hangup, so CREATE would stay in post-processing while SELECT is gone.
 - **A composable per action** (identification, linking). They all write the
   same result and share one stale-answer guard, so splitting them would pass
@@ -84,8 +85,8 @@ hidden while the contacts are being identified.
 - The switcher's text puts the noun first in `ru`, `uk` and `ro` ("Контакт 2 из
   21"): after a number their noun depends on it, and the app's i18n has no
   plural rules for them.
-- A create form left open stays open after the call hangs up; it is closed only
-  when another call is opened. Changed by ADR-0032: a hangup closes it too.
+- A create form left open is closed when the call hangs up or
+  another call is opened (ADR-0032).
 - An agent who wants to link the call in post-processing cannot. If the spec
   asks for it, the change is the call panel's one condition.
 		

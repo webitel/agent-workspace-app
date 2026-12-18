@@ -10,7 +10,7 @@ import { defineKeyedStore } from '../../../app/scripts/defineKeyedStore';
 import { useUserinfoStore } from '../../userinfo/stores/userinfoStore';
 import { threadsService } from '../api/chatSdk';
 import { getChatsSocketClient } from '../composables/useChatsSocket';
-import { useChatPreviewsStore } from '../modules/previews/store/chat-previews';
+import { useChatPreviewsStore } from '../modules/chat-previews-list/modules/previews/store/chat-previews';
 import { findSelfMemberId } from '../scripts/findSelfMemberId';
 import type { ChatMessage, IThread } from '../types/ChatSession.types';
 import { useChatAccountStore } from './chat-account';
@@ -84,6 +84,8 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 		if (initialized.value || loading || !socket) return;
 		loading = true;
 		try {
+			// KNOWN-ISSUE(KI-2, WS-218): the thread comes without `read_states`, so a
+			// read chat is read again after a reload and the server answers 500
 			const fetchedThread = await threadsService.fetchThread(chatId);
 			if (disposed) return;
 			const next = createThreadTimeline({
@@ -138,25 +140,17 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 
 	/**
 	 * Sends through the timeline, which shows the message at once. A send that
-	 * fails is taken off the screen again and rejects, so the composer keeps
-	 * the text: there is no retry in the UI yet (DES-782). Rejects as well
-	 * before the chat loaded: there is nothing to send through.
+	 * fails stays on screen as `failed` with Retry (the SDK has shown it by the
+	 * time it rejects), so this resolves and the composer clears.
 	 */
 	async function sendThrough(
 		send: (current: IThreadTimeline) => Promise<void>,
 	) {
-		const current = timeline;
-		if (!current) throw new Error('The chat is not loaded');
-		const shownBefore = new Set(current.getSnapshot().messages);
+		if (!timeline) throw new Error('The chat is not loaded');
 		try {
-			await send(current);
-		} catch (err) {
-			for (const message of current.getSnapshot().messages) {
-				if (!shownBefore.has(message) && message.status === 'failed') {
-					current.discardUnsent(message.id);
-				}
-			}
-			throw err;
+			await send(timeline);
+		} catch {
+			// the timeline shows it as failed, with Retry
 		}
 	}
 
@@ -188,6 +182,15 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 		);
 	}
 
+	/**
+	 * Sends a failed message again. The timeline keeps one copy: a failed
+	 * attempt shows as `failed` again, and the retry rejects.
+	 */
+	async function retry({ message }: { message: ChatMessage }) {
+		if (!timeline) throw new Error('The chat is not loaded');
+		await timeline.retry(message.id);
+	}
+
 	/** The operator saw the newest message: read the thread up to it. */
 	async function markRead() {
 		await timeline?.markRead();
@@ -205,6 +208,7 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 		refreshThread,
 		sendText,
 		sendFiles,
+		retry,
 		markRead,
 	};
 });
