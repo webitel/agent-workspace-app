@@ -130,6 +130,15 @@ decision; the entry states what is still open around it.
 
 ## Chats
 
+### KI-65: Active chats sort and search by a name the row may not show
+
+- **Kind:** limitation
+- **Blocked on:** backend, [WS-44](https://webitel.atlassian.net/browse/WS-44)
+- **Where:** the Active chats `headers.ts` (Name), `activeChatsApiModule.ts` (the threads search)
+- **Why:** a row with a CRM contact shows the contact's name, which the app loads from CRM after the threads search. The search sorts by Name and matches the query against the client's messenger name, so the order and the matches do not follow the column for those rows. The IM backend declines to carry CRM names in the thread.
+- **Resolved when:** the threads search can sort and search by the CRM name.
+- **ADR:** [0040](docs/adr/0040-active-chats-name-from-the-crm-contact.md)
+
 ### KI-1: a system notice as a chat row's last message shows only its time
 
 - **Kind:** limitation

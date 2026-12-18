@@ -3,6 +3,8 @@ import { SortSymbols } from '@webitel/ui-sdk/scripts/sortQueryAdapters';
 
 // Name sorts by the counterpart's name as the agent sees it (name, username,
 // phone), worked out by the threads search itself.
+// KNOWN-ISSUE(KI-65, WS-44): a row with a CRM contact shows the CRM name but
+// sorts and is searched by the messenger name
 export const headers: DatalistTableHeader[] = [
 	{
 		value: 'name',
