@@ -118,10 +118,11 @@ export async function mockAppApis(page: Page) {
 			body: '{}',
 		});
 	});
-	// the chats page's Active table lists threads; unmocked, the request reaches
+	// the chats page's Active table lists threads at `/im/v1/threads`, and
+	// chat-web-sdk reads them at `/v1/threads`; unmocked, the request reaches
 	// the real instance, which answers 401, and the app redirects to its login
 	await page.route(
-		(url) => url.pathname.endsWith('/api/v1/threads'),
+		(url) => /\/api(\/im)?\/v1\/threads$/.test(url.pathname),
 		async (route) => {
 			await route.fulfill({
 				status: 200,
