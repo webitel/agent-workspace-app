@@ -1,3 +1,4 @@
+import type { ChatChannelType } from '../../../../../enums/ChatChannelType.enum';
 import type { ContactIdentity } from '../../../../../scripts/isSelfContact';
 
 /**
@@ -20,6 +21,13 @@ export type LastMessageSender = 'client' | 'agent';
 export interface ChatPreview {
 	/** The client's messenger username, falling back to their name. */
 	name?: string;
+	/** The chat channel (CONTEXT.md): absent for an internal chat. */
+	channel?: {
+		/** The gateway's own name, never stood in for by its type. */
+		name: string;
+		/** Picks the logo; absent when the type is unknown. */
+		type?: ChatChannelType;
+	};
 	queueName?: string;
 	lastMessage?: {
 		body?: string;

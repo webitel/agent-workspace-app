@@ -15,9 +15,9 @@ vi.mock('../../../../../../../store/chats', () => ({
 }));
 
 const previewsStore = {
-	// what each chat's row shows as its last message, by thread id
-	lastMessages: {} as Record<string, unknown>,
-	lastMessage: (threadId: string) => previewsStore.lastMessages[threadId],
+	// each chat's thread preview as chat-web-sdk keeps it, by thread id
+	threadPreviews: {} as Record<string, unknown>,
+	threadPreview: (threadId: string) => previewsStore.threadPreviews[threadId],
 	isUnread: vi.fn((_threadId: string) => false),
 	// each chat's unread count, by thread id
 	unreadByThread: {} as Record<string, number>,
@@ -34,6 +34,7 @@ vi.mock('../../../../../../../store/chat-account', () => ({
 	useChatAccountStore: () => accountStore,
 }));
 
+import { ChatChannelType } from '../../../../../../../enums/ChatChannelType.enum';
 import ChatPreview from '../chat-preview.vue';
 
 const account = {
@@ -43,61 +44,95 @@ const account = {
 	},
 };
 
-// the thread is the snapshot a task carries from distribution: the row reads its
-// id and nothing else, so its text and members are made to look stale on purpose
-const buildTask = (overrides: Record<string, unknown> = {}) =>
-	({
-		displayName: 'John Smith',
-		displayNumber: '@john',
-		queue: {
-			id: 1,
-			name: 'Support',
-		},
-		thread: {
-			id: 't1',
-			lastMsg: 'text from distribution',
-			members: [],
-		},
-		...overrides,
-	}) as never;
+const CLIENT = {
+	id: 'member-client',
+	contact: {
+		sub: 'client-1',
+		iss: 'telegram',
+		name: 'John Smith',
+		username: 'john',
+	},
+};
 
-const mountPreview = (task = buildTask()) =>
+// 09:05 today, so the row shows a clock time whatever day the suite runs
+const today0905 = new Date().setHours(9, 5, 0, 0);
+
+// a chat-web-sdk message, as the thread preview holds its newest one
+const buildMessage = (overrides: Record<string, unknown> = {}) => ({
+	id: 'm1',
+	threadId: 't1',
+	type: 'text',
+	body: 'message text',
+	createdAt: today0905,
+	sender: CLIENT,
+	...overrides,
+});
+
+// the row's one source: who the client is, the channel, the queue and the
+// last message all come with the thread chat-web-sdk read
+const buildThreadPreview = (overrides: Record<string, unknown> = {}) => ({
+	threadId: 't1',
+	members: [
+		CLIENT,
+	],
+	channel: {
+		name: 'Support bot',
+		type: ChatChannelType.ThreadChannelTypeTelegramBot,
+	},
+	queue: {
+		id: '7',
+		name: 'Support',
+	},
+	lastMessage: buildMessage(),
+	...overrides,
+});
+
+// the task only puts the chat on the list: its snapshot of the thread is made
+// to look different on purpose, so a row that read it would show
+const task = {
+	displayName: 'Task Name',
+	displayNumber: '@task',
+	queue: {
+		id: 1,
+		name: 'Task queue',
+	},
+	thread: {
+		id: 't1',
+		lastMsg: 'text from distribution',
+		members: [],
+	},
+} as never;
+
+const mountPreview = () =>
 	mount(ChatPreview, {
 		props: {
 			task,
 		},
 	});
 
-// 09:05 today, so the row shows a clock time whatever day the suite runs
-const today0905 = new Date().setHours(9, 5, 0, 0);
-
 describe('chat-preview', () => {
 	beforeEach(() => {
 		openChatMock.mockClear();
 		chatsStore.mainChat = undefined;
 		previewsStore.isUnread.mockReturnValue(false);
-		previewsStore.lastMessages = {
-			t1: {
-				id: 'm1',
-				body: 'message text',
-				at: today0905,
-				senderContact: {
-					sub: 'client-1',
-					iss: 'telegram',
-				},
-			},
+		previewsStore.threadPreviews = {
+			t1: buildThreadPreview(),
 		};
 		previewsStore.unreadByThread = {};
 		accountStore.account = account;
 	});
 
 	describe('unread counter', () => {
+		// AC_02.03.03: under the time, at the end of the channel line
 		it('shows the number of messages the agent has not seen', () => {
 			previewsStore.unreadByThread = {
 				t1: 4,
 			};
 
-			expect(mountPreview().find('.wt-badge').attributes('value')).toBe('4');
+			const badge = mountPreview().find(
+				'.client-identity-block__channel .wt-badge',
+			);
+			expect(badge.attributes('value')).toBe('4');
 		});
 
 		it('is absent when everything has been seen', () => {
@@ -113,14 +148,56 @@ describe('chat-preview', () => {
 		});
 	});
 
-	it('shows who the client is, the last message and the queue', () => {
+	it('shows who the client is, the last message and the queue from the thread, not the task', () => {
 		const wrapper = mountPreview();
 
-		expect(wrapper.find('.client-identity-block__name').text()).toBe('@john');
+		expect(wrapper.find('.client-identity-block__name').text()).toBe('john');
 		expect(wrapper.find('.last-message-text__body').text()).toBe(
 			'message text',
 		);
 		expect(wrapper.find('.chat-preview-footer').text()).toContain('Support');
+		expect(wrapper.text()).not.toContain('Task');
+	});
+
+	describe('chat channel', () => {
+		// AC_02.03.01 p.3: the gateway's logo and name
+		it('shows the gateway name with its logo', () => {
+			const line = mountPreview().find('.client-identity-block__channel');
+
+			expect(line.text()).toContain('vocabulary.channel:');
+			expect(line.find('.client-identity-block__channel-value').text()).toBe(
+				'Support bot',
+			);
+			expect(line.find('.wt-icon').exists()).toBe(true);
+		});
+
+		it('shows the name alone for a type without a logo', () => {
+			previewsStore.threadPreviews = {
+				t1: buildThreadPreview({
+					channel: {
+						name: 'Sales',
+					},
+				}),
+			};
+
+			const line = mountPreview().find('.client-identity-block__channel');
+
+			expect(line.text()).toContain('Sales');
+			expect(line.find('.wt-icon').exists()).toBe(false);
+		});
+
+		// an internal chat comes through no gateway
+		it('shows no channel line for a chat without one', () => {
+			previewsStore.threadPreviews = {
+				t1: buildThreadPreview({
+					channel: undefined,
+				}),
+			};
+
+			expect(
+				mountPreview().find('.client-identity-block__channel').exists(),
+			).toBe(false);
+		});
 	});
 
 	it('shows when the last message was sent', () => {
@@ -181,16 +258,19 @@ describe('chat-preview', () => {
 		});
 
 		it("shows the agent's own message in the agent look", () => {
-			previewsStore.lastMessages = {
-				t1: {
-					id: 'm1',
-					body: 'my reply',
-					at: today0905,
-					senderContact: {
-						sub: '42',
-						iss: 'webitel',
-					},
-				},
+			previewsStore.threadPreviews = {
+				t1: buildThreadPreview({
+					lastMessage: buildMessage({
+						body: 'my reply',
+						sender: {
+							id: 'member-agent',
+							contact: {
+								sub: '42',
+								iss: 'webitel',
+							},
+						},
+					}),
+				}),
 			};
 			const wrapper = mountPreview();
 
@@ -213,28 +293,45 @@ describe('chat-preview', () => {
 		});
 	});
 
-	describe('before the last message is known', () => {
-		beforeEach(() => {
-			previewsStore.lastMessages = {};
-		});
+	it('shows the chat but no message for a thread without one', () => {
+		previewsStore.threadPreviews = {
+			t1: buildThreadPreview({
+				lastMessage: undefined,
+			}),
+		};
+		const wrapper = mountPreview();
 
-		// the task's text is a snapshot nothing refreshes: not worth showing
-		it('shows the chat but no message, though the task carries text', () => {
-			const wrapper = mountPreview();
-
-			expect(wrapper.find('.client-identity-block__name').text()).toBe('@john');
-			expect(wrapper.find('.chat-preview-body').exists()).toBe(false);
-			expect(wrapper.find('.chat-preview__time').exists()).toBe(false);
-		});
+		expect(wrapper.find('.client-identity-block__name').text()).toBe('john');
+		expect(wrapper.find('.chat-preview-body').exists()).toBe(false);
+		expect(wrapper.find('.chat-preview__time').exists()).toBe(false);
 	});
 
-	it('shows no queue line for a chat without a queue', () => {
-		const wrapper = mountPreview(
-			buildTask({
+	// listed before chat-web-sdk has read its thread: the task's snapshot is not
+	// shown in its place
+	it('shows nothing of the task before the thread is read', () => {
+		previewsStore.threadPreviews = {};
+		const wrapper = mountPreview();
+
+		expect(wrapper.find('.client-identity-block__name').text()).toBe(
+			'ui.reusable.unknownContact',
+		);
+		expect(wrapper.find('.client-identity-block__channel').exists()).toBe(
+			false,
+		);
+		expect(wrapper.find('.chat-preview-body').exists()).toBe(false);
+		expect(wrapper.text()).not.toContain('Task');
+	});
+
+	// the expand control is laid out on every row, queue or not
+	it('keeps the footer without a queue line for a chat without a queue', () => {
+		previewsStore.threadPreviews = {
+			t1: buildThreadPreview({
 				queue: undefined,
 			}),
-		);
+		};
+		const footer = mountPreview().find('.chat-preview-footer');
 
-		expect(wrapper.find('.chat-preview-footer').exists()).toBe(false);
+		expect(footer.find('.chat-preview-footer__text').exists()).toBe(false);
+		expect(footer.find('.chat-preview-footer__expand').exists()).toBe(true);
 	});
 });

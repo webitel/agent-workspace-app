@@ -396,7 +396,10 @@ describe('chat session and chat previews, together', () => {
 
 			// the previews re-read their threads after a short gathering delay
 			await vi.waitFor(
-				() => expect(useChatPreviewsStore().lastMessage('t1')?.id).toBe('m2'),
+				() =>
+					expect(
+						useChatPreviewsStore().threadPreview('t1')?.lastMessage?.id,
+					).toBe('m2'),
 				{
 					timeout: 3_000,
 				},
