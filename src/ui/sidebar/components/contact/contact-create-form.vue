@@ -94,6 +94,11 @@ import type { NewContactDraft } from './contact-create-form.types';
  */
 const props = defineProps<{
 	isSaving: boolean;
+	/**
+	 * what the form starts with, taken from the client the contact is created
+	 * for: a chat's client name and phone (ADR-0042); the agent can change it
+	 */
+	initialDraft?: Partial<Pick<NewContactDraft, 'name' | 'phoneNumber'>>;
 }>();
 
 const emit = defineEmits<{
@@ -114,8 +119,8 @@ const { userId, userInfo } = storeToRefs(useUserinfoStore());
  * [WS-82](https://webitel.atlassian.net/browse/WS-82) [NWS][FE] US_07.06. Картка Контакту. Створити контакт
  */
 const draft = ref<NewContactDraft>({
-	name: '',
-	phoneNumber: '',
+	name: props.initialDraft?.name ?? '',
+	phoneNumber: props.initialDraft?.phoneNumber ?? '',
 	email: '',
 	timezone: null,
 	owner: userId.value
