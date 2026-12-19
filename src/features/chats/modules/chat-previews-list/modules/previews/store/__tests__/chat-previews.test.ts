@@ -74,6 +74,16 @@ const restMessage = (id: string, seq: number, overrides: object = {}) => ({
 	...overrides,
 });
 
+const CHANNEL = {
+	name: 'Support bot',
+	type: 'THREAD_CHANNEL_TYPE_TELEGRAM_BOT',
+};
+
+const QUEUE = {
+	id: '7',
+	name: 'Support',
+};
+
 // a thread as `fetchThreads` returns it
 const thread = (
 	id: string,
@@ -86,7 +96,15 @@ const thread = (
 	members: [
 		CLIENT,
 	],
+	channel: CHANNEL,
+	queue: QUEUE,
 });
+
+/** The newest message chat-web-sdk holds for a chat. */
+const lastMessageOf = (
+	store: ReturnType<typeof useChatPreviewsStore>,
+	threadId: string,
+) => store.threadPreview(threadId)?.lastMessage;
 
 // a message as the socket pushes it
 const socketMessage = (
@@ -152,13 +170,32 @@ describe('chat-previews store', () => {
 				size: 2,
 				fields: PREVIEW_FIELDS,
 			});
-			expect(store.lastMessage('t1')).toEqual({
+			expect(lastMessageOf(store, 't1')).toMatchObject({
 				id: 'm1',
 				body: 'text of m1',
-				at: 1000,
-				senderContact: CLIENT.contact,
+				createdAt: 1000,
 			});
-			expect(store.lastMessage('t2')?.id).toBe('m2');
+			expect(lastMessageOf(store, 't2')?.id).toBe('m2');
+		});
+
+		// the row's one source: who the client is and where the chat came from
+		// come with the thread too, not from the task
+		it("holds each chat's members, channel and queue", async () => {
+			serveThreads(thread('t1', restMessage('m1', 1)));
+			const store = useChatPreviewsStore();
+
+			list([
+				't1',
+			]);
+			await flushPromises();
+
+			expect(store.threadPreview('t1')).toMatchObject({
+				members: [
+					CLIENT,
+				],
+				channel: CHANNEL,
+				queue: QUEUE,
+			});
 		});
 
 		it('reads a long list a page at a time', async () => {
@@ -225,7 +262,8 @@ describe('chat-previews store', () => {
 			expect(fetchThreadsMock).toHaveBeenCalledOnce();
 		});
 
-		it('shows a system notice as the last message, without text', async () => {
+		// the row hides its text (toLastMessage); the store keeps it as the newest
+		it('holds a system notice as the last message', async () => {
 			serveThreads(
 				thread(
 					't1',
@@ -245,18 +283,17 @@ describe('chat-previews store', () => {
 			]);
 			await flushPromises();
 
-			expect(store.lastMessage('t1')?.id).toBe('m1');
-			expect(store.lastMessage('t1')?.body).toBeUndefined();
+			expect(lastMessageOf(store, 't1')?.id).toBe('m1');
 		});
 
-		it('leaves the chat without a last message when the read fails, and retries on the next sync', async () => {
+		it('leaves the chat without a preview when the read fails, and retries on the next sync', async () => {
 			fetchThreadsMock.mockRejectedValueOnce(new Error('offline'));
 			const store = useChatPreviewsStore();
 			list([
 				't1',
 			]);
 			await flushPromises();
-			expect(store.lastMessage('t1')).toBeUndefined();
+			expect(store.threadPreview('t1')).toBeUndefined();
 
 			serveThreads(thread('t1', restMessage('m1', 1)));
 			list([
@@ -264,7 +301,7 @@ describe('chat-previews store', () => {
 			]);
 			await flushPromises();
 
-			expect(store.lastMessage('t1')?.id).toBe('m1');
+			expect(lastMessageOf(store, 't1')?.id).toBe('m1');
 		});
 
 		it('waits for the chats socket before it reads', async () => {
@@ -386,11 +423,13 @@ describe('chat-previews store', () => {
 
 			socket.emit(ChatsSocketMessage.ThreadMessage, socketMessage('m2', 2));
 
-			expect(store.lastMessage('t1')).toMatchObject({
+			expect(lastMessageOf(store, 't1')).toMatchObject({
 				id: 'm2',
 				body: 'text of m2',
-				at: 2000,
+				createdAt: 2000,
 			});
+			// a live message knows nothing of the channel: the thread's stays
+			expect(store.threadPreview('t1')?.channel).toEqual(CHANNEL);
 		});
 
 		it('applies an edit of the last message', async () => {
@@ -405,10 +444,10 @@ describe('chat-previews store', () => {
 				editedAt: 5000,
 			});
 
-			expect(store.lastMessage('t1')?.body).toBe('edited');
+			expect(lastMessageOf(store, 't1')?.body).toBe('edited');
 		});
 
-		it('keeps a deleted last message in place, without its text', async () => {
+		it('keeps a deleted last message in place, marked deleted', async () => {
 			const store = await listedChat();
 
 			socket.emit(ChatsSocketMessage.MessageDeleted, {
@@ -418,8 +457,10 @@ describe('chat-previews store', () => {
 				deletedAt: 5000,
 			});
 
-			expect(store.lastMessage('t1')?.id).toBe('m1');
-			expect(store.lastMessage('t1')?.body).toBeUndefined();
+			expect(lastMessageOf(store, 't1')).toMatchObject({
+				id: 'm1',
+				deleted: true,
+			});
 		});
 
 		it('takes a system notice as the newest message', async () => {
@@ -435,7 +476,7 @@ describe('chat-previews store', () => {
 				}),
 			);
 
-			expect(store.lastMessage('t1')?.id).toBe('notice');
+			expect(lastMessageOf(store, 't1')?.id).toBe('notice');
 		});
 
 		it('keeps a socket message that beat a slow read', async () => {
@@ -458,7 +499,7 @@ describe('chat-previews store', () => {
 			});
 			await flushPromises();
 
-			expect(store.lastMessage('t1')?.id).toBe('m2');
+			expect(lastMessageOf(store, 't1')?.id).toBe('m2');
 		});
 	});
 
@@ -480,13 +521,13 @@ describe('chat-previews store', () => {
 				't1',
 			]);
 			await flushPromises();
-			expect(store.lastMessage('t1')).toBeUndefined();
+			expect(store.threadPreview('t1')).toBeUndefined();
 
 			serveThreads(thread('t1', restMessage('m1', 1)));
 			await vi.advanceTimersByTimeAsync(5000);
 
 			expect(fetchThreadsMock).toHaveBeenCalledTimes(2);
-			expect(store.lastMessage('t1')?.id).toBe('m1');
+			expect(lastMessageOf(store, 't1')?.id).toBe('m1');
 		});
 
 		it('is tried only once, so a backend that stays down is not polled', async () => {
@@ -516,7 +557,7 @@ describe('chat-previews store', () => {
 			socket.reconnect();
 			await flushPromises();
 
-			expect(store.lastMessage('t1')?.id).toBe('m1');
+			expect(lastMessageOf(store, 't1')?.id).toBe('m1');
 		});
 	});
 
@@ -547,7 +588,7 @@ describe('chat-previews store', () => {
 						fields: PREVIEW_FIELDS,
 					}),
 				);
-				expect(store.lastMessage('t1')?.id).toBe('m3');
+				expect(lastMessageOf(store, 't1')?.id).toBe('m3');
 				expect(store.unreadCount('t1')).toBe(2);
 			} finally {
 				vi.useRealTimers();
@@ -573,7 +614,7 @@ describe('chat-previews store', () => {
 			await flushPromises();
 
 			expect(fetchThreadsMock).toHaveBeenCalledOnce();
-			expect(store.lastMessage('t1')?.id).toBe('m1');
+			expect(lastMessageOf(store, 't1')?.id).toBe('m1');
 		});
 	});
 });

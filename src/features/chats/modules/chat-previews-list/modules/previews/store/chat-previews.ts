@@ -3,6 +3,7 @@ import {
 	createThreadPreviews,
 	type IThreadPreviews,
 	THREAD_PREVIEW_FIELDS,
+	type ThreadPreview,
 	type ThreadPreviewsSnapshot,
 } from '@webitel/chat-web-sdk';
 import { acceptHMRUpdate, defineStore } from 'pinia';
@@ -12,8 +13,6 @@ import { threadsService } from '../../../../../api/chatSdk';
 import { getChatsSocketClient } from '../../../../../composables/useChatsSocket';
 import { useChatAccountStore } from '../../../../../store/chat-account';
 import { useChatsStore } from '../../../../../store/chats';
-import { toLastMessage } from '../scripts/toLastMessage';
-import type { LastMessage } from '../types/ChatPreview.types';
 
 /** threads API max `size` */
 const SEED_PAGE_SIZE = 100;
@@ -31,9 +30,10 @@ const toPages = (threadIds: string[]) =>
 	);
 
 /**
- * Last message and unread count of every listed chat, via chat-web-sdk thread
- * previews (ADR-0038). Apart from chat sessions, which exist only for opened
- * chats (ADR-0007). Seeded by id, then kept by the socket.
+ * Every listed chat's row data — client, chat channel, queue, last message and
+ * unread count — via chat-web-sdk thread previews (ADR-0038). Apart from chat
+ * sessions, which exist only for opened chats (ADR-0007). Seeded by id, then
+ * kept by the socket.
  */
 export const useChatPreviewsStore = defineStore('chat-previews', () => {
 	const chatsStore = useChatsStore();
@@ -149,10 +149,9 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 
 	onScopeDispose(stop);
 
-	/** The thread's newest message as the row shows it. */
-	function lastMessage(threadId: string): LastMessage | undefined {
-		const newest = snapshot.value?.byThread[threadId]?.lastMessage;
-		return newest && toLastMessage(newest);
+	/** The thread's preview as chat-web-sdk keeps it: the row's one source. */
+	function threadPreview(threadId: string): ThreadPreview | undefined {
+		return snapshot.value?.byThread[threadId];
 	}
 
 	/** `undefined` until the chat has been read from the server. */
@@ -179,7 +178,7 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 		hasUnreadData,
 
 		// actions
-		lastMessage,
+		threadPreview,
 		unreadCount,
 		isUnread,
 		applyRead,

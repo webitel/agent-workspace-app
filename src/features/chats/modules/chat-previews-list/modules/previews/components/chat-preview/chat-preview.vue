@@ -9,6 +9,7 @@
         <client-identity-block
             size="sm"
             :name="preview.name"
+            :channel="channel"
         >
             <template #aside>
                 <time
@@ -17,9 +18,13 @@
                 >
                     {{ time }}
                 </time>
-                <!-- the messages the agent has not seen (AC_02.03.03) -->
+            </template>
+            <!-- the messages the agent has not seen (AC_02.03.03), under the time -->
+            <template
+                v-if="unreadCount > 0"
+                #channel-aside
+            >
                 <wt-badge-new
-                    v-if="unreadCount > 0"
                     :value="unreadCount"
                     severity="success"
                 />
@@ -33,7 +38,6 @@
             :is-unread="previewsStore.isUnread(threadId)"
         />
         <chat-preview-footer
-            v-if="preview.queueName"
             :queue-name="preview.queueName"
         />
     </button>
@@ -46,6 +50,8 @@ import { useI18n } from 'vue-i18n';
 import { type Task } from 'webitel-sdk';
 
 import ClientIdentityBlock from '../../../../../../../../ui/components/client-identity-block/client-identity-block.vue';
+import type { ClientIdentityChannel } from '../../../../../../../../ui/components/client-identity-block/types/ClientIdentityBlock.types';
+import { ChatChannelIcon } from '../../../../../../enums/ChatChannelIcon.enum';
 import { useChatAccountStore } from '../../../../../../store/chat-account';
 import { useChatsStore } from '../../../../../../store/chats';
 import { formatPreviewTime } from '../../scripts/formatPreviewTime';
@@ -61,15 +67,14 @@ const props = defineProps<{
 const chatsStore = useChatsStore();
 const previewsStore = useChatPreviewsStore();
 const accountStore = useChatAccountStore();
-const { locale } = useI18n();
+const { t, locale } = useI18n();
 
 // the route param threadId equals task.thread.id
 const threadId = computed(() => props.task.thread?.id ?? '');
 
 const preview = computed(() =>
 	toChatPreview(
-		props.task,
-		previewsStore.lastMessage(threadId.value),
+		previewsStore.threadPreview(threadId.value),
 		accountStore.account,
 	),
 );
@@ -89,6 +94,17 @@ const time = computed(() => {
 
 // the chat open in the central panel (AC_02.03.04)
 const isSelected = computed(() => chatsStore.mainChat?.id === threadId.value);
+
+// AC_02.03.02: `Channel: <gateway>` with its logo; a type without a logo shows the name alone
+const channel = computed<ClientIdentityChannel | undefined>(() => {
+	const chatChannel = preview.value.channel;
+	if (!chatChannel) return undefined;
+	return {
+		label: t('vocabulary.channel', 1),
+		value: chatChannel.name,
+		icon: chatChannel.type ? ChatChannelIcon[chatChannel.type] : undefined,
+	};
+});
 
 // openChat is an action — safe to destructure (stays bound, unlike state/getters)
 const { openChat } = chatsStore;

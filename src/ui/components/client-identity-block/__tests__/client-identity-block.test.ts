@@ -162,4 +162,48 @@ describe('client-identity-block', () => {
 			false,
 		);
 	});
+
+	// an unread badge sits under the time, at the end of the channel line
+	it('puts channel extras at the end of the channel line', () => {
+		const wrapper = mount(ClientIdentityBlock, {
+			props: {
+				size: 'sm',
+				name: 'John Smith',
+				channel: {
+					label: 'Channel',
+					value: 'Telegram',
+				},
+			},
+			slots: {
+				'channel-aside': '<i class="badge" />',
+			},
+		});
+
+		expect(
+			wrapper
+				.find(
+					'.client-identity-block__channel .client-identity-block__aside .badge',
+				)
+				.exists(),
+		).toBe(true);
+	});
+
+	// a chat with no channel can still have something unread
+	it('keeps the channel line for its extras when there is no channel', () => {
+		const wrapper = mount(ClientIdentityBlock, {
+			props: {
+				size: 'sm',
+				name: 'John Smith',
+			},
+			slots: {
+				'channel-aside': '<i class="badge" />',
+			},
+		});
+
+		const line = wrapper.find('.client-identity-block__channel');
+		expect(line.find('.badge').exists()).toBe(true);
+		expect(line.find('.client-identity-block__channel-label').exists()).toBe(
+			false,
+		);
+	});
 });
