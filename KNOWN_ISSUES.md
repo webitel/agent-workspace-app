@@ -123,14 +123,12 @@ column for those rows. The IM backend declines to carry CRM names in the thread.
 
 ### KI-1: a system notice as a chat row's last message shows only its time
 
-Design, [DES-729] (comment 813628); from [WS-218] · `toLastMessage.ts` (chat previews) · [ADR-0038]\
-The backend writes a notice's own words into its body ("Member added"), and its
-sender is whoever caused it (a bot, say); shown as is, the row would read as a
-message from that sender. Figma's Last Message Text has only Client / Agent ×
-Read / Unread, no system notice, so the row shows no text for it. **Resolved
-when** design adds the variant (icon, text style, unread or not). Then show the
-same localized notice the thread shows: ui-chats has to export
-`resolveSystemNotice`, which is internal to v2.
+Front end, [DES-729] (comment 814543); from [WS-218] · `toLastMessage.ts` (chat previews) · [ADR-0038]\
+The previews read `last_msg`, which can be a notice ("Member added") from
+whoever caused it, so the row shows no text for it. Design settled that a row
+never shows a notice and shows the last content message instead, as the old
+workspace did. **Resolved when:** the previews take the thread's
+`last_content_msg`, which the SDK's preview fields do not request yet.
 
 ### KI-2: a read chat is read again after a reload, and the server answers 500
 
@@ -143,23 +141,6 @@ fails. **Resolved when:** the backend returns `read_states` on the thread (or
 names the `fields` value that does) and answers a repeated read with 2xx. A
 front-end workaround (reading the positions from `fetchThreads({ ids })`) was
 rejected in review of #370.
-
-### KI-15: End on a chat is not checked against a live backend
-
-Backend, [WS-52] (backend story [WS-51]) · `chats.ts` (`endChat`) · [ADR-0005]\
-End sends `cc_agent_task_close` for an `im` task, while the SDK's `allowClose`
-covers only `channel === 'task'` and cc-workspaces never sends it for chats. If
-the backend refuses it, End fails with an error toast, and the leave-the-thread
-fallback is not built. **Resolved when:** closing a bridged chat attempt on a
-live instance moves it to processing or release.
-
-### KI-16: whether agent roles can read thread variables is unknown
-
-Backend, [WS-50] · `chat-variables.ts` (the 403/404 branch) · [ADR-0006]\
-A 403 is read as "no thread variables" and only logged. If agent roles cannot
-read them, the Info tab shows the task's variables only, and nobody sees why.
-**Resolved when:** the backend confirms agent roles may read `GET
-/v1/threads/{id}/variables`, or grants it.
 
 ### KI-17: the chat list does not page on scroll, though AC_02.01.02 asks for it
 
@@ -204,13 +185,6 @@ when** SearchLeft takes `ids`, or the single-thread read answers former members.
 Backend, [WS-100], [WS-96] · `the-chat-window.vue` (the Closed chat's tabs) · [ADR-0010]\
 The backend does not return the forms submitted on a left thread. **Resolved
 when** it returns them, and the tab shows them read-only.
-
-### KI-23: a Closed chat's Info tab has no task variables
-
-Backend, [WS-100] · `chat-info.vue` · [ADR-0010]\
-A left thread has no task in the feed, so the tab shows the thread's variables
-only, with a notice. **Resolved when:** the backend returns the task's or
-attempt's variables for a left thread.
 
 ### KI-24: a chat that turns closed in place can need a manual Retry
 
@@ -526,8 +500,6 @@ one wording, and the allow-list entries go.
 
 [ADR-0001]: docs/adr/0001-incoming-interaction-offers.md
 [ADR-0003]: docs/adr/0003-agent-status-transport.md
-[ADR-0005]: docs/adr/0005-end-chat-closes-the-task.md
-[ADR-0006]: docs/adr/0006-info-tab-variables.md
 [ADR-0010]: docs/adr/0010-closed-chats-are-left-threads.md
 [ADR-0011]: docs/adr/0011-chat-list-stays-the-task-feed.md
 [ADR-0012]: docs/adr/0012-contact-card-communication.md
@@ -566,9 +538,6 @@ one wording, and the allow-list entries go.
 [WS-45]: https://webitel.atlassian.net/browse/WS-45
 [WS-47]: https://webitel.atlassian.net/browse/WS-47
 [WS-48]: https://webitel.atlassian.net/browse/WS-48
-[WS-50]: https://webitel.atlassian.net/browse/WS-50
-[WS-51]: https://webitel.atlassian.net/browse/WS-51
-[WS-52]: https://webitel.atlassian.net/browse/WS-52
 [WS-55]: https://webitel.atlassian.net/browse/WS-55
 [WS-66]: https://webitel.atlassian.net/browse/WS-66
 [WS-82]: https://webitel.atlassian.net/browse/WS-82
