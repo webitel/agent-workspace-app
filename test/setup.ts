@@ -1,3 +1,4 @@
+/// <reference types="vitest/jsdom" />
 import { config } from '@vue/test-utils';
 import { beforeEach, vi } from 'vitest';
 import type { DirectiveBinding } from 'vue';
@@ -32,6 +33,25 @@ config.global.directives = {
 		updated: setTooltip,
 	},
 };
+
+/**
+ * Node 25+ has Web Storage globals of its own, empty without
+ * `--localstorage-file`, which shadow jsdom's in the test environment: code
+ * that reads `localStorage` (the access token) then gets `undefined`. Each
+ * one that does not work is replaced by jsdom's; on Node 24 nothing changes.
+ */
+for (const name of [
+	'localStorage',
+	'sessionStorage',
+] as const) {
+	if (typeof globalThis[name]?.getItem !== 'function') {
+		Object.defineProperty(globalThis, name, {
+			value: jsdom.window[name],
+			configurable: true,
+			writable: true,
+		});
+	}
+}
 
 /**
  * Global vue-i18n mock — i18n is consumed by nearly every composable/component,
