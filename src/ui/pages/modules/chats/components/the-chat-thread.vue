@@ -23,6 +23,7 @@
 			@seen="handleSeen"
 			@bottom-change="handleBottomChange"
 			@unread-seen="chatSession.dismissUnread"
+			@compose="chatSession.dismissUnread"
 		>
 			<template
 				v-if="isSnoozeOffered"
@@ -214,7 +215,8 @@ function handleSeen() {
 
 // US_30.08 "New messages" (ADR-0037). The timeline raises it for messages
 // that arrive while the operator does not see the newest ones; an offer is
-// only previewed, so nothing counts as seen there.
+// only previewed, so nothing counts as seen there. It goes once seen, once
+// the operator types (`compose`) and when the chat is left.
 let isViewAtBottom = false;
 
 function reportAtBottom() {
@@ -229,11 +231,6 @@ function handleBottomChange(atBottom: boolean) {
 }
 
 watch(() => props.mode, reportAtBottom);
-
-// the divider goes once the operator starts typing
-watch(draft, (value, previousValue) => {
-	if (value && value !== previousValue) chatSession.value.dismissUnread();
-});
 
 // a chat left (switched, closed, minimized) drops its divider; its session
 // lives on, and what arrives meanwhile is new when the operator comes back

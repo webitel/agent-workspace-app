@@ -39,7 +39,6 @@ vi.mock('@webitel/ui-chats/v2', () => ({
 			'hasMore',
 			'unreadFromId',
 			'unreadCount',
-			'draft',
 			'actions',
 			'onLoadMore',
 			'onSend',
@@ -50,7 +49,7 @@ vi.mock('@webitel/ui-chats/v2', () => ({
 			'seen',
 			'bottom-change',
 			'unread-seen',
-			'update:draft',
+			'compose',
 		],
 		// the history element is where the quick replies panel teleports to
 		template:
@@ -356,7 +355,7 @@ describe('the-chat-thread', () => {
 			});
 			const store = await withThread(wrapper);
 
-			await chatThread(wrapper).vm.$emit('update:draft', 'h');
+			await chatThread(wrapper).vm.$emit('compose');
 
 			expect(store.dismissUnread).toHaveBeenCalledOnce();
 		});

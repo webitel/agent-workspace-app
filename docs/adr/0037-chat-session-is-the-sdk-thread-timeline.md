@@ -70,9 +70,9 @@ The "New messages" divider and the scroll button's badge (US_30.08, WS-113)
 are the timeline's `unreadFromId` and `unreadCount`, from the operator's own
 read position; the app only reports the view. The window tells the timeline
 whether the newest messages are in view (`setAtBottom`; never while an offer is
-previewed), and calls `dismissUnread` when ui-chats reports the divider seen,
-on the first draft input, and when the chat is left (switched, closed,
-minimized). A left chat reports itself out of view, so what arrives while it is
+previewed), and calls `dismissUnread` when ui-chats reports the divider seen
+or the operator typing (`compose`), and when the chat is left (switched,
+closed, minimized). A left chat reports itself out of view, so what arrives while it is
 listed or minimized is new when the operator comes back. Until the thread read
 carries `read_states` (KI-2), a chat opens without the divider for what was
 unread before.
