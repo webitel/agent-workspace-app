@@ -135,9 +135,10 @@ The table panels' search and the call panel's identification each repeat the
 
 ### TD-15: the agent's contact search makes its request inline
 
-`useCallContact.ts` (`search`) · [ADR-0013]\
+`useContactSearch.ts` (`search`) · [ADR-0013]\
 ADR-0013 puts request logic in `scripts/`, as `identifyCallContact` is; the
-search calls `ContactsAPI.getList` from the composable. **Fix:** move the
+search the call and chat panels share calls `ContactsAPI.getList` from the
+composable. **Fix:** move the
 request to a script, or relax the rule in the ADR.
 
 ### TD-16: `CONTACT_FIELDS` follows the card by hand
@@ -149,9 +150,9 @@ reads, or test it against that.
 
 ### TD-17: the contact saving state belongs to the panel, not to a call
 
-`useContactCreation.ts`, `the-call-panel.vue` · [ADR-0032]\
-A save started on one call makes SAVE wait on another call's form. **Fix:** keep
-the saving state per call.
+`useContactCreation.ts`, `useContactCreationForm.ts` · [ADR-0032]\
+A save started on one call or chat makes SAVE wait on another one's form.
+**Fix:** keep the saving state per call or chat.
 
 ## UI and locale
 

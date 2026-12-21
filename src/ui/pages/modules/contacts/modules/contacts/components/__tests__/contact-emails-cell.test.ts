@@ -18,10 +18,6 @@ vi.mock('@webitel/ui-sdk/components', () => ({
 		template:
 			'<div class="emails-menu"><slot name="activator" :toggle="() => {}" /></div>',
 	},
-	WtTooltip: {
-		template:
-			'<div class="tooltip"><slot name="activator" /><span class="tooltip-text"><slot /></span></div>',
-	},
 	WtChip: {
 		template: '<span class="more-chip"><slot /></span>',
 	},
@@ -142,7 +138,9 @@ describe('contact-emails-cell', () => {
 		]);
 
 		expect(wrapper.find('.more-chip').text()).toBe('+2');
-		expect(wrapper.find('.tooltip-text').text()).toBe('ui.reusable.moreCount');
+		expect(wrapper.find('.more-chip').attributes('data-tooltip')).toBe(
+			'ui.reusable.moreCount',
+		);
 	});
 
 	it('lists every address in the menu, skipping records without one', () => {

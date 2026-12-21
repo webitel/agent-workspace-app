@@ -1,7 +1,19 @@
 import { mount } from '@vue/test-utils';
 import { ComponentSize } from '@webitel/ui-sdk/enums';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+const { appearance } = vi.hoisted(() => ({
+	appearance: {
+		darkMode: false,
+	},
+}));
+
+vi.mock('../../../../../features/appearance/store/appearanceStore', () => ({
+	useAppearanceStore: () => appearance,
+}));
+
+import emptyContactDark from '../../../../../app/assets/ws-empty-contact-dark.svg';
+import emptyContactLight from '../../../../../app/assets/ws-empty-contact-light.svg';
 import EmptyStateBlock from '../../../../components/empty-state-block/empty-state-block.vue';
 import ContactPanelEmpty from '../contact-panel-empty.vue';
 
@@ -25,6 +37,38 @@ const mountPanel = (
 	});
 
 describe('contact-panel-empty', () => {
+	beforeEach(() => {
+		appearance.darkMode = false;
+	});
+
+	it('shows the light empty contact image in the light theme', () => {
+		const block = mountPanel().findComponent(EmptyStateBlock);
+
+		expect(block.props('image')).toBe(emptyContactLight);
+	});
+
+	it('shows the dark empty contact image in the dark theme', () => {
+		appearance.darkMode = true;
+
+		const block = mountPanel().findComponent(EmptyStateBlock);
+
+		expect(block.props('image')).toBe(emptyContactDark);
+	});
+
+	it('shows a given image instead of the empty contact one', () => {
+		appearance.darkMode = true;
+
+		const block = mountPanel(
+			{},
+			{
+				...DEFAULT_PROPS,
+				image: 'no-results.svg',
+			},
+		).findComponent(EmptyStateBlock);
+
+		expect(block.props('image')).toBe('no-results.svg');
+	});
+
 	it('passes the texts through to the empty state block', () => {
 		const block = mountPanel().findComponent(EmptyStateBlock);
 

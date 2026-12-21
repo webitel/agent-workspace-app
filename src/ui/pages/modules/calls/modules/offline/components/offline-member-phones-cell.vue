@@ -15,18 +15,14 @@
 				@click="onCommunicationOptionClick"
 			>
 				<template #activator="{ toggle }">
-					<wt-tooltip>
-						<template #activator>
-							<wt-chip
-								class="offline-member-phones-cell__more"
-								:color="ChipColor.SECONDARY"
-								@click="toggle"
-							>
-								+{{ otherCommunicationsCount }}
-							</wt-chip>
-						</template>
-						{{ t('ui.reusable.moreCount',{ count: otherCommunicationsCount }) }}
-					</wt-tooltip>
+					<wt-chip
+						v-tooltip="t('ui.reusable.moreCount', { count: otherCommunicationsCount })"
+						class="offline-member-phones-cell__more"
+						:color="ChipColor.SECONDARY"
+						@click="toggle"
+					>
+						+{{ otherCommunicationsCount }}
+					</wt-chip>
 				</template>
 
 				<template #option="{ text }">
@@ -52,12 +48,7 @@
 </template>
 
 <script setup lang="ts">
-import {
-	WtChip,
-	WtContextMenu,
-	WtIcon,
-	WtTooltip,
-} from '@webitel/ui-sdk/components';
+import { WtChip, WtContextMenu, WtIcon } from '@webitel/ui-sdk/components';
 import { ChipColor, ComponentSize, IconColor } from '@webitel/ui-sdk/enums';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';

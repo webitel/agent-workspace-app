@@ -151,6 +151,13 @@ and `TECH_DEBT.md` (ours to fix).
   Active chats table names a row after its CRM contact, loaded for the whole
   page in one request before it is shown; a contact that does not come back
   counts as none, and sorting and the search go by the messenger name.
+- [ADR-0041](docs/adr/0041-variables-table-column-widths.md) — the Info tab's
+  Key/Value table splits its width evenly until the agent resizes a column, and
+  keeps the resized widths in localStorage, one set for calls and chats alike.
+- [ADR-0042](docs/adr/0042-chat-contact-identification.md) — a chat's contact
+  is the one bound to its thread, else the candidates the backend identified;
+  the agent binds one with SELECT, search or CREATE, only in an accepted chat
+  that has not ended.
 
 ## Language
 
@@ -506,13 +513,16 @@ can be none, one or several; with several, the right panel shows them one at a
 time. Being identified does not link the contact to the call.
 
 **Contact search** — the agent's own look-up of contacts in the right panel while
-the call is an **Active call**, by Name, Destination (phone or email) or Attribute
-(`key=value`). Its result replaces the identified contacts for as long as it is
+the call is an **Active call**, or while the chat is accepted and has not ended,
+by Name, Destination (phone or email) or Attribute
+(`key=value`). Its result replaces the identified contacts or the chat's
+**Contact candidates** for as long as it is
 shown; clearing the search field gives them back, as there is no Cancel by design
 (ADR-0035). It only shows contacts and links nothing,
 even when it finds one; the agent links the one on screen with SELECT, whether
-the search found one or several (BA). That differs from **Identified contacts**,
-where the only one is linked automatically. A search that finds nothing
+the search found one or several (BA): to the call as its **Linked contact**, to
+the chat as its **Bound contact** (ADR-0042). That differs from **Identified
+contacts**, where the only one is linked automatically. A search that finds nothing
 shows "No results were found", whereas no identified contact at all shows the
 Unknown contact card.
 
@@ -522,13 +532,22 @@ when the agent selects it, and a contact the agent creates during the call as
 soon as it is saved. Once there is one, the panel shows it alone instead
 of the identified contacts, whoever linked it (ADR-0013, ADR-0032).
 
+**Contact candidate** — a CRM contact the backend identified for a chat's
+client, verified (matched a value from the channel platform) or unverified
+(matched a value the client typed). The backend binds the only verified one
+itself; the agent binds any other with SELECT. A chat's **Bound contact** is
+the one bound to its thread (`crm_contact_id`), at most one, the chat's
+counterpart of a call's **Linked contact** (ADR-0042).
+
 **Contact creation** — the agent adding a new CRM contact from the right panel
 with CREATE, in a create form that replaces the panel's contact block
-(US_07.06). It is offered on the Contacts page and while a call is an **Active
-call**. SAVE opens the new contact's card. During a call, SAVE also makes the
-contact the call's **Linked contact**. CANCEL creates nothing (ADR-0032).
-CREATE is offered even when the call already has a Linked contact, and the new
-contact then replaces it.
+(US_07.06). It is offered on the Contacts page, while a call is an **Active
+call**, and while a chat is accepted and has not ended. SAVE opens the new
+contact's card. During a call, SAVE also makes the contact the call's **Linked
+contact**; in a chat, it makes the contact the chat's **Bound contact**, and
+the form starts with the chat client's name and phone (ADR-0042). CANCEL
+creates nothing (ADR-0032). CREATE is offered even when the call or the chat
+already has a contact, and the new contact then replaces it.
 
 **Right panel** — the column beside the central area that shows the contact or
 the communication behind what is open there: the row the agent picked in a

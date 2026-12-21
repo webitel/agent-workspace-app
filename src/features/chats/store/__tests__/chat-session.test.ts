@@ -81,12 +81,12 @@ const thread = (overrides: object = {}) =>
 		...overrides,
 	}) as never;
 
-// A File whose `type` drives images-vs-documents classification in sendFiles.
+// A real File (the SDK makes a preview URL from it) whose `type` drives
+// images-vs-documents classification in sendFiles.
 const file = (name: string, mime: string) =>
-	({
-		name,
+	new File([], name, {
 		type: mime,
-	}) as never;
+	});
 
 // newest first, as the history endpoint answers
 const historyPage = (
@@ -689,7 +689,10 @@ describe('chat-session store', () => {
 				file('b.jpg', 'image/jpeg'),
 			];
 
-			await store.sendFiles(files, 'caption');
+			await store.sendFiles({
+				files,
+				caption: 'caption',
+			});
 
 			expect(sendMessageMock).toHaveBeenCalledWith(
 				{
@@ -703,7 +706,29 @@ describe('chat-session store', () => {
 			);
 		});
 
-		it('classifies a mixed batch as documents', async () => {
+		it('trims the caption it sends as the body', async () => {
+			sendMessageMock.mockResolvedValue({
+				id: 'm2',
+			});
+			const store = await loadedStore();
+			const files = [
+				file('a.png', 'image/png'),
+			];
+
+			await store.sendFiles({
+				files,
+				caption: '  look at this \n',
+			});
+
+			expect(sendMessageMock).toHaveBeenCalledWith(
+				expect.objectContaining({
+					body: 'look at this',
+				}),
+				expect.anything(),
+			);
+		});
+
+		it('classifies a mixed batch as documents, with no body for an empty caption', async () => {
 			sendMessageMock.mockResolvedValue({
 				id: 'm2',
 			});
@@ -713,7 +738,10 @@ describe('chat-session store', () => {
 				file('b.pdf', 'application/pdf'),
 			];
 
-			await store.sendFiles(files);
+			await store.sendFiles({
+				files,
+				caption: '',
+			});
 
 			expect(sendMessageMock).toHaveBeenCalledWith(
 				{
@@ -730,7 +758,25 @@ describe('chat-session store', () => {
 		it('does nothing for an empty file list', async () => {
 			const store = await loadedStore();
 
-			await store.sendFiles([]);
+			await store.sendFiles({
+				files: [],
+				caption: 'caption',
+			});
+
+			expect(sendMessageMock).not.toHaveBeenCalled();
+		});
+
+		it('rejects before the chat loaded, so the composer releases its send lock', async () => {
+			const store = useChatSessionStore('chat-1');
+
+			await expect(
+				store.sendFiles({
+					files: [
+						file('a.png', 'image/png'),
+					],
+					caption: '',
+				}),
+			).rejects.toThrow();
 
 			expect(sendMessageMock).not.toHaveBeenCalled();
 		});
