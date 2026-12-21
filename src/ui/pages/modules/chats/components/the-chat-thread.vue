@@ -242,6 +242,8 @@ function leaveChat(chatId: string) {
 	session.setAtBottom(false);
 }
 
+// leaving the chats page drops `threadId` from the route first, so the watch
+// above has left the chat by then; this covers a window closed in place
 onBeforeUnmount(() => leaveChat(threadId.value));
 
 async function handleRetry({ message }: { message: ChatMessage }) {
