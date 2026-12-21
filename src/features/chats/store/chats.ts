@@ -130,7 +130,6 @@ export const useChatsStore = defineStore('chats', () => {
 	 * none (ADR-0005). This is not `closeChat`, which only drops the window.
 	 */
 	function endChat(task: Task) {
-		// KNOWN-ISSUE(KI-15, WS-52): closing an `im` task is unverified live
 		return task.close();
 	}
 
