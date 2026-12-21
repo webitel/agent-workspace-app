@@ -50,3 +50,14 @@ merged into the same i18n instance and translated into all nine locales.
   before calling it a duplicate.
 - The transfer popup's queues table reads its Name column from `reusable.name`
   («Назва»), not the agents' `ui.call.transfer.columns.name` («Ім'я»).
+
+## Known gaps
+
+- The test fails on an allow-listed key that no longer exists, but not on one
+  that stays and stops being a duplicate, so an exception can outlive its
+  reason.
+- The Call window's Interactions, Screenshots, Contact and iFrame tabs are
+  commented out ([WS-183](https://webitel.atlassian.net/browse/WS-183)), so
+  `ui.reusable.interactions` is read by the chat window only, and
+  `objects.screenshots` by no live code. The iFrame keys are
+  tracked as KI-64 in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md).

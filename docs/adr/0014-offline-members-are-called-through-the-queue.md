@@ -19,7 +19,9 @@ The other tables that dial by number — Contacts, Users, History and Missed
 — place a manual call with `useOutboundCall` (`outboundCallAttempts.start(number)`),
 which gives the agent the outbound call card. Their name cell opens the right
 panel on the row's contact (`selectContact`, `selectContactOrUnknown(contact?.id)`),
-because their rows come with one.
+because their rows come with one. Missed does so only for a call with a linked
+contact; otherwise its name cell selects the call's number, as the Offline tab
+does below, and no number for a call with `hideNumber`.
 
 `cc-workspaces` called an offline member with
 `agent.directMember(memberId, communicationId)` (`cc_member_direct`): the queue
@@ -36,8 +38,10 @@ cell emits the whole communication, not its number, and the table asks the queue
 with `directMember(memberId, communicationId)`. The call stays the queue's, and
 the member leaves the offline queue. The cell looks like the contacts' one: the
 first communication with a destination on the shared `phone-call-button`, the
-others behind a "+N" menu that lists numbers only (a member has no primary
-communication). Only the button's look is shared: its click goes to the cell,
+others counted by a "+N" chip whose menu lists every number, the first
+included, and nothing else (a member has no primary communication). A
+communication without a destination is left out of the cell. Only the button's
+look is shared: its click goes to the cell,
 not to `useOutboundCall`, which dials by number.
 
 **As in `cc-workspaces` around the request.** One request at a time per member,
@@ -48,7 +52,9 @@ one would read only that page); a refused request is only logged with
 
 **The Offline tab has its own panel, which searches the contact by the member's
 number.** The name cell selects the member's first number
-(`selectPhoneNumber`, a selection of its own type, `PhoneNumber`). The panel
+(`selectPhoneNumber`, a selection of its own type, `PhoneNumber`); a row whose
+first communication has no destination selects no number, and the panel shows
+the unknown contact card without searching. The panel
 searches the contacts by it with `findContactsByNumber` (through
 `useContactIdentificationByNumber`), the same search a call's identification
 uses, honours `WbtHideContact`, and drops an answer for a number no longer
@@ -81,3 +87,9 @@ calls `setContact`.
 - The panel's search (`useContactIdentificationByNumber`, shared with the Missed
   and Self-assigned panels) repeats the hidden-contact check and the stale-answer
   guard of `useCallContact`; one search by number would serve both.
+
+## Known gaps
+
+- The phone cell shows the first communication with a destination, but the name
+  and row click (`openMember`) select the raw `communications[0]`. A row whose
+  first communication is empty shows a number yet opens the Unknown contact.

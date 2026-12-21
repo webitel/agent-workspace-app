@@ -21,7 +21,8 @@ It is sent with `task.reporting()` (`cc_reporting`).
 
 **The Post-processing tab shows for a form or for Reporting.** Reporting is
 offered when the SDK says the call allows it (`call.allowReporting`: the queue
-has post-processing and the call was answered) and the queue has no form
+has post-processing and the call was answered or carries `autoAnswer`) and the
+queue has no form
 schema (`task.hasForm`). The flag decides, not whether a form has arrived: a
 queue with a schema sends its form later (on bridge, mid-call, between two
 forms), and Reporting must not stand in for it meanwhile. As for a form, the tab is added
@@ -65,4 +66,10 @@ as they are.
   request is cast to it.
 - The next distribution's default time is an hour from when the agent first
   opens the tab, which can be during the call. Sent much later, it can already be past.
-  Kept as in `cc-workspaces` on purpose.
+  `cc-workspaces` does the same.
+
+## Known gaps
+
+Ours to fix, in [TECH_DEBT.md](../../TECH_DEBT.md): TD-7 (the default next
+distribution is set when the store is created, not when it is sent, so it can
+already be past).

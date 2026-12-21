@@ -45,8 +45,12 @@ is `user`, whose id a chat is transferred to (ADR-0034).
 `searchInput` (the field's text) apart from `searchQuery` (what the list
 searches by) and moves the second on the search bar's debounced `search` event,
 not on every `input`. A tab body takes `search` as a prop and owns its list and
-its selected row (`v-model:selected-row-id`), so a tab is added by adding a
-component and a `TRANSFER_MODES_BY_TAB` entry, not by branching in the popup.
+its selected row (`v-model:selected-row-id`), so a tab body is added as a
+component, with a `TRANSFER_MODES_BY_TAB` entry for the modes its rows allow.
+The popup still branches by tab when a row is transferred to
+(`requestTransferToRow`): a Queues row goes to `requestTransferToQueue`, a
+consult to an Agents row is placed in the popup, and a row of another tab only
+emits `transfer`.
 
 **The table sets the store up on mount and resets it on unmount.** The store is
 a singleton and the popup opens many times. Adding the `search` filter after

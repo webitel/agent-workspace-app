@@ -23,7 +23,7 @@ and the answered consult is live, so together they are two Active calls.
 **The Consult call is not stored.** It is the call in the SDK list that is
 outbound, not yet answered or hung up, and whose `parentId` is the id of another
 listed call (`isRingingConsultCall`, `callsStore.ringingConsultCalls`). The
-transfer popup keeps no `consultCallId`, and `calls` stays derived from the SDK
+transfer popup keeps no `consultCallId`, and `callList` stays derived from the SDK
 feed like `activeCalls` and `incomingOffers`. The parent has to be listed, so a
 leg the platform split off with a `parentId` is not taken for a consult.
 

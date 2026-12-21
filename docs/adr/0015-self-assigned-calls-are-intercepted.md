@@ -80,3 +80,10 @@ to link a contact to. Once intercepted, linking is the Call panel's.
 - A refused intercept, or a refused call to an offline member, leaves the
   agent's other calls on hold.
 - Any other call the SDK answers by itself still holds nothing.
+
+## Known gaps
+
+Ours to fix, in [TECH_DEBT.md](../../TECH_DEBT.md): TD-13 (the tab's phone cell
+is a hand-built `wt-button` with the `ws-navigation-calls` icon, not the shared
+`phone-call-button` with `call--filled`, so its icon differs from the other call
+cells).

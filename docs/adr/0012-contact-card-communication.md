@@ -156,3 +156,12 @@ rights for it and cc-workspaces checks none. A save the backend refuses fails li
   button.
 - A malformed email reads `invalid_format` until ui-sdk's `configureZod`
   translates that issue; the fix belongs there, and corrects CRM too.
+
+## Known gaps
+
+The add form and the create form (ADR-0032) behave differently after a hangup:
+a create form left open is closed when the call ends, while an add form left
+open stays and can still save. Open for the team: one rule for both, or this
+difference kept on purpose. Open around this decision, in
+[KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-39 (adding checks no rights) and
+KI-40 (a malformed email reads `invalid_format`).

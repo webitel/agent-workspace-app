@@ -48,7 +48,9 @@ workspace token. The table computes the row from its `dataList` and
 
 - A slow answer to an older search can replace a newer one on the Queues tab,
   as on the Agents tab (ADR-0016).
-- The list does not leave out a disabled queue: the list API has no `enabled`
-  filter.
+- The list does not leave out a disabled queue: the generated `searchQueue`
+  params have `enabled`, but the `QueuesAPI.getList` wrapper in
+  `@webitel/api-services` does not forward it. It is a change in that package,
+  not in the backend ([KI-57](../../KNOWN_ISSUES.md)).
 - The Agents table uses `active-row` too,
   so both tabs highlight the selected row the same way.

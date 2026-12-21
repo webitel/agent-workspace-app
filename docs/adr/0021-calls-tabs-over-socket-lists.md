@@ -21,7 +21,8 @@ websocket session (webitel-sdk), and in two different shapes:
 
 - **Offline members** are a request and a reply: `agent.offlineMembers(q, page,
   perPage, sort)` (`cc_fetch_offline_members`). The backend pages, sorts and
-  searches. It matches `q` exactly. The SDK declares no type for a member.
+  searches. It matches `q` exactly. The SDK types a member only as `{ id:
+  number; [key: string]: any }`.
   Nothing tells the app when the list changes.
 - **Self-assigned calls** are pushed. The SDK keeps them in
   `agent.waitingListCalls` and pages, sorts and searches them itself:

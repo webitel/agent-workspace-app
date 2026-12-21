@@ -34,8 +34,9 @@ no copy of the values anywhere else.
 created on first use by whoever renders the attempt, and disposed only by the
 processing module's own watcher over the whole SDK task feed
 (`watchProcessingDisposal`, for any channel) once the task leaves it — the SDK
-drops it at `wrap_time` — never by components, which may be showing another
-attempt by then. It holds the action being submitted, the last error, and what
+drops it on `wrap_time`, `missed` and `waiting` — never by components, which may
+be showing another attempt by then. It holds the action being submitted, the
+last error, and what
 the post-processing countdown needs, with `renew()`.
 
 ## Alternatives considered

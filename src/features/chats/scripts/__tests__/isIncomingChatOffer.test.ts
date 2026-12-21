@@ -26,13 +26,14 @@ describe('isIncomingChatOffer', () => {
 		expect(
 			isIncomingChatOffer(
 				buildTask({
+					state: 'distribute',
 					offeringAt: 0,
-				}),
+				} as Partial<Task>),
 			),
 		).toBe(false);
 	});
 
-	// `setBridged` records the timestamp and leaves `state` alone
+	// `setBridged` records `bridgedAt`; the offer ends on it
 	it('does not offer a chat the agent already took', () => {
 		expect(
 			isIncomingChatOffer(
@@ -54,9 +55,8 @@ describe('isIncomingChatOffer', () => {
 	});
 
 	/**
-	 * Regression: the SDK never sets `state` to `offering` for a chat. It is
-	 * assigned in the constructor and immediately overwritten by the event
-	 * status, so a live chat task reads `distribute` throughout.
+	 * Regression (WS-19): on webitel-sdk ^26.4.14 an offered chat task's
+	 * `state` still read `distribute`, so the offer must not depend on it.
 	 */
 	it('does not depend on the task state', () => {
 		expect(

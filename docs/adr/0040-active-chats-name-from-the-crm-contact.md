@@ -12,7 +12,8 @@ Accepted. Built in [WS-44](https://webitel.atlassian.net/browse/WS-44)
 
 The Name column of the Chats page's Active tab is the identified contact's
 name; without one, the client's username in the messenger, and without that,
-their phone (AC_02.06.02). The identified contact of a chat is the CRM contact
+their phone (AC_02.06.02; see Known gaps). The identified contact of a chat is
+the CRM contact
 an operator picked for its thread.
 
 The threads search (`ThreadManagement.Search`) returns that contact's id
@@ -61,3 +62,10 @@ are still listed.
 - Each page of the table waits for two requests in a row.
 - A CRM contact renamed while the table is open keeps its old name until the
   page is loaded again.
+
+## Known gaps
+
+- The Name falls back to the client's messenger name before their username,
+  where AC_02.06.02 says the contact, then the username, then the phone. The
+  code and this ADR keep the messenger name; it awaits the BA's answer. No
+  known issue tracks it yet.

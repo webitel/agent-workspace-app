@@ -44,10 +44,12 @@ context that stays blocked rejects `play()` after a short wait, so the callers
 still release their lock. Call audio is not a cue but the conversation itself,
 and stays on an `<audio>` element fed by the remote stream.
 
-**Each sound class takes its own cross-tab lock.** The ring holds its lock while
-it runs; the chirp takes a separate one for about a second and lets it expire.
-Sharing one lock would have the chirp cut a running ringtone on release, and the
-ringtone swallow every chirp behind it.
+**Each sound class takes its own cross-tab lock.** The ring takes its lock when
+it starts and releases it when it stops, with an expiry of two minutes
+(`RING_LOCK_MS`) so a tab that died mid-ring does not keep the others quiet; the
+chirp takes a separate one for about a second and lets it expire. Sharing one
+lock would have the chirp cut a running ringtone on release, and the ringtone
+swallow every chirp behind it.
 
 **A chat arriving during a ringing call is silent.** The call has a deadline and
 the chat does not; two overlapping sounds tell the agent less than one clear
@@ -102,6 +104,9 @@ requested on the first user gesture, since Chrome requires user activation.
 An agent mid-call, looking away, gets no audible cue for an incoming offer, a
 chat included. That is correct — they are occupied with a live customer — but
 it will eventually be reported as a bug.
+
+The ring's lock is not renewed while it rings, so a ring that outlives the two
+minutes lets another tab start its own loop. The bound is deliberate.
 
 The service-worker spec cannot run in parallel: a registration and the
 notifications it creates are per-origin browser state that Playwright does not

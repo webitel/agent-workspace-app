@@ -346,12 +346,14 @@ SELECT, CREATE, search and add follow one condition, Active or Hold, as in
 cc-workspaces. The spec does not say whether post-processing allows it.
 **Resolved when:** the spec says.
 
-### KI-42: a failed link shows the agent nothing
+### KI-42: a failed link shows the agent no error
 
 Library `webitel-sdk` · `useCallContact.ts` (`selectContact`), `identifyCallContact.ts` (the automatic link) · [ADR-0013], [ADR-0020]\
 `setContact` rejects with a bare `{ id, detail }`, with no message and nothing
 on the socket's `error` event, so the app only logs it. A failed automatic link
-looks like "nothing found". **Resolved when:** the SDK rejects with a displayable
+looks like "nothing found": no error message is shown, and the panel shows the
+Unknown contact with CREATE ([ADR-0020]). **Resolved when:** the SDK rejects
+with a displayable
 error, or design and product ask for a notification.
 
 ### KI-43: the only match is linked while the call still rings
@@ -463,9 +465,12 @@ that matches the column.
 
 ### KI-57: the transfer popup lists disabled queues
 
-Backend, [WS-95] · `transferQueuesApiModule.ts` · [ADR-0027]\
-`QueuesAPI.getList` has no `enabled` filter. **Resolved when:** the list API
-filters by `enabled`, and the module passes it.
+Library `@webitel/api-services`, [WS-95] · `transferQueuesApiModule.ts` ·
+[ADR-0027]\
+The generated `searchQueue` params have `enabled`, but the `QueuesAPI.getList`
+wrapper does not forward it, so the module cannot ask for enabled queues only.
+**Resolved when:** the wrapper in api-services passes `enabled` on (a WTEL
+issue), and the module sets it.
 
 ### KI-58: a handed-over call is seen on one kind of call only
 

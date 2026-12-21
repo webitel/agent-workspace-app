@@ -55,7 +55,7 @@ matches exactly otherwise.
 
 **The Name column is not sorted, on History or on Missed.** No backend field
 orders rows the way the column reads. Date & Time and Duration sort on the
-server.
+server, and on Missed so does Queue; Phone does not sort on either.
 
 **Call info is read on its own, for the main call.** The info popup asks
 `getListPost` for the one call `getMainCallId` gives, with `from: 0`, and

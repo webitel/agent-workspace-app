@@ -19,25 +19,31 @@ keeps it at 12px/500.
 
 ## Decision
 
-`src/app/css/typography.css` holds two things, both in the `wt-typography` layer
+`src/app/css/typography.css` holds three things, all in the `wt-typography` layer
 after the styleguide:
 
 - **`ws-typo-*`** — the Figma typography (H1–H6, Subtitle-1/2, Body-1/2 + bold,
   Caption + bold, Overline) under the app's own prefix, used by the app's
   components. Values and the name mapping are as ADR-0024 set them.
 - **The styleguide's `typo-*`, font only** — one rule sets `font-family` to
-  Work Sans (Montserrat as the Cyrillic fallback) and nothing else, so `wt-*`
-  components keep the styleguide's sizes, weights and line heights in the new
-  font.
+  Work Sans (Montserrat as the Cyrillic fallback) and nothing else, on the
+  fifteen classes the styleguide defines: `typo-heading-1` to `-4`,
+  `typo-subtitle-1`/`-2`, `typo-body-1`/`-2` and their `-bold`,
+  `typo-button--md`/`--sm`, `typo-caption`, `typo-caption-bold` and
+  `typo-overline`. Their sizes, weights and line heights stay the styleguide's.
 - **`body`, font only** — the same font on `body`, which ui-sdk sets to
-  Montserrat in its `wt-default` layer. Text without a `typo-*` class inherits
-  it: the app's own unstyled text, and PrimeVue's tooltip, popover content and
-  chip, which ui-sdk leaves to inherit.
+  Montserrat in its `wt-default` layer. Text without a `typo-*` class and
+  without a font of its own inherits it: the app's own unstyled text.
 
-ui-sdk follows the same split: the app sets the font, ui-sdk sets the sizes. Its
-components keep their sizes in rules outside any cascade layer, which win over
-`typo-*` and `ws-typo-*` alike, and take only the font from the class or from
-`body`.
+A `wt-*` component gets its size from one of two places. A component that puts
+a `typo-*` class on an element and sets no size of its own takes the
+styleguide's size from that class, in Work Sans: `wt-label` is
+`typo-subtitle-2`, so 12px/500, and the field of `wt-input-text` is
+`typo-body-1`, 14px/400. A component that sets a size in its own scoped styles
+keeps it, because component styles sit outside any cascade layer and win over
+`typo-*` and `ws-typo-*` alike. PrimeVue's tooltip, popover content and chip
+are of this second kind and set Montserrat as well, so they stay Montserrat
+(see Consequences).
 
 The app uses `ws-typo-*` only, never a bare `typo-*`.
 
@@ -66,3 +72,10 @@ The app uses `ws-typo-*` only, never a bare `typo-*`.
   ADR-0024.
 - When the styleguide ships the new tokens, this file goes and `ws-typo-*` are
   renamed to whatever the styleguide names them.
+
+## Known gaps
+
+Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-61
+(the override is local until the styleguide ships Work Sans and the new
+tokens), KI-62 (the tooltip, popover content and chip stay Montserrat) and KI-63
+(Work Sans has no Cyrillic, so Ukrainian text mixes it with Montserrat).

@@ -5,7 +5,7 @@ Date: 2026-11-11
 ## Status
 
 Accepted. Implemented in [WS-78](https://webitel.atlassian.net/browse/WS-78)
-(US_07.04, calls). Amended by ADR-0032: a hangup closes the create form.
+(US_07.04, calls). A hangup closes the create form (ADR-0032).
 
 ## Context
 
@@ -90,4 +90,12 @@ hidden while the contacts are being identified.
   another call is opened (ADR-0032).
 - An agent who wants to link the call in post-processing cannot. If the spec
   asks for it, the change is the call panel's one condition.
-		
+
+## Known gaps
+
+The panel's search does not follow the rule above: `useContactSearch`, which
+`useCallContact` wraps, makes its request itself instead of in `scripts/`. Ours
+to fix, in [TECH_DEBT.md](../../TECH_DEBT.md): TD-15 (move the request to a
+script, or relax the rule). Open around this decision, in
+[KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-41 (a contact cannot be linked in
+post-processing) and KI-42 (a failed link shows the agent nothing).

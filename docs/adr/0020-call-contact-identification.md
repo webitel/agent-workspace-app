@@ -78,8 +78,9 @@ its id, for the table pages' panels.
 **A found contact the card changed is reloaded by whoever holds it.** When a
 phone or an email is added (ADR-0012), the card reports it, and the block passes
 the contact's id up. `useCallContact` reloads it by its id and puts the fresh one
-in its place in every list that holds it (the identified contacts, the agent
-search's result, the candidates being linked); `useContactIdentificationByNumber`
+in its place in the lists it shows from (the identified contacts, the agent
+search's result, the contacts the number search found while the only one is
+being linked); `useContactIdentificationByNumber`
 does the same for a table row's found contacts (`createContactReloader`). The
 shown contact stays on screen, with no loader, and switching away and back
 keeps what was added. Only the newest reload of a contact is put in place; a
@@ -88,11 +89,12 @@ failed one leaves the contact as it was, and api-services notifies the agent.
 **The only match is linked at once** with `call.setContact`. Several are left
 for the agent to choose from (ADR-0013). None found gives the not-found state.
 
-**A failed automatic link shows nothing.** The panel shows no contact rather
-than the found one: showing it would present a contact the call is not linked
-to as the call's contact. Only `console.warn` records it, as `cc-workspaces`
-showed nothing either. A failed search also shows nothing; `@webitel/api-services`
-raises the error notification.
+**A failed automatic link counts as no contact found.** The panel does not show
+the found contact: showing it would present a contact the call is not linked
+to as the call's contact. It shows the Unknown contact card, with CREATE while
+the call is accepted. Only `console.warn` records it, as `cc-workspaces`
+showed nothing either. A failed number search is the same: no contact found,
+and `@webitel/api-services` raises the error notification.
 
 **A linked contact that fails to load is not the Unknown contact.** When the
 call is linked but `ContactsAPI.get` fails (no access to the contact, a network
@@ -105,8 +107,10 @@ the query
 brings it back (ADR-0035).
 
 **A hidden contact is neither searched for nor shown.** With the call's
-`hideContact` or the `WbtHideContact` system setting on, the contact block is
-left out entirely: no Unknown contact, no CREATE. The call info stays.
+`hideContact` or the `WbtHideContact` system setting on, the call panel leaves
+the contact block out entirely: no Unknown contact, no CREATE. The call info
+stays. The table pages' panels (ADR-0014) have no call to hide and read only
+the system setting: they do not search, and show the Unknown contact.
 
 **Identification reruns** when the call changes, when its linked contact
 changes (our own link, another agent's, a transfer), and when hiding changes. A
@@ -159,8 +163,8 @@ changed (`createContactReloader`) and the agent's search (`useContactSearch`).
 
 - The loose match can find contacts whose numbers only share part of the
   call's number. They come up as several found contacts.
-- A failed automatic link looks the same as no contact found; only the console
-  tells them apart.
+- A failed automatic link looks the same as no contact found, and the panel
+  offers CREATE; only the console tells them apart.
 - A linked contact that fails to load leaves an empty place in the panel, with
   only the api-services notification to explain it.
 - The only match is linked whatever the call's state, a ringing Offer opened in
@@ -177,3 +181,21 @@ changed (`createContactReloader`) and the agent's search (`useContactSearch`).
 - The table pages' panels search a row's number with the same
   `findContactsByNumber`, but repeat the hiding check and the stale-answer
   guard on their own (ADR-0014).
+
+## Known gaps
+
+Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-42
+(a failed link shows the agent nothing), KI-43 (the only match is linked while
+the call still rings), KI-44 (CREATE shows beside a linked contact) and KI-45
+(an unavailable linked contact leaves the panel blank).
+
+- After a failed automatic link the panel offers CREATE, and creating the
+  contact the call was meant to link risks a duplicate. Open for BA: whether to
+  hide CREATE, or tell the agent the link failed (KI-42).
+- A hidden contact shows nothing on the call panel and the Unknown contact on
+  the table panels. Open for BA: whether the two should agree. The hiding check
+  is written twice, which is how they came apart (TD-14, in
+  [TECH_DEBT.md](../../TECH_DEBT.md)).
+- A reloaded contact is not put into the contact `selectContact` or
+  `linkCreatedContact` is linking at that moment, so a reload that lands then is
+  lost for it.

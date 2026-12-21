@@ -13,7 +13,9 @@ are read.
 
 A chat list row shows its chat's last message and the agent's unread count.
 The rows are the agent's tasks (ADR-0011); each needs the thread's newest
-message and count, kept current while the list is open.
+message and count, kept current while the list is open. The previews are kept
+for the listed chats, apart from the chat sessions that hold history
+(ADR-0007).
 
 Options considered:
 
@@ -66,10 +68,18 @@ does not call the agent back.
   only the listed chats the previews do not hold yet; the previews read their
   own threads again.
 - The unread count, the unread filter and the Active tab's green indicator work
-  on what the backend counts. They stay hidden until the first read answers:
-  before then "nothing is unread" would be a gap, not a fact, and the filter
-  would empty the list for no reason. An empty answer is an answer.
+  on what the backend counts. They stay hidden until a listed chat's count has
+  been read (`hasUnreadData`): before then "nothing is unread" would be a gap,
+  not a fact, and the filter would empty the list for no reason. A read that
+  answers for none of the listed chats leaves them hidden.
 - Another device reading a chat is heard of from the socket, when it sends
   `MessageStatus` for the agent.
 - The coordinator does not pass socket messages to the previews nor read them
   again on reconnect; `useChatsSocket` does not fan out `ThreadMessage`.
+
+## Known gaps
+
+- Whether an empty answer should count as an answer and show the unread
+  filter is open for the team. `chat-list.spec.ts` ("shows no unread filter
+  while there is no unread data" and the matching test for the count) pins the
+  current behaviour.

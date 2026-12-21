@@ -181,8 +181,8 @@ through a cast. With no name the Channel line stays absent.
 **A chat's name is the thread's subject first.** `thread.subject` is the
 client's name as the chat backend knows it. `distribute.member_name`
 (`displayName`) often repeats the username and is only the fallback. The
-username (`displayNumber`) is dropped when it equals the name, as the SDK does
-for a call's number.
+username (`displayNumber`) is dropped when it equals the name. For a call the
+SDK drops the name instead, when it equals the number.
 
 **What a click does differs by channel.**
 
@@ -215,21 +215,20 @@ channels do apart:
 
 Calls use `call.allowAnswer` plus the guards in `isIncomingCallOffer`.
 
-Chats cannot use a state, and this is worth stating plainly because the obvious
-reading is wrong. Keying on `state === JobState.Offering` matches nothing: a
-chat task never reaches that state, so no card would appear and offered chats
-would not be filtered out of the previews list. Both halves would fail
-silently.
+A chat offer is read from the task's timestamps, not from its `state`. The
+predicate moved to the timestamps in WS-19 (commit 0a03f279), when the chat-offer
+e2e, on webitel-sdk ^26.4.14, saw an offered task's `state` still read
+`"distribute"`. The installed webitel-sdk (26.4.46) does move `state` for most
+task frames: `Agent.onChannelEvent` ends with `task.setState(e.status)`, so a
+task reads `"offering"` after the `offering` frame and `"bridged"` after
+`bridged`; `form` returns before that line, and `missed` and `processing` set
+their own state. Detection stays on the timestamps (see Known gaps).
+`setOffering()` records `offeringAt` and, when the frame carries `auto_answer`
+for a `task` or `im` channel, starts the SDK's own auto-accept timer.
+`setBridged` records `bridgedAt`.
 
-The SDK assigns `"offering"` in the `Task` constructor and immediately
-overwrites it with the event's own `status`. A task is only created on a
-`distribute` frame, so `state` reads `"distribute"`; the later `offering` frame
-calls `setOffering()`, which records `offeringAt` and nothing else, and
-`setBridged` records `bridgedAt` and leaves `state` alone. A live chat task
-therefore reads `"distribute"` from creation until it leaves the feed.
-
-Detection uses the timestamps the SDK does maintain — `offeringAt > 0`,
-`bridgedAt === 0`, `closedAt === 0`. Missed and closed tasks leave the feed
+Detection uses the timestamps — `offeringAt > 0`, `bridgedAt === 0`,
+`closedAt === 0`. Missed and closed tasks leave the feed
 entirely, because the agent drops them from its task map.
 
 The SDK's permission getters are not an alternative: `allowAccept`,
@@ -295,3 +294,14 @@ card), KI-8 (a chat card's name), KI-9 (the untyped thread `channel`) and KI-10
 (the notifications corner). Ours to fix, in [TECH_DEBT.md](../../TECH_DEBT.md):
 TD-1 (watchers outside `storeScope`), TD-2 (deep watchers), TD-3 (clock skew)
 and TD-4 (a call's `cc_*` variables).
+
+Also open: this ADR cites AC_06.01.04 for Accept on a chat not navigating,
+while KI-6 cites AC_06.01.02 for the same rule; which number is right is for
+the team to check against the spec. Whether the call-center
+payload carries `thread.channel` is unsettled: this ADR and KI-9 say it does,
+[ADR-0036](0036-chat-info-panel.md) and KI-34 say it does not. Only a live check
+settles it (see KI-4).
+
+A chat offer could now be detected from `state === "offering"` on the installed
+SDK; whether to switch, and whether ^26.4.14 really left `state` at
+`"distribute"` (no copy of that dist is at hand), is open.
