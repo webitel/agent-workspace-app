@@ -130,6 +130,7 @@ async function mockThread(
 		],
 		account = AGENT,
 		accountStatus = 200,
+		ownReadUpToSeq,
 	}: {
 		sendStatus?: number;
 		history?: HistoryMessage[];
@@ -141,6 +142,11 @@ async function mockThread(
 		accountStatus?: number;
 		/** served for the next request that carries a cursor; the first page then links to it */
 		older?: HistoryMessage[];
+		/**
+		 * The operator's own read position on the thread, which the backend does
+		 * not send yet (KI-2): given, the chat opens with "New messages"
+		 */
+		ownReadUpToSeq?: string;
 	} = {},
 ) {
 	const requests: URL[] = [];
@@ -181,6 +187,14 @@ async function mockThread(
 						delivered_up_to_seq: '3',
 						read_up_to_seq: '3',
 					},
+					...(ownReadUpToSeq
+						? [
+								{
+									member_id: AGENT.id,
+									read_up_to_seq: ownReadUpToSeq,
+								},
+							]
+						: []),
 				],
 			}),
 		});
@@ -979,6 +993,176 @@ test.describe('chat thread', () => {
 			await expect(page.getByText("Couldn't snooze the chat")).toBeVisible();
 			await expect(page.locator('.chat-snooze-button')).toBeVisible();
 			await expect(page.locator('.chat-preview')).toHaveCount(1);
+		});
+	});
+
+	// US_30.08: dividers, the scroll button's badge and "New messages"
+	test.describe('new messages', () => {
+		const clientMessage = (seq: number, body: string) => ({
+			id: `live-${seq}`,
+			thread_id: THREAD_ID,
+			seq: String(seq),
+			created_at: String(Date.now()),
+			sender: CLIENT,
+			body,
+		});
+		const unreadDivider = (page: Page) => page.locator('.chat-unread-divider');
+		// a wheel, as an operator scrolls: a script's scrollTop does not count as
+		// leaving the bottom while a freshly opened chat settles
+		const wheelUp = async (page: Page) => {
+			await page.locator('.chat-history__scroll').hover();
+			await expect(async () => {
+				await page.mouse.wheel(0, -2_000);
+				await expect(page.locator('.scroll-to-bottom-btn')).toBeVisible({
+					timeout: 500,
+				});
+			}).toPass({
+				timeout: 10_000,
+			});
+		};
+		const badge = (page: Page) => page.locator('.scroll-to-bottom-btn__badge');
+
+		test('shows Yesterday above the messages of the day before', async ({
+			page,
+			socket,
+		}) => {
+			await mockThread(page, {
+				history: [
+					{
+						id: 'msg-2',
+						seq: '2',
+						created_at: String(now - 60_000),
+						sender: CLIENT,
+						body: 'Still there?',
+					},
+					{
+						id: 'msg-1',
+						seq: '1',
+						created_at: String(now - DAY),
+						sender: CLIENT,
+						body: 'Hello',
+					},
+				],
+			});
+			await openChat(page, socket);
+
+			await expect(page.locator('.chat-date-divider')).toHaveText([
+				'Yesterday',
+				'Today',
+			]);
+		});
+
+		test('opens at "New messages" with the unread below counted, then drops it once seen', async ({
+			page,
+			socket,
+		}) => {
+			// 40 messages, read up to 20: the client wrote the odd ones after it
+			await mockThread(page, {
+				history: textMessages(40),
+				ownReadUpToSeq: '20',
+			});
+			await openChat(page, socket);
+
+			const divider = unreadDivider(page);
+			await expect(divider).toHaveText('New messages');
+			await expect(divider).toBeInViewport();
+			// the history opens at the divider, not at the bottom
+			await expect(
+				page.getByText('Message number 40', {
+					exact: true,
+				}),
+			).not.toBeInViewport();
+			await expect(badge(page)).toHaveText('10');
+
+			// fully in view for 1.5 s
+			await expect(divider).toHaveCount(0, {
+				timeout: 5_000,
+			});
+		});
+
+		test('counts a burst from the client while scrolled up, and marks where it starts', async ({
+			page,
+			socket,
+		}) => {
+			await mockThread(page, {
+				history: textMessages(40),
+			});
+			await openChat(page, socket);
+			await wheelUp(page);
+
+			for (const seq of [
+				41,
+				42,
+				43,
+			]) {
+				socket.sendChatEvent(
+					'message_event',
+					clientMessage(seq, `Burst ${seq}`),
+				);
+			}
+
+			await expect(badge(page)).toHaveText('3');
+			await expect(unreadDivider(page)).toHaveCount(1);
+			await expect(
+				page.locator(
+					'.chat-history__item:has(.chat-unread-divider) + .chat-history__item',
+				),
+			).toContainText('Burst 41');
+
+			await page.locator('.scroll-to-bottom-btn').getByRole('button').click();
+			await expect(page.locator('.scroll-to-bottom-btn')).toHaveCount(0);
+		});
+
+		test('counts neither the operator’s own messages nor system notices', async ({
+			page,
+			socket,
+		}) => {
+			await mockThread(page, {
+				history: textMessages(40),
+			});
+			await openChat(page, socket);
+			await wheelUp(page);
+
+			socket.sendChatEvent('message_event', {
+				...clientMessage(41, ''),
+				sender: AGENT,
+				system: {
+					type: 'transferred',
+				},
+			});
+			await expect(page.locator('.chat-system-notice')).toHaveCount(1);
+			await expect(page.locator('.scroll-to-bottom-btn')).toBeVisible();
+			await expect(badge(page)).toHaveCount(0);
+
+			socket.sendChatEvent('message_event', {
+				...clientMessage(42, 'From me'),
+				sender: AGENT,
+			});
+			await expect(
+				page.locator('.chat-history').getByText('From me'),
+			).toHaveCount(1);
+			await expect(badge(page)).toHaveCount(0);
+			await expect(unreadDivider(page)).toHaveCount(0);
+		});
+
+		test('drops "New messages" once the operator types', async ({
+			page,
+			socket,
+		}) => {
+			await mockThread(page, {
+				history: textMessages(40),
+			});
+			await openChat(page, socket);
+			await wheelUp(page);
+			socket.sendChatEvent(
+				'message_event',
+				clientMessage(41, 'Are you there?'),
+			);
+			await expect(unreadDivider(page)).toHaveCount(1);
+
+			await composerField(page).fill('Y');
+
+			await expect(unreadDivider(page)).toHaveCount(0);
 		});
 	});
 });
