@@ -34,8 +34,10 @@ Options considered:
 
 Option 2. **A chat session wraps one thread timeline.** `load` reads the
 thread, then creates a timeline over it and the app's chats socket and loads
-the newest page. The store mirrors the timeline's snapshot (messages, read
-positions, whether there is older history) into Vue. Sending, paging and
+the newest page. The thread shows once that page loaded, so a chat whose
+history failed offers no composer; the next `load` tries again. The store
+mirrors the timeline's snapshot (messages, read positions, whether there is
+older history) into Vue. Sending, paging and
 reading go through the timeline. Disposing the session disposes the timeline,
 which unsubscribes it.
 
@@ -53,6 +55,17 @@ message (a message the server never got is replaced by the attempt; one it
 could not deliver stays until the server replaces it, and a failed attempt
 goes), and a retry that fails again rejects so ui-chats offers Retry again.
 
+Files come from ui-chats' "Attach files" modal as one intent,
+`onAttach({ files, caption })` (US_30.01, WS-143). `sendFiles` sends them in
+one `timeline.send` with the trimmed caption as the body (none when empty):
+`images` when every file is an image, otherwise `documents`, since the SDK
+takes one attachment kind per send. It resolves only once the upload and the
+send settle, and the composer holds its Send, Enter and paperclip until then
+while the field stays editable: a text sent during an upload would reach the
+server first and the file message would jump below it. The pending message
+shows a blurred preview from the `blob:` URLs the SDK gives it (chat-web-sdk
+ADR 0013); the app neither makes nor revokes them.
+
 A closed (left) chat has no timeline: its history is read from the left-thread
 endpoint and converted with `toChatMessage`.
 
@@ -62,8 +75,8 @@ endpoint and converted with `toChatMessage`.
   there.
 - Delivery and read ticks move live from `MessageStatus` events. A session
   shown again re-reads the thread only for its members.
-- The session needs the chats socket to exist before it loads; `load` fails
-  without one.
+- The session needs the chats socket to exist before it loads; `load` does nothing
+  without one, and the next `load` tries again.
 - Edited and deleted messages show as such as far as ui-chats renders them.
 - The unit tests drive the real timeline over a fake socket client
   (`src/features/chats/__tests__/helpers/fakeChatsSocketClient.ts`), shaped

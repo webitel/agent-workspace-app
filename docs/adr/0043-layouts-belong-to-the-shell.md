@@ -1,4 +1,4 @@
-# 40. The shell owns the page's layouts, and a page supplies only its content
+# 43. The shell owns the page's layouts, and a page supplies only its content
 
 Date: 2026-12-17
 
@@ -39,11 +39,10 @@ another.
   `aside` component, which is a `wt-layout` (Default size, resizable). Chats
   gives the chat list this way (`the-chats-aside`).
 - The workspace's layouts are Compact: square and edge to edge, as the
-  New-WorkSpace design draws them. That design pads a layout 4px with a 4px
-  gap (its `ws-layout` tokens), where ui-sdk's Compact gives 2px, so the shell
-  points the Compact padding, gap and radius variables at the `ws-layout`
-  tokens for every layout inside it. A page therefore adds no padding of its
-  own around its content.
+  New-WorkSpace design draws them. Their padding, gap and radius come from
+  ui-sdk's Compact density; the app does not override them, and a page adds no
+  padding of its own around its content. The padding belongs to the layout,
+  and the layout belongs to the library.
 
 ## Considered options
 
@@ -73,3 +72,12 @@ expanded call dock slides up from below the layout's bottom edge, so until
 ui-sdk clips, the shell's layout sets `overflow: hidden` itself. Anything a
 page positions absolutely past the layout's edge is clipped with it; what is
 `position: fixed` (the numpad panel, `wt-popup`) is not.
+
+## Known gaps
+
+- ui-sdk's Compact pads a layout 2px with a 2px gap (`--spacing-3xs`). The
+  chats mockup (New-WorkSpace, node 5753:46248) and the app's `ws-layout`
+  tokens draw 4px. An override of the Compact variables in the shell was tried
+  and dropped: the library owns the layout's spacing. Until design and ui-sdk
+  agree, the pages are 2px off the mockup
+  ([KI-66](../../KNOWN_ISSUES.md#ki-66-a-layout-is-padded-2px-where-the-mockup-draws-4px)).

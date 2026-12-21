@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils';
 import { IconColor } from '@webitel/ui-sdk/enums';
 import { describe, expect, it, vi } from 'vitest';
 
+import { mockT } from '../../../../../../../../../test/setup';
 import CommunicationCellList from '../communication-cell-list.vue';
 
 /**
@@ -21,10 +22,6 @@ vi.mock('@webitel/ui-sdk/components', () => ({
 		template:
 			'<div class="menu"><slot name="activator" :toggle="() => {}" /><slot name="option" v-bind="options[0]" /></div>',
 	},
-	WtTooltip: {
-		template:
-			'<div class="tooltip"><slot name="activator" /><span class="tooltip-text"><slot /></span></div>',
-	},
 	WtChip: {
 		template: '<span class="more-chip"><slot /></span>',
 	},
@@ -36,7 +33,7 @@ const mountList = (
 		options?: string[];
 		disabled?: boolean;
 	},
-	slots: Record<string, string | ((props: { count: number }) => string)> = {},
+	slots: Record<string, string> = {},
 ) =>
 	mount(CommunicationCellList, {
 		props: {
@@ -115,22 +112,22 @@ describe('communication-cell-list', () => {
 	});
 
 	it('counts the values besides the shown one, with the cell tooltip', () => {
-		const wrapper = mountList(
-			{
-				value: 'John',
-				options: [
-					'John',
-					'Jane',
-					'Jim',
-				],
-			},
-			{
-				'more-tooltip': ({ count }: { count: number }) => `${count} more`,
-			},
-		);
+		const wrapper = mountList({
+			value: 'John',
+			options: [
+				'John',
+				'Jane',
+				'Jim',
+			],
+		});
 
 		expect(wrapper.find('.more-chip').text()).toBe('+2');
-		expect(wrapper.find('.tooltip-text').text()).toBe('2 more');
+		expect(wrapper.find('.more-chip').attributes('data-tooltip')).toBe(
+			'ui.reusable.moreCount',
+		);
+		expect(mockT).toHaveBeenCalledWith('ui.reusable.moreCount', {
+			count: 2,
+		});
 	});
 
 	it('lists every value in the menu, each with the column icon', () => {

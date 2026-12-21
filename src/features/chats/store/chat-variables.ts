@@ -39,6 +39,7 @@ const chatVariables = defineKeyedStore('chat-variables', (chatId: string) => {
 				// No variables to read is not a failure, and an agent role without
 				// access to the endpoint can never succeed on retry — the tab falls
 				// back to the task's variables alone.
+				// KNOWN-ISSUE(KI-16, WS-50): may agent roles read thread variables?
 				if (status === 403) {
 					console.warn(
 						`[chat ${chatId}] thread variables are not readable by this role`,

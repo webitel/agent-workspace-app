@@ -94,9 +94,6 @@ const stubs = {
 		],
 		template: '<i class="avatar">{{ username }}</i>',
 	},
-	'wt-tooltip': {
-		template: '<div><slot name="activator" /><slot /></div>',
-	},
 	'wt-icon-btn': {
 		props: [
 			'disabled',
@@ -176,6 +173,26 @@ describe('chat-top-bar', () => {
 
 		expect(endButton(wrapper).exists()).toBe(true);
 		expect(wrapper.find('.post-processing-timer').exists()).toBe(false);
+	});
+
+	it('names the End button in a tooltip, but not while it is ending', async () => {
+		let finishEnding!: () => void;
+		endChatMock.mockReturnValue(
+			new Promise<void>((resolve) => {
+				finishEnding = resolve;
+			}),
+		);
+		const wrapper = mountBar(makeTask());
+		expect(endButton(wrapper).attributes('data-tooltip')).toBe(
+			'ui.pages.chats.topBar.end',
+		);
+
+		await endButton(wrapper).trigger('click');
+		expect(endButton(wrapper).attributes('data-loading')).toBe('true');
+		expect(endButton(wrapper).attributes('data-tooltip')).toBeUndefined();
+
+		finishEnding();
+		await flushPromises();
 	});
 
 	describe('while the chat is offered (AC_06.01.04)', () => {

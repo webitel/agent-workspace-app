@@ -104,6 +104,12 @@ const props = defineProps<{
 	 * [WS-76](https://webitel.atlassian.net/browse/WS-76)
 	 */
 	isSearchActive?: boolean;
+	/**
+	 * SELECT is offered for a lone contact too, not only for several or a
+	 * search match: a chat's lone candidate, which nobody bound, unlike a call's
+	 * lone identified contact, which is already linked (ADR-0042)
+	 */
+	canSelectLoneContact?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -149,6 +155,7 @@ const { t } = useI18n();
 
 const identificationMode = computed<ContactIdentificationMode>(() => {
 	if (props.isLoading) return ContactIdentificationMode.Loading;
+	// KNOWN-ISSUE(KI-45): no design for an unavailable contact
 	if (props.isLinkedContactUnavailable)
 		return ContactIdentificationMode.LinkedContactUnavailable;
 	if (!props.contacts.length) return ContactIdentificationMode.NotFound;
@@ -167,7 +174,7 @@ const isSelectShown = computed(() => {
 		return true;
 	return (
 		identificationMode.value === ContactIdentificationMode.Single &&
-		Boolean(props.isSearchActive)
+		Boolean(props.isSearchActive || props.canSelectLoneContact)
 	);
 });
 

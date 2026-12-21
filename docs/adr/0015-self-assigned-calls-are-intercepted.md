@@ -17,9 +17,8 @@ AC_12.03.02 asks the row's call icon to answer the call, so the agent talks to
 the client as on any queue call, sees the call's dock entry, and stays on the
 tab. AC_12.03.04 asks the name to open the right panel with the contact card.
 
-The tab's call icon was the shared `phone-call-table-cell`, which dials the
-number as an **Outbound attempt**. The tab had no right panel of its own: the
-name opened the panel with nothing in it.
+The shared `phone-call-table-cell` dials the
+number as an **Outbound attempt**.
 
 `cc-workspaces` took such a call with `agent.interceptAttempt(attemptId)`
 (`cc_intercept_attempt`), with a loader on the row, and did nothing after it:
@@ -64,8 +63,9 @@ to link a contact to. Once intercepted, linking is the Call panel's.
 
 ## Considered options
 
-- **A manual dial by `displayNumber`, as the cell did.** It places a new call
-  to the client while the client's own call keeps waiting in the queue.
+- **A manual dial by `displayNumber`, as `phone-call-table-cell` does.** It
+  places a new call to the client while the client's own call keeps waiting in
+  the queue.
 - **Answering the intercepted call from the app.** The platform's
   `autoAnswer` already does it, and `cc-workspaces` relied on that.
 - **Holding the other calls on every call's `active` event, as

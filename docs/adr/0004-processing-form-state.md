@@ -21,7 +21,7 @@ flipping between chats, and must not bleed from one chat into another. The chat
 window reuses a single component instance across chats, so component-local
 state would leak.
 
-The same form will later be shown for calls, which have no thread.
+The same form is shown for calls, which have no thread.
 
 ## Decision
 
@@ -32,17 +32,17 @@ no copy of the values anywhere else.
 
 **Everything else lives in a store per task attempt, keyed by `task.id`.** It is
 created on first use by whoever renders the attempt, and disposed only by the
-processing module's own watcher over the whole SDK task feed (any channel —
-chats now, calls next) once the task leaves it — the SDK drops it at
-`wrap_time` — never by components, which may be showing another attempt by
-then. It holds the action being submitted, the last error, and what the
-post-processing countdown needs, with `renew()`.
+processing module's own watcher over the whole SDK task feed
+(`watchProcessingDisposal`, for any channel) once the task leaves it — the SDK
+drops it at `wrap_time` — never by components, which may be showing another
+attempt by then. It holds the action being submitted, the last error, and what
+the post-processing countdown needs, with `renew()`.
 
 ## Alternatives considered
 
 **Draft values in the store, the SDK form left untouched.** Cleaner in isolation
-— no mutation of SDK objects, no "is this form initialised" flag — and it was
-the first proposal. Rejected: the SDK form is what the backend persists
+— no mutation of SDK objects, no "is this form initialised" flag.
+Rejected: the SDK form is what the backend persists
 (`saveForm` sends the form and its fields, and `processing_autosave` builds on
 that), what `formAction` falls back to, and what survives as long as the task
 does. A second copy would need re-seeding on every `setForm()` and would drift
@@ -54,8 +54,8 @@ a new form, and calls have no thread at all.
 
 ## Consequences
 
-`form.fields` is always current, including for chats — `cc-workspaces` only kept
-it current for calls, so a chat submit could send stale backend `fields` over
+`form.fields` is always current, including for chats — `cc-workspaces` only keeps
+it current for calls, so a chat submit can send stale backend `fields` over
 what the agent typed. Autosave, when it comes, is a debounced `saveForm()` in the
 same store with nothing to reconcile.
 

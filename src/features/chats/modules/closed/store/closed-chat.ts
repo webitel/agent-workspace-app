@@ -40,6 +40,7 @@ const closedChats = defineKeyedStore('closed-chat', (threadId: string) => {
 		isNotFound.value = false;
 		error.value = null;
 		try {
+			// KNOWN-ISSUE(KI-21, WS-96): SearchLeft has no `ids` filter
 			const leftThread =
 				seed ??
 				seededThread.value ??

@@ -5,7 +5,7 @@ Date: 2026-11-26
 ## Status
 
 Accepted. Implemented in [WS-82](https://webitel.atlassian.net/browse/WS-82)
-(US_07.06).
+(US_07.06). Amends ADR-0013: a hangup closes the create form.
 
 ## Context
 
@@ -42,11 +42,16 @@ add form (WS-171) works the same way. Each panel decides what follows:
   Users tab lists users, and the Contacts list is read afresh when its tab
   opens, so nothing is reloaded there.
 - The **call panel** reads the created contact by that id (`ContactsAPI.get`)
-  and links it to the call through `selectContact` in `useCallContact`, the
-  same path SELECT uses: it links a loaded contact, not an id. The panel then
-  shows it as the **Linked contact**. `selectContact` holds the contact it is
+  and links it to the call through `linkCreatedContact` in `useCallContact`,
+  the same link SELECT uses: it links a loaded contact, not an id. The panel then
+  shows it as the **Linked contact**. The link holds the contact it is
   linking, so the socket event of the link, which may come before `setContact`
-  resolves, shows it without loading it again behind a loader. If the read
+  resolves, shows it without loading it again behind a loader. A created
+  contact saved while a SELECT on the same call is still linking is linked at
+  once, without waiting for it: only the newest link sent shows its answer, so
+  the created contact replaces the selected one, and a SELECT that hangs (the
+  SDK's socket requests have no timeout) does not hold the form up. Which of
+  the two the backend keeps is the one it handles last, as in `cc-workspaces`. If the read
   fails, the contact is created and left unlinked. It links only to the call the contact was created for:
   if the agent has opened another call, or this one has hung up during the
   save, the contact is created and left unlinked. The form stays open and
@@ -55,13 +60,19 @@ add form (WS-171) works the same way. Each panel decides what follows:
   failed link is silent, as with SELECT (ADR-0013). CREATE is also offered when
   the call already has a **Linked contact** (AC_07.05.15), so a created contact
   replaces that link, as SELECT on a search result does.
+- The **chat panel** does the same for the chat, binding the contact to the
+  chat's thread (ADR-0042). The call and the chat panels share this flow,
+  the form's open and saving state and when it closes in
+  `useContactCreationForm`; each gives it its communication's id, whether it
+  is active, and how a loaded contact is linked to it.
 - A save that answers after the Contacts panel is gone (page left, panel
   closed), or after the agent picked another row, changes nothing. Selecting
   the contact would reopen the panel or overwrite the agent's choice.
 
 **The form's open state is local to the panel.** No store holds it. A page
-change closes the panel, and with it the form. The call panel also closes the
-form when another call opens or the call hangs up. The Contacts panel closes it
+change closes the panel, and with it the form. The call and chat panels also
+close the form when another call or chat opens, or when the call hangs up or the
+chat ends. The Contacts panel closes it
 when a new row is picked.
 
 **Phone and email get their channel's default type.** The default type is read
@@ -77,8 +88,8 @@ rule CRM and the card's add form use. A phone has no format rule there either.
 
 ## Considered options
 
-- **The form saves by itself and emits `created`.** This was rejected because
-  the WS-171 review moved saving out of the card's add form, and the two forms
+- **The form saves by itself and emits `created`.** Rejected:
+  the card's add form (WS-171) leaves saving to its section, and the two forms
   should not differ.
 - **A store for the form's open state.** Nothing outside the panel reads it, and
   unmounting the panel already resets it.
@@ -99,8 +110,6 @@ rule CRM and the card's add form use. A phone has no format rule there either.
 
 - If the read or the link fails, the contact is still created, but it is not
   linked to the call. The agent can find it with the panel's search and SELECT it.
-- The saving state belongs to the call panel, not to one call. If an agent
-  starts a save on one call, opens another and opens the form there, SAVE there
-  waits for the first save.
-- The chat's right panel has no contact block yet. Linking a created contact to
-  a chat (the IM contact and the thread) comes with that panel.
+- The saving state belongs to the call or chat panel, not to one call or chat.
+  If an agent starts a save on one call, opens another and opens the form
+  there, SAVE there waits for the first save.

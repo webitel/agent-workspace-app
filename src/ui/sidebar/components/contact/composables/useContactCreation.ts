@@ -61,6 +61,7 @@ export interface UseContactCreationReturn {
  * [WS-82](https://webitel.atlassian.net/browse/WS-82) [NWS][FE] US_07.06. Картка Контакту. Створити контакт
  */
 export function useContactCreation(): UseContactCreationReturn {
+	// TECH-DEBT(TD-17): saving state per panel, not per call
 	const isSaving = ref(false);
 
 	const createContact = async (

@@ -29,9 +29,6 @@ vi.mock('@webitel/ui-sdk/components', () => ({
 		template:
 			'<div class="phones-menu"><slot name="activator" :toggle="() => {}" /></div>',
 	},
-	WtTooltip: {
-		template: '<div><slot name="activator" /></div>',
-	},
 	WtChip: {
 		template: '<span class="more-chip"><slot /></span>',
 	},
