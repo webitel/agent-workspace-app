@@ -13,12 +13,16 @@
 			:self-member-id="selfMemberId"
 			:mode="props.mode"
 			:has-more="hasMore"
+			:unread-from-id="unreadFromId"
+			:unread-count="unreadCount"
 			:actions="chatActions"
 			:on-send="quickReplies.isOpen.value ? undefined : chatSession.sendText"
 			@load-more="chatSession.loadMore"
 			@attach="chatSession.sendFiles"
 			@retry="handleRetry"
 			@seen="handleSeen"
+			@bottom-change="handleBottomChange"
+			@unread-seen="chatSession.dismissUnread"
 		>
 			<template
 				v-if="isSnoozeOffered"
@@ -66,6 +70,7 @@ import {
 } from '@webitel/ui-chats/v2';
 import {
 	computed,
+	onBeforeUnmount,
 	onMounted,
 	ref,
 	shallowRef,
@@ -79,7 +84,10 @@ import QuickRepliesButton from '../../../../../features/chats/modules/quick-repl
 import QuickRepliesPanel from '../../../../../features/chats/modules/quick-replies/components/quick-replies-panel.vue';
 import { useQuickReplies } from '../../../../../features/chats/modules/quick-replies/composables/useQuickReplies';
 import { toQuickReplyVariables } from '../../../../../features/chats/modules/quick-replies/scripts/toQuickReplyVariables';
-import { useChatSessionStore } from '../../../../../features/chats/store/chat-session';
+import {
+	hasChatSession,
+	useChatSessionStore,
+} from '../../../../../features/chats/store/chat-session';
 import { useChatVariablesStore } from '../../../../../features/chats/store/chat-variables';
 import { useChatsStore } from '../../../../../features/chats/store/chats';
 import type { ChatMessage } from '../../../../../features/chats/types/ChatSession.types';
@@ -106,6 +114,8 @@ const messages = computed(() => chatSession.value.messages);
 const readStates = computed(() => chatSession.value.readStates);
 const hasMore = computed(() => chatSession.value.hasMore);
 const selfMemberId = computed(() => chatSession.value.selfMemberId);
+const unreadFromId = computed(() => chatSession.value.unreadFromId);
+const unreadCount = computed(() => chatSession.value.unreadCount);
 
 const snoozedStore = useChatSnoozedStore();
 // AC_03.02.01: an active chat offers Snooze after its newest message, unless
@@ -175,9 +185,10 @@ function handleKeydown(event: KeyboardEvent) {
 	quickRepliesPanel.value?.handleKeydown(event);
 }
 
-watch(threadId, () => {
+watch(threadId, (_threadId, previousThreadId) => {
 	draft.value = '';
 	quickReplies.reset();
+	leaveChat(previousThreadId);
 });
 
 // The chat ending (or turning read-only) swaps the mode on this same instance:
@@ -200,6 +211,41 @@ function handleSeen() {
 		// a read receipt is not worth an error banner; the next one catches up
 	});
 }
+
+// US_30.08 "New messages" (ADR-0037). The timeline raises it for messages
+// that arrive while the operator does not see the newest ones; an offer is
+// only previewed, so nothing counts as seen there.
+let isViewAtBottom = false;
+
+function reportAtBottom() {
+	chatSession.value.setAtBottom(
+		isViewAtBottom && props.mode !== ChatThreadMode.Awaiting,
+	);
+}
+
+function handleBottomChange(atBottom: boolean) {
+	isViewAtBottom = atBottom;
+	reportAtBottom();
+}
+
+watch(() => props.mode, reportAtBottom);
+
+// the divider goes once the operator starts typing
+watch(draft, (value, previousValue) => {
+	if (value && value !== previousValue) chatSession.value.dismissUnread();
+});
+
+// a chat left (switched, closed, minimized) drops its divider; its session
+// lives on, and what arrives meanwhile is new when the operator comes back
+function leaveChat(chatId: string) {
+	isViewAtBottom = false;
+	if (!hasChatSession(chatId)) return;
+	const session = useChatSessionStore(chatId);
+	session.dismissUnread();
+	session.setAtBottom(false);
+}
+
+onBeforeUnmount(() => leaveChat(threadId.value));
 
 async function handleRetry({ message }: { message: ChatMessage }) {
 	await chatSession.value

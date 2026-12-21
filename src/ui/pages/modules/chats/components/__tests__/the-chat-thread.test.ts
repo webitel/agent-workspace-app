@@ -37,6 +37,9 @@ vi.mock('@webitel/ui-chats/v2', () => ({
 			'selfMemberId',
 			'mode',
 			'hasMore',
+			'unreadFromId',
+			'unreadCount',
+			'draft',
 			'actions',
 			'onLoadMore',
 			'onSend',
@@ -45,6 +48,9 @@ vi.mock('@webitel/ui-chats/v2', () => ({
 		],
 		emits: [
 			'seen',
+			'bottom-change',
+			'unread-seen',
+			'update:draft',
 		],
 		// the history element is where the quick replies panel teleports to
 		template:
@@ -291,6 +297,82 @@ describe('the-chat-thread', () => {
 		await flushPromises();
 
 		expect(wrapper.exists()).toBe(true);
+	});
+
+	// US_30.08: the timeline decides "New messages" and the badge; the view reports
+	describe('new messages', () => {
+		it('passes the timeline’s divider position and badge through', async () => {
+			const wrapper = mountThread();
+			const store = await withThread(wrapper);
+			const writable = store as unknown as Record<string, unknown>;
+			writable.unreadFromId = 'm2';
+			writable.unreadCount = 3;
+			await wrapper.vm.$nextTick();
+
+			expect(chatThread(wrapper).props('unreadFromId')).toBe('m2');
+			expect(chatThread(wrapper).props('unreadCount')).toBe(3);
+		});
+
+		it('tells the timeline whether the newest messages are in view', async () => {
+			const wrapper = mountThread({
+				mode: 'active',
+			});
+			const store = await withThread(wrapper);
+
+			await chatThread(wrapper).vm.$emit('bottom-change', true);
+			expect(store.setAtBottom).toHaveBeenLastCalledWith(true);
+
+			await chatThread(wrapper).vm.$emit('bottom-change', false);
+			expect(store.setAtBottom).toHaveBeenLastCalledWith(false);
+		});
+
+		it('counts nothing as in view while the chat is only an offer, until it is taken', async () => {
+			const wrapper = mountThread({
+				mode: 'awaiting',
+			});
+			const store = await withThread(wrapper);
+
+			await chatThread(wrapper).vm.$emit('bottom-change', true);
+			expect(store.setAtBottom).toHaveBeenLastCalledWith(false);
+
+			await wrapper.setProps({
+				mode: 'active',
+			});
+			expect(store.setAtBottom).toHaveBeenLastCalledWith(true);
+		});
+
+		it('drops the divider once ui-chats reports it seen', async () => {
+			const wrapper = mountThread();
+			const store = await withThread(wrapper);
+
+			await chatThread(wrapper).vm.$emit('unread-seen');
+
+			expect(store.dismissUnread).toHaveBeenCalledOnce();
+		});
+
+		it('drops the divider once the operator starts typing', async () => {
+			const wrapper = mountThread({
+				mode: 'active',
+			});
+			const store = await withThread(wrapper);
+
+			await chatThread(wrapper).vm.$emit('update:draft', 'h');
+
+			expect(store.dismissUnread).toHaveBeenCalledOnce();
+		});
+
+		it('drops the divider of a chat left, which counts as out of view', async () => {
+			const wrapper = mountThread({
+				mode: 'active',
+			});
+			const store = await withThread(wrapper);
+			await chatThread(wrapper).vm.$emit('bottom-change', true);
+
+			wrapper.unmount();
+
+			expect(store.dismissUnread).toHaveBeenCalledOnce();
+			expect(store.setAtBottom).toHaveBeenLastCalledWith(false);
+		});
 	});
 
 	// US_3.3: the list opens over the history, which it finds once rendered
