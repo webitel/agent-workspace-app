@@ -14,7 +14,7 @@
         <div class="client-identity-block__info">
             <div class="client-identity-block__name-row">
                 <p class="client-identity-block__name ws-typo-body-1-bold">
-                    {{ name || t('ui.reusable.unknownContact') }}
+                    {{ isNameLoading ? '' : name || t('ui.reusable.unknownContact') }}
                 </p>
                 <!-- identification can match several contacts; this is the remainder -->
                 <wt-chip
@@ -75,7 +75,10 @@ import type { ClientIdentityChannel } from './types/ClientIdentityBlock.types';
  */
 defineProps<{
 	size: 'sm' | 'lg';
+	/** Absent renders "Unknown contact", unless the name is still loading. */
 	name?: string;
+	/** The client is not known yet: no name, rather than "Unknown contact". */
+	isNameLoading?: boolean;
 	additionalContacts?: number;
 	identifier?: string;
 	channel?: ClientIdentityChannel;

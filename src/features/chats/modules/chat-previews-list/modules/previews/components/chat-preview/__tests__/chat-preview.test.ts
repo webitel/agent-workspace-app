@@ -18,6 +18,13 @@ const previewsStore = {
 	// what each chat's row shows as its last message, by thread id
 	lastMessages: {} as Record<string, unknown>,
 	lastMessage: (threadId: string) => previewsStore.lastMessages[threadId],
+	// each chat's client as the read of the listed chats gave it, by thread id
+	clients: {} as Record<string, unknown>,
+	client: (threadId: string) => previewsStore.clients[threadId],
+	// the chats loaded from the server so far
+	loadedThreads: [] as string[],
+	isLoaded: (threadId: string) =>
+		previewsStore.loadedThreads.includes(threadId),
 	isUnread: vi.fn((_threadId: string) => false),
 	// each chat's unread count, by thread id
 	unreadByThread: {} as Record<string, number>,
@@ -48,7 +55,7 @@ const account = {
 const buildTask = (overrides: Record<string, unknown> = {}) =>
 	({
 		displayName: 'John Smith',
-		displayNumber: '@john',
+		displayNumber: '592951161',
 		queue: {
 			id: 1,
 			name: 'Support',
@@ -88,6 +95,17 @@ describe('chat-preview', () => {
 			},
 		};
 		previewsStore.unreadByThread = {};
+		previewsStore.clients = {
+			t1: {
+				sub: '592951161',
+				type: 'telegram',
+				username: 'john',
+				name: 'John Smith',
+			},
+		};
+		previewsStore.loadedThreads = [
+			't1',
+		];
 		accountStore.account = account;
 	});
 
@@ -116,7 +134,7 @@ describe('chat-preview', () => {
 	it('shows who the client is, the last message and the queue', () => {
 		const wrapper = mountPreview();
 
-		expect(wrapper.find('.client-identity-block__name').text()).toBe('@john');
+		expect(wrapper.find('.client-identity-block__name').text()).toBe('john');
 		expect(wrapper.find('.last-message-text__body').text()).toBe(
 			'message text',
 		);
@@ -213,6 +231,31 @@ describe('chat-preview', () => {
 		});
 	});
 
+	describe('before the chat is loaded', () => {
+		beforeEach(() => {
+			previewsStore.loadedThreads = [];
+			previewsStore.clients = {};
+		});
+
+		// not known yet is not unknown
+		it('shows no name, rather than an unknown contact', () => {
+			const wrapper = mountPreview();
+
+			expect(wrapper.find('.client-identity-block__name').text()).toBe('');
+			expect(wrapper.text()).not.toContain('592951161');
+		});
+
+		it('calls the client unknown once the read found none', () => {
+			previewsStore.loadedThreads = [
+				't1',
+			];
+
+			expect(mountPreview().find('.client-identity-block__name').text()).toBe(
+				'ui.reusable.unknownContact',
+			);
+		});
+	});
+
 	describe('before the last message is known', () => {
 		beforeEach(() => {
 			previewsStore.lastMessages = {};
@@ -222,7 +265,7 @@ describe('chat-preview', () => {
 		it('shows the chat but no message, though the task carries text', () => {
 			const wrapper = mountPreview();
 
-			expect(wrapper.find('.client-identity-block__name').text()).toBe('@john');
+			expect(wrapper.find('.client-identity-block__name').text()).toBe('john');
 			expect(wrapper.find('.chat-preview-body').exists()).toBe(false);
 			expect(wrapper.find('.chat-preview__time').exists()).toBe(false);
 		});

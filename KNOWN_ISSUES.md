@@ -290,12 +290,15 @@ A gateway whose stored address is still the page id shows it on the Channel line
 until it is saved again. **Resolved when:** the backend migrates or re-saves
 those gateways.
 
-### KI-34: Channel and From are absent until the session reads the thread
+### KI-34: Channel, From and the Client name are absent until the thread is read
 
-Backend · `toChatInfoPanelContent.ts` · [ADR-0036]\
+Backend · `toChatInfoPanelContent.ts`, `chat-top-bar.vue`, `chat-previews.ts` · [ADR-0036]\
 The thread preview pushed with the task has no `channel`, and its members carry
-no contact username or phone. **Resolved when:** the preview carries them, or
-product accepts the gap.
+no contact username or phone. The info panel and the top bar wait for the chat
+session to read the thread; a Chat preview waits for the read of the listed
+chats. Until then they show no Channel, From or Client name (a blank, not
+"Unknown contact"). **Resolved when:** the preview carries them, or product
+accepts the gap.
 
 ### KI-35: the chat icon box borrows the inbound call's colour token
 

@@ -60,6 +60,18 @@ describe('task-top-bar', () => {
 		expect(wrapper.text()).toContain('ui.reusable.unknownContact');
 	});
 
+	// nobody knows yet who it is: "Unknown contact" would say there is nobody
+	it('shows no name while the name is loading', () => {
+		const wrapper = mountBar({
+			isNameLoading: true,
+			subtitle: 'Support',
+		});
+
+		expect(wrapper.find('.task-top-bar__name').text()).toBe('');
+		expect(wrapper.text()).not.toContain('ui.reusable.unknownContact');
+		expect(wrapper.text()).toContain('Support');
+	});
+
 	it('renders no subtitle line when there is none', () => {
 		expect(
 			mountBar({

@@ -280,6 +280,89 @@ describe('chat-previews store', () => {
 		});
 	});
 
+	// the SDK previews keep no members; the row's name comes from the same read
+	describe('client', () => {
+		const threadWithClient = (id: string) => ({
+			...thread(id, restMessage('m1', 1)),
+			members: [
+				{
+					id: 'member-agent',
+					contact: {
+						sub: '42',
+						iss: 'webitel',
+						username: 'agent',
+					},
+				},
+				{
+					id: 'member-client',
+					contact: {
+						sub: '592951161',
+						iss: 'telegram',
+						type: 'telegram',
+						username: 'irakuhar',
+						name: 'Ira Kuhar',
+						phone: '+380501112233',
+					},
+				},
+			],
+		});
+
+		it('is unknown before the chat is loaded', () => {
+			const store = useChatPreviewsStore();
+
+			expect(store.isLoaded('t1')).toBe(false);
+			expect(store.client('t1')).toBeUndefined();
+		});
+
+		// a read thread with no client is told apart from one not read yet
+		it('marks the chat loaded even when it has no client', async () => {
+			serveThreads({
+				...thread('t1', restMessage('m1', 1)),
+				members: [],
+			});
+			const store = useChatPreviewsStore();
+
+			list([
+				't1',
+			]);
+			await flushPromises();
+
+			expect(store.isLoaded('t1')).toBe(true);
+			expect(store.client('t1')).toBeUndefined();
+		});
+
+		it('is the thread’s client from the read of the listed chats', async () => {
+			serveThreads(threadWithClient('t1'));
+			const store = useChatPreviewsStore();
+
+			list([
+				't1',
+			]);
+			await flushPromises();
+
+			expect(store.client('t1')).toEqual({
+				sub: '592951161',
+				type: 'telegram',
+				username: 'irakuhar',
+				name: 'Ira Kuhar',
+				phone: '+380501112233',
+			});
+		});
+
+		it('stays unknown when the read fails', async () => {
+			fetchThreadsMock.mockRejectedValueOnce(new Error('offline'));
+			const store = useChatPreviewsStore();
+
+			list([
+				't1',
+			]);
+			await flushPromises();
+
+			expect(store.isLoaded('t1')).toBe(false);
+			expect(store.client('t1')).toBeUndefined();
+		});
+	});
+
 	describe('unread', () => {
 		it('holds no unread data before the chats are read', () => {
 			const store = useChatPreviewsStore();

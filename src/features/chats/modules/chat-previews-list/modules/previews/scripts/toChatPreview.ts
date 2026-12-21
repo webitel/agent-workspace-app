@@ -1,15 +1,16 @@
-import type { AccountModel } from '@webitel/chat-web-sdk';
+import type { AccountModel, ContactModel } from '@webitel/chat-web-sdk';
 import type { Task } from 'webitel-sdk';
 import { isSelfContact } from '../../../../../scripts/isSelfContact';
 import { toChatHeader } from '../../../../../scripts/toChatHeader';
 import type { ChatPreview, LastMessage } from '../types/ChatPreview.types';
 
 /**
- * Maps an accepted chat's task, and the last message held for it, onto what its
- * row in the chat list shows.
+ * Maps an accepted chat's task, its client and the last message held for it,
+ * onto what its row in the chat list shows.
  *
  * The name and the queue are the chat header's, so a chat reads the same in the
- * list as it does once opened (AC_03.01.01).
+ * list as it does once opened (AC_03.01.01). The client comes from the read of
+ * the listed chats, so a row has no name until that read answers.
  *
  * Everything about the last message comes from `lastMessage`, which the chats
  * socket keeps current. The task's own `thread` is a snapshot, taken when the
@@ -25,12 +26,21 @@ import type { ChatPreview, LastMessage } from '../types/ChatPreview.types';
  * agent. It stays unknown until the agent's account loads, so a row never calls
  * the agent's message the client's.
  */
-export function toChatPreview(
-	task: Task,
-	lastMessage: LastMessage | undefined,
-	account: AccountModel | null,
-): ChatPreview {
-	const { name, queueName } = toChatHeader(task);
+export function toChatPreview({
+	task,
+	client,
+	lastMessage,
+	account,
+}: {
+	task: Task;
+	client?: ContactModel;
+	lastMessage?: LastMessage;
+	account: AccountModel | null;
+}): ChatPreview {
+	const { name, queueName } = toChatHeader({
+		client,
+		queueName: task.queue?.name,
+	});
 
 	const body = lastMessage?.body;
 	const at = lastMessage?.at;

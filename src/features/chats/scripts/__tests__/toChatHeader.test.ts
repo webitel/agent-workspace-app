@@ -2,45 +2,63 @@ import { describe, expect, it } from 'vitest';
 
 import { toChatHeader } from '../toChatHeader';
 
-const task = (overrides = {}) =>
-	({
-		displayNumber: 'client_username',
-		displayName: 'Client Name',
-		queue: {
-			id: 1,
-			name: 'Support',
-		},
-		...overrides,
-	}) as never;
+const client = (overrides = {}) => ({
+	name: 'Ira Kuhar',
+	username: 'irakuhar',
+	sub: '592951161',
+	type: 'telegram',
+	phone: '+380501112233',
+	...overrides,
+});
 
 describe('toChatHeader', () => {
+	// WS-239: the client's id in the messenger is not their username
 	it('shows the messenger username and the queue', () => {
-		expect(toChatHeader(task())).toEqual({
-			name: 'client_username',
+		expect(
+			toChatHeader({
+				client: client(),
+				queueName: 'Support',
+			}),
+		).toEqual({
+			name: 'irakuhar',
 			queueName: 'Support',
 		});
 	});
 
-	it('falls back to the contact name when there is no username', () => {
+	it('falls back to the name when the username only repeats the client’s id', () => {
 		expect(
-			toChatHeader(
-				task({
-					displayNumber: '',
+			toChatHeader({
+				client: client({
+					username: '592951161',
 				}),
-			).name,
-		).toBe('Client Name');
+			}).name,
+		).toBe('Ira Kuhar');
 	});
 
-	it('leaves absent fields absent', () => {
+	it('falls back to the name when the channel’s username is not for people', () => {
 		expect(
-			toChatHeader(
-				task({
-					displayNumber: '',
-					displayName: null,
-					queue: undefined,
+			toChatHeader({
+				client: client({
+					type: 'whatsapp',
+					username: '380501112233',
 				}),
-			),
-		).toEqual({
+			}).name,
+		).toBe('Ira Kuhar');
+	});
+
+	it('falls back to the phone when there is neither a username nor a name', () => {
+		expect(
+			toChatHeader({
+				client: client({
+					username: '',
+					name: '',
+				}),
+			}).name,
+		).toBe('+380501112233');
+	});
+
+	it('has no name until the client is known', () => {
+		expect(toChatHeader({})).toEqual({
 			name: undefined,
 			queueName: undefined,
 		});
