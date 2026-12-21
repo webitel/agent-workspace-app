@@ -67,21 +67,16 @@
 					:disabled="!threadId || isPostProcessing"
 					@click="isTransferPopupOpen = true"
 				/>
-				<wt-tooltip v-if="!isPostProcessing">
-					<template #activator>
-						<div>
-							<wt-button
-								:loading="isEnding"
-								:aria-label="t('ui.pages.chats.topBar.end')"
-								color="error"
-								icon="chat-end--filled"
-								size="sm"
-								@click="end"
-							/>
-						</div>
-					</template>
-					{{ t('ui.pages.chats.topBar.end') }}
-				</wt-tooltip>
+				<wt-button
+					v-if="!isPostProcessing"
+					v-tooltip="{ value: t('ui.pages.chats.topBar.end'), disabled: isEnding }"
+					:loading="isEnding"
+					:aria-label="t('ui.pages.chats.topBar.end')"
+					color="error"
+					icon="chat-end--filled"
+					size="sm"
+					@click="end"
+				/>
 
 				<chat-transfer-popup
 					v-if="isTransferPopupOpen && threadId"

@@ -10,7 +10,10 @@
 
 		<header class="processing-form-text__title">
 			{{ label }}
-			<wt-hint v-if="hint">{{ hint }}</wt-hint>
+			<wt-hint
+				v-if="hint"
+				:text="hint"
+			/>
 
 			<div class="processing-form-text__actions">
 				<wt-copy-action

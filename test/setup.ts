@@ -1,5 +1,38 @@
 /// <reference types="vitest/jsdom" />
+import { config } from '@vue/test-utils';
 import { beforeEach, vi } from 'vitest';
+import type { DirectiveBinding } from 'vue';
+
+/**
+ * [Claude] stand-in for PrimeVue's v-tooltip (registered by the ui-sdk plugin, which tests
+ * don't install): puts the text the tooltip would show on the element as `data-tooltip`,
+ * and leaves it off when the tooltip is disabled or empty, so specs can read it
+ */
+const setTooltip = (
+	el: HTMLElement,
+	{
+		value,
+	}: DirectiveBinding<
+		| string
+		| {
+				value?: string;
+				disabled?: boolean;
+		  }
+	>,
+) => {
+	const text = typeof value === 'object' ? value?.value : value;
+	const disabled = typeof value === 'object' && !!value?.disabled;
+	if (text && !disabled) el.dataset.tooltip = text;
+	else delete el.dataset.tooltip;
+};
+
+config.global.directives = {
+	...config.global.directives,
+	tooltip: {
+		mounted: setTooltip,
+		updated: setTooltip,
+	},
+};
 
 /**
  * Node 25+ has Web Storage globals of its own, empty without
