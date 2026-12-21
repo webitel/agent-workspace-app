@@ -26,14 +26,12 @@ describe('isIncomingChatOffer', () => {
 		expect(
 			isIncomingChatOffer(
 				buildTask({
-					state: 'distribute',
 					offeringAt: 0,
-				} as Partial<Task>),
+				}),
 			),
 		).toBe(false);
 	});
 
-	// `setBridged` records `bridgedAt`; the offer ends on it
 	it('does not offer a chat the agent already took', () => {
 		expect(
 			isIncomingChatOffer(
@@ -55,8 +53,11 @@ describe('isIncomingChatOffer', () => {
 	});
 
 	/**
-	 * Regression (WS-19): on webitel-sdk ^26.4.14 an offered chat task's
-	 * `state` still read `distribute`, so the offer must not depend on it.
+	 * @author Oleksandr Palonnyi
+	 * Regression (WS-19): the offer must not depend on `state`. An offered task
+	 * can still read `distribute`, as in the e2e, where the `offering` frame
+	 * stops the SDK's handler before it sets the state (ADR-0001, TD-28)
+	 * [WS-242](https://webitel.atlassian.net/browse/WS-242) Рефакторинг ADR і CONTEXT.md у новому воркспейсі
 	 */
 	it('does not depend on the task state', () => {
 		expect(

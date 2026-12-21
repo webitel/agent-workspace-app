@@ -61,17 +61,17 @@ renders the card, during a call too. Send message (AC_07.07.06) is not
 rendered. Every row is as tall as one holding an action button, so tabs whose
 rows have none (Messaging, Emails) are spaced like Phones.
 
-**A phone or an email is added in two places only.** On the Contacts page,
+**A phone or an email is added in three places only.** On the Contacts page,
 always, on both its tabs: the contact picked on Contacts, the user's contact
 picked on Users. On the call panel, while the call is accepted (`Active` or
 `Hold`), the same condition as CREATE, SELECT and Contact search there: not
 while it rings, nor while an outbound call is not yet answered, nor after
 hangup. There any contact the panel shows takes one, linked to the call or not:
-one of several identified contacts, a search result. Every other panel that
-renders the card (History, Missed, Offline member, Self-assigned call, Active
-chats) shows it
-read-only. The card is told by `canAddCommunication`, off unless one of those
-two panels turns it on.
+one of several identified contacts, a search result. On the chat panel, while
+the chat is accepted and has not ended, the condition of its SELECT and search
+(ADR-0042). Every other panel that renders the card (History, Missed, Offline
+member, Self-assigned call, Active chats) shows it read-only. The card is told
+by `canAddCommunication`, off unless one of those three panels turns it on.
 
 **It is added inline, on its own tab** (AC_07.07.08–09). An add button sits at
 the right of the tab row on Phones and Emails. On Messaging (AC_07.07.10 is not
@@ -162,6 +162,7 @@ rights for it and cc-workspaces checks none. A save the backend refuses fails li
 The add form and the create form (ADR-0032) behave differently after a hangup:
 a create form left open is closed when the call ends, while an add form left
 open stays and can still save. Open for the team: one rule for both, or this
-difference kept on purpose. Open around this decision, in
-[KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-39 (adding checks no rights) and
-KI-40 (a malformed email reads `invalid_format`).
+difference kept on purpose (KI-67). Open around this decision, in
+[KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-39 (adding checks no rights),
+KI-40 (a malformed email reads `invalid_format`) and KI-67 (the add form after a
+hangup).

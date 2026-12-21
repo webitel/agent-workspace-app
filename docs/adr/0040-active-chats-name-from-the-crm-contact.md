@@ -65,7 +65,11 @@ are still listed.
 
 ## Known gaps
 
+Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md):
+
 - The Name falls back to the client's messenger name before their username,
   where AC_02.06.02 says the contact, then the username, then the phone. The
-  code and this ADR keep the messenger name; it awaits the BA's answer. No
-  known issue tracks it yet.
+  code and this ADR keep the messenger name; it awaits the BA's answer
+  (KI-69).
+- KI-65: the search sorts and matches by the messenger name, so the order and
+  the matches do not follow the column for a row with a CRM contact.

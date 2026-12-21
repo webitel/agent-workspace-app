@@ -50,6 +50,15 @@ AC_06.01.02 says for chats. The code follows WS-87: it opens the Call window and
 keeps a return target. **Resolved when:** the product rules which holds, and the
 code or the AC follows.
 
+### KI-66: the chat Accept rule cites two AC numbers
+
+Spec, [WS-19] · `chats.ts` (`acceptOffer`) · [ADR-0001]\
+ADR-0001 and the code cite AC_06.01.04 for Accept on a chat leaving the agent
+where they are, and for a click on the card body opening the chat. KI-6 cites
+AC_06.01.02 for the same Accept rule. The spec is not in the repo, so which
+number is right is not checked. **Resolved when:** the BA confirms the numbers,
+and the ADR, the code and KI-6 cite them.
+
 ### KI-7: every variable reaches the offer card
 
 Product, [WS-66] (US_06.02) · `toChatOfferContent.ts`, `toCallOfferContent.ts` (variables) · [ADR-0001]\
@@ -120,6 +129,22 @@ after the threads search. The search sorts by Name and matches the query against
 the client's messenger name, so the order and the matches do not follow the
 column for those rows. The IM backend declines to carry CRM names in the thread.
 **Resolved when:** the threads search can sort and search by the CRM name.
+
+### KI-68: an empty unread answer keeps the unread filter hidden
+
+Product, [WS-218] · `chat-previews.ts` (`hasUnreadData`) · [ADR-0038]\
+The unread filter and the green tab indicator show only once the read has
+returned a count for at least one listed chat. An answer that returns none of
+them leaves both hidden, as if nothing had been read. `chat-list.spec.ts` pins
+it. **Resolved when:** the team decides whether such an answer means "nothing
+is unread", and the code or the e2e follows.
+
+### KI-69: the Active chats Name falls back in another order than AC_02.06.02
+
+Product, [WS-44] · `activeChatsApiModule.ts` (the row's name) · [ADR-0040]\
+AC_02.06.02 reads the contact, then the username, then the phone. A row without
+a CRM contact shows the client's messenger name before the username. **Resolved
+when:** the BA confirms the order, and the code or the AC follows.
 
 ### KI-1: a system notice as a chat row's last message shows only its time
 
@@ -339,6 +364,14 @@ Library `@webitel/ui-sdk` (`customZodErrorsHandler` has no `invalid_format` case
 Ui-sdk returns the issue code for an issue it does not handle. CRM shows the
 same raw code. **Resolved when:** ui-sdk translates `invalid_format`.
 
+### KI-67: the add form stays open after a hangup, the create form closes
+
+Product, [WS-195] · `contact-card-communication.vue` (`canAddCommunication`), `useContactCreationForm.ts` · [ADR-0012], [ADR-0032]\
+When the call ends, an add form left open on the contact card stays and can
+still save, while a create form left open is closed. Nothing in the spec says
+which is right. **Resolved when:** the BA rules one behaviour for both, or
+confirms the difference.
+
 ### KI-41: a contact cannot be linked in post-processing
 
 Product · `the-call-panel.vue` (`isCallActive`) · [ADR-0013]\
@@ -353,8 +386,7 @@ Library `webitel-sdk` · `useCallContact.ts` (`selectContact`), `identifyCallCon
 on the socket's `error` event, so the app only logs it. A failed automatic link
 looks like "nothing found": no error message is shown, and the panel shows the
 Unknown contact with CREATE ([ADR-0020]). **Resolved when:** the SDK rejects
-with a displayable
-error, or design and product ask for a notification.
+with a displayable error, or design and product ask for a notification.
 
 ### KI-43: the only match is linked while the call still rings
 
@@ -582,6 +614,7 @@ one wording, and the allow-list entries go.
 [WS-96]: https://webitel.atlassian.net/browse/WS-96
 [WS-100]: https://webitel.atlassian.net/browse/WS-100
 [WS-188]: https://webitel.atlassian.net/browse/WS-188
+[WS-195]: https://webitel.atlassian.net/browse/WS-195
 [WS-205]: https://webitel.atlassian.net/browse/WS-205
 [WS-210]: https://webitel.atlassian.net/browse/WS-210
 [WS-218]: https://webitel.atlassian.net/browse/WS-218

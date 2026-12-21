@@ -98,4 +98,4 @@ The panel's search does not follow the rule above: `useContactSearch`, which
 to fix, in [TECH_DEBT.md](../../TECH_DEBT.md): TD-15 (move the request to a
 script, or relax the rule). Open around this decision, in
 [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-41 (a contact cannot be linked in
-post-processing) and KI-42 (a failed link shows the agent nothing).
+post-processing) and KI-42 (a failed link shows the agent no error).

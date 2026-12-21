@@ -22,9 +22,10 @@ function toTransferQueueRow(queue: TransferQueueSource): TransferQueueRow {
 /**
  * @author Oleksandr Palonnyi
  * only inbound queues are listed, as in cc-workspaces: a call can be handed
- * to them. The list API has no `enabled` filter, so a disabled queue is not
- * left out here (docs/adr/0027-transfer-queues-list.md)
+ * to them. `QueuesAPI.getList` does not pass `enabled` on, so a disabled queue
+ * is not left out here (docs/adr/0027-transfer-queues-list.md, KI-57)
  * [WS-95](https://webitel.atlassian.net/browse/WS-95)
+ * [WS-242](https://webitel.atlassian.net/browse/WS-242) Рефакторинг ADR і CONTEXT.md у новому воркспейсі
  */
 export const transferQueuesApiModule = {
 	getList: async (

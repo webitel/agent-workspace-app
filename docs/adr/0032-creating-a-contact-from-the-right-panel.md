@@ -120,5 +120,6 @@ CREATE is offered beside a **Linked contact**, and a created contact replaces
 that link, as AC_07.05.15 reads; KNOWN_ISSUES.md KI-44 records that whether it
 belongs there is still open in the spec. The text above is how the code behaves,
 not a settled product rule. Also open there: KI-46 (a created contact is not
-sent to the post-processing flow) and KI-48 (an empty `etag`), both in
+sent to the post-processing flow), KI-48 (an empty `etag`) and KI-67 (the
+card's add form stays open after a hangup, while this form closes), all in
 [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md).

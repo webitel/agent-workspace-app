@@ -49,8 +49,10 @@ its selected row (`v-model:selected-row-id`), so a tab body is added as a
 component, with a `TRANSFER_MODES_BY_TAB` entry for the modes its rows allow.
 The popup still branches by tab when a row is transferred to
 (`requestTransferToRow`): a Queues row goes to `requestTransferToQueue`, a
-consult to an Agents row is placed in the popup, and a row of another tab only
-emits `transfer`.
+consult to an Agents row is placed in the popup, and anything else only emits
+`transfer`. Users and Dialplans have no rows yet, and a Blind transfer to a
+typed number is placed in the popup too; a Consult to a typed number is the one
+case that reaches that emit, and nothing listens to it (TD-25).
 
 **The table sets the store up on mount and resets it on unmount.** The store is
 a singleton and the popup opens many times. Adding the `search` filter after
@@ -86,3 +88,11 @@ the agent has to learn per tab.
   (ADR-0001).
 - Every further tab inherits the same shape (an api module, a table store, a
   body component that takes `search`).
+
+## Known gaps
+
+Ours to fix, in [TECH_DEBT.md](../../TECH_DEBT.md): TD-25 (Consult is enabled
+for a typed number, but only emits `transfer`, which the popup's one mount does
+not handle, so the button does nothing). Open around this decision, in
+[KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-49 (the last answer to arrive
+wins), KI-50 (no channel states) and KI-51 (the status label beside `wt-badge`).

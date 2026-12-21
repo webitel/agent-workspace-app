@@ -77,7 +77,8 @@ export function useCallContact(call: MaybeRefOrGetter<Call>) {
 	 */
 	/**
 	 * What the number search found while the identification still runs (the
-	 * only match is being linked). Not shown: a failed link shows nothing.
+	 * only match is being linked). Not shown: a failed link counts as no contact
+	 * found, and the panel shows the Unknown contact.
 	 * [WS-186](https://webitel.atlassian.net/browse/WS-186)
 	 */
 	let pendingContacts: WebitelContactsContact[] = [];
@@ -135,6 +136,7 @@ export function useCallContact(call: MaybeRefOrGetter<Call>) {
 	 * away from it and back keeps what was added
 	 * [WS-186](https://webitel.atlassian.net/browse/WS-186)
 	 */
+	// TECH-DEBT(TD-27): misses the contact being linked
 	const reloadContact = createContactReloader((contact) => {
 		identifiedContacts.value = replaceContact(
 			identifiedContacts.value,

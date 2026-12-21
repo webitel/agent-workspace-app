@@ -36,9 +36,9 @@ nothing.
 ## Decision
 
 **The call is intercepted, never dialled by number.** The tab has its own
-phone cell, with the same icon, that asks the queue with
-`interceptAttempt(attemptId)`. The call stays the queue's and leaves the list
-for every agent.
+phone cell, with its own `ws-navigation-calls` icon (TD-13), that asks the
+queue with `interceptAttempt(attemptId)`. The call stays the queue's and leaves
+the list for every agent.
 
 **The app does not answer it.** The platform sends the intercepted call with
 `autoAnswer` and the SDK answers it, as for an offline member (ADR-0014). The

@@ -63,8 +63,8 @@ table, as one of:
   contact only once an operator picks one, and only one the agent may see,
   ADR-0040);
 - `PhoneNumber`: the row carries only a number, and the panel searches the
-  contacts by it (Missed, Offline, and Self-assigned without a linked contact;
-  ADR-0014, ADR-0015).
+  contacts by it (Missed and Self-assigned without a linked contact, Offline
+  always; ADR-0014, ADR-0015).
 
 It is a union rather than an id plus flags, so a selection cannot be two things
 at once, and a container switches on its `type`. `selectContactOrUnknown` is
@@ -136,5 +136,7 @@ call does not open it.
 
 ## Known gaps
 
-Whether a screen that saves or loads by itself should hand that to its
-container is not decided.
+Ours to fix, in [TECH_DEBT.md](../../TECH_DEBT.md): TD-30 (whether a screen
+that saves or loads by itself should hand that to its container is not
+decided), and TD-26 (a hidden contact still opens from a table row that links
+it, as `contact-card-by-id` checks no `WbtHideContact`; ADR-0020).

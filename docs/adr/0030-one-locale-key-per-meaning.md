@@ -55,7 +55,7 @@ merged into the same i18n instance and translated into all nine locales.
 
 - The test fails on an allow-listed key that no longer exists, but not on one
   that stays and stops being a duplicate, so an exception can outlive its
-  reason.
+  reason (TD-29).
 - The Call window's Interactions, Screenshots, Contact and iFrame tabs are
   commented out ([WS-183](https://webitel.atlassian.net/browse/WS-183)), so
   `ui.reusable.interactions` is read by the chat window only, and

@@ -216,16 +216,18 @@ channels do apart:
 Calls use `call.allowAnswer` plus the guards in `isIncomingCallOffer`.
 
 A chat offer is read from the task's timestamps, not from its `state`. The
-predicate moved to the timestamps in WS-19 (commit 0a03f279), when the chat-offer
-e2e, on webitel-sdk ^26.4.14, saw an offered task's `state` still read
-`"distribute"`. The installed webitel-sdk (26.4.46) does move `state` for most
-task frames: `Agent.onChannelEvent` ends with `task.setState(e.status)`, so a
-task reads `"offering"` after the `offering` frame and `"bridged"` after
-`bridged`; `form` returns before that line, and `missed` and `processing` set
-their own state. Detection stays on the timestamps (see Known gaps).
-`setOffering()` records `offeringAt` and, when the frame carries `auto_answer`
-for a `task` or `im` channel, starts the SDK's own auto-accept timer.
-`setBridged` records `bridgedAt`.
+predicate moved to the timestamps in WS-19 (commit 0a03f279), reasoned from the
+SDK code then installed (webitel-sdk 26.4.31): the `Task` constructor assigns
+`"offering"` and overwrites it with the `distribute` frame's status, and
+`setOffering()` was read as leaving `state` alone. The commit records that
+reading, not a run that saw the state. The installed webitel-sdk (26.4.46) does
+move `state` for most task frames: `Agent.onChannelEvent` ends with
+`task.setState(e.status)`, so a task reads `"offering"` after the `offering`
+frame and `"bridged"` after `bridged`; `form` returns before that line, and
+`missed` and `processing` set their own state. Detection stays on the timestamps
+(see Known gaps). `setOffering()` records `offeringAt` and, when the frame
+carries `auto_answer` for a `task` or `im` channel, starts the SDK's own
+auto-accept timer. `setBridged` records `bridgedAt`.
 
 Detection uses the timestamps — `offeringAt > 0`, `bridgedAt === 0`,
 `closedAt === 0`. Missed and closed tasks leave the feed
@@ -293,15 +295,16 @@ channel), KI-6 (Accept on a call navigates), KI-7 (every variable reaches the
 card), KI-8 (a chat card's name), KI-9 (the untyped thread `channel`) and KI-10
 (the notifications corner). Ours to fix, in [TECH_DEBT.md](../../TECH_DEBT.md):
 TD-1 (watchers outside `storeScope`), TD-2 (deep watchers), TD-3 (clock skew)
-and TD-4 (a call's `cc_*` variables).
+and TD-4 (a call's `cc_*` variables). Also open:
 
-Also open: this ADR cites AC_06.01.04 for Accept on a chat not navigating,
-while KI-6 cites AC_06.01.02 for the same rule; which number is right is for
-the team to check against the spec. Whether the call-center
-payload carries `thread.channel` is unsettled: this ADR and KI-9 say it does,
-[ADR-0036](0036-chat-info-panel.md) and KI-34 say it does not. Only a live check
-settles it (see KI-4).
-
-A chat offer could now be detected from `state === "offering"` on the installed
-SDK; whether to switch, and whether ^26.4.14 really left `state` at
-`"distribute"` (no copy of that dist is at hand), is open.
+- KI-66: this ADR and the code cite AC_06.01.04 for Accept on a chat leaving
+  the agent where they are, while KI-6 cites AC_06.01.02 for the same rule.
+- Whether the call-center payload carries `thread.channel` is unsettled: this
+  ADR and KI-9 say it does, [ADR-0036](0036-chat-info-panel.md) and KI-34 say it
+  does not. Only a live check settles it (see KI-4).
+- TD-28: a chat offer could now be detected from `state === "offering"` on the
+  installed SDK; whether to switch is open, and 26.4.31 is not at hand to check
+  the WS-19 reading. The e2e `offering` frame (`chat-top-bar.spec.ts`) carries
+  no `offering` field, so `setOffering()` throws on `e.offering.auto_answer`
+  before `state` is set, and in the e2e an offered task still reads
+  `"distribute"`. A switch needs that frame fixed first.

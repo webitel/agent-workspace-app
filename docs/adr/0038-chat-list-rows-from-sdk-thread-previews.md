@@ -79,7 +79,11 @@ does not call the agent back.
 
 ## Known gaps
 
-- Whether an empty answer should count as an answer and show the unread
-  filter is open for the team. `chat-list.spec.ts` ("shows no unread filter
-  while there is no unread data" and the matching test for the count) pins the
-  current behaviour.
+Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md):
+
+- KI-68: whether an answer that returns none of the listed chats should count
+  as an answer and show the unread filter is open for the team.
+  `chat-list.spec.ts` ("shows no unread filter while there is no unread data"
+  and the matching test for the count) pins the current behaviour.
+- KI-1: a system notice as a row's last message shows only its time, until
+  design adds the variant.

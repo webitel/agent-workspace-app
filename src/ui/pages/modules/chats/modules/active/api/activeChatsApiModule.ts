@@ -138,6 +138,7 @@ const toActiveChatRow =
 
 		return {
 			id: thread.id ?? '',
+			// KNOWN-ISSUE(KI-69, WS-44): messenger name before username, against the AC
 			name:
 				crmContactName ||
 				client?.name ||

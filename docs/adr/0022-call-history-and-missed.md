@@ -88,3 +88,11 @@ keeps `variables` and `form_fields` unconverted.
   question, not a frontend one.
 - A cell that needs another API field has to add it to `VIRTUAL_FIELDS`, or
   the field is not requested and the cell renders empty.
+
+## Known gaps
+
+Ours to fix, in [TECH_DEBT.md](../../TECH_DEBT.md): TD-24 (Missed shows the
+name and the number from `from` on every row, not by direction as above and as
+History does; the panel's search does pick by direction). Open around this
+decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-56 (no API field sorts
+like the Name column).

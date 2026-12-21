@@ -94,11 +94,13 @@ const props = defineProps<{
 	/**
 	 * @author Polina Sukhorukova
 	 * whether a phone or an email can be added: on the call panel while the
-	 * call is accepted, and always on the Contacts page; off everywhere else.
+	 * call is accepted, on the chat panel while the chat is accepted and has
+	 * not ended, and always on the Contacts page; off everywhere else.
 	 * Turning it off leaves an open form open and able to save (ADR-0012)
 	 * [WS-195](https://webitel.atlassian.net/browse/WS-195) [FE][NWS] Права панель: до прийняття комунікації можна додати контакту номер телефону та імейл
 	 * [WS-171](https://webitel.atlassian.net/browse/WS-171) [FE][NWS] У мінікартці контакта в блоці Communication у вкладках Phones та Emails не відображається іконка додавання
 	 */
+	// KNOWN-ISSUE(KI-67, WS-195): an add form stays open after a hangup
 	canAddCommunication?: boolean;
 }>();
 

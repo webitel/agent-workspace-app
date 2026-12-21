@@ -52,9 +52,7 @@ one would read only that page); a refused request is only logged with
 
 **The Offline tab has its own panel, which searches the contact by the member's
 number.** The name cell selects the member's first number
-(`selectPhoneNumber`, a selection of its own type, `PhoneNumber`); a row whose
-first communication has no destination selects no number, and the panel shows
-the unknown contact card without searching. The panel
+(`selectPhoneNumber`, a selection of its own type, `PhoneNumber`). The panel
 searches the contacts by it with `findContactsByNumber` (through
 `useContactIdentificationByNumber`), the same search a call's identification
 uses, honours `WbtHideContact`, and drops an answer for a number no longer
@@ -90,6 +88,15 @@ calls `setContact`.
 
 ## Known gaps
 
-- The phone cell shows the first communication with a destination, but the name
-  and row click (`openMember`) select the raw `communications[0]`. A row whose
-  first communication is empty shows a number yet opens the Unknown contact.
+Ours to fix, in [TECH_DEBT.md](../../TECH_DEBT.md):
+
+- TD-22: one loader serves the whole table, not one per member. Calling a
+  second member while the first request runs moves the loader, lets the first
+  member be called again, and the first request's end clears the second's
+  loader.
+- TD-23: the phone cell shows the first communication with a destination, but
+  the name cell (`openMember`) selects the raw `communications[0]`. A row whose
+  first communication is empty shows a number, selects none, and the panel
+  shows the Unknown contact without searching.
+- TD-10 (a refused call leaves the other calls on hold) and TD-14 (the search
+  by number is written twice).

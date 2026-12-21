@@ -97,8 +97,8 @@ says the task's are not available.
 - Name and Source columns and the card's contact icon (Е7,
   [WS-88](https://webitel.atlassian.net/browse/WS-88)) are not linked to the
   contact mini-card here.
-- ADR-0007's "a deep-linked chat that was never listed lives as long as its
-  window" applies to active chats only. A window over a thread with no task
+- ADR-0007's "a window keeps a session while a task backs its thread"
+  applies to active chats only. A window over a thread with no task
   keeps no chat session, and the Closed chat's store is dropped whenever its
   thread has a task again.
 - "Feed ready" is taken to be the agent session being loaded, and that holds:
