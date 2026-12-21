@@ -1,16 +1,12 @@
-import { getDefaultGetListResponse } from '@webitel/api-services/api/defaults';
 import {
 	applyTransform,
-	merge,
 	notify,
-	snakeToCamel,
 	translateError,
 } from '@webitel/api-services/api/transformers';
 import type { ApiModule } from '@webitel/api-services/api/types';
-import type { WebitelImApiGatewayV1Thread } from '@webitel/api-services/gen/models';
-import { getWebitelImApiGatewayV1Threadmanagement } from '@webitel/api-services/gen-wire';
-import type { ThreadModel } from '@webitel/chat-web-sdk';
+import type { ILeftThread } from '@webitel/chat-web-sdk';
 
+import { threadsService } from '../../../../../../../features/chats/api/chatSdk';
 import { findClientContact } from '../../../../../../../features/chats/scripts/findClientContact';
 
 /**
@@ -20,10 +16,8 @@ import { findClientContact } from '../../../../../../../features/chats/scripts/f
  * membership period.
  */
 export interface ClosedChatRow {
-	/** the agent's membership period: SearchLeft lists one row per period */
+	/** the agent's membership period (`thread.id` is the thread): one row per period */
 	id: string;
-	/** the thread the chat opens by */
-	threadId: string;
 	name: string;
 	username: string;
 	source?: string;
@@ -33,22 +27,19 @@ export interface ClosedChatRow {
 	endedAt?: number;
 	duration?: number;
 	message?: string;
-	thread: ThreadModel;
+	thread: ILeftThread;
 }
 
-const toClosedChatRow = (
-	thread: WebitelImApiGatewayV1Thread,
-): ClosedChatRow => {
+const toClosedChatRow = (thread: ILeftThread): ClosedChatRow => {
 	const client = findClientContact(thread.members);
 
 	return {
-		id: thread.id ?? '',
-		threadId: thread.threadId || thread.id || '',
+		id: thread.membershipId ?? thread.id ?? '',
 		name: client?.name || client?.username || '',
 		username: client?.username ?? '',
 		source: thread.channel?.name || undefined,
 		queue: thread.queue?.name || undefined,
-		thread: thread as ThreadModel,
+		thread,
 	};
 };
 
@@ -77,35 +68,18 @@ const getList = async (params: Record<string, unknown> = {}) => {
 
 	const activeThreadIds = new Set(taskThreadIds as string[] | undefined);
 
-	const listResponseHandler = (items: WebitelImApiGatewayV1Thread[]) =>
-		items
-			.map(toClosedChatRow)
-			.filter((row) => !activeThreadIds.has(row.threadId));
-
 	try {
 		// KNOWN-ISSUE(KI-20, WS-96): SearchLeft takes no search text
-		const response =
-			await getWebitelImApiGatewayV1Threadmanagement().threadManagementSearchLeft(
-				{
-					page: page as number | undefined,
-					size: size as number | undefined,
-					sort: toApiSort(sort as string | undefined),
-				},
-			);
-
-		const { items, next } = applyTransform(response.data, [
-			// variables are the user's own names and values: kept as sent, as in the
-			// SDK's Threads.api
-			snakeToCamel([
-				'variables',
-			]),
-			merge(getDefaultGetListResponse()),
-		]);
+		const { items, next } = await threadsService.searchLeft({
+			page: page as number | undefined,
+			size: size as number | undefined,
+			sort: toApiSort(sort as string | undefined),
+		});
 
 		return {
-			items: applyTransform(items, [
-				listResponseHandler,
-			]),
+			items: items
+				.filter(({ id }) => !activeThreadIds.has(id ?? ''))
+				.map(toClosedChatRow),
 			next,
 		};
 	} catch (err) {

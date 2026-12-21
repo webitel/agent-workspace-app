@@ -39,14 +39,12 @@
 </template>
 
 <script setup lang="ts">
-import { createLeftThread } from '@webitel/chat-web-sdk';
 import { WtTable } from '@webitel/ui-sdk/components';
 import { ComponentSize, FormatDateMode } from '@webitel/ui-sdk/enums';
 import { convertDuration } from '@webitel/ui-sdk/scripts';
 import { formatDate } from '@webitel/ui-sdk/utils';
 import { storeToRefs } from 'pinia';
 import { ref } from 'vue';
-import { serviceConfig } from '../../../../../../features/chats/api/chatSdk';
 import { seedClosedChat } from '../../../../../../features/chats/modules/closed/store/closed-chat';
 import { useChatsStore } from '../../../../../../features/chats/store/chats';
 import type { ClosedChatRow } from './api/closedChatsApiModule';
@@ -78,12 +76,8 @@ const formatOptionalDate = (timestamp?: number) =>
 // openChat pushes the chat window route; a plain router.push would be sent
 // back to /chats, since the workspace only keeps chats opened through it
 const openChat = (row: ClosedChatRow) => {
-	seedClosedChat(
-		createLeftThread(row.thread, {
-			serviceConfig,
-		}),
-	);
-	chatsStore.openChat(row.threadId);
+	seedClosedChat(row.thread);
+	chatsStore.openChat(row.thread.id);
 };
 
 initialize().finally(() => {
