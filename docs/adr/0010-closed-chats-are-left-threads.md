@@ -108,6 +108,6 @@ says the task's are not available.
   app mounts. The feed is complete at startup, so `pending` is a guard users
   rarely see. It does stay in place for a session that has no agent (the
   workspace store only warns then), where the feed is never ready.
-- The chats workspace sends a URL for a chat not opened this session back
-  to `/chats`, as it does for active chats, so a deep link or a refresh does not
-  reach a Closed chat card. The Closed tab opens its rows from inside the app.
+- A URL for a chat not opened this session (a deep link, a refresh) opens its
+  window, and the feed decides between active and Closed, as for a row opened
+  from the Closed tab.
