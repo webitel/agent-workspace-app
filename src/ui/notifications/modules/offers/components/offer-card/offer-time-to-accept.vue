@@ -37,6 +37,7 @@ const { offeredAt, acceptTimeoutSec } = defineProps<{
 	acceptTimeoutSec?: number;
 }>();
 
+// KNOWN-ISSUE(KI-70, WS-224): the label reads "Waiting time" over a countdown
 const { t } = useI18n();
 
 const { hasTimeToAccept, formatted, progress, level } = useTimeToAccept(

@@ -59,6 +59,14 @@ AC_06.01.02 for the same Accept rule. The spec is not in the repo, so which
 number is right is not checked. **Resolved when:** the BA confirms the numbers,
 and the ADR, the code and KI-6 cite them.
 
+### KI-70: the offer card labels the accept countdown "Waiting time"
+
+Product, [WS-224] (AC_14.01.01, AC_14.01.04, AC_06.01.05) · `offer-time-to-accept.vue` (the label) · [ADR-0001]\
+DES-727 and AC_14.01.01 say "Waiting time"; AC_14.01.04 (calls) and AC_06.01.05
+(chats) say "Time to accept". The card follows the design, while its value counts down the agent's accept
+timeout, not the client's wait. **Resolved when:** the BA settles one label, and
+the spec, the design and the locales agree.
+
 ### KI-7: every variable reaches the offer card
 
 Product, [WS-66] (US_06.02) · `toChatOfferContent.ts`, `toCallOfferContent.ts` (variables) · [ADR-0001]\
@@ -587,6 +595,7 @@ one wording, and the allow-list entries go.
 [WS-205]: https://webitel.atlassian.net/browse/WS-205
 [WS-210]: https://webitel.atlassian.net/browse/WS-210
 [WS-218]: https://webitel.atlassian.net/browse/WS-218
+[WS-224]: https://webitel.atlassian.net/browse/WS-224
 [WTEL-8323]: https://webitel.atlassian.net/browse/WTEL-8323
 [WTEL-8983]: https://webitel.atlassian.net/browse/WTEL-8983
 [WTEL-10464]: https://webitel.atlassian.net/browse/WTEL-10464

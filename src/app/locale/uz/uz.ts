@@ -29,7 +29,7 @@ export default {
 					chat: 'Kiruvchi chat soʻrovi',
 				},
 				channel: 'Kanal',
-				timeToAccept: 'Qabul qilish vaqti',
+				timeToAccept: 'Kutish vaqti',
 				accept: 'Qabul qilish',
 				decline: 'Rad etish',
 			},

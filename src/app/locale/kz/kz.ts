@@ -29,7 +29,7 @@ export default {
 					chat: 'Кіріс чат сұрауы',
 				},
 				channel: 'Арна',
-				timeToAccept: 'Қабылдауға уақыт',
+				timeToAccept: 'Күту уақыты',
 				accept: 'Қабылдау',
 				decline: 'Бас тарту',
 			},

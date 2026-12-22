@@ -29,7 +29,7 @@ export default {
 					chat: 'Запит вхідного чату',
 				},
 				channel: 'Канал',
-				timeToAccept: 'Час на прийняття',
+				timeToAccept: 'Час очікування',
 				accept: 'Прийняти',
 				decline: 'Відхилити',
 			},

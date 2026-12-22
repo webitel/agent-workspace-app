@@ -29,7 +29,7 @@ export default {
 					chat: 'Solicitare de chat primit',
 				},
 				channel: 'Canal',
-				timeToAccept: 'Timp pentru acceptare',
+				timeToAccept: 'Timp de așteptare',
 				accept: 'Acceptă',
 				decline: 'Respinge',
 			},

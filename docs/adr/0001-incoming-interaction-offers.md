@@ -7,9 +7,9 @@ Date: 2026-09-18
 - Картка офера (Offer card) одна для дзвінків і чатів. Модуль `ui/notifications` не знає про SDK: домени передають йому нейтральний контракт `OfferCardContent`.
 - Офери не додаємо й не видаляємо вручну. Їх виводимо зі стрічки SDK і звіряємо за id окремо для кожного каналу. Тому картка зникає за будь-якого виходу з офера: прийняття, відхилення, кінець дзвінка з боку клієнта, відповідь на іншому пристрої. Accept і Decline самі картку не прибирають. Її прибирає стрічка, коли офер справді вирішився.
 - Поле, якому не довіряємо, лишається порожнім, і UI його ховає. Приблизне значення гірше за відсутнє.
-- Час на прийняття рахуємо від `offeringAt` для обох каналів. Черга і змінні — окремі поля: для чату це змінні задачі, для дзвінка — змінні дзвінка.
+- Час на прийняття рахуємо від `offeringAt` для обох каналів. На картці він підписаний «Час очікування» (Waiting time), як у Figma, хоча це зворотний відлік. Черга і змінні — окремі поля: для чату це змінні задачі, для дзвінка — змінні дзвінка.
 - Accept на чаті лишає агента на місці, а клік по картці відкриває чат. Accept на дзвінку відкриває вікно дзвінка й запам'ятовує, куди повернутись (Return target). Клік по картці дзвінка відкриває його вікно ще до відповіді, і картку тим часом сховано.
-- Відкрите: KI-3…KI-10, KI-34, KI-66, TD-1…TD-4, TD-28.
+- Відкрите: KI-3…KI-10, KI-34, KI-66, KI-70, TD-1…TD-4, TD-28.
 
 ## Status
 
@@ -53,11 +53,12 @@ and — once a second offer can exist — an action resolving against the wrong
 interaction.
 
 The product defines the line under the contact the same way for both channels:
-AC_14.01.04 (calls) and AC_06.01.05 (chats) read word for word alike. The card
-shows "Time to accept", a countdown from the team's accept timeout (Call accept
+AC_14.01.04 (calls) and AC_06.01.05 (chats) read word for word alike. They ask
+for "Time to accept", a countdown from the team's accept timeout (Call accept
 timeout for a call, Chat accept timeout for a chat) down to zero, and an
 animated line that fills as that timeout runs out: green to 33% of it passed,
-yellow to 66%, red above. Neither AC shows the client's waiting time.
+yellow to 66%, red above. Neither AC shows the client's waiting time. DES-727
+and item 7 of AC_14.01.01 label the same block "Waiting time".
 
 ## Decision
 
@@ -115,6 +116,13 @@ one-second linear transition to match the one-second clock. The share is
 floored to whole percent, so the spec's bands hold exactly: 33 is green, 34 is
 yellow, 66 yellow, 67 red. The colour step is `TimeToAcceptLevel` in
 `enums/TimeToAcceptLevel.enum.ts`. The card has no elapsed-wait block.
+
+**The block is labelled "Waiting time".** The label follows DES-727 and
+AC_14.01.01 for both channels ([WS-224](https://webitel.atlassian.net/browse/WS-224));
+only the text does: the value stays the countdown of AC_14.01.04, and the code
+and this ADR keep calling it the time to accept. The key is not merged with
+`ui.reusable.waitTime`, which names how long a client has waited in a queue
+(ADR-0030: the texts match in every locale but English, the meaning differs).
 
 **Both channels count from `offeringAt`.** The same SDK `Task` stands behind
 both offers; a call reaches it through `call.task`. Two epochs are on the
@@ -307,6 +315,8 @@ card), KI-8 (a chat card's name), KI-9 (the untyped thread `channel`) and KI-10
 TD-1 (watchers outside `storeScope`), TD-2 (deep watchers), TD-3 (clock skew)
 and TD-4 (a call's `cc_*` variables). Also open:
 
+- KI-70: the label "Waiting time" differs from the "Time to accept" of
+  AC_14.01.04 and AC_06.01.05.
 - KI-66: this ADR and the code cite AC_06.01.04 for Accept on a chat leaving
   the agent where they are, while KI-6 cites AC_06.01.02 for the same rule.
 - Whether the call-center payload carries `thread.channel` is unsettled: this
