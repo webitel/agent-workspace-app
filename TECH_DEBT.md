@@ -77,13 +77,6 @@ the same. **Fix:** work the default out at send time, or validate it.
 
 ## Chats
 
-### TD-8: a deep link to a chat lands on the chat list
-
-`the-chats-workspace.vue` (the route guard) · [ADR-0007], [ADR-0010]\
-The workspace keeps windows only for chats opened in this session, so
-`/chats/:threadId` on load or refresh is sent to `/chats`. **Fix:** open a
-window from the route, and let the feed decide between active and Closed.
-
 ### TD-9: without an agent session a chat window loads forever
 
 `workspace.ts`, `useWebSocketClient.ts` (`isTaskFeedReady`) · [ADR-0010]\

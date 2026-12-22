@@ -8,7 +8,7 @@ Date: 2026-10-23
 - Вікно чату показує закритий чат на тому самому маршруті `/chats/:threadId`, коли за тредом немає задачі. Якщо агент виходить з треду при відкритому вікні, вікно стає карткою закритого чату на місці.
 - Закритий чат має власний невеликий стор без сокета: колишній учасник не отримує подій.
 - Чого бекенд не повертає (початок, кінець, тривалість, останнє повідомлення), не показуємо і не вигадуємо. Reopen немає.
-- Відкрите: TD-8, TD-9, KI-19…KI-22, KI-24…KI-26.
+- Відкрите: TD-9, KI-19…KI-22, KI-24…KI-26.
 
 ## Status
 
@@ -44,8 +44,7 @@ active chat only and is dropped from the Closed list.
 **The chat window serves both, on the same `/chats/:threadId`.** A thread with no
 task in the feed is shown as a Closed chat — but only after the feed's first
 load, so a window already open in the app never flashes as closed. (A cold deep
-link is a different case: it is sent back to `/chats` and opens no window, see
-Consequences.) A thread that is
+link opens its window the same way, see Consequences.) A thread that is
 neither active nor left shows "not found". When the agent leaves the thread with
 its window open, the window turns into the Closed chat card in place, and its
 history is read again from the left-threads endpoint. "Not found" and a failed
@@ -114,15 +113,14 @@ says the task's are not available.
   app mounts. The feed is complete at startup, so `pending` is a guard users
   rarely see. It does stay in place for a session that has no agent (the
   workspace store only warns then), where the feed is never ready.
-- The chats workspace sends a URL for a chat not opened this session back
-  to `/chats`, as it does for active chats, so a deep link or a refresh does not
-  reach a Closed chat card. The Closed tab opens its rows from inside the app.
+- A URL for a chat not opened this session (a deep link, a refresh) opens its
+  window, and the feed decides between active and Closed, as for a row opened
+  from the Closed tab.
 
 ## Known gaps
 
-Ours to fix, in [TECH_DEBT.md](../../TECH_DEBT.md): TD-8 (a deep link to a chat
-lands on the chat list) and TD-9 (without an agent session a chat window loads
-forever). Open around this decision, in
+Ours to fix, in [TECH_DEBT.md](../../TECH_DEBT.md): TD-9 (without an agent
+session a chat window loads forever). Open around this decision, in
 [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-19 (no Started, Ended, Duration or
 Message), KI-20 (the Closed tab has no search), KI-21 (opening without the
 thread pages all of `/threads/left`), KI-22 (the Post-processing tab is always
