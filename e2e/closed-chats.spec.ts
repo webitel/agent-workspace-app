@@ -83,7 +83,7 @@ async function mockLeftThreads(
 		});
 	});
 	await page.route(
-		(url) => url.pathname.endsWith('/api/im/v1/threads/left'),
+		(url) => url.pathname.endsWith('/v1/threads/left'),
 		async (route) => {
 			await route.fulfill({
 				status: 200,
@@ -115,9 +115,12 @@ async function mockLeftThreads(
 	};
 }
 
+// SearchLeft lists the agent's membership periods: `id` is the period, the
+// thread is `thread_id`
 function leftThread(id = THREAD_ID) {
 	return {
-		id,
+		id: `period-${id}`,
+		thread_id: id,
 		subject: 'Jane Doe',
 		channel: {
 			id: 'gate-1',

@@ -297,7 +297,7 @@ async function mockHeldUpload(page: Page) {
 	});
 	const documentSends: Record<string, unknown>[] = [];
 	let uploadRequests = 0;
-	await page.route('**/storage/file/*/upload', async (route) => {
+	await page.route('**/storage/file/*/upload?channel=chat', async (route) => {
 		uploadRequests += 1;
 		// one stored file per multipart part, with its name and type, as storage answers
 		const parts = [

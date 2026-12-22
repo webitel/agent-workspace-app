@@ -9,8 +9,8 @@ import type { LastMessage } from '../types/ChatPreview.types';
 export function toLastMessage(message: ChatMessage): LastMessage {
 	// the backend writes a notice's own words into its body ("Member added"),
 	// and its sender is whoever caused it (a bot, say): neither is a message
-	// KNOWN-ISSUE(KI-1, DES-729): a notice row shows only its time until design
-	// gives the row a system-notice variant
+	// KNOWN-ISSUE(KI-1, DES-729): a notice row shows only its time until the
+	// previews take `last_content_msg`
 	const isNotice = message.type === 'system';
 	const sender = isNotice ? undefined : message.sender?.contact;
 
