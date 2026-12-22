@@ -2,6 +2,14 @@
 
 Date: 2026-11-26
 
+## Коротко
+
+- CREATE відкриває форму створення контакту в правій панелі. Форма лише перевіряє дані, а зберігає їх панель (`useContactCreation`).
+- Що буде після SAVE, вирішує панель. Contacts обирає новий контакт. Панель дзвінка прив'язує його до дзвінка тим самим шляхом, що й SELECT. Панель чату прив'язує його до треду.
+- Прив'язуємо лише до того дзвінка, для якого контакт створили. Якщо агент відкрив інший дзвінок або цей завершився, контакт лишається без прив'язки.
+- Стан відкриття форми локальний для панелі, стору немає. Форма закривається, коли дзвінок завершується або чат стає завершеним (Ended chat).
+- Телефон і пошта отримують типовий тип свого каналу. Відкрите: KI-44, KI-46…KI-48, KI-67, TD-17.
+
 ## Status
 
 Accepted. Implemented in [WS-82](https://webitel.atlassian.net/browse/WS-82)
@@ -113,3 +121,16 @@ rule CRM and the card's add form use. A phone has no format rule there either.
 - The saving state belongs to the call or chat panel, not to one call or chat.
   If an agent starts a save on one call, opens another and opens the form
   there, SAVE there waits for the first save.
+
+## Known gaps
+
+CREATE is offered beside a **Linked contact**, and a created contact replaces
+that link, as AC_07.05.15 reads; KNOWN_ISSUES.md KI-44 records that whether it
+belongs there is still open in the spec. The text above is how the code behaves,
+not a settled product rule. Also open there: KI-46 (a created contact is not
+sent to the post-processing flow), KI-47 (the labels lookup offers only labels
+already in use), KI-48 (an empty `etag`) and KI-67 (the card's add form stays
+open when the call or the chat ends, while this form closes), all in
+[KNOWN_ISSUES.md](../../KNOWN_ISSUES.md). Ours to fix, in
+[TECH_DEBT.md](../../TECH_DEBT.md): TD-17 (the saving state belongs to the
+panel, not to one call or chat).

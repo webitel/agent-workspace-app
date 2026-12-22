@@ -2,6 +2,14 @@
 
 Date: 2026-11-25
 
+## Коротко
+
+- Один зміст — один ключ локалі. Текст, що вже є в ui-sdk з тим самим змістом англійською та українською, беремо з ui-sdk.
+- Спільний для модулів текст іде під `ui.reusable.*`. Доменний термін лишається у своєму домені.
+- Однаковий англійський текст ще не привід зливати ключі: важить зміст.
+- Тест `locale-duplicates.test.ts` ловить дублікати. Свідомі винятки — в allow-list з причиною.
+- Відкрите: TD-29, KI-64.
+
 ## Status
 
 Accepted. [WS-163](https://webitel.atlassian.net/browse/WS-163) (NWS localization).
@@ -50,3 +58,14 @@ merged into the same i18n instance and translated into all nine locales.
   before calling it a duplicate.
 - The transfer popup's queues table reads its Name column from `reusable.name`
   («Назва»), not the agents' `ui.call.transfer.columns.name` («Ім'я»).
+
+## Known gaps
+
+- The test fails on an allow-listed key that no longer exists, but not on one
+  that stays and stops being a duplicate, so an exception can outlive its
+  reason (TD-29).
+- The Call window's Interactions, Screenshots, Contact and iFrame tabs are
+  commented out ([WS-183](https://webitel.atlassian.net/browse/WS-183)), so
+  `ui.reusable.interactions` is read by the chat window only, and
+  `objects.screenshots` by no live code. The iFrame keys are
+  tracked as KI-64 in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md).

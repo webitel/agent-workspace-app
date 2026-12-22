@@ -2,6 +2,14 @@
 
 Date: 2026-11-12
 
+## Коротко
+
+- Дзвінок з вкладки Self-assigned (Self-assigned call) перехоплюємо (Intercept, `interceptAttempt`), а не набираємо номер. Дзвінок лишається дзвінком черги і зникає зі списку для всіх.
+- Застосунок сам не відповідає: дзвінок приходить з `autoAnswer`, і відповідає SDK. Вікно дзвінка не відкривається.
+- Перед запитом застосунок ставить інші живі дзвінки на утримання. Відмову лише пишемо в `console.error`.
+- Ім'я відкриває панель вкладки: прив'язаний контакт або пошук за номером, без SELECT.
+- Відкрите: KI-59, TD-10, TD-13.
+
 ## Status
 
 Accepted. Implemented in [WS-39](https://webitel.atlassian.net/browse/WS-39)
@@ -36,9 +44,9 @@ nothing.
 ## Decision
 
 **The call is intercepted, never dialled by number.** The tab has its own
-phone cell, with the same icon, that asks the queue with
-`interceptAttempt(attemptId)`. The call stays the queue's and leaves the list
-for every agent.
+phone cell, with its own `ws-navigation-calls` icon (TD-13), that asks the
+queue with `interceptAttempt(attemptId)`. The call stays the queue's and leaves
+the list for every agent.
 
 **The app does not answer it.** The platform sends the intercepted call with
 `autoAnswer` and the SDK answers it, as for an offline member (ADR-0014). The
@@ -80,3 +88,12 @@ to link a contact to. Once intercepted, linking is the Call panel's.
 - A refused intercept, or a refused call to an offline member, leaves the
   agent's other calls on hold.
 - Any other call the SDK answers by itself still holds nothing.
+
+## Known gaps
+
+Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-59
+(an intercepted call relies on the platform's `autoAnswer`). Ours to fix, in
+[TECH_DEBT.md](../../TECH_DEBT.md): TD-10 (a refused intercept leaves the other
+calls on hold) and TD-13 (the tab's phone cell is a hand-built `wt-button` with
+the `ws-navigation-calls` icon, not the shared `phone-call-button` with
+`call--filled`, so its icon differs from the other call cells).

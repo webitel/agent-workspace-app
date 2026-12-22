@@ -2,6 +2,14 @@
 
 Date: 2026-10-23
 
+## Коротко
+
+- Закритий чат (Closed chat) — тред, з якого агент вийшов. Його читаємо з чат-бекенду (`/v1/threads/left`), не з call-center. Один тред — один закритий чат.
+- Вікно чату показує закритий чат на тому самому маршруті `/chats/:threadId`, коли за тредом немає задачі. Якщо агент виходить з треду при відкритому вікні, вікно стає карткою закритого чату на місці.
+- Закритий чат має власний невеликий стор без сокета: колишній учасник не отримує подій.
+- Чого бекенд не повертає (початок, кінець, тривалість, останнє повідомлення), не показуємо і не вигадуємо. Reopen немає.
+- Відкрите: TD-9, KI-19…KI-22, KI-24…KI-26.
+
 ## Status
 
 Accepted. Implemented in [WS-46](https://webitel.atlassian.net/browse/WS-46)
@@ -36,8 +44,7 @@ active chat only and is dropped from the Closed list.
 **The chat window serves both, on the same `/chats/:threadId`.** A thread with no
 task in the feed is shown as a Closed chat — but only after the feed's first
 load, so a window already open in the app never flashes as closed. (A cold deep
-link is a different case: it is sent back to `/chats` and opens no window, see
-Consequences.) A thread that is
+link opens its window the same way, see Consequences.) A thread that is
 neither active nor left shows "not found". When the agent leaves the thread with
 its window open, the window turns into the Closed chat card in place, and its
 history is read again from the left-threads endpoint. "Not found" and a failed
@@ -97,10 +104,8 @@ says the task's are not available.
 - Name and Source columns and the card's contact icon (Е7,
   [WS-88](https://webitel.atlassian.net/browse/WS-88)) are not linked to the
   contact mini-card here.
-- ADR-0007's "a deep-linked chat that was never listed lives as long as its
-  window" applies to active chats only. A window over a thread with no task
-  keeps no chat session, and the Closed chat's store is dropped whenever its
-  thread has a task again.
+- A window over a thread with no task keeps no chat session, and the Closed
+  chat's store is dropped whenever its thread has a task again.
 - "Feed ready" is taken to be the agent session being loaded, and that holds:
   `agentSession()` in webitel-sdk requests the agent's active tasks before it
   resolves, and `src/app/stores/workspace.ts` awaits it before
@@ -111,3 +116,14 @@ says the task's are not available.
 - A URL for a chat not opened this session (a deep link, a refresh) opens its
   window, and the feed decides between active and Closed, as for a row opened
   from the Closed tab.
+
+## Known gaps
+
+Ours to fix, in [TECH_DEBT.md](../../TECH_DEBT.md): TD-9 (without an agent
+session a chat window loads forever). Open around this decision, in
+[KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-19 (no Started, Ended, Duration or
+Message), KI-20 (the Closed tab has no search), KI-21 (opening without the
+thread pages all of `/threads/left`), KI-22 (the Post-processing tab is always
+disabled), KI-24 (a chat turning closed in place can need a manual Retry),
+KI-25 (only the agent's own periods, with no mark between them) and KI-26 (a
+Closed chat cannot be reopened).
