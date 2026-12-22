@@ -26,15 +26,25 @@ const closedChats = defineKeyedStore('closed-chat', (threadId: string) => {
 	// (the chat reopened, or seeded after a slower read began) cannot win.
 	// loadMore reads belong to the load they started under.
 	let latestRequest = 0;
+	let pendingLoad: Promise<void> | null = null;
 
 	/**
 	 * Reads the closed chat's thread and its newest history page. A thread
 	 * the table already holds goes in as `seed`, or was seeded beforehand,
 	 * saving the lookup. Once loaded, a closed chat does not change, so later
-	 * calls do nothing.
+	 * calls do nothing; a call while one reads joins it, unless it brings a seed.
 	 */
-	async function load(seed?: ILeftThread) {
-		if (initialized.value) return;
+	function load(seed?: ILeftThread): Promise<void> {
+		if (initialized.value) return Promise.resolve();
+		if (pendingLoad && !seed) return pendingLoad;
+		const current = read(seed).finally(() => {
+			if (pendingLoad === current) pendingLoad = null;
+		});
+		pendingLoad = current;
+		return current;
+	}
+
+	async function read(seed?: ILeftThread) {
 		const request = ++latestRequest;
 		isLoading.value = true;
 		isNotFound.value = false;
