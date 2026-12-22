@@ -6,7 +6,7 @@ Date: 2026-12-08
 
 Proposed. Implemented in [WS-48](https://webitel.atlassian.net/browse/WS-48);
 the backend contract is from [WS-47](https://webitel.atlassian.net/browse/WS-47).
-Becomes Accepted once the open questions under Consequences are answered.
+Becomes Accepted once the open questions under Known gaps are answered.
 
 ## Context
 
@@ -74,14 +74,17 @@ still closes. A failed transfer keeps the popup open with the picked row.
   popup shows.
 - The agents list is the call popup's: it is not filtered by the chat channel
   and shows no channel states.
-- Open questions, each a known issue with a marker in the code (WS-48 A2–A5,
-  and KI-31): the `AddMember` body for a bot
-  ([KI-27](../../KNOWN_ISSUES.md#ki-27-the-addmember-body-for-a-bot-is-not-confirmed-ws-48-a2)),
-  the role and `sub` of an agent transfer
-  ([KI-28](../../KNOWN_ISSUES.md#ki-28-the-role-and-sub-of-an-agent-transfer-are-not-confirmed-ws-48-a3)),
-  where a bot's description lives
-  ([KI-29](../../KNOWN_ISSUES.md#ki-29-where-a-bots-description-lives-is-not-confirmed-ws-48-a4)),
-  and the chat's agents list
-  ([KI-30](../../KNOWN_ISSUES.md#ki-30-the-chats-agents-list-is-the-calls-ws-48-a5)),
-  and that the app ends the agent's task itself after a transfer
-  ([KI-31](../../KNOWN_ISSUES.md#ki-31-the-app-ends-the-agents-task-after-a-transfer)).
+
+## Known gaps
+
+Open questions, each a known issue with a marker in the code (WS-48 A2–A5,
+and KI-31): the `AddMember` body for a bot
+([KI-27](../../KNOWN_ISSUES.md#ki-27-the-addmember-body-for-a-bot-is-not-confirmed-ws-48-a2)),
+the role and `sub` of an agent transfer
+([KI-28](../../KNOWN_ISSUES.md#ki-28-the-role-and-sub-of-an-agent-transfer-are-not-confirmed-ws-48-a3)),
+where a bot's description lives
+([KI-29](../../KNOWN_ISSUES.md#ki-29-where-a-bots-description-lives-is-not-confirmed-ws-48-a4)),
+and the chat's agents list
+([KI-30](../../KNOWN_ISSUES.md#ki-30-the-chats-agents-list-is-the-calls-ws-48-a5)),
+and that the app ends the agent's task itself after a transfer
+([KI-31](../../KNOWN_ISSUES.md#ki-31-the-app-ends-the-agents-task-after-a-transfer)).

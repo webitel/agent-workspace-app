@@ -110,6 +110,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 
+// TECH-DEBT(TD-30): a shared screen that reads a store by itself
 const { userId, userInfo } = storeToRefs(useUserinfoStore());
 
 /**

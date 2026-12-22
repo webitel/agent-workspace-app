@@ -109,10 +109,10 @@ brings it back (ADR-0035).
 **A hidden contact is neither searched for nor shown.** With the call's
 `hideContact` or the `WbtHideContact` system setting on, the call panel leaves
 the contact block out entirely: no Unknown contact, no CREATE. The call info
-stays. The table pages' panels (ADR-0014) have no call to hide and read only
-the system setting: a row searched by its number is not searched, and shows the
-Unknown contact. A row that links a contact opens it by its id, with no check
-(TD-26).
+stays. The chat panel leaves it out on the system setting (ADR-0042). The table
+pages' panels (ADR-0014) have no call to hide and read only the system setting:
+a row that would be searched by its number is not, and shows the Unknown
+contact. A row that links a contact opens it by its id, with no check (TD-26).
 
 **Identification reruns** when the call changes, when its linked contact
 changes (our own link, another agent's, a transfer), and when hiding changes. A
@@ -196,11 +196,12 @@ the call still rings), KI-44 (CREATE shows beside a linked contact) and KI-45
   hide CREATE, or tell the agent the link failed (KI-42).
 - A hidden contact shows nothing on the call panel and the Unknown contact on
   the table panels that search by number. Open for BA: whether the two should
-  agree. The hiding check
-  is written twice, which is how they came apart (TD-14, in
-  [TECH_DEBT.md](../../TECH_DEBT.md)).
+  agree. The hiding check is written twice, which is how they came apart (TD-14,
+  in [TECH_DEBT.md](../../TECH_DEBT.md)).
 - A reloaded contact is not put into the contact `selectContact` or
   `linkCreatedContact` is linking at that moment, so a reload that lands then is
   lost for it (TD-27).
 - A table row that links a hidden contact opens it: `contact-card-by-id` loads
   it with no `WbtHideContact` check (TD-26).
+- `CONTACT_FIELDS` follows the contact card by hand, so a field the card starts
+  to show can be missed (TD-16).

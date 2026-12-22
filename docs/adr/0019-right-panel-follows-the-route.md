@@ -139,4 +139,6 @@ call does not open it.
 Ours to fix, in [TECH_DEBT.md](../../TECH_DEBT.md): TD-30 (whether a screen
 that saves or loads by itself should hand that to its container is not
 decided), and TD-26 (a hidden contact still opens from a table row that links
-it, as `contact-card-by-id` checks no `WbtHideContact`; ADR-0020).
+it, as `contact-card-by-id` checks no `WbtHideContact`; ADR-0020). Open around
+this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-18 (a chat
+without a task has no right panel).

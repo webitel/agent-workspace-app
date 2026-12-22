@@ -85,3 +85,8 @@ session appears or changes.
   (`hasMoreWaitingCalls`) whether there is more.
 - Anything that copies or maps `dataList` for Self-assigned (a transform, a
   spread) silently freezes the table. Map in the template or in cells instead.
+
+## Known gaps
+
+Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-60
+(the Offline list goes stale).

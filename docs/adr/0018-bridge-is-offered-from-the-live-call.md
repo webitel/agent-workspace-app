@@ -56,3 +56,9 @@ accepted, or when the call it was opened from ends.
   has to resume it first.
 - The Call window's top bar has no bridge icon; bridging starts from the
   call dock.
+
+## Known gaps
+
+Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-54
+(a bridge is not checked on a live call). Ours to fix, in
+[TECH_DEBT.md](../../TECH_DEBT.md): TD-12 (a bridge starts from the dock only).

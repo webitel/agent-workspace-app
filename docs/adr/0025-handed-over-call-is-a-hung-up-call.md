@@ -57,3 +57,8 @@ A regression test pins the `canTransferCall` side of it.
   until the consult is bridged.
 - The backend may route a blind transfer to a queue to any free agent of that
   queue, not to the one the sender had in mind.
+
+## Known gaps
+
+Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-58
+(a handed-over call is seen on one kind of call only).

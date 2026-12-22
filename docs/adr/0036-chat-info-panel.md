@@ -112,3 +112,11 @@ will get theirs later; their window shows no toggle meanwhile.
 - The styleguide has no chat token for the icon box behind the logo; it is
   filled like an inbound call's, as the design draws it, with the inbound call's
   token. The header's top bar uses the chat indicator colour.
+
+## Known gaps
+
+Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-18
+(no right panel for a chat without a task), KI-32 (the From line's order is
+not the spec's), KI-33 (a Facebook page id shown as the address), KI-34
+(Channel and From absent until the thread is read) and KI-35 (the icon box
+borrows the inbound call's colour token).

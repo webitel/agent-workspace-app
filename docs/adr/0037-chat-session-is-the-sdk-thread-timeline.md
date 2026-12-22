@@ -82,3 +82,8 @@ endpoint and converted with `toChatMessage`.
 - The unit tests drive the real timeline over a fake socket client
   (`src/features/chats/__tests__/helpers/fakeChatsSocketClient.ts`), shaped
   like the SDK's: every subscriber is called, each has its own unsubscribe.
+
+## Known gaps
+
+Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-2
+(a read chat is read again after a reload, and the server answers 500).

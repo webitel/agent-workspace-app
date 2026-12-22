@@ -70,6 +70,10 @@ as they are.
 
 ## Known gaps
 
-Ours to fix, in [TECH_DEBT.md](../../TECH_DEBT.md): TD-7 (the default next
-distribution is set when the store is created, not when it is sent, so it can
-already be past).
+Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-12
+(whether `cc_reporting` releases the task at once is unknown), KI-13
+(webitel-sdk names the Reporting field `next_distribute_at`) and KI-14 (a chat
+from a queue without a form gets no Reporting). Ours to fix, in
+[TECH_DEBT.md](../../TECH_DEBT.md): TD-6 (a Reporting draft is not saved) and
+TD-7 (the default next distribution is set when the store is created, not when
+it is sent, so it can already be past).

@@ -67,11 +67,12 @@ picked on Users. On the call panel, while the call is accepted (`Active` or
 `Hold`), the same condition as CREATE, SELECT and Contact search there: not
 while it rings, nor while an outbound call is not yet answered, nor after
 hangup. There any contact the panel shows takes one, linked to the call or not:
-one of several identified contacts, a search result. On the chat panel, while
-the chat is accepted and has not ended, the condition of its SELECT and search
-(ADR-0042). Every other panel that renders the card (History, Missed, Offline
-member, Self-assigned call, Active chats) shows it read-only. The card is told
-by `canAddCommunication`, off unless one of those three panels turns it on.
+one of several identified contacts, a search result. On the chat panel one is
+added while the chat is accepted and has not ended, the same condition as SELECT
+and Contact search there (ADR-0042). Every other panel that renders the card
+(History, Missed, Offline member, Self-assigned call, Active chats) shows it
+read-only. The card is told by `canAddCommunication`, off unless one of those
+three panels turns it on.
 
 **It is added inline, on its own tab** (AC_07.07.08–09). An add button sits at
 the right of the tab row on Phones and Emails. On Messaging (AC_07.07.10 is not
@@ -159,10 +160,11 @@ rights for it and cc-workspaces checks none. A save the backend refuses fails li
 
 ## Known gaps
 
-The add form and the create form (ADR-0032) behave differently after a hangup:
-a create form left open is closed when the call ends, while an add form left
-open stays and can still save. Open for the team: one rule for both, or this
+The add form and the create form (ADR-0032) behave differently when the call or
+the chat ends: a create form left open is closed, while an add form left open
+stays and can still save. Open for the team: one rule for both, or this
 difference kept on purpose (KI-67). Open around this decision, in
-[KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-39 (adding checks no rights),
-KI-40 (a malformed email reads `invalid_format`) and KI-67 (the add form after a
-hangup).
+[KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-36 (an IM-stack messenger is a
+bare gateway icon), KI-37 (a messenger's name and username come as one string),
+KI-38 (an empty tab has no empty state), KI-39 (adding checks no rights) and
+KI-40 (a malformed email reads `invalid_format`).

@@ -97,10 +97,8 @@ says the task's are not available.
 - Name and Source columns and the card's contact icon (Е7,
   [WS-88](https://webitel.atlassian.net/browse/WS-88)) are not linked to the
   contact mini-card here.
-- ADR-0007's "a window keeps a session while a task backs its thread"
-  applies to active chats only. A window over a thread with no task
-  keeps no chat session, and the Closed chat's store is dropped whenever its
-  thread has a task again.
+- A window over a thread with no task keeps no chat session, and the Closed
+  chat's store is dropped whenever its thread has a task again.
 - "Feed ready" is taken to be the agent session being loaded, and that holds:
   `agentSession()` in webitel-sdk requests the agent's active tasks before it
   resolves, and `src/app/stores/workspace.ts` awaits it before
@@ -111,3 +109,15 @@ says the task's are not available.
 - The chats workspace sends a URL for a chat not opened this session back
   to `/chats`, as it does for active chats, so a deep link or a refresh does not
   reach a Closed chat card. The Closed tab opens its rows from inside the app.
+
+## Known gaps
+
+Ours to fix, in [TECH_DEBT.md](../../TECH_DEBT.md): TD-8 (a deep link to a chat
+lands on the chat list) and TD-9 (without an agent session a chat window loads
+forever). Open around this decision, in
+[KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-19 (no Started, Ended, Duration or
+Message), KI-20 (the Closed tab has no search), KI-21 (opening without the
+thread pages all of `/threads/left`), KI-22 (the Post-processing tab is always
+disabled), KI-24 (a chat turning closed in place can need a manual Retry),
+KI-25 (only the agent's own periods, with no mark between them) and KI-26 (a
+Closed chat cannot be reopened).

@@ -96,6 +96,7 @@ hidden while the contacts are being identified.
 The panel's search does not follow the rule above: `useContactSearch`, which
 `useCallContact` wraps, makes its request itself instead of in `scripts/`. Ours
 to fix, in [TECH_DEBT.md](../../TECH_DEBT.md): TD-15 (move the request to a
-script, or relax the rule). Open around this decision, in
-[KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-41 (a contact cannot be linked in
-post-processing) and KI-42 (a failed link shows the agent no error).
+script, or relax the rule). The "Контакт 2 из 21" wording in Consequences stays
+until `ru`, `uk` and `ro` have plural rules (TD-19). Open around this decision,
+in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-41 (a contact cannot be linked
+in post-processing) and KI-42 (a failed link shows the agent no error).

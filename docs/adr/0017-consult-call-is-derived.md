@@ -77,3 +77,11 @@ the original stays in the call list and nothing else would close it.
   the consult with Hangup and resumes the original by hand.
 - The spec has no "cancel consult" either: the modal's Cancel only closes it. The
   agent abandons a consult with Hangup.
+
+## Known gaps
+
+Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-52
+(a Consult to an unavailable agent fails without a word), KI-53 (a consult
+cannot be cancelled) and KI-55 (a Consult to a queue is not checked on a live
+call). Ours to fix, in [TECH_DEBT.md](../../TECH_DEBT.md): TD-11 (an outbound
+attempt can adopt a ringing Consult call).

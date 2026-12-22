@@ -79,7 +79,7 @@ the same. **Fix:** work the default out at send time, or validate it.
 
 ### TD-8: a deep link to a chat lands on the chat list
 
-`the-chats-workspace.vue` (the route guard) · [ADR-0010]\
+`the-chats-workspace.vue` (the route guard) · [ADR-0007], [ADR-0010]\
 The workspace keeps windows only for chats opened in this session, so
 `/chats/:threadId` on load or refresh is sent to `/chats`. **Fix:** open a
 window from the route, and let the feed decide between active and Closed.
@@ -195,11 +195,12 @@ A save started on one call or chat makes SAVE wait on another one's form.
 
 ### TD-26: a hidden contact still opens from a table row that links it
 
-`contact-card-by-id.vue`, the table panels · [ADR-0020]\
-`WbtHideContact` is checked only by the search by number. A Missed, History,
-Users or Active chats row with a linked contact opens `contact-card-by-id`,
-which loads and shows the contact. **Fix:** check the setting before loading,
-and show what a hidden search shows.
+`contact-card-by-id.vue`, the table panels · [ADR-0019], [ADR-0020]\
+The call's and the chat's panels and the search by number check
+`WbtHideContact`; `contact-card-by-id` does not. A Missed, History, Users,
+Active chats or Self-assigned row with a linked contact opens it, and it loads
+and shows the contact. **Fix:** check the setting before loading, and show what
+a hidden search shows.
 
 ### TD-27: a reload misses the contact being linked
 
@@ -212,10 +213,11 @@ replace it in `linkingContacts` too.
 ### TD-30: some shared contact screens save or load by themselves
 
 `contact-card-communication.vue`, `contact-create-form.vue`, `contact-card-by-id.vue` · [ADR-0019]\
-ADR-0019 has the shared screens take props and emit events. The card's
-Communication section saves a phone or an email, the create form reads the
-userinfo store, and `contact-card-by-id` loads its contact. **Fix:** decide
-whether that belongs to the containers, and move it or relax the ADR.
+ADR-0019 has most shared screens take props and emit events, and lists three
+that do more: the card's Communication section saves a phone or an email, the
+create form reads the userinfo store, and `contact-card-by-id` loads its
+contact. **Fix:** decide whether these belong to the containers; move them
+there, or keep them and drop this entry.
 
 ## UI and locale
 
@@ -252,6 +254,7 @@ together.
 
 [ADR-0001]: docs/adr/0001-incoming-interaction-offers.md
 [ADR-0004]: docs/adr/0004-processing-form-state.md
+[ADR-0007]: docs/adr/0007-chat-session-lifetime.md
 [ADR-0009]: docs/adr/0009-call-info-tab-variables.md
 [ADR-0010]: docs/adr/0010-closed-chats-are-left-threads.md
 [ADR-0013]: docs/adr/0013-selecting-an-identified-contact.md

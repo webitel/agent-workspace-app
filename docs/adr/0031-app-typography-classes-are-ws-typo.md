@@ -39,13 +39,15 @@ A `wt-*` component gets its size from one of two places. A component that puts a
 `typo-*` class on an element and sets no size of its own takes the styleguide's
 size from that class, in Work Sans: `wt-label` is `typo-subtitle-2`, so
 12px/500, and the field of `wt-input-text` is `typo-body-1`, 14px/400. A
-component that sets a size in its own styles keeps it, because those styles
-(scoped, or PrimeVue's global theme CSS) sit outside any cascade layer and win
-over `typo-*` and `ws-typo-*` alike. PrimeVue's tooltip, popover content and
-chip are of this second kind and set Montserrat as well, so they stay Montserrat
-(see Consequences).
+component that sets a size in its own styles keeps it, because those styles (a
+component's scoped styles, or ui-sdk's own `primevue.css`) sit outside any
+cascade layer and win over `typo-*` and `ws-typo-*` alike; the PrimeVue theme
+itself is in the `primevue` layer. The `primevue.css` rules for the tooltip,
+popover content and chip set Montserrat as well, so they stay Montserrat (see
+Consequences).
 
-The app uses `ws-typo-*` only, never a bare `typo-*`.
+The app uses `ws-typo-*` only, never a bare `typo-*`. Two components still use a
+bare `typo-*` (TD-18).
 
 ## Considered options
 
@@ -78,4 +80,6 @@ The app uses `ws-typo-*` only, never a bare `typo-*`.
 Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-61
 (the override is local until the styleguide ships Work Sans and the new
 tokens), KI-62 (the tooltip, popover content and chip stay Montserrat) and KI-63
-(Work Sans has no Cyrillic, so Ukrainian text mixes it with Montserrat).
+(Work Sans has no Cyrillic, so Ukrainian text mixes it with Montserrat). Ours
+to fix, in [TECH_DEBT.md](../../TECH_DEBT.md): TD-18 (the app still uses bare
+`typo-*` classes).

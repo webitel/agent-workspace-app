@@ -219,15 +219,16 @@ A chat offer is read from the task's timestamps, not from its `state`. The
 predicate moved to the timestamps in WS-19 (commit 0a03f279), reasoned from the
 SDK code then installed (webitel-sdk 26.4.31): the `Task` constructor assigns
 `"offering"` and overwrites it with the `distribute` frame's status, and
-`setOffering()` was read as leaving `state` alone. The commit records that
-reading, not a run that saw the state. The installed webitel-sdk (26.4.46) does
-move `state` for most task frames: `Agent.onChannelEvent` ends with
-`task.setState(e.status)`, so a task reads `"offering"` after the `offering`
-frame and `"bridged"` after `bridged`; `form` returns before that line, and
-`missed` and `processing` set their own state. Detection stays on the timestamps
-(see Known gaps). `setOffering()` records `offeringAt` and, when the frame
-carries `auto_answer` for a `task` or `im` channel, starts the SDK's own
-auto-accept timer. `setBridged` records `bridgedAt`.
+`setOffering()` was read as leaving `state` alone. The commit argues from that
+code and says the bug was found while writing the chat-offer e2e. The installed
+webitel-sdk (26.4.46) does move `state` for most task frames:
+`Agent.onChannelEvent` ends with `task.setState(e.status)`, so a task reads
+`"offering"` after the `offering` frame and `"bridged"` after `bridged`; `form`
+returns before that line, and `missed` and `processing` set their own state.
+Detection stays on the timestamps (see Known gaps). `setOffering()` records
+`offeringAt` and, when the frame carries `auto_answer` for a `task` or `im`
+channel, starts the SDK's own auto-accept timer. `setBridged` records
+`bridgedAt`.
 
 Detection uses the timestamps — `offeringAt > 0`, `bridgedAt === 0`,
 `closedAt === 0`. Missed and closed tasks leave the feed

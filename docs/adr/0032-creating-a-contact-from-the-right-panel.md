@@ -120,6 +120,9 @@ CREATE is offered beside a **Linked contact**, and a created contact replaces
 that link, as AC_07.05.15 reads; KNOWN_ISSUES.md KI-44 records that whether it
 belongs there is still open in the spec. The text above is how the code behaves,
 not a settled product rule. Also open there: KI-46 (a created contact is not
-sent to the post-processing flow), KI-48 (an empty `etag`) and KI-67 (the
-card's add form stays open after a hangup, while this form closes), all in
-[KNOWN_ISSUES.md](../../KNOWN_ISSUES.md).
+sent to the post-processing flow), KI-47 (the labels lookup offers only labels
+already in use), KI-48 (an empty `etag`) and KI-67 (the card's add form stays
+open when the call or the chat ends, while this form closes), all in
+[KNOWN_ISSUES.md](../../KNOWN_ISSUES.md). Ours to fix, in
+[TECH_DEBT.md](../../TECH_DEBT.md): TD-17 (the saving state belongs to the
+panel, not to one call or chat).

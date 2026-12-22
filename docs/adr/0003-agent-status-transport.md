@@ -72,3 +72,8 @@ appears frozen, check for `cc_agent_subscribe_status` on the wire first.
 
 `Agent.stateDuration` exists but is a plain getter, so it never re-renders; the
 elapsed time comes from a ticking clock in the wrapper instead.
+
+## Known gaps
+
+Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-11
+(the app counts the status duration itself).

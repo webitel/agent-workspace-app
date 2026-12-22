@@ -50,3 +50,11 @@ from PrimeVue keep the old values until the styleguide is updated.
 
 Two sources of typography exist until the styleguide is updated; a change there
 will be hidden by this file.
+
+## Known gaps
+
+This ADR is superseded, so these items are tracked under the Known gaps of
+[ADR-0031](0031-app-typography-classes-are-ws-typo.md). In
+[KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-61 (the override is local until the
+styleguide ships Work Sans and the new tokens) and KI-63 (Work Sans has no
+Cyrillic).

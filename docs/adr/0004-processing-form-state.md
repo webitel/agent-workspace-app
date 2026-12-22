@@ -67,3 +67,8 @@ lands.
 
 A component that renders the form must not cache values locally; it reads and
 writes the SDK form, and reads everything else from the attempt's store.
+
+## Known gaps
+
+Ours to fix, in [TECH_DEBT.md](../../TECH_DEBT.md): TD-5
+(an unsaved processing form is lost on reload).

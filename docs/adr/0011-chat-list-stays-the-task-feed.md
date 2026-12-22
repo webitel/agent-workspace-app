@@ -72,3 +72,8 @@ whatever the search or the filter leaves showing.
 - The list reads every chat the agent has, as soon as it is listed (ADR-0038). A
   call-center agent holds a bounded number of chats, which is why this is
   accepted.
+
+## Known gaps
+
+Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-17
+(no paging on scroll, though AC_02.01.02 asks for it).

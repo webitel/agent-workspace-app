@@ -54,3 +54,9 @@ workspace token. The table computes the row from its `dataList` and
   not in the backend ([KI-57](../../KNOWN_ISSUES.md)).
 - The Agents table uses `active-row` too,
   so both tabs highlight the selected row the same way.
+
+## Known gaps
+
+Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-49
+(a transfer list shows the last answer to arrive, not the latest) and KI-57
+(the transfer popup lists disabled queues).

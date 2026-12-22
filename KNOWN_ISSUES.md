@@ -52,7 +52,7 @@ code or the AC follows.
 
 ### KI-66: the chat Accept rule cites two AC numbers
 
-Spec, [WS-19] · `chats.ts` (`acceptOffer`) · [ADR-0001]\
+Product, [WS-19] · `chats.ts` (`acceptOffer`) · [ADR-0001]\
 ADR-0001 and the code cite AC_06.01.04 for Accept on a chat leaving the agent
 where they are, and for a click on the card body opening the chat. KI-6 cites
 AC_06.01.02 for the same Accept rule. The spec is not in the repo, so which
@@ -291,7 +291,7 @@ those gateways.
 
 ### KI-34: Channel and From are absent until the session reads the thread
 
-Backend · `toChatInfoPanelContent.ts` · [ADR-0036]\
+Backend · `toChatInfoPanelContent.ts` · [ADR-0001], [ADR-0036]\
 The thread preview pushed with the task has no `channel`, and its members carry
 no contact username or phone. **Resolved when:** the preview carries them, or
 product accepts the gap.
@@ -338,12 +338,12 @@ Library `@webitel/ui-sdk` (`customZodErrorsHandler` has no `invalid_format` case
 Ui-sdk returns the issue code for an issue it does not handle. CRM shows the
 same raw code. **Resolved when:** ui-sdk translates `invalid_format`.
 
-### KI-67: the add form stays open after a hangup, the create form closes
+### KI-67: the add form outlives the call or chat, the create form closes
 
 Product, [WS-195] · `contact-card-communication.vue` (`canAddCommunication`), `useContactCreationForm.ts` · [ADR-0012], [ADR-0032]\
-When the call ends, an add form left open on the contact card stays and can
-still save, while a create form left open is closed. Nothing in the spec says
-which is right. **Resolved when:** the BA rules one behaviour for both, or
+When the call or the chat ends, an add form left open on the contact card stays
+and can still save, while a create form left open is closed. Nothing in the spec
+says which is right. **Resolved when:** the BA rules one behaviour for both, or
 confirms the difference.
 
 ### KI-41: a contact cannot be linked in post-processing
@@ -371,7 +371,7 @@ Active or Hold, so a ringing Offer opened in its Call window gets linked.
 
 ### KI-44: CREATE shows beside a linked contact
 
-Product · `the-call-panel.vue` (CREATE's condition) · [ADR-0020]\
+Product · `the-call-panel.vue` (CREATE's condition) · [ADR-0020], [ADR-0032]\
 CREATE shows whenever the call is accepted, beside a linked contact
 (AC_07.05.15) and beside an unavailable one too. Whether it belongs there is
 open in the spec. **Resolved when:** the spec answers.
@@ -524,7 +524,7 @@ released and bumped here.
 
 ### KI-63: Ukrainian text mixes Work Sans and Montserrat
 
-Design · `typography.css` (the font stack) · [ADR-0024]\
+Design · `typography.css` (the font stack) · [ADR-0024], [ADR-0031]\
 Work Sans has no Cyrillic, so the browser falls back to Montserrat glyph by
 glyph. **Resolved when:** design settles a font with Cyrillic.
 

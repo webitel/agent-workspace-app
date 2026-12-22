@@ -51,3 +51,8 @@ land here and on ADR-0006, not "fix" one to match the other.
 
 The incoming call's offer card shows the same set, so the agent sees one set of
 variables before and after accepting (ADR-0001).
+
+## Known gaps
+
+Ours to fix, in [TECH_DEBT.md](../../TECH_DEBT.md): TD-4
+(a call's `cc_*` variables are not filtered).

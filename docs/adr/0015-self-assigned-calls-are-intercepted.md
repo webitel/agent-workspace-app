@@ -83,7 +83,9 @@ to link a contact to. Once intercepted, linking is the Call panel's.
 
 ## Known gaps
 
-Ours to fix, in [TECH_DEBT.md](../../TECH_DEBT.md): TD-13 (the tab's phone cell
-is a hand-built `wt-button` with the `ws-navigation-calls` icon, not the shared
-`phone-call-button` with `call--filled`, so its icon differs from the other call
-cells).
+Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-59
+(an intercepted call relies on the platform's `autoAnswer`). Ours to fix, in
+[TECH_DEBT.md](../../TECH_DEBT.md): TD-10 (a refused intercept leaves the other
+calls on hold) and TD-13 (the tab's phone cell is a hand-built `wt-button` with
+the `ws-navigation-calls` icon, not the shared `phone-call-button` with
+`call--filled`, so its icon differs from the other call cells).
