@@ -2,6 +2,14 @@
 
 Date: 2026-12-01
 
+## Коротко
+
+- Інфо-блок чату в правій панелі. Рядок Channel — адреса каналу чату (номер WhatsApp, назва сторінки Facebook), інакше його назва.
+- From — телефон клієнта, інакше читабельний username, інакше ім'я з профілю месенджера. Це відрізняється від специфікації: у ній username іде першим.
+- Логотип і заголовок «<месенджер> Chat» визначає тип каналу, через `Record` з записом для кожного типу. Viber BM малюємо логотипом Infobip.
+- Таймер іде від прийняття чату (`task.bridgedAt`) і не зупиняється після завершення, як у `cc-workspaces`.
+- Channel і From беремо лише з треду сесії чату. Панель поки має лише чат із задачею. Відкрите: KI-18, KI-32…KI-35.
+
 ## Status
 
 Accepted. Implemented in
@@ -21,9 +29,9 @@ What the spec asks for and what the data and the design give differ in places:
   business number, and the backend added the channel's address for exactly
   this line: the WhatsApp number, the Facebook page's name, the Viber BM sender
   name. A widget or a portal has a name and no address.
-- **From.** The spec says "the username, else the phone". Since the backend's
-  username fix, a Facebook client's username is their page-scoped id (PSID) and
-  a WhatsApp client's is their number without the plus (wa_id); neither is for
+- **From.** The spec says "the username, else the phone". The backend gives
+  a Facebook client their page-scoped id (PSID) as username, and
+  a WhatsApp client their number without the plus (wa_id); neither is for
   an agent to read. WhatsApp, Viber and portal clients carry a phone. A
   Telegram account without a @username has its numeric id as its username (the
   same as the contact's `sub`), and no phone. `cc-workspaces` showed a chat's
@@ -67,8 +75,9 @@ unknown type are titled "Chat" alone. An unknown type is drawn with the chat
 icon. Both the enum and the backend's short form (`whatsapp`) are taken.
 
 **The timer runs from acceptance (`task.bridgedAt`) and does not stop at the
-chat's end**, as in `cc-workspaces`. "Started at" is the same moment, with its
-date: the chat starts for the agent when they accept it. The task's
+chat's end**, as in `cc-workspaces`. "Started" is the same moment, its date
+and its time on lines of their own: the chat starts for the agent when they
+accept it. The task's
 `createdAt` is not used, as the task feed resets it on every reload; only
 `bridgedAt` survives one. An offer has neither a start nor a timer.
 
@@ -104,10 +113,18 @@ will get theirs later; their window shows no toggle meanwhile.
 - From differs from the spec: the phone comes first, and the messenger's name
   stands in when there is neither; agreed with the team, to be confirmed with
   the BA. The name is not unique and does not tell two accounts apart.
-- A Facebook gateway created before the backend's fix shows its page id as the
-  address until it is saved again.
-- The chat-channel `Record`s duplicate the icon map on the unmerged chat-preview
-  branch (WS-63), which is to move onto this module.
+- A Facebook gateway whose stored address is still its page id shows that id
+  on the Channel line until the gateway is saved again.
+- The chat-channel `Record`s are shared: the Chats page's source column
+  (`chat-source-table-cell`) draws a channel with the same `ChatChannelIcon`.
 - The styleguide has no chat token for the icon box behind the logo; it is
   filled like an inbound call's, as the design draws it, with the inbound call's
   token. The header's top bar uses the chat indicator colour.
+
+## Known gaps
+
+Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-18
+(no right panel for a chat without a task), KI-32 (the From line's order is
+not the spec's), KI-33 (a Facebook page id shown as the address), KI-34
+(Channel and From absent until the thread is read) and KI-35 (the icon box
+borrows the inbound call's colour token).

@@ -2,6 +2,13 @@
 
 Date: 2026-11-18
 
+## Коротко
+
+- Переданий дзвінок (Handed-over call), тобто той, який агент передав сліпим переведенням (Blind transfer), — звичайний завершений дзвінок. Окремого статусу «переведено» немає.
+- SDK позначає такий дзвінок як `hangup` приблизно через 0,5 с після переведення. Кнопка переведення зникає без окремого коду.
+- Перевірено лише на одному дзвінку з черги із задачею. Що стається з формою обробки після переведення, невідомо.
+- Відкрите: KI-58.
+
 ## Status
 
 Accepted. Implemented by [WS-95](https://webitel.atlassian.net/browse/WS-95).
@@ -17,7 +24,7 @@ the call preview stays on the left, and everything goes when post-processing
 ends. Of the three options in the ticket (hide the button, disable it, show a
 message) BA picked the hangup state.
 
-Whether the new app gets that for free depended on the SDK marking the call
+Whether the new app gets that for free depends on the SDK marking the call
 hung up after a blind transfer. Checked on a live instance on 2026-11-18, for a
 blind transfer to a queue and to a number, on a queue call that has a task and
 `reporting: "true"`: about 0.5 s after the request is accepted the call goes
@@ -57,3 +64,8 @@ A regression test pins the `canTransferCall` side of it.
   until the consult is bridged.
 - The backend may route a blind transfer to a queue to any free agent of that
   queue, not to the one the sender had in mind.
+
+## Known gaps
+
+Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-58
+(a handed-over call is seen on one kind of call only).

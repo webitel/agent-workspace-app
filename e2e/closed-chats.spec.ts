@@ -83,7 +83,7 @@ async function mockLeftThreads(
 		});
 	});
 	await page.route(
-		(url) => url.pathname.endsWith('/api/v1/threads/left'),
+		(url) => url.pathname.endsWith('/v1/threads/left'),
 		async (route) => {
 			await route.fulfill({
 				status: 200,
@@ -115,9 +115,12 @@ async function mockLeftThreads(
 	};
 }
 
+// SearchLeft lists the agent's membership periods: `id` is the period, the
+// thread is `thread_id`
 function leftThread(id = THREAD_ID) {
 	return {
-		id,
+		id: `period-${id}`,
+		thread_id: id,
 		subject: 'Jane Doe',
 		channel: {
 			id: 'gate-1',
@@ -299,6 +302,20 @@ test.describe('closed chats', () => {
 			// the agent's own message is told from the client's
 			await expect(page.locator('.chat-message--outgoing')).toHaveCount(1);
 			expect(historyRequests).toHaveLength(1);
+		});
+
+		test('opens again from its URL after a reload', async ({ page }) => {
+			await mockLeftThreads(page);
+			await openClosedChat(page);
+
+			await page.reload();
+			await waitForAgentSession(page);
+
+			await expect(page).toHaveURL(new RegExp(`/chats/${THREAD_ID}$`));
+			await expect(page.locator('.closed-chat-top-bar')).toBeVisible();
+			await expect(page.locator('.chat-history')).toContainText(
+				'I cannot log in to my account',
+			);
 		});
 
 		test('keeps Post-processing in the strip but not selectable', async ({

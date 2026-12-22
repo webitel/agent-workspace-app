@@ -27,13 +27,16 @@ export function toChatInfoPanelContent({
 	task: Task;
 	thread?: IThread | null;
 }): ChatInfoPanelContent {
+	// KNOWN-ISSUE(KI-34): the preview has no channel or client contact
 	const channel = thread?.channel;
 	const client = findClientContact(thread?.members);
 	const queueName = task.queue?.name;
 
 	return {
 		channelType: toChatChannelType(channel?.type),
+		// KNOWN-ISSUE(KI-33): old Facebook gateways store the page id
 		channel: channel?.address || channel?.name || undefined,
+		// KNOWN-ISSUE(KI-32): the BA has not confirmed this order
 		from:
 			client?.phone || toReadableUsername(client) || client?.name || undefined,
 		queueName:

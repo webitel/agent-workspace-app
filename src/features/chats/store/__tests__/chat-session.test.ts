@@ -81,12 +81,12 @@ const thread = (overrides: object = {}) =>
 		...overrides,
 	}) as never;
 
-// A File whose `type` drives images-vs-documents classification in sendFiles.
+// A real File (the SDK makes a preview URL from it) whose `type` drives
+// images-vs-documents classification in sendFiles.
 const file = (name: string, mime: string) =>
-	({
-		name,
+	new File([], name, {
 		type: mime,
-	}) as never;
+	});
 
 // newest first, as the history endpoint answers
 const historyPage = (
@@ -585,6 +585,44 @@ describe('chat-session store', () => {
 			expect(store.readStates['m-client']?.readUpToSeq).toBe(1);
 		});
 
+		// accepting a chat whose window is open: it loaded before the agent joined
+		it('finds the operator once they join the open chat', async () => {
+			useUserinfoStore().userId = '42';
+			const store = await loadedStore();
+			fetchThreadMock.mockResolvedValue(
+				thread({
+					members: [
+						{
+							id: 'm-agent',
+							contact: {
+								sub: '42',
+								iss: 'webitel',
+							},
+						},
+					],
+				}),
+			);
+
+			socket.emit(ChatsSocketMessage.MemberAdded, {
+				threadId: 'chat-1',
+			});
+			await flushPromises();
+
+			expect(store.selfMemberId).toBe('m-agent');
+			expect(fetchMessageHistoryMock).toHaveBeenCalledOnce();
+		});
+
+		it('does not re-read the thread when someone joins another chat', async () => {
+			await loadedStore();
+
+			socket.emit(ChatsSocketMessage.MemberAdded, {
+				threadId: 'chat-2',
+			});
+			await flushPromises();
+
+			expect(fetchThreadMock).toHaveBeenCalledOnce();
+		});
+
 		it('reads the newest page again once the socket is back', async () => {
 			const store = await loadedStore();
 			fetchMessageHistoryMock.mockResolvedValue(
@@ -648,16 +686,17 @@ describe('chat-session store', () => {
 			await sending;
 		});
 
-		it('takes a failed message off the screen and rejects, so the composer keeps the text', async () => {
-			const failure = new Error('offline');
-			sendMessageMock.mockRejectedValue(failure);
+		it('keeps a failed message on screen and resolves, so the composer clears', async () => {
+			sendMessageMock.mockRejectedValue(new Error('offline'));
 			const store = await loadedStore();
 
-			await expect(store.sendText('hello')).rejects.toBe(failure);
+			await store.sendText('hello');
 
-			expect(shownIds(store)).toEqual([
-				'm1',
-			]);
+			expect(store.messages).toHaveLength(2);
+			expect(store.messages.at(-1)).toMatchObject({
+				body: 'hello',
+				status: 'failed',
+			});
 		});
 
 		it('does nothing for blank text', async () => {
@@ -688,7 +727,10 @@ describe('chat-session store', () => {
 				file('b.jpg', 'image/jpeg'),
 			];
 
-			await store.sendFiles(files, 'caption');
+			await store.sendFiles({
+				files,
+				caption: 'caption',
+			});
 
 			expect(sendMessageMock).toHaveBeenCalledWith(
 				{
@@ -702,7 +744,29 @@ describe('chat-session store', () => {
 			);
 		});
 
-		it('classifies a mixed batch as documents', async () => {
+		it('trims the caption it sends as the body', async () => {
+			sendMessageMock.mockResolvedValue({
+				id: 'm2',
+			});
+			const store = await loadedStore();
+			const files = [
+				file('a.png', 'image/png'),
+			];
+
+			await store.sendFiles({
+				files,
+				caption: '  look at this \n',
+			});
+
+			expect(sendMessageMock).toHaveBeenCalledWith(
+				expect.objectContaining({
+					body: 'look at this',
+				}),
+				expect.anything(),
+			);
+		});
+
+		it('classifies a mixed batch as documents, with no body for an empty caption', async () => {
 			sendMessageMock.mockResolvedValue({
 				id: 'm2',
 			});
@@ -712,7 +776,10 @@ describe('chat-session store', () => {
 				file('b.pdf', 'application/pdf'),
 			];
 
-			await store.sendFiles(files);
+			await store.sendFiles({
+				files,
+				caption: '',
+			});
 
 			expect(sendMessageMock).toHaveBeenCalledWith(
 				{
@@ -729,9 +796,138 @@ describe('chat-session store', () => {
 		it('does nothing for an empty file list', async () => {
 			const store = await loadedStore();
 
-			await store.sendFiles([]);
+			await store.sendFiles({
+				files: [],
+				caption: 'caption',
+			});
 
 			expect(sendMessageMock).not.toHaveBeenCalled();
+		});
+
+		it('rejects before the chat loaded, so the composer releases its send lock', async () => {
+			const store = useChatSessionStore('chat-1');
+
+			await expect(
+				store.sendFiles({
+					files: [
+						file('a.png', 'image/png'),
+					],
+					caption: '',
+				}),
+			).rejects.toThrow();
+
+			expect(sendMessageMock).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('retry', () => {
+		it('sends a message the server never got again, in place of the failed one', async () => {
+			sendMessageMock.mockRejectedValueOnce(new Error('offline'));
+			const store = await loadedStore();
+			await store.sendText('hello');
+			const failed = store.messages.at(-1);
+			if (!failed) throw new Error('no failed message');
+			sendMessageMock.mockResolvedValueOnce({
+				id: 'm2',
+			});
+
+			await store.retry({
+				message: failed,
+			});
+
+			expect(sendMessageMock).toHaveBeenCalledTimes(2);
+			expect(sendMessageMock).toHaveBeenLastCalledWith(
+				{
+					body: 'hello',
+				},
+				expect.anything(),
+			);
+			expect(store.messages).toHaveLength(2);
+			expect(store.messages.at(-1)).toMatchObject({
+				body: 'hello',
+			});
+			expect(store.messages.at(-1)?.status).not.toBe('failed');
+		});
+
+		it('sends a message the server could not deliver again, replacing it by reference', async () => {
+			const store = await loadedStore([
+				{
+					...message('m1', 1, 'hello'),
+					// REST's code for a text message: only kinds the timeline sends are retried
+					type: 1,
+					failures: [
+						{
+							memberId: 'client',
+							error: {
+								code: 'channel_unavailable',
+							},
+						},
+					],
+				} as ReturnType<typeof message>,
+			]);
+			const failed = store.messages.at(-1);
+			if (!failed) throw new Error('no failed message');
+			expect(failed.status).toBe('failed');
+			sendMessageMock.mockResolvedValueOnce({
+				id: 'm2',
+			});
+
+			await store.retry({
+				message: failed,
+			});
+
+			expect(sendMessageMock).toHaveBeenCalledWith(
+				expect.objectContaining({
+					body: 'hello',
+					retryOf: 'm1',
+				}),
+				expect.anything(),
+			);
+		});
+
+		it('shows a message that failed again as failed, and rejects', async () => {
+			sendMessageMock.mockRejectedValue(new Error('offline'));
+			const store = await loadedStore();
+			await store.sendText('hello');
+			const failed = store.messages.at(-1);
+			if (!failed) throw new Error('no failed message');
+
+			await expect(
+				store.retry({
+					message: failed,
+				}),
+			).rejects.toThrow('offline');
+
+			expect(store.messages).toHaveLength(2);
+			expect(store.messages.at(-1)).toMatchObject({
+				body: 'hello',
+				status: 'failed',
+			});
+		});
+
+		it('rejects for a message that has not failed', async () => {
+			const store = await loadedStore();
+			const delivered = store.messages.at(-1);
+			if (!delivered) throw new Error('no message');
+
+			await expect(
+				store.retry({
+					message: delivered,
+				}),
+			).rejects.toThrow();
+		});
+
+		it('rejects before the chat has loaded', async () => {
+			const store = await loadedStore();
+			const delivered = store.messages.at(-1);
+			if (!delivered) throw new Error('no message');
+			const unloaded = useChatSessionStore('chat-not-loaded');
+
+			await expect(
+				unloaded.retry({
+					message: delivered,
+				}),
+			).rejects.toThrow('The chat is not loaded');
 		});
 	});
 

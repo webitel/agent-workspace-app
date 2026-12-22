@@ -1,14 +1,16 @@
 import type { DatalistTableHeader } from '@webitel/ui-datalist';
 import { SortSymbols } from '@webitel/ui-sdk/scripts/sortQueryAdapters';
 
-// Name is not sortable yet: the threads search ignores a sort key it does not
-// know, and has none for the client's name.
+// Name sorts by the counterpart's name as the agent sees it (name, username,
+// phone), worked out by the threads search itself.
+// KNOWN-ISSUE(KI-65, WS-44): sorts and searches by the messenger name
 export const headers: DatalistTableHeader[] = [
 	{
 		value: 'name',
 		locale: 'reusable.name',
 		show: true,
 		field: 'name',
+		sort: SortSymbols.NONE,
 	},
 	{
 		value: 'source',
@@ -31,7 +33,7 @@ export const headers: DatalistTableHeader[] = [
 		value: 'startedAt',
 		locale: 'ui.reusable.startedAt',
 		show: true,
-		field: 'created_at',
+		field: 'joined_at',
 		sort: SortSymbols.ASC,
 	},
 	{

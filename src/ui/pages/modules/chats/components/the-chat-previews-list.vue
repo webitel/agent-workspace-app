@@ -1,8 +1,9 @@
 <template>
     <div class="the-chat-previews-list">
         <header class="the-chat-previews-list__toolbar">
-            <chat-list-tabs />
-            <chat-unread-filter v-if="chatActiveStore.isUnreadFilterAvailable" />
+            <chat-previews-tabs />
+            <!-- offered once the listed chats' unread counts are there -->
+            <chat-unread-filter v-if="chatPreviewsStore.hasUnreadData" />
         </header>
         <chat-list-search class="the-chat-previews-list__search" />
         <chat-list-items />

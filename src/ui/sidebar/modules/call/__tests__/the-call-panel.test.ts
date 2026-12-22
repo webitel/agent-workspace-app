@@ -50,6 +50,7 @@ const identification = {
 	isContactHidden: ref(false),
 	isLinkedContactUnavailable: ref(false),
 	selectContact: vi.fn(),
+	linkCreatedContact: vi.fn(),
 	reloadContact: vi.fn(),
 };
 let identifiedCall: (() => Call) | undefined;
@@ -183,6 +184,7 @@ describe('the-call-panel', () => {
 		identification.isLinkedContactUnavailable.value = false;
 		identifiedCall = undefined;
 		identification.selectContact.mockClear();
+		identification.linkCreatedContact.mockClear();
 		creation.isSaving.value = false;
 		creation.createContact.mockReset();
 		getContact.mockReset();
@@ -408,7 +410,9 @@ describe('the-call-panel', () => {
 		expect(getContact).toHaveBeenCalledWith({
 			itemId: '42',
 		});
-		expect(identification.selectContact).toHaveBeenCalledWith(createdContact);
+		expect(identification.linkCreatedContact).toHaveBeenCalledWith(
+			createdContact,
+		);
 		expect(findCreateForm(wrapper).exists()).toBe(false);
 	});
 
@@ -421,13 +425,13 @@ describe('the-call-panel', () => {
 		findCreateForm(wrapper).vm.$emit('submit', draft);
 		await flushPromises();
 
-		expect(identification.selectContact).not.toHaveBeenCalled();
+		expect(identification.linkCreatedContact).not.toHaveBeenCalled();
 		expect(findCreateForm(wrapper).exists()).toBe(false);
 	});
 
 	it('keeps the form saving until the created contact is linked', async () => {
 		const link = createDeferred<void>();
-		identification.selectContact.mockReturnValueOnce(link.promise);
+		identification.linkCreatedContact.mockReturnValueOnce(link.promise);
 		creation.createContact.mockResolvedValue('42');
 		const wrapper = mountPanel();
 		await findCreateButton(wrapper).trigger('click');
@@ -452,7 +456,7 @@ describe('the-call-panel', () => {
 		await flushPromises();
 
 		expect(findCreateForm(wrapper).exists()).toBe(true);
-		expect(identification.selectContact).not.toHaveBeenCalled();
+		expect(identification.linkCreatedContact).not.toHaveBeenCalled();
 	});
 
 	it('does not link the created contact to a call opened meanwhile', async () => {
@@ -470,7 +474,7 @@ describe('the-call-panel', () => {
 		request.resolve('42');
 		await flushPromises();
 
-		expect(identification.selectContact).not.toHaveBeenCalled();
+		expect(identification.linkCreatedContact).not.toHaveBeenCalled();
 	});
 
 	it('does not link the created contact to a call hung up meanwhile', async () => {
@@ -488,7 +492,7 @@ describe('the-call-panel', () => {
 		request.resolve('42');
 		await flushPromises();
 
-		expect(identification.selectContact).not.toHaveBeenCalled();
+		expect(identification.linkCreatedContact).not.toHaveBeenCalled();
 	});
 
 	it('closes the create form when the call hangs up', async () => {

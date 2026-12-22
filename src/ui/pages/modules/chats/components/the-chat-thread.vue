@@ -17,6 +17,7 @@
 			:on-send="quickReplies.isOpen.value ? undefined : chatSession.sendText"
 			@load-more="chatSession.loadMore"
 			@attach="chatSession.sendFiles"
+			@retry="handleRetry"
 			@seen="handleSeen"
 		>
 			<template
@@ -73,7 +74,7 @@ import {
 } from 'vue';
 import { useRoute } from 'vue-router';
 import ChatSnoozeButton from '../../../../../features/chats/components/chat-snooze-button/chat-snooze-button.vue';
-import { useChatSnoozedStore } from '../../../../../features/chats/modules/previews/store/chat-snoozed';
+import { useChatSnoozedStore } from '../../../../../features/chats/modules/chat-previews-list/modules/tabs/store/chat-snoozed';
 import QuickRepliesButton from '../../../../../features/chats/modules/quick-replies/components/quick-replies-button.vue';
 import QuickRepliesPanel from '../../../../../features/chats/modules/quick-replies/components/quick-replies-panel.vue';
 import { useQuickReplies } from '../../../../../features/chats/modules/quick-replies/composables/useQuickReplies';
@@ -81,6 +82,7 @@ import { toQuickReplyVariables } from '../../../../../features/chats/modules/qui
 import { useChatSessionStore } from '../../../../../features/chats/store/chat-session';
 import { useChatVariablesStore } from '../../../../../features/chats/store/chat-variables';
 import { useChatsStore } from '../../../../../features/chats/store/chats';
+import type { ChatMessage } from '../../../../../features/chats/types/ChatSession.types';
 import SlideUpOverlay from '../../../../components/slide-up-overlay/slide-up-overlay.vue';
 
 const props = withDefaults(
@@ -190,10 +192,23 @@ watch(
 
 // ui-chats never calls SDK methods. The timeline reads up to its newest
 // message on the server (the one seen may still be sending), once per message.
+// An offer is only previewed: the agent has not taken the chat, so nothing is
+// read for them until they accept it.
 function handleSeen() {
+	if (props.mode === ChatThreadMode.Awaiting) return;
 	chatSession.value.markRead().catch(() => {
 		// a read receipt is not worth an error banner; the next one catches up
 	});
+}
+
+async function handleRetry({ message }: { message: ChatMessage }) {
+	await chatSession.value
+		.retry({
+			message,
+		})
+		.catch(() => {
+			// the timeline shows the message as failed again, with Retry
+		});
 }
 </script>
 

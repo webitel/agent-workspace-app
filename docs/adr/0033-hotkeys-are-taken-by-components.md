@@ -2,10 +2,18 @@
 
 Date: 2026-12-04
 
+## Коротко
+
+- Гарячі клавіші (Hotkey) беруть компоненти на екрані через `useHotkey(action, handler)`, а не стори.
+- Гаряча клавіша — Alt (Option на macOS) плюс одна клавіша. Клавішу розпізнаємо за фізичним положенням (`KeyboardEvent.code`), а не за символом. Слухач один: на `window`, у фазі capture.
+- Натискання отримує один підписник: останній звичайний, інакше останній fallback. Fallback — завжди змонтований компонент (док задач, найстаріша картка офера).
+- Підписник, який зараз нічого не може зробити, лишається підписаним і нічого не робить. Натискання не переходить до наступного.
+
 ## Status
 
-Accepted. WS-164 (hotkeys in the new workspace, spec "[NWS] Hotkey"), after
-the design note Danya left on WTEL-1822 for `cc-workspaces`.
+Accepted. [WS-164](https://webitel.atlassian.net/browse/WS-164) (hotkeys in
+the new workspace, spec "[NWS] Hotkey"). Builds on the design note on
+[WTEL-1822](https://webitel.atlassian.net/browse/WTEL-1822) for `cc-workspaces`.
 
 ## Context
 
@@ -15,11 +23,11 @@ call in the Call window, or, with neither open, the live call. Only the
 component showing that thing knows it; a store asked "what is current" would
 have to rebuild it from the route, the task dock and the call list.
 
-`cc-workspaces` subscribed components to an action through a module of its own,
-but fired every subscriber of a key at once, and its windows sit under
-`keep-alive`, so a cached window it had left kept answering. Its keys were
-matched by `event.code` after macOS Option+digit typed characters instead of
-digits (WTEL-4516).
+`cc-workspaces` subscribes components to an action through a module of its own,
+but fires every subscriber of a key at once, and its windows sit under
+`keep-alive`, so a cached window the agent has left keeps answering. Its keys are
+matched by `event.code`, because on macOS Option+digit types a character instead of
+the digit (WTEL-4516).
 
 In this app routes are not lazy and come before the task dock in the layout, so
 on a page load straight into a chat or a Call window the window mounts before
@@ -65,5 +73,6 @@ Info, Post-processing) under `keep-alive`.
   subscribed and does nothing, rather than unsubscribing to let the press
   through to a fallback.
 - The window's top bar takes its hotkeys (Call window, chat window, an
-  Offer's window); the task dock's live call and the oldest Offer card are the
+  Offer's window; a closed chat's window takes Alt+E and Alt+T and does
+  nothing); the task dock's live call and the oldest Offer card are the
   fallbacks; Alt+N is the layout's.
