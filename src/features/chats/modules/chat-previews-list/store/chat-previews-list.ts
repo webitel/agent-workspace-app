@@ -2,6 +2,7 @@ import { acceptHMRUpdate, defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 
 import { ChatPreviewsListTab } from '../enums/ChatPreviewsListTab.enum';
+import { useChatPreviewsStore } from '../modules/previews/store/chat-previews';
 import { useChatActiveStore } from '../modules/tabs/store/chat-active';
 import { useChatSnoozedStore } from '../modules/tabs/store/chat-snoozed';
 import { matchesChatSearch } from '../scripts/matchesChatSearch';
@@ -21,6 +22,7 @@ export const useChatPreviewsListStore = defineStore(
 	() => {
 		const activeStore = useChatActiveStore();
 		const snoozedStore = useChatSnoozedStore();
+		const previewsStore = useChatPreviewsStore();
 
 		const currentTab = ref<ChatPreviewsListTab>(ChatPreviewsListTab.Active);
 		const query = ref('');
@@ -32,7 +34,13 @@ export const useChatPreviewsListStore = defineStore(
 		);
 
 		const currentTasks = computed(() =>
-			tabTasks.value.filter((task) => matchesChatSearch(task, query.value)),
+			tabTasks.value.filter((task) =>
+				matchesChatSearch({
+					task,
+					client: previewsStore.client(task.thread?.id ?? ''),
+					query: query.value,
+				}),
+			),
 		);
 
 		// the indicators count each tab's chats, not what the search or the unread

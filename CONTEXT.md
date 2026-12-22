@@ -371,11 +371,12 @@ the top-right corner. Calls and chats share one design.
 
 **Chat list** — the left panel of the Chats section: the agent's call-center chats
 (their tasks), on an Active and a Snoozed tab, every one of them, which a search by
-the client's name narrows. It is not paged: the task feed arrives whole. Internal chats, which have a thread and
-no task, are not in it; they are reached from the chats table (ADR-0011).
+any of what a row can call the client (see **Client name**) narrows. It is not
+paged: the task feed arrives whole. Internal chats, which have a thread and no
+task, are not in it; they are reached from the chats table (ADR-0011).
 
 **Chat preview** — one row of the chat list: a chat the agent has
-accepted, summarised before they open it. It shows who the client is, the
+accepted, summarised before they open it. It shows the **Client name**, the
 channel and queue, the **Last message**, and how many messages the agent has not
 seen. Opening it brings the chat into the central panel, and the row of the chat
 currently open there is shown selected.
@@ -383,6 +384,16 @@ currently open there is shown selected.
 "Preview" on its own is ambiguous — say **Chat preview** for the list row and
 **Offer card** for the notification. The SDK's `ThreadPreview` is its own name
 for the summary carried on a task and is neither of these.
+
+**Client name** — what a chat's top bar and its Chat preview call the client
+(the spec's "ім'я абонента"): their username in the messenger, if a person can
+read it; else the name their messenger profile shows; else their phone. Never
+the client's id in the messenger, which a Telegram account without a @username
+has in place of a username. An active or closed chat names the client the same
+way. Until the chat's thread is read the client is not known yet and the name is
+left blank; a read thread with no name for the client shows **Unknown contact**.
+The right panel's From and the Active chats table's Name are other orders of the
+same facts, each by its own spec.
 
 **Own message** — a message in a chat that the agent sent, as opposed to one from
 the client, a bot, a colleague or the system. The chat window shows it on the
@@ -565,6 +576,11 @@ no CRM contact behind it: the row has no linked contact (for a chat, no CRM
 contact picked for its thread, or one the agent may not see), or the search by
 its number finds none or the contacts are hidden. Not a member's or a schema's
 name, which the panel never shows in a contact's place.
+
+The same words stand in for a name nobody has wherever a task's counterpart is
+named: a chat's top bar and Chat preview when the read thread has no **Client
+name**, and a call's top bar and the Offer card when the call has no name.
+There they say only that no name is known, not that no CRM contact exists.
 
 **Hotkey** — an Alt key combination (Option on macOS) that does what a button
 on screen does, without the agent reaching for the mouse. It works whatever

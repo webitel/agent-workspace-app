@@ -2,6 +2,7 @@
 	<task-top-bar
 		class="chat-top-bar"
 		:name="header.name"
+		:is-name-loading="isNameLoading"
 		:subtitle="header.queueName"
 		:subtitle-label="t('objects.queue.queue')"
 	>
@@ -102,7 +103,9 @@ import TaskTopBarOfferActions from '../../../../ui/task-top-bar/task-top-bar-off
 import PostProcessingTimer from '../../../processing/components/post-processing-timer.vue';
 import { useProcessingStore } from '../../../processing/store/processing';
 import ChatTransferPopup from '../../modules/transfer/components/chat-transfer-popup.vue';
+import { findClientContact } from '../../scripts/findClientContact';
 import { toChatHeader } from '../../scripts/toChatHeader';
+import { useChatSessionStore } from '../../store/chat-session';
 import { useChatsStore } from '../../store/chats';
 
 const props = defineProps<{
@@ -112,8 +115,6 @@ const props = defineProps<{
 const { t } = useI18n();
 const chatsStore = useChatsStore();
 const offersStore = useOffersStore();
-
-const header = computed(() => toChatHeader(props.task));
 
 // The offer card and this bar are one offer: it is keyed by the task, and it
 // lives only while the chat is still being offered to the agent.
@@ -126,6 +127,23 @@ const isPostProcessing = computed(
 // the thread is what is transferred; the task only carries its id
 const threadId = computed(() => props.task.thread?.id);
 const isTransferPopupOpen = ref(false);
+
+// The thread the task carries has no member contacts; the session's, read over
+// REST, has the client's. Until the session has read it, or when the read
+// failed, the bar has no name, not "Unknown contact": nobody knows yet.
+// KNOWN-ISSUE(KI-34): the preview has no channel or client contact
+const sessionThread = computed(() =>
+	threadId.value ? useChatSessionStore(threadId.value).thread : null,
+);
+const isNameLoading = computed(
+	() => Boolean(threadId.value) && !sessionThread.value,
+);
+const header = computed(() =>
+	toChatHeader({
+		client: findClientContact(sessionThread.value?.members),
+		queueName: props.task.queue?.name,
+	}),
+);
 
 // Stays on after the request resolves: the backend flips the task's state only
 // later, and a second click in between would fire against a chat already ending.

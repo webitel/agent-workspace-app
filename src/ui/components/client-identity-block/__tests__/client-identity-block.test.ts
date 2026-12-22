@@ -22,6 +22,17 @@ describe('client-identity-block', () => {
 		expect(wrapper.text()).toContain('ui.reusable.unknownContact');
 	});
 
+	// nobody knows yet who it is: "unknown contact" would say there is nobody
+	it('shows no name while the name is loading', () => {
+		const wrapper = mountBlock({
+			name: undefined,
+			isNameLoading: true,
+		});
+
+		expect(wrapper.find('.client-identity-block__name').text()).toBe('');
+		expect(wrapper.text()).not.toContain('ui.reusable.unknownContact');
+	});
+
 	it.each([
 		'sm',
 		'lg',

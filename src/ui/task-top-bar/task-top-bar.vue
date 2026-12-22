@@ -5,7 +5,7 @@
 			<div class="task-top-bar__info">
 				<span class="task-top-bar__name-line">
 					<span class="task-top-bar__name ws-typo-body-2-bold">
-						{{ name || t('ui.reusable.unknownContact') }}
+						{{ isNameLoading ? '' : name || t('ui.reusable.unknownContact') }}
 					</span>
 					<slot name="name-append" />
 				</span>
@@ -44,8 +44,10 @@ import { useI18n } from 'vue-i18n';
  * either SDK.
  */
 defineProps<{
-	/** Absent renders "Unknown contact". */
+	/** Absent renders "Unknown contact", unless the name is still loading. */
 	name?: string;
+	/** Whoever the task is with is not known yet: no name, rather than "Unknown contact". */
+	isNameLoading?: boolean;
 	/** A username, a masked number, a queue — whatever the channel leads with. */
 	subtitle?: string;
 	/** Names the subtitle, rendered as `Queue: …`; without it the value stands alone. */

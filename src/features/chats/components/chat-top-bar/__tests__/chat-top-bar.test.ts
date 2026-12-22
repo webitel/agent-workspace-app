@@ -12,6 +12,14 @@ vi.mock('../../../store/chats', () => ({
 	}),
 }));
 
+// the thread each chat session has read over REST, by thread id
+const sessionThreads = new Map<string, unknown>();
+vi.mock('../../../store/chat-session', () => ({
+	useChatSessionStore: (threadId: string) => ({
+		thread: sessionThreads.get(threadId) ?? null,
+	}),
+}));
+
 const emitMock = vi.fn();
 vi.mock('@webitel/ui-sdk/scripts', async (importOriginal) => ({
 	...(await importOriginal<object>()),
@@ -57,7 +65,8 @@ function makeTask(overrides = {}) {
 	return reactive({
 		id: nextId++,
 		state: 'bridged',
-		displayNumber: 'client_username',
+		// the client's id in the messenger, which the bar never shows (WS-239)
+		displayNumber: '592951161',
 		displayName: 'Client Name',
 		queue: {
 			id: 1,
@@ -70,6 +79,29 @@ function makeTask(overrides = {}) {
 		renewalSec: null,
 		_processing: null,
 		renew: vi.fn(() => Promise.resolve({})),
+		...overrides,
+	});
+}
+
+// a chat whose session has read its thread, with the Telegram client in it
+function makeReadTask(overrides = {}) {
+	sessionThreads.set('thread-1', {
+		members: [
+			{
+				contact: {
+					iss: 'telegram',
+					type: 'telegram',
+					sub: '592951161',
+					username: 'irakuhar',
+					name: 'Ira Kuhar',
+				},
+			},
+		],
+	});
+	return makeTask({
+		thread: {
+			id: 'thread-1',
+		},
 		...overrides,
 	});
 }
@@ -153,19 +185,53 @@ describe('chat-top-bar', () => {
 		vi.setSystemTime(NOW);
 		endChatMock.mockReset();
 		emitMock.mockClear();
+		sessionThreads.clear();
 	});
 
 	afterEach(() => {
 		vi.useRealTimers();
 	});
 
+	// WS-239: the client's messenger username, not the id the task carries
 	it('shows who the chat is with and the queue it came from', () => {
-		const wrapper = mountBar(makeTask());
+		const wrapper = mountBar(makeReadTask());
 
-		expect(wrapper.find('.avatar').text()).toBe('client_username');
-		expect(wrapper.text()).toContain('client_username');
+		expect(wrapper.find('.avatar').text()).toBe('irakuhar');
+		expect(wrapper.text()).toContain('irakuhar');
+		expect(wrapper.text()).not.toContain('592951161');
 		expect(wrapper.text()).toContain('Support');
 		expect(wrapper.text()).toContain('objects.queue.queue');
+	});
+
+	it('names nobody until the session has read the thread', () => {
+		const wrapper = mountBar(
+			makeTask({
+				thread: {
+					id: 'thread-1',
+				},
+			}),
+		);
+
+		expect(wrapper.find('.avatar').text()).toBe('');
+		expect(wrapper.text()).not.toContain('592951161');
+		// not known yet is not unknown
+		expect(wrapper.text()).not.toContain('ui.reusable.unknownContact');
+		expect(wrapper.text()).toContain('Support');
+	});
+
+	it('calls the client unknown once the read thread has no client', () => {
+		sessionThreads.set('thread-1', {
+			members: [],
+		});
+		const wrapper = mountBar(
+			makeTask({
+				thread: {
+					id: 'thread-1',
+				},
+			}),
+		);
+
+		expect(wrapper.text()).toContain('ui.reusable.unknownContact');
 	});
 
 	it('offers to end a live chat and no timer', () => {
@@ -225,9 +291,9 @@ describe('chat-top-bar', () => {
 		});
 
 		it('still shows who the chat is with and its queue', async () => {
-			const wrapper = await mountOfferedBar();
+			const wrapper = await mountOfferedBar(makeReadTask());
 
-			expect(wrapper.text()).toContain('client_username');
+			expect(wrapper.text()).toContain('irakuhar');
 			expect(wrapper.text()).toContain('Support');
 		});
 
