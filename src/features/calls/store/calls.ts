@@ -480,6 +480,7 @@ export const useCallsStore = defineStore('calls', () => {
 		activeCalls,
 		ringingConsultCalls,
 		windowedCalls,
+		isCallInProgress,
 		newCallsCount,
 		isOutboundCallRequestPending,
 

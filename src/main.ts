@@ -16,10 +16,12 @@ import {
 	options as WebitelUiOptions,
 } from './app/plugins/webitel/ui-sdk';
 import { initRouter, router } from './app/router';
+import { reloadOnStaleChunk } from './app/scripts/reloadOnStaleChunk';
 import { setTokenFromUrl } from './app/scripts/setTokenFromUrl';
 import { useWorkspaceStore } from './app/stores/workspace';
 import App from './app/the-app.vue';
 import { initializeConfig } from './features/appConfig/config';
+import { useCallsStore } from './features/calls/store/calls';
 import { useUserinfoStore } from './features/userinfo/stores/userinfoStore';
 import '@webitel/styleguide/agent-workspace-app';
 import './app/css/typography.css';
@@ -46,6 +48,10 @@ const pinia = createPinia();
 
 const initApp = async () => {
 	const app = createApp(App).use(i18n).use(pinia);
+
+	reloadOnStaleChunk({
+		isCallInProgress: () => useCallsStore().isCallInProgress,
+	});
 
 	const {
 		initialize: initializeUserinfo,
