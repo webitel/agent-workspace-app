@@ -8,7 +8,7 @@ Date: 2026-12-09
 - Previews слухають сокет: нове повідомлення збільшує лічильник, якщо його написав не агент. Прочитання зменшує лічильник, зокрема з інших пристроїв.
 - Прочитання в сесії чату одразу скидає лічильник.
 - Фільтр і лічильники непрочитаних сховані, доки не прочитано лічильник хоча б одного чату зі списку. Бейдж чатів у навігації рахує лише активні чати з непрочитаними.
-- Відкрите: KI-68, KI-1.
+- Відкрите: KI-68.
 
 ## Status
 
@@ -32,7 +32,7 @@ Options considered:
    count: the backend gives it only on the thread.
 2. **One read of the listed threads by `ids`**, kept current by chat-web-sdk's thread previews (`createThreadPreviews`).
    Seeded with threads as `fetchThreads` returns them, they hold each thread's
-   newest message (`lastMsg`) and the agent's unread count (`unreadCount`).
+   last content message (`lastContentMsg`) and the agent's unread count (`unreadCount`).
    They follow the chats socket: a new message raises the count unless the
    agent wrote it, edits and deletions change the newest message, and a read
    moves the count down, from this window or the agent's other devices
@@ -60,8 +60,8 @@ following it. The list is the task feed: the store reads the
 chats store's listed threads itself, and only the list's rows ask it for a
 thread, though the previews hear of every thread the agent is in.
 
-**A row's last message is the thread's newest**, whatever it is: a system notice
-(a member joined, the chat was transferred) shows its time and no text.
+**A row's last message is the thread's last content message** ([DES-729]): a
+system notice (a member joined, the chat was transferred) never replaces it.
 
 **A read drops the count at once.** A chat session's timeline is given the
 previews, and tells them when it read the thread.
@@ -93,5 +93,5 @@ Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md):
   as an answer and show the unread filter is open for the team.
   `chat-list.spec.ts` ("shows no unread filter while there is no unread data"
   and the matching test for the count) pins the current behaviour.
-- KI-1: a system notice as a row's last message shows only its time, until
-  design adds the variant.
+
+[DES-729]: https://webitel.atlassian.net/browse/DES-729

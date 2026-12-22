@@ -8,7 +8,7 @@ Date: 2026-10-23
 - Вікно чату показує закритий чат на тому самому маршруті `/chats/:threadId`, коли за тредом немає задачі. Якщо агент виходить з треду при відкритому вікні, вікно стає карткою закритого чату на місці.
 - Закритий чат має власний невеликий стор без сокета: колишній учасник не отримує подій.
 - Чого бекенд не повертає (початок, кінець, тривалість, останнє повідомлення), не показуємо і не вигадуємо. Reopen немає.
-- Відкрите: TD-9, KI-19…KI-22, KI-24…KI-26.
+- Відкрите: TD-9, KI-19, KI-20, KI-22, KI-24…KI-26.
 
 ## Status
 
@@ -58,7 +58,7 @@ by following the socket.
 
 **Two clients, as on the Active side.** The Closed tab is a datalist table on
 `@webitel/api-services`, like the Active table. The card reads through
-`@webitel/chat-web-sdk` (`findLeftThread`, which pages `searchLeft`, and the
+`@webitel/chat-web-sdk` (`findLeftThread`, which asks `searchLeft` by `ids`, and the
 left thread's `fetchMessageHistory`), which returns a thread that cannot send
 and messages that cannot be marked read.
 
@@ -93,11 +93,9 @@ says the task's are not available.
 
 ## Consequences
 
-- Until WS-96 adds an `ids` filter (or `GET /v1/threads/{id}` answers former
-  members), a Closed chat opened without its thread in hand — the window turning
-  closed in place after the agent leaves — finds its thread by paging
-  `/threads/left`. Opening from the Closed tab hands the row's thread over and
-  costs nothing.
+- A Closed chat opened without its thread in hand (a URL, or the window turning
+  closed in place) costs one `/threads/left?ids=` request. Opening from the
+  Closed tab hands the row's thread over and costs nothing.
 - Messages the client wrote between two of the agent's periods, or after the
   last, are not part of the Closed chat. That is the backend's choice, and the
   card does not mark where one period ends.
@@ -122,8 +120,7 @@ says the task's are not available.
 Ours to fix, in [TECH_DEBT.md](../../TECH_DEBT.md): TD-9 (without an agent
 session a chat window loads forever). Open around this decision, in
 [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-19 (no Started, Ended, Duration or
-Message), KI-20 (the Closed tab has no search), KI-21 (opening without the
-thread pages all of `/threads/left`), KI-22 (the Post-processing tab is always
-disabled), KI-24 (a chat turning closed in place can need a manual Retry),
+Message), KI-20 (the Closed tab has no search), KI-22 (the Post-processing tab
+is always disabled), KI-24 (a chat turning closed in place can need a manual Retry),
 KI-25 (only the agent's own periods, with no mark between them) and KI-26 (a
 Closed chat cannot be reopened).
