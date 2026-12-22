@@ -6,7 +6,7 @@ import {
 	OfferKind,
 } from '../../../ui/notifications/modules/offers/types/Offer.types';
 import { toOfferVariables } from '../../variables/scripts/toOfferVariables';
-import { ChatChannelIcon } from '../enums/ChatChannelIcon.enum';
+import { toChatChannelIcon } from './toChatChannelIcon';
 import { toChatChannelType } from './toChatChannelType';
 
 // KNOWN-ISSUE(KI-9): webitel-sdk does not type `channel`
@@ -48,7 +48,6 @@ function resolveIdentifier(task: Task): string | undefined {
 /**
  * The gateway the chat came through: its name, and its logo picked by the
  * channel's type, which the call-center sends in short form (`telegram_bot`).
- * A type with no logo, or none at all, is still a chat.
  */
 function resolveSource(task: Task): OfferCardContent['source'] {
 	const thread = task.communication.thread as
@@ -57,12 +56,10 @@ function resolveSource(task: Task): OfferCardContent['source'] {
 	const channel = thread?.channel;
 	if (!channel?.name) return undefined;
 
-	const type = toChatChannelType(channel.type);
-
 	return {
 		label: i18n.global.t('ui.notifications.offer.channel'),
 		value: channel.name,
-		icon: (type && ChatChannelIcon[type]) || 'chat',
+		icon: toChatChannelIcon(toChatChannelType(channel.type)),
 	};
 }
 
