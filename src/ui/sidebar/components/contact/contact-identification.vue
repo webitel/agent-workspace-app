@@ -16,12 +16,17 @@
 			/>
 			<contact-card-unknown v-else />
 		</template>
-		<contact-card
+		<div
 			v-else-if="identificationMode === ContactIdentificationMode.Single"
-			:contact="contacts[0]"
-			:can-add-communication="canAddCommunication"
-			@changed="emitChanged(contacts[0])"
-		/>
+			ref="cardScroller"
+			class="contact-identification__card wt-scrollbar"
+		>
+			<contact-card
+				:contact="contacts[0]"
+				:can-add-communication="canAddCommunication"
+				@changed="emitChanged(contacts[0])"
+			/>
+		</div>
 		<!-- a linked contact that failed to load shows nothing in its place (WS-186) -->
 		<div
 			v-else-if="identificationMode === ContactIdentificationMode.Multiple"
@@ -34,11 +39,16 @@
 				@next="showNext"
 			/>
 			<!-- the found contacts come with every field the card shows: switching loads nothing (WS-186) -->
-			<contact-card
-				:contact="shownContact"
-				:can-add-communication="canAddCommunication"
-				@changed="emitChanged(shownContact)"
-			/>
+			<div
+				ref="cardScroller"
+				class="contact-identification__card wt-scrollbar"
+			>
+				<contact-card
+					:contact="shownContact"
+					:can-add-communication="canAddCommunication"
+					@changed="emitChanged(shownContact)"
+				/>
+			</div>
 		</div>
 		<!-- the parent's own actions (e.g. CREATE) share one row with SELECT -->
 		<div
@@ -64,7 +74,7 @@ import { WtButton } from '@webitel/ui-sdk/components';
 import { ButtonColor, ComponentSize } from '@webitel/ui-sdk/enums';
 import emptyFiltersDark from '@webitel/ui-sdk/src/modules/TableComponentModule/_internals/assets/empty-filters-dark.svg';
 import emptyFiltersLight from '@webitel/ui-sdk/src/modules/TableComponentModule/_internals/assets/empty-filters-light.svg';
-import { computed, ref, watch } from 'vue';
+import { computed, ref, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useThemedImage } from '../../../../app/composables/useThemedImage';
 import ContactCard from './contact-card.vue';
@@ -195,6 +205,20 @@ watch(
 	},
 );
 
+const cardScroller = useTemplateRef<HTMLElement>('cardScroller');
+
+/**
+ * The card scrolls on its own, and the same card shows the next contact, which
+ * would otherwise open at the previous one's scroll position
+ * [WS-249](https://webitel.atlassian.net/browse/WS-249)
+ */
+watch(
+	() => shownContact.value?.id,
+	() => {
+		if (cardScroller.value) cardScroller.value.scrollTop = 0;
+	},
+);
+
 function showPrev() {
 	shownIndex.value -= 1;
 }
@@ -207,8 +231,10 @@ function showNext() {
 <style scoped>
 .contact-identification {
 	display: flex;
+	flex: 1 1 auto;
 	flex-direction: column;
 	gap: var(--spacing-sm);
+	min-height: 0;
 }
 
 .contact-identification .wt-loader {
@@ -219,11 +245,24 @@ function showNext() {
 	display: flex;
 	flex-direction: column;
 	gap: var(--spacing-xs);
+	min-height: 0;
+}
+
+.contact-identification__card {
+	padding-right: var(--spacing-xs);
+	min-height: 0;
+	overflow-y: auto;
 }
 
 .contact-identification__actions {
 	display: flex;
 	justify-content: center;
 	gap: var(--spacing-xs);
+	margin-top: auto;
+}
+
+/* no gap at the bottom when neither button is offered */
+.contact-identification__actions:empty {
+	display: none;
 }
 </style>

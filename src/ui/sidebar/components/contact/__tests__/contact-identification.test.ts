@@ -398,6 +398,63 @@ describe('contact-identification', () => {
 		}
 	});
 
+	describe('scrolling (WS-249)', () => {
+		const findScroller = (wrapper: ReturnType<typeof mountBlock>) =>
+			wrapper.find('.contact-identification__card');
+
+		it.each([
+			[
+				'the only contact',
+				buildContacts('101'),
+			],
+			[
+				'one of several contacts',
+				buildContacts('101', '102'),
+			],
+		])('scrolls the card of %s only: the search, the switcher and the buttons stay in place', (_, contacts) => {
+			const wrapper = mountBlock(
+				{
+					contacts,
+					canSearch: true,
+					canSelect: true,
+				},
+				{
+					actions: '<button class="parent-action" />',
+				},
+			);
+
+			const scroller = findScroller(wrapper);
+			expect(scroller.findComponent(ContactCard).exists()).toBe(true);
+			expect(scroller.findComponent(ContactSearch).exists()).toBe(false);
+			expect(scroller.findComponent(FoundContactsNavigator).exists()).toBe(
+				false,
+			);
+			expect(scroller.find('button').exists()).toBe(false);
+			expect(wrapper.find('.parent-action').exists()).toBe(true);
+		});
+
+		it('shows the next contact from its top', async () => {
+			const wrapper = severalFound();
+			findScroller(wrapper).element.scrollTop = 120;
+
+			findSwitcher(wrapper).vm.$emit('next');
+			await nextTick();
+
+			expect(findScroller(wrapper).element.scrollTop).toBe(0);
+		});
+
+		it('keeps the scroll position when the shown contact is reloaded in place', async () => {
+			const wrapper = severalFound();
+			findScroller(wrapper).element.scrollTop = 120;
+
+			await wrapper.setProps({
+				contacts: buildContacts('101', '102', '103'),
+			});
+
+			expect(findScroller(wrapper).element.scrollTop).toBe(120);
+		});
+	});
+
 	describe('several matches', () => {
 		it('shows the first contact by default', () => {
 			const wrapper = severalFound();

@@ -1,50 +1,52 @@
 <template>
 	<div class="contact-create-form">
-		<div class="contact-create-form__fields">
-			<wt-input-text
-				v-model="draft.name"
-				:label="t('reusable.name')"
-				:regle-validation="r$.$fields.name"
-				required
-			/>
-			<wt-input-text
-				v-model="draft.phoneNumber"
-				:label="t('ui.reusable.phoneNumber')"
-			/>
-			<wt-input-text
-				v-model="draft.email"
-				:label="t('vocabulary.emails', 1)"
-				:regle-validation="r$.$fields.email"
-			/>
-			<wt-single-select
-				v-model="draft.timezone"
-				:label="t('date.timezone', 1)"
-				:search-method="CalendarsAPI.getTimezonesLookup"
-				option-label="name"
-				data-key="id"
-			/>
-			<wt-single-select
-				v-model="draft.owner"
-				:label="t('objects.owner', 1)"
-				:search-method="UsersAPI.getLookup"
-				option-label="name"
-				data-key="id"
-			/>
-			<!-- KNOWN-ISSUE(KI-47): lists only labels in use -->
-			<wt-multi-select
-				v-model="draft.labels"
-				:label="t('vocabulary.labels', 2)"
-				:placeholder="t('vocabulary.labels', 1)"
-				:search-method="LabelsAPI.getLookup"
-				option-label="label"
-				data-key="label"
-				allow-custom-values
-				chips-view
-			/>
-			<wt-textarea
-				v-model="draft.description"
-				:label="t('vocabulary.description')"
-			/>
+		<div class="contact-create-form__scroller wt-scrollbar">
+			<div class="contact-create-form__fields">
+				<wt-input-text
+					v-model="draft.name"
+					:label="t('reusable.name')"
+					:regle-validation="r$.$fields.name"
+					required
+				/>
+				<wt-input-text
+					v-model="draft.phoneNumber"
+					:label="t('ui.reusable.phoneNumber')"
+				/>
+				<wt-input-text
+					v-model="draft.email"
+					:label="t('vocabulary.emails', 1)"
+					:regle-validation="r$.$fields.email"
+				/>
+				<wt-single-select
+					v-model="draft.timezone"
+					:label="t('date.timezone', 1)"
+					:search-method="CalendarsAPI.getTimezonesLookup"
+					option-label="name"
+					data-key="id"
+				/>
+				<wt-single-select
+					v-model="draft.owner"
+					:label="t('objects.owner', 1)"
+					:search-method="UsersAPI.getLookup"
+					option-label="name"
+					data-key="id"
+				/>
+				<!-- KNOWN-ISSUE(KI-47): lists only labels in use -->
+				<wt-multi-select
+					v-model="draft.labels"
+					:label="t('vocabulary.labels', 2)"
+					:placeholder="t('vocabulary.labels', 1)"
+					:search-method="LabelsAPI.getLookup"
+					option-label="label"
+					data-key="label"
+					allow-custom-values
+					chips-view
+				/>
+				<wt-textarea
+					v-model="draft.description"
+					:label="t('vocabulary.description')"
+				/>
+			</div>
 		</div>
 
 		<div class="contact-create-form__actions">
@@ -179,8 +181,18 @@ function submit() {
 <style scoped>
 .contact-create-form {
 	display: flex;
+	flex: 1 1 auto;
 	flex-direction: column;
 	gap: var(--spacing-sm);
+	min-height: 0;
+}
+
+/* apart from the fields: as items of a flex box of a set height, wt-textarea
+   overflows by its label's height and scrolls a form that fits (WS-249) */
+.contact-create-form__scroller {
+	padding-right: var(--spacing-xs);
+	min-height: 0;
+	overflow-y: auto;
 }
 
 .contact-create-form__fields {
@@ -193,5 +205,6 @@ function submit() {
 	display: flex;
 	justify-content: center;
 	gap: var(--spacing-xs);
+	margin-top: auto;
 }
 </style>
