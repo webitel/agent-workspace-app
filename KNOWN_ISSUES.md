@@ -146,15 +146,6 @@ AC_02.06.02 reads the contact, then the username, then the phone. A row without
 a CRM contact shows the client's messenger name before the username. **Resolved
 when:** the BA confirms the order, and the code or the AC follows.
 
-### KI-1: a system notice as a chat row's last message shows only its time
-
-Front end, [DES-729] (comment 814543); from [WS-218] · `toLastMessage.ts` (chat previews) · [ADR-0038]\
-The previews read `last_msg`, which can be a notice ("Member added") from
-whoever caused it, so the row shows no text for it. Design settled that a row
-never shows a notice and shows the last content message instead, as the old
-workspace did. **Resolved when:** the previews take the thread's
-`last_content_msg`, which the SDK's preview fields do not request yet.
-
 ### KI-2: a read chat is read again after a reload, and the server answers 500
 
 **Bug** · Backend, [WS-218] (comment 813623) · `chat-session.ts` (`load`) · [ADR-0037]\
@@ -196,14 +187,6 @@ returns each membership's start, end and last message, and sorts by them.
 Backend, [WS-96] · `the-chats-page.vue` (the Closed tab), `closedChatsApiModule.ts` · [ADR-0010]\
 `ThreadManagement.SearchLeft` takes no search text, so the tab has no search
 field. **Resolved when:** SearchLeft accepts a query (`q`).
-
-### KI-21: opening a Closed chat without its thread pages all of `/threads/left`
-
-Backend, [WS-96] · `closed-chat.ts` (the `findLeftThread` fallback) · [ADR-0010]\
-SearchLeft has no `ids` filter, and `GET /v1/threads/{id}` does not answer a
-former member. A window that turns closed in place pages through the left
-threads until it finds its own; opening from the Closed tab does not. **Resolved
-when** SearchLeft takes `ids`, or the single-thread read answers former members.
 
 ### KI-22: a Closed chat's Post-processing tab is always disabled
 
@@ -562,7 +545,6 @@ one wording, and the allow-list entries go.
 [ADR-0039]: docs/adr/0039-reporting-for-calls.md
 [ADR-0040]: docs/adr/0040-active-chats-name-from-the-crm-contact.md
 
-[DES-729]: https://webitel.atlassian.net/browse/DES-729
 [WS-16]: https://webitel.atlassian.net/browse/WS-16
 [WS-19]: https://webitel.atlassian.net/browse/WS-19
 [WS-29]: https://webitel.atlassian.net/browse/WS-29
