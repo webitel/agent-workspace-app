@@ -131,6 +131,10 @@ export default {
 					transfer: 'Transferă chatul',
 					end: 'Încheie chatul',
 				},
+				endPopup: {
+					title: 'Confirmă acțiunea',
+					message: 'Sigur doriți să închideți chat-ul activ?',
+				},
 				transfer: {
 					bots: 'Boți',
 					submit: 'Transferă',

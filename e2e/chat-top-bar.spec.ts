@@ -181,7 +181,7 @@ test.describe('chat top bar', () => {
 		await expect(transferButton(page)).toBeDisabled();
 	});
 
-	test('ends the chat by closing its task, on the first click', async ({
+	test('ends the chat by closing its task, once confirmed (WS-247)', async ({
 		page,
 		socket,
 	}) => {
@@ -192,6 +192,17 @@ test.describe('chat top bar', () => {
 		await openActiveChat(page, socket);
 
 		await endButton(page).click();
+		const popup = page.locator('.wt-popup', {
+			hasText: 'Are you sure you want to close active chat?',
+		});
+		await expect(popup).toBeVisible();
+		expect(closeRequests()).toHaveLength(0);
+
+		await popup
+			.getByRole('button', {
+				name: 'Yes',
+			})
+			.click();
 
 		await expect.poll(() => closeRequests()).toHaveLength(1);
 		expect(closeRequests()[0]).toMatchObject({
