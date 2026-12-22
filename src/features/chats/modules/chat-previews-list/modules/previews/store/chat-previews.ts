@@ -197,8 +197,13 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 
 	const isUnread = (threadId: string) => (unreadCount(threadId) ?? 0) > 0;
 
-	/** Whether the chat has been loaded from the server, its client with it. */
-	const isLoaded = (threadId: string) => unreadCount(threadId) !== undefined;
+	/**
+	 * Whether the chat has been loaded from the server, its client with it. The
+	 * client outlives a rebuild of the previews; a chat without one is known to
+	 * be loaded by its unread count.
+	 */
+	const isLoaded = (threadId: string) =>
+		client(threadId) !== undefined || unreadCount(threadId) !== undefined;
 
 	/** Whether any listed chat's unread count has been read. */
 	const hasUnreadData = computed(() =>

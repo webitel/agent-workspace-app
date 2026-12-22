@@ -349,6 +349,25 @@ describe('chat-previews store', () => {
 			});
 		});
 
+		it('stays loaded while the previews are built again', async () => {
+			useUserinfoStore().userId = '42';
+			serveThreads(threadWithClient('t1'));
+			const store = useChatPreviewsStore();
+			list([
+				't1',
+			]);
+			await flushPromises();
+
+			// another agent identity rebuilds the previews; their read is pending
+			fetchThreadsMock.mockReturnValueOnce(new Promise(() => {}));
+			useUserinfoStore().userId = '43';
+			await flushPromises();
+
+			expect(store.unreadCount('t1')).toBeUndefined();
+			expect(store.isLoaded('t1')).toBe(true);
+			expect(store.client('t1')?.username).toBe('irakuhar');
+		});
+
 		it('stays unknown when the read fails', async () => {
 			fetchThreadsMock.mockRejectedValueOnce(new Error('offline'));
 			const store = useChatPreviewsStore();
