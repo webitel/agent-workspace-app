@@ -135,7 +135,7 @@ test.describe('chat top bar', () => {
 		await openActiveChat(page, socket);
 
 		const bar = page.locator('.chat-top-bar');
-		await expect(bar).toContainText('@jane');
+		await expect(bar).toContainText('jane_doe');
 		await expect(bar).toContainText('Chat support');
 	});
 
@@ -146,7 +146,7 @@ test.describe('chat top bar', () => {
 		await openOfferedChat(page, socket);
 
 		const bar = page.locator('.chat-top-bar');
-		await expect(bar).toContainText('@jane');
+		await expect(bar).toContainText('jane_doe');
 		await expect(bar).toContainText('Chat support');
 		await expect(
 			bar.getByRole('button', {
