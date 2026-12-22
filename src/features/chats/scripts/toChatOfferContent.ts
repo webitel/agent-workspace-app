@@ -25,20 +25,22 @@ type ThreadPreviewWithChannel = RawThreadPreview & {
 /**
  * The thread subject is the chat's title — the client's name as the chat
  * backend knows it — so it wins over `distribute.member_name`, which for chats
- * often repeats the username (`communication.destination`). Neither present is
- * the "contact not identified" case (AC_06.01.01). Full contact identification
- * is E7's job, not this story's.
+ * often repeats `communication.destination`. Neither present is the "contact
+ * not identified" case (AC_06.01.01). Full contact identification is E7's job,
+ * not this story's.
  */
 function resolveName(task: Task): string | undefined {
 	// KNOWN-ISSUE(KI-8, WS-35): chats have no contact identification
+	// KNOWN-ISSUE(KI-70, WS-19): `displayName` can be the client's messenger id
 	return task.thread?.subject || task.displayName || undefined;
 }
 
 /**
- * The client's username, from `communication.destination`. Dropped when it
+ * The line under the name, from `communication.destination`. Dropped when it
  * only repeats the name, as the SDK does for a call's number.
  */
 function resolveIdentifier(task: Task): string | undefined {
+	// KNOWN-ISSUE(KI-70, WS-19): can be the client's messenger id, not a username
 	const identifier = task.displayNumber || undefined;
 	return identifier === resolveName(task) ? undefined : identifier;
 }

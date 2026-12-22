@@ -64,6 +64,18 @@ Only `thread.subject` and `member_name` are available. Chats have no contact
 identification, so the card often shows "Unknown contact". **Resolved when**
 chat contact identification lands and the mapper reads it.
 
+### KI-70: a chat offer can show the client's messenger id
+
+The offer card story, [WS-19], [WS-35] · `toChatOfferContent.ts` (`resolveName`, `resolveIdentifier`) · [ADR-0001]\
+The line under the name, repeated in the OS notification, is
+`communication.destination`. In the backend's example event (a portal chat,
+[WS-35]) it is the client's id (`sub`), not a username, and `member_name` is the
+same id, so with no `thread.subject` the id stands as the name too. A Telegram
+event has not been seen, nor its card on a live instance; the same field gave
+the chat top bar a Telegram id. In [WS-35] product settled on the client's
+messenger `name` for the Username. **Resolved when:** the card and the
+notification take the client's name from the thread's members, and never the id.
+
 ### KI-9: webitel-sdk does not type a thread preview's `channel`
 
 Library `webitel-sdk` · `toChatOfferContent.ts` (`ThreadPreviewWithChannel` and its cast) · [ADR-0001]\

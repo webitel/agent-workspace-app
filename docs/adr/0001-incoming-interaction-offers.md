@@ -60,9 +60,10 @@ yellow to 66%, red above. Neither AC shows the client's waiting time.
 **The contract is channel-neutral.** `OfferCardContent` carries `kind`, `name`,
 `additionalContacts`, `identifier`, `source`, `queueName`, `variables`, `body`,
 `offeredAt` and `acceptTimeoutSec`. Calls fill `identifier` with a (possibly
-masked) number; chats fill it with the username. `source` is the chat's
-gateway only; `queueName` is the queue for both channels. Producers map their
-own SDK objects onto it.
+masked) number; chats fill it with `communication.destination`, meant as the
+username but seen to carry the client's messenger id (KI-70). `source` is the
+chat's gateway only; `queueName` is the queue for both channels. Producers map
+their own SDK objects onto it.
 
 **The content is carried as a ref, never a snapshot**, so the card tracks the
 live entity — the countdown ticks and late identification appears without
@@ -180,9 +181,13 @@ through a cast. With no name the Channel line stays absent.
 
 **A chat's name is the thread's subject first.** `thread.subject` is the
 client's name as the chat backend knows it. `distribute.member_name`
-(`displayName`) often repeats the username and is only the fallback. The
-username (`displayNumber`) is dropped when it equals the name, as the SDK does
-for a call's number.
+(`displayName`) often repeats `communication.destination` (`displayNumber`) and
+is only the fallback. `displayNumber` itself is the line under the name, dropped
+when it equals the name, as the SDK does for a call's number. It can be the
+client's messenger id rather than a username, and then so can `displayName`
+(KI-70). The Client name of an accepted chat comes from the thread's members
+instead and is never the id, so the card and the chat can name one client
+differently.
 
 **What a click does differs by channel.**
 
@@ -291,7 +296,8 @@ the same merge.
 Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-3
 (the `+N` count), KI-4 (a chat's Channel line), KI-5 (the accept timeout by
 channel), KI-6 (Accept on a call navigates), KI-7 (every variable reaches the
-card), KI-8 (a chat card's name), KI-9 (the untyped thread `channel`) and KI-10
-(the notifications corner). Ours to fix, in [TECH_DEBT.md](../../TECH_DEBT.md):
-TD-1 (watchers outside `storeScope`), TD-2 (deep watchers), TD-3 (clock skew)
-and TD-4 (a call's `cc_*` variables).
+card), KI-8 (a chat card's name), KI-70 (the client's id on a chat card), KI-9
+(the untyped thread `channel`) and KI-10 (the notifications corner). Ours to
+fix, in [TECH_DEBT.md](../../TECH_DEBT.md): TD-1 (watchers outside
+`storeScope`), TD-2 (deep watchers), TD-3 (clock skew) and TD-4 (a call's `cc_*`
+variables).
