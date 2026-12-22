@@ -1,6 +1,5 @@
 <template>
 	<wt-layout
-		:density="ComponentDensity.COMPACT"
 		:default-width="320"
 		resizable
 	>
@@ -13,7 +12,6 @@
 	lang="ts"
 >
 import { WtLayout } from '@webitel/ui-sdk/components';
-import { ComponentDensity } from '@webitel/ui-sdk/enums';
 
 import TheChatPreviewsList from './the-chat-previews-list.vue';
 </script>

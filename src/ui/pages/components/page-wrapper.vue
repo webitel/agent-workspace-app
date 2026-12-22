@@ -1,5 +1,5 @@
 <template>
-  <wt-content-wrapper :density="ComponentDensity.COMPACT" align="stretch">
+  <wt-content-wrapper align="stretch">
     <div class="page-wrapper__header">
       <slot name="header" />
       <wt-tabs
@@ -14,18 +14,13 @@
     </div>
   </wt-content-wrapper>
 
-  <wt-content-wrapper
-    :density="ComponentDensity.COMPACT"
-    align="stretch"
-    class="page-wrapper__main"
-  >
+  <wt-content-wrapper align="stretch" class="page-wrapper__main">
     <slot name="main" />
   </wt-content-wrapper>
 </template>
 
 <script lang="ts" setup>
 import { WtContentWrapper } from '@webitel/ui-sdk/components';
-import { ComponentDensity } from '@webitel/ui-sdk/enums';
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 

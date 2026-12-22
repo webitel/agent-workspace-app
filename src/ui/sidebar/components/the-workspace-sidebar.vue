@@ -1,5 +1,5 @@
 <template>
-    <wt-layout v-if="isOpen" :density="ComponentDensity.COMPACT" :default-width="320" class="workspace-sidebar">
+    <wt-layout v-if="isOpen" :default-width="320" class="workspace-sidebar">
         <div v-if="content" class="workspace-sidebar__content wt-scrollbar">
             <component :is="content.component" v-bind="content.props" />
         </div>
@@ -8,7 +8,6 @@
 
 <script setup lang="ts">
 import { WtLayout } from '@webitel/ui-sdk/components';
-import { ComponentDensity } from '@webitel/ui-sdk/enums';
 import { storeToRefs } from 'pinia';
 import { useSidebarContent } from '../composables/useSidebarContent';
 import { useSidebarRouteReset } from '../composables/useSidebarRouteReset';

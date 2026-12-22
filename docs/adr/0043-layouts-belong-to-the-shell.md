@@ -39,7 +39,9 @@ another.
   `aside` component, which is a `wt-layout` (Default size, resizable). Chats
   gives the chat list this way (`the-chats-aside`).
 - The workspace's layouts are Compact: square and edge to edge, as the
-  New-WorkSpace design draws them. Their padding, gap and radius come from
+  New-WorkSpace design draws them. The density is set once, on the shell's
+  `wt-page`; the layouts and content wrappers inside inherit it and set none of
+  their own. Their padding, gap and radius come from
   ui-sdk's Compact density; the app does not override them, and a page adds no
   padding of its own around its content. The padding belongs to the layout,
   and the layout belongs to the library.

@@ -9,10 +9,7 @@
                 <the-workspace-header />
             </template>
             <router-view name="aside" />
-            <wt-layout
-                :density="ComponentDensity.COMPACT"
-                class="the-agent-workspace__layout"
-            >
+            <wt-layout class="the-agent-workspace__layout">
                 <router-view />
                 <the-task-dock-panel class="the-agent-workspace__task-dock" />
             </wt-layout>
