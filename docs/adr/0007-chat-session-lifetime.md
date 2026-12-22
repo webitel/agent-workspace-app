@@ -7,7 +7,6 @@ Date: 2026-10-06
 - Сесія чату живе, поки чат є в списку чатів або поки задача стоїть за його відкритим вікном. Коли немає ні того, ні іншого, сесію видаляємо.
 - Сесія слідкує за сокетом, навіть коли вікно закрите. Показана знову, вона перечитує лише тред, не історію.
 - Які сесії живуть, вирішує координатор `chats.ts`. `chat-session.ts` лише тримає реєстр.
-- Відкрите: TD-8 (глибоке посилання на чат веде на список чатів).
 
 ## Status
 
@@ -56,9 +55,3 @@ re-reads its thread only — for members who joined meanwhile — not its histor
 - A retained session can only be as current as the socket. Catching up after
   the socket drops is the thread timeline's job (ADR-0037), not the session's
   lifetime's.
-
-## Known gaps
-
-A deep link to a chat lands on the chat list, so a window opens only for a chat
-opened in this session, and every accepted chat with a task is listed. Ours to
-fix, in [TECH_DEBT.md](../../TECH_DEBT.md): TD-8.

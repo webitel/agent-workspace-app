@@ -7,20 +7,18 @@ import TheChatsWorkspace from '../the-chats-workspace.vue';
 const routeParams = {
 	threadId: '' as string,
 };
-const routerReplaceMock = vi.fn();
 vi.mock('vue-router', () => ({
 	useRoute: () => ({
 		params: routeParams,
 	}),
-	useRouter: () => ({
-		replace: (...args: unknown[]) => routerReplaceMock(...args),
-	}),
 }));
 
 const isOpenMock = vi.fn((..._args: unknown[]) => true);
+const openChatMock = vi.fn();
 vi.mock('../../../../../../features/chats/store/chats', () => ({
 	useChatsStore: () => ({
 		isOpen: (...args: unknown[]) => isOpenMock(...args),
+		openChat: (...args: unknown[]) => openChatMock(...args),
 	}),
 }));
 
@@ -52,26 +50,26 @@ describe('the-chats-workspace', () => {
 		isOpenMock.mockReturnValue(true);
 	});
 
-	it('redirects a stale chat URL to the list when the chat is not open', () => {
+	it('opens the chat in the URL when it is not open, as after a refresh', () => {
 		routeParams.threadId = 'chat-1';
 		isOpenMock.mockReturnValue(false);
 
 		mountWorkspace();
 
-		expect(routerReplaceMock).toHaveBeenCalledWith('/chats');
+		expect(openChatMock).toHaveBeenCalledWith('chat-1');
 	});
 
-	it('does not redirect when the chat is open', () => {
+	it('leaves an open chat as it is', () => {
 		routeParams.threadId = 'chat-1';
 
 		mountWorkspace();
 
-		expect(routerReplaceMock).not.toHaveBeenCalled();
+		expect(openChatMock).not.toHaveBeenCalled();
 	});
 
-	it('does not redirect when there is no chat in the URL', () => {
+	it('opens nothing when there is no chat in the URL', () => {
 		mountWorkspace();
 
-		expect(routerReplaceMock).not.toHaveBeenCalled();
+		expect(openChatMock).not.toHaveBeenCalled();
 	});
 });
