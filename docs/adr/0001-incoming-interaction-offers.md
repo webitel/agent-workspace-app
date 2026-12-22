@@ -2,6 +2,15 @@
 
 Date: 2026-09-18
 
+## Коротко
+
+- Картка офера (Offer card) одна для дзвінків і чатів. Модуль `ui/notifications` не знає про SDK: домени передають йому нейтральний контракт `OfferCardContent`.
+- Офери не додаємо й не видаляємо вручну. Їх виводимо зі стрічки SDK і звіряємо за id окремо для кожного каналу. Тому картка зникає за будь-якого виходу з офера: прийняття, відхилення, кінець дзвінка з боку клієнта, відповідь на іншому пристрої. Accept і Decline самі картку не прибирають. Її прибирає стрічка, коли офер справді вирішився.
+- Поле, якому не довіряємо, лишається порожнім, і UI його ховає. Приблизне значення гірше за відсутнє.
+- Час на прийняття рахуємо від `offeringAt` для обох каналів. Черга і змінні — окремі поля: для чату це змінні задачі, для дзвінка — змінні дзвінка.
+- Accept на чаті лишає агента на місці, а клік по картці відкриває чат. Accept на дзвінку відкриває вікно дзвінка й запам'ятовує, куди повернутись (Return target). Клік по картці дзвінка відкриває його вікно ще до відповіді, і картку тим часом сховано.
+- Відкрите: KI-3…KI-10, KI-34, KI-66, TD-1…TD-4, TD-28.
+
 ## Status
 
 Accepted. Implemented by [WS-32](https://webitel.atlassian.net/browse/WS-32)
@@ -181,8 +190,8 @@ through a cast. With no name the Channel line stays absent.
 **A chat's name is the thread's subject first.** `thread.subject` is the
 client's name as the chat backend knows it. `distribute.member_name`
 (`displayName`) often repeats the username and is only the fallback. The
-username (`displayNumber`) is dropped when it equals the name, as the SDK does
-for a call's number.
+username (`displayNumber`) is dropped when it equals the name. For a call the
+SDK drops the name instead, when it equals the number.
 
 **What a click does differs by channel.**
 
@@ -215,21 +224,23 @@ channels do apart:
 
 Calls use `call.allowAnswer` plus the guards in `isIncomingCallOffer`.
 
-Chats cannot use a state, and this is worth stating plainly because the obvious
-reading is wrong. Keying on `state === JobState.Offering` matches nothing: a
-chat task never reaches that state, so no card would appear and offered chats
-would not be filtered out of the previews list. Both halves would fail
-silently.
+A chat offer is read from the task's timestamps, not from its `state`. The
+predicate moved to the timestamps in WS-19 (commit 0a03f279), reasoned from the
+SDK code then installed (webitel-sdk 26.4.31): the `Task` constructor assigns
+`"offering"` and overwrites it with the `distribute` frame's status, and
+`setOffering()` was read as leaving `state` alone. The commit argues from that
+code and says the bug was found while writing the chat-offer e2e. The installed
+webitel-sdk (26.4.46) does move `state` for most task frames:
+`Agent.onChannelEvent` ends with `task.setState(e.status)`, so a task reads
+`"offering"` after the `offering` frame and `"bridged"` after `bridged`; `form`
+returns before that line, and `missed` and `processing` set their own state.
+Detection stays on the timestamps (see Known gaps). `setOffering()` records
+`offeringAt` and, when the frame carries `auto_answer` for a `task` or `im`
+channel, starts the SDK's own auto-accept timer. `setBridged` records
+`bridgedAt`.
 
-The SDK assigns `"offering"` in the `Task` constructor and immediately
-overwrites it with the event's own `status`. A task is only created on a
-`distribute` frame, so `state` reads `"distribute"`; the later `offering` frame
-calls `setOffering()`, which records `offeringAt` and nothing else, and
-`setBridged` records `bridgedAt` and leaves `state` alone. A live chat task
-therefore reads `"distribute"` from creation until it leaves the feed.
-
-Detection uses the timestamps the SDK does maintain — `offeringAt > 0`,
-`bridgedAt === 0`, `closedAt === 0`. Missed and closed tasks leave the feed
+Detection uses the timestamps — `offeringAt > 0`, `bridgedAt === 0`,
+`closedAt === 0`. Missed and closed tasks leave the feed
 entirely, because the agent drops them from its task map.
 
 The SDK's permission getters are not an alternative: `allowAccept`,
@@ -294,4 +305,16 @@ channel), KI-6 (Accept on a call navigates), KI-7 (every variable reaches the
 card), KI-8 (a chat card's name), KI-9 (the untyped thread `channel`) and KI-10
 (the notifications corner). Ours to fix, in [TECH_DEBT.md](../../TECH_DEBT.md):
 TD-1 (watchers outside `storeScope`), TD-2 (deep watchers), TD-3 (clock skew)
-and TD-4 (a call's `cc_*` variables).
+and TD-4 (a call's `cc_*` variables). Also open:
+
+- KI-66: this ADR and the code cite AC_06.01.04 for Accept on a chat leaving
+  the agent where they are, while KI-6 cites AC_06.01.02 for the same rule.
+- Whether the call-center payload carries `thread.channel` is unsettled: this
+  ADR and KI-9 say it does, [ADR-0036](0036-chat-info-panel.md) and KI-34 say it
+  does not. Only a live check settles it (see KI-4).
+- TD-28: a chat offer could now be detected from `state === "offering"` on the
+  installed SDK; whether to switch is open, and 26.4.31 is not at hand to check
+  the WS-19 reading. The e2e `offering` frame (`chat-top-bar.spec.ts`) carries
+  no `offering` field, so `setOffering()` throws on `e.offering.auto_answer`
+  before `state` is set, and in the e2e an offered task still reads
+  `"distribute"`. A switch needs that frame fixed first.

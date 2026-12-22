@@ -2,6 +2,14 @@
 
 Date: 2026-11-11
 
+## Коротко
+
+- Консультаційний дзвінок (Consult call) не зберігаємо: SDK не повертає його id, тож дзвінок довелося б угадувати, і з'явилося б друге джерело правди поруч зі списком дзвінків. Його виводимо зі списку дзвінків SDK: вихідний, ще без відповіді, а його `parentId` — id іншого дзвінка зі списку.
+- Поки він дзвонить, док показує картку вихідного дзвінка лише з Mute і Hangup. Після відповіді це звичайний активний дзвінок.
+- Оригінальний дзвінок ставить на утримання застосунок, не SDK. Попап закривається, щойно запит на консультацію вдався: оригінальний дзвінок лишається в списку, і більше ніщо попап не закриє.
+- Консультаційне переведення (Consult transfer) агентові, який не може прийняти дзвінок, не вдається, і агент, який переводить, про це не дізнається. Скасування консультації немає.
+- Відкрите: KI-52, KI-53, KI-55, TD-11.
+
 ## Status
 
 Accepted. Implemented by [WS-95](https://webitel.atlassian.net/browse/WS-95).
@@ -23,7 +31,7 @@ and the answered consult is live, so together they are two Active calls.
 **The Consult call is not stored.** It is the call in the SDK list that is
 outbound, not yet answered or hung up, and whose `parentId` is the id of another
 listed call (`isRingingConsultCall`, `callsStore.ringingConsultCalls`). The
-transfer popup keeps no `consultCallId`, and `calls` stays derived from the SDK
+transfer popup keeps no `consultCallId`, and `callList` stays derived from the SDK
 feed like `activeCalls` and `incomingOffers`. The parent has to be listed, so a
 leg the platform split off with a `parentId` is not taken for a consult.
 
@@ -77,3 +85,11 @@ the original stays in the call list and nothing else would close it.
   the consult with Hangup and resumes the original by hand.
 - The spec has no "cancel consult" either: the modal's Cancel only closes it. The
   agent abandons a consult with Hangup.
+
+## Known gaps
+
+Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-52
+(a Consult to an unavailable agent fails without a word), KI-53 (a consult
+cannot be cancelled) and KI-55 (a Consult to a queue is not checked on a live
+call). Ours to fix, in [TECH_DEBT.md](../../TECH_DEBT.md): TD-11 (an outbound
+attempt can adopt a ringing Consult call).
