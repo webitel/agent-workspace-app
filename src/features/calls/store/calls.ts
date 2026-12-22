@@ -71,6 +71,11 @@ export const useCallsStore = defineStore('calls', () => {
 
 	const isCallInProgress = computed(() => callList.value.some(isCallAudible));
 
+	// Any call not hung up: on hold and still ringing too. A page reload would drop it (WS-218).
+	const hasLiveCall = computed(() =>
+		callList.value.some((call) => !call.hangupAt),
+	);
+
 	// TECH-DEBT(TD-21): placeholder: the badge always reads 3
 	// TODO: замінити на реальний підрахунок нових/пропущених дзвінків
 	const newCallsCount = computed(() => 3);
@@ -480,7 +485,7 @@ export const useCallsStore = defineStore('calls', () => {
 		activeCalls,
 		ringingConsultCalls,
 		windowedCalls,
-		isCallInProgress,
+		hasLiveCall,
 		newCallsCount,
 		isOutboundCallRequestPending,
 

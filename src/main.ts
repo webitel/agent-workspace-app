@@ -5,7 +5,7 @@ import './app/assets/icons/sprite';
 
 import { setConfig as setApiServicesConfig } from '@webitel/api-services';
 import { setConfig as setChatsServicesConfig } from '@webitel/ui-chats';
-import { eventBus } from '@webitel/ui-sdk/scripts';
+import { eventBus, reloadOnStaleChunk } from '@webitel/ui-sdk/scripts';
 import { configureZod } from '@webitel/ui-sdk/validations';
 import { createPinia } from 'pinia';
 import { createApp } from 'vue';
@@ -16,7 +16,6 @@ import {
 	options as WebitelUiOptions,
 } from './app/plugins/webitel/ui-sdk';
 import { initRouter, router } from './app/router';
-import { reloadOnStaleChunk } from './app/scripts/reloadOnStaleChunk';
 import { setTokenFromUrl } from './app/scripts/setTokenFromUrl';
 import { useWorkspaceStore } from './app/stores/workspace';
 import App from './app/the-app.vue';
@@ -49,8 +48,9 @@ const pinia = createPinia();
 const initApp = async () => {
 	const app = createApp(App).use(i18n).use(pinia);
 
+	// after a redeploy an open page asks for chunks that are gone; reload, but not over a live call (WS-218)
 	reloadOnStaleChunk({
-		isCallInProgress: () => useCallsStore().isCallInProgress,
+		canReload: () => !useCallsStore().hasLiveCall,
 	});
 
 	const {
