@@ -73,7 +73,7 @@ export const useCallsStore = defineStore('calls', () => {
 
 	// Any call not hung up: on hold and still ringing too. A page reload would drop it (WS-218).
 	const hasLiveCall = computed(() =>
-		callList.value.some((call) => !call.hangupAt),
+		callList.value.some((call) => call.active),
 	);
 
 	// TECH-DEBT(TD-21): placeholder: the badge always reads 3

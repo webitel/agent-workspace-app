@@ -302,13 +302,16 @@ describe('useCallsStore', () => {
 		expect(store.hasLiveCall).toBe(false);
 
 		calls.value = [
-			buildCall(),
+			buildCall({
+				active: true,
+			}),
 		];
 		expect(store.hasLiveCall).toBe(true);
 
 		calls.value = [
 			buildCall({
 				answeredAt: Date.now(),
+				active: true,
 				isHold: true,
 			}),
 		];
