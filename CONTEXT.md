@@ -231,6 +231,10 @@ stood in for by the type. Viber BM is the gateway the spec calls Infobip. Not th
 chat has no chat channel. The chats tables call it Source and show its logo and
 name, the name alone for a type without a logo.
 
+**Bot** — an automated member of a thread: a chat flow writing to it, not a
+person. Its messages carry the bot avatar instead of initials. Not the Telegram
+bot of a **Chat channel**: a client writing through a Telegram bot is the client.
+
 **Task variables** and **thread variables** — the two places a chat keeps
 variables, and not the same set. Task variables are attached by the queue when it
 distributes the chat and live on the `Task`. Thread variables are set by bots and
@@ -393,7 +397,8 @@ same facts, each by its own spec.
 
 **Own message** — a message in a chat that the agent sent, as opposed to one from
 the client, a bot, a colleague or the system. The chat window shows it on the
-agent's side, the other messages on the other. In an internal chat the other
+agent's side, and with it, in a chat with a client, the messages of a bot or a
+colleague; the client's are on the other side. In an internal chat the other
 side is the colleague. A member is the agent when their contact is the agent's
 chat account; while that account is unknown, a webitel contact whose subject is
 the agent's Webitel user id is.
