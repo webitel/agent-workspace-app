@@ -5,8 +5,8 @@
             <!-- offered once the listed chats' unread counts are there -->
             <chat-unread-filter v-if="chatPreviewsStore.hasUnreadData" />
         </header>
-        <chat-list-search class="the-chat-previews-list__search" />
-        <chat-list-items />
+        <chat-previews-search class="the-chat-previews-list__search" />
+        <chat-previews-items />
     </div>
 </template>
 
@@ -14,13 +14,13 @@
     setup
     lang="ts"
 >
-import ChatListItems from '../../../../../features/chats/modules/previews/components/chat-list-items/chat-list-items.vue';
-import ChatListSearch from '../../../../../features/chats/modules/previews/components/chat-list-search/chat-list-search.vue';
-import ChatListTabs from '../../../../../features/chats/modules/previews/components/chat-list-tabs/chat-list-tabs.vue';
-import ChatUnreadFilter from '../../../../../features/chats/modules/previews/components/chat-unread-filter/chat-unread-filter.vue';
-import { useChatActiveStore } from '../../../../../features/chats/modules/previews/store/chat-active';
+import ChatPreviewsItems from '../../../../../features/chats/modules/chat-previews-list/components/chat-previews-items/chat-previews-items.vue';
+import ChatPreviewsSearch from '../../../../../features/chats/modules/chat-previews-list/components/chat-previews-search/chat-previews-search.vue';
+import ChatPreviewsTabs from '../../../../../features/chats/modules/chat-previews-list/components/chat-previews-tabs/chat-previews-tabs.vue';
+import ChatUnreadFilter from '../../../../../features/chats/modules/chat-previews-list/components/chat-unread-filter/chat-unread-filter.vue';
+import { useChatPreviewsStore } from '../../../../../features/chats/modules/chat-previews-list/modules/previews/store/chat-previews';
 
-const chatActiveStore = useChatActiveStore();
+const chatPreviewsStore = useChatPreviewsStore();
 </script>
 
 <style scoped>
@@ -28,14 +28,16 @@ const chatActiveStore = useChatActiveStore();
     display: flex;
     flex: 1;
     flex-direction: column;
+    gap: var(--wt-ws-chat-queue-pannel-sizes-root-gap);
     min-height: 0;
 }
 
 .the-chat-previews-list__toolbar {
     display: flex;
+    gap: var(--wt-ws-chat-queue-pannel-sizes-control-panel-gap);
     align-items: center;
     justify-content: space-between;
-    padding: var(--spacing-xs);
+    padding-left: var(--wt-ws-chat-queue-pannel-sizes-control-panel-padding-x);
 }
 
 .the-chat-previews-list__search {

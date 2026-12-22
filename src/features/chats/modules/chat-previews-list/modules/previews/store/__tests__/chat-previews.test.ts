@@ -281,6 +281,55 @@ describe('chat-previews store', () => {
 		});
 	});
 
+	describe('what an item is drawn from', () => {
+		it("gives the client's name and the queue of the thread", async () => {
+			serveThreads({
+				...thread('t1'),
+				members: [
+					{
+						...CLIENT,
+						contact: {
+							...CLIENT.contact,
+							username: 'john',
+						},
+					},
+				],
+				queue: {
+					id: '7',
+					name: 'Support',
+				},
+			});
+			const store = useChatPreviewsStore();
+
+			list([
+				't1',
+			]);
+			await flushPromises();
+
+			expect(store.header('t1')).toEqual({
+				name: 'john',
+				queueName: 'Support',
+			});
+		});
+
+		// its item would have no name
+		it('gives no place to a thread only heard of from the socket, until it is read', async () => {
+			serveThreads(thread('t1', restMessage('m1', 1)));
+			const store = useChatPreviewsStore();
+
+			socket.emit(ChatsSocketMessage.ThreadMessage, socketMessage('m1', 1));
+			expect(store.order).toEqual([]);
+
+			list([
+				't1',
+			]);
+			await flushPromises();
+			expect(store.order).toEqual([
+				't1',
+			]);
+		});
+	});
+
 	describe('unread', () => {
 		it('holds no unread data before the chats are read', () => {
 			const store = useChatPreviewsStore();

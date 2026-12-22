@@ -38,18 +38,18 @@ and `TECH_DEBT.md` (ours to fix).
 - [ADR-0007](docs/adr/0007-chat-session-lifetime.md) — a chat session lives
   while its chat is listed or a task backs its open window, and is disposed
   when neither holds; a session shown again re-reads only its thread.
-- [ADR-0008](docs/adr/0008-snoozed-chats-split-the-task-feed.md) — the chat
-  list's tabs stay on the task feed, split by the set of threads the chat backend
-  has tagged snoozed, and why the tabs are not listed from threads.
+- [ADR-0008](docs/adr/0008-snoozed-chats-split-the-task-feed.md) — the agent's
+  chats are split into Active and Snoozed by the set of threads the chat backend
+  has tagged snoozed, and why the Snoozed tab is not listed from threads.
 - [ADR-0009](docs/adr/0009-call-info-tab-variables.md) — a call's Info tab
   shows the call's own variables only, and why it does not merge like a chat's.
 - [ADR-0010](docs/adr/0010-closed-chats-are-left-threads.md) — closed chats are
   the threads the agent has left, opened in the same chat window once no task
   backs them, read without a socket, and shown without what the backend does
   not return.
-- [ADR-0011](docs/adr/0011-chat-list-stays-the-task-feed.md) — the chat list
-  stays the task feed (call-center chats only); its client-side search and no
-  paging are superseded for the Active tab by ADR-0039.
+- [ADR-0011](docs/adr/0011-chat-list-stays-the-task-feed.md) — the Snoozed tab
+  and the tab indicators stay on the task feed; superseded for the Active tab by
+  ADR-0043.
 - [ADR-0012](docs/adr/0012-contact-card-communication.md) — the contact card's
   Communication section lists the phones, emails and messengers the contact
   returns, shows a messenger's name as it comes, and a messenger without one as
@@ -143,7 +143,7 @@ and `TECH_DEBT.md` (ours to fix).
   session wraps chat-web-sdk's thread timeline, which pages, follows the socket
   and catches up; the coordinator does not route messages to sessions.
 - [ADR-0038](docs/adr/0038-chat-list-rows-from-sdk-thread-previews.md) — a list
-  row's last message and unread count come from one read of the listed threads
+  item's last message and unread count come from one read of the listed threads
   by id, kept current by chat-web-sdk's thread previews.
 - [ADR-0039](docs/adr/0039-reporting-for-calls.md) — a call from a queue with
   post-processing and no form schema shows Reporting on its Post-processing tab
@@ -161,10 +161,11 @@ and `TECH_DEBT.md` (ours to fix).
   is the one bound to its thread, else the candidates the backend identified;
   the agent binds one with SELECT, search or CREATE, only in an accepted chat
   that has not ended.
-- - [ADR-0040](docs/adr/0039-chat-list-pages-threads-by-cursor.md) — the Active
-    tab pages the agent's threads by cursor and shows those with a task, in the
-    order of chat-web-sdk's thread previews; search and unread are the server's;
-    only the rows scroll.
+- [ADR-0043](docs/adr/0043-chat-list-pages-threads-by-cursor.md) — the Active
+  tab shows the threads the server returned, paged by cursor, in the
+  order of chat-web-sdk's thread previews; search and unread are the server's;
+  only the items scroll.
+
 Each ADR opens with `## Коротко`: a short summary in Ukrainian, with less
 detail, for a quick read. The English text below it is the record. A change
 that rewrites an ADR rewrites its summary too.
@@ -381,19 +382,20 @@ Decline as the card.
 **Offer card** — the incoming-interaction notification that presents an Offer in
 the top-right corner. Calls and chats share one design.
 
-**Chat list** — the left panel of the Chats section: the agent's call-center chats
-(their tasks), on an Active and a Snoozed tab. The Active tab is paged on scroll
-from the agent's threads, newest last message first, and searched on the server;
-the Snoozed tab holds every snoozed chat. Internal chats, which have a thread and
-no task, are not in it; they are reached from the chats table (ADR-0039).
+**Chat list** — the left panel of the Chats section: the agent's call-center
+chats, on an Active and a Snoozed tab. The Active tab is paged on scroll
+from the agent's threads, newest last content message first, and searched on the
+server; the Snoozed tab holds every snoozed chat. Internal chats, which have a
+thread and no task, are not in it; they are reached from the chats table
+(ADR-0043).
 
-**Chat preview** — one row of the chat list: a chat the agent has
+**Chat preview** — one item of the chat list: a chat the agent has
 accepted, summarised before they open it. It shows who the client is, the
 channel and queue, the **Last message**, and how many messages the agent has not
-seen. Opening it brings the chat into the central panel, and the row of the chat
+seen. Opening it brings the chat into the central panel, and the item of the chat
 currently open there is shown selected.
 
-"Preview" on its own is ambiguous — say **Chat preview** for the list row and
+"Preview" on its own is ambiguous — say **Chat preview** for the list item and
 **Offer card** for the notification. The SDK's `ThreadPreview` is its own name
 for the summary carried on a task and is neither of these.
 
@@ -412,7 +414,7 @@ from an open chat's message history. The task carries a summary of its thread to
 it was when the chat was distributed, and nothing refreshes it. It identifies the
 thread, so the chats socket's events can be matched to the chat. Its members are
 never relied on, and its text is shown only on the **Offer card**, as the message
-the chat was offered with; a row shows no message until the first read of the
+the chat was offered with; an item shows no message until the first read of the
 Last message answers.
 
 **Quick reply** — a prepared text the agent adds to a chat's draft instead of

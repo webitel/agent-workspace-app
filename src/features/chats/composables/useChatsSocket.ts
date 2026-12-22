@@ -2,6 +2,7 @@ import {
 	ChatsSocketMessage,
 	createChatsSocketClient,
 	createSocketConfig,
+	type ISocketMessage,
 	type SocketThreadTagsChangedEventPayload,
 } from '@webitel/chat-web-sdk';
 import { shallowRef } from 'vue';
@@ -17,6 +18,7 @@ const client = shallowRef<ChatsSocketClient | null>(null);
 const tagsChangedHandlers = new Set<
 	(changed: SocketThreadTagsChangedEventPayload) => void
 >();
+const threadMessageHandlers = new Set<(message: ISocketMessage) => void>();
 const reconnectHandlers = new Set<() => void>();
 
 /**
@@ -55,6 +57,11 @@ export function useChatsSocket() {
 				handler(data as SocketThreadTagsChangedEventPayload);
 			});
 		});
+		socketClient.onMessage(ChatsSocketMessage.ThreadMessage, (data) => {
+			threadMessageHandlers.forEach((handler) => {
+				handler(data as ISocketMessage);
+			});
+		});
 		// whatever was written while the socket was down was never pushed
 		socketClient.onReconnected(() => {
 			reconnectHandlers.forEach((handler) => {
@@ -85,6 +92,14 @@ export function useChatsSocket() {
 		return () => tagsChangedHandlers.delete(callback);
 	}
 
+	/** A new message in any thread the agent is in, internal ones too. */
+	function onThreadMessage(
+		callback: (message: ISocketMessage) => void,
+	): () => void {
+		threadMessageHandlers.add(callback);
+		return () => threadMessageHandlers.delete(callback);
+	}
+
 	/** Called each time the socket is back after a drop, never on the first connect. */
 	function onReconnected(callback: () => void): () => void {
 		reconnectHandlers.add(callback);
@@ -95,6 +110,7 @@ export function useChatsSocket() {
 		connect,
 		disconnect,
 		onThreadTagsChanged,
+		onThreadMessage,
 		onReconnected,
 	};
 }

@@ -3,9 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { reactive } from 'vue';
 
 const chatPreviewsListStore = reactive({
-	currentTasks: [] as {
-		id: number;
-	}[],
+	currentThreadIds: [] as string[],
 });
 const chatPreviewsStore = reactive({
 	hasUnreadData: false,
@@ -74,7 +72,7 @@ const mountList = () =>
 
 describe('the-chat-previews-list', () => {
 	beforeEach(() => {
-		chatPreviewsListStore.currentTasks = [];
+		chatPreviewsListStore.currentThreadIds = [];
 		chatPreviewsStore.hasUnreadData = false;
 	});
 
@@ -82,14 +80,10 @@ describe('the-chat-previews-list', () => {
 		expect(mountList().find('.chat-previews-search-stub').exists()).toBe(true);
 	});
 
-	it('renders a row for every chat', () => {
-		chatPreviewsListStore.currentTasks = [
-			{
-				id: 1,
-			},
-			{
-				id: 2,
-			},
+	it('renders an item for every chat', () => {
+		chatPreviewsListStore.currentThreadIds = [
+			't1',
+			't2',
 		];
 
 		const wrapper = mountList();

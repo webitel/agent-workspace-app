@@ -10,8 +10,8 @@ import { useChatSnoozedStore } from './chat-snoozed';
  * The Active tab's chats: every chat the agent has accepted and not snoozed, or
  * the unread ones when the filter is on (AC_02.01.04). The chats themselves
  * belong to the task feed, which `chats` owns; this store is what the Active
- * tab makes of them. Which of them are on screen, and in what order, is the
- * pages `chat-list` has read (ADR-0039).
+ * tab makes of them. Which of them are on screen is `chat-previews-list`'s: the
+ * pages it has read and the socket events since (ADR-0043).
  */
 export const useChatActiveStore = defineStore('chat-active', () => {
 	const chatsStore = useChatsStore();
@@ -34,31 +34,18 @@ export const useChatActiveStore = defineStore('chat-active', () => {
 		() => onlyUnread.value && previewsStore.hasUnreadData,
 	);
 
-	const unreadTasks = computed(() =>
-		activeTasks.value.filter((task) =>
-			previewsStore.isUnread(task.thread?.id ?? ''),
-		),
-	);
+	const isUnread = (task: Task) =>
+		previewsStore.isUnread(task.thread?.id ?? '');
 
-	// KNOWN-ISSUE(KI-17, WS-55): no paging on scroll (AC_02.01.02)
-	const activeTaskByThreadId = computed<Map<string, Task>>(
-		() =>
-			new Map(
-				activeTasks.value.map((task) => [
-					task.thread?.id ?? '',
-					task,
-				]),
-			),
-	);
+	const unreadTasks = computed(() => activeTasks.value.filter(isUnread));
 
-	// an internal chat has no task and an offered one is not listed yet, so a
-	// loaded thread of either finds nothing and is not shown
-	const findActiveTask = (threadId: string) =>
-		activeTaskByThreadId.value.get(threadId);
+	const activeThreadIds = computed(() =>
+		activeTasks.value.flatMap((task) => task.thread?.id ?? []),
+	);
 
 	// the server read the unread threads; a chat read since stays out of sight
-	const matchesUnreadFilter = (task: Task) =>
-		!isFilteringUnread.value || isUnread(task);
+	const matchesUnreadFilter = (threadId: string) =>
+		!isFilteringUnread.value || previewsStore.isUnread(threadId);
 
 	// the tab's indicator counts its chats, not what the unread filter leaves
 	const count = computed(() => activeTasks.value.length);
@@ -87,7 +74,7 @@ export const useChatActiveStore = defineStore('chat-active', () => {
 		isFilteringUnread,
 		count,
 		unreadCount,
-		findActiveTask,
+		activeThreadIds,
 		matchesUnreadFilter,
 
 		// actions

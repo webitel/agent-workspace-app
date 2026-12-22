@@ -21,7 +21,7 @@ import {
 
 // Singleton coordinator of the call-center chats: owns the feed of chat tasks
 // from the call-center socket (webitel-sdk `tasks`), not the chat backend's
-// REST threads, which only `fetchChatList` reads, and the window layout.
+// REST threads, which `fetchChatPreviewsList` pages, and the window layout.
 // Per-chat history lives in dynamic chat-session stores; this store never
 // holds it.
 export const useChatsStore = defineStore('chats', () => {

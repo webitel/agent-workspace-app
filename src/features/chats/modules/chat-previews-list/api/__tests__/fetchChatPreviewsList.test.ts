@@ -1,3 +1,4 @@
+import { THREAD_PREVIEW_FIELDS } from '@webitel/chat-web-sdk';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const fetchThreadsMock = vi.fn();
@@ -7,19 +8,18 @@ vi.mock('../../../../api/chatSdk', () => ({
 	},
 }));
 
-import { fetchChatList } from '../fetchChatList';
+import { fetchChatPreviewsList } from '../fetchChatPreviewsList';
 
-describe('fetchChatList', () => {
+describe('fetchChatPreviewsList', () => {
 	beforeEach(() => {
 		fetchThreadsMock.mockReset();
 		fetchThreadsMock.mockResolvedValue({
 			items: [],
-			next: false,
 		});
 	});
 
-	it('reads the newest threads first, leaving snoozed ones to their tab', async () => {
-		await fetchChatList({
+	it('reads the newest call-center threads first, leaving snoozed ones to their tab', async () => {
+		await fetchChatPreviewsList({
 			query: '',
 			onlyUnread: false,
 		});
@@ -27,18 +27,19 @@ describe('fetchChatList', () => {
 		expect(fetchThreadsMock).toHaveBeenCalledWith(
 			expect.objectContaining({
 				sort: '-last_msg_at',
+				queued: true,
 				excludeTags: [
 					'snoozed',
 				],
 				fields: [
-					'id',
+					...THREAD_PREVIEW_FIELDS,
 				],
 			}),
 		);
 	});
 
 	it('sends no search, unread filter or cursor when there are none', async () => {
-		await fetchChatList({
+		await fetchChatPreviewsList({
 			query: '',
 			onlyUnread: false,
 		});
@@ -52,7 +53,7 @@ describe('fetchChatList', () => {
 	});
 
 	it('searches by the query and asks for unread threads only when filtered', async () => {
-		await fetchChatList({
+		await fetchChatPreviewsList({
 			query: 'jane',
 			onlyUnread: true,
 		});
@@ -66,7 +67,7 @@ describe('fetchChatList', () => {
 	});
 
 	it('starts from the cursor the server gave', async () => {
-		await fetchChatList({
+		await fetchChatPreviewsList({
 			query: '',
 			onlyUnread: false,
 			cursor: {
@@ -83,31 +84,27 @@ describe('fetchChatList', () => {
 		);
 	});
 
-	// the row's unread count is the previews', not the page's
-	it('returns only the ids of the threads', async () => {
+	it('returns the threads as the server gave them, for the previews to hold', async () => {
+		const threads = [
+			{
+				id: 't1',
+				unreadCount: 3,
+			},
+			{
+				id: 't2',
+			},
+		];
 		fetchThreadsMock.mockResolvedValue({
-			items: [
-				{
-					id: 't1',
-					unreadCount: 3,
-				},
-				{
-					id: 't2',
-				},
-			],
-			next: false,
+			items: threads,
 		});
 
 		await expect(
-			fetchChatList({
+			fetchChatPreviewsList({
 				query: '',
 				onlyUnread: false,
 			}),
 		).resolves.toEqual({
-			threadIds: [
-				't1',
-				't2',
-			],
+			threads,
 			nextCursor: undefined,
 		});
 	});
@@ -115,14 +112,13 @@ describe('fetchChatList', () => {
 	it('gives the next cursor while there is a next page', async () => {
 		fetchThreadsMock.mockResolvedValue({
 			items: [],
-			next: true,
 			nextCursor: {
 				id: 't2',
 				value: '1700000000',
 			},
 		});
 
-		const { nextCursor } = await fetchChatList({
+		const { nextCursor } = await fetchChatPreviewsList({
 			query: '',
 			onlyUnread: false,
 		});
@@ -131,24 +127,5 @@ describe('fetchChatList', () => {
 			id: 't2',
 			value: '1700000000',
 		});
-	});
-
-	// the cursor may still come with the last page; it must not read as "more"
-	it('gives no cursor on the last page', async () => {
-		fetchThreadsMock.mockResolvedValue({
-			items: [],
-			next: false,
-			nextCursor: {
-				id: 't2',
-				value: '1700000000',
-			},
-		});
-
-		const { nextCursor } = await fetchChatList({
-			query: '',
-			onlyUnread: false,
-		});
-
-		expect(nextCursor).toBeUndefined();
 	});
 });

@@ -4,20 +4,19 @@ Date: 2026-10-29
 
 ## Коротко
 
-- Рядки списку чатів — це задачі агента зі стрічки call-center, а не треди з чат-бекенду. Тому внутрішніх чатів у списку немає.
-- Пошук іде по задачах на клієнті. Пагінації немає: стрічка приходить цілою.
+- Вкладка Snoozed це задачі агента зі стрічки call-center, а не треди з чат-бекенду: без пагінації, пошук на клієнті.
+- Вкладку Active замінив ADR-0043: її список віддає сервер.
 - Кількість непрочитаних беремо з бекенду (ADR-0038). Лічильники вкладок точні.
-- Відкрите: KI-17 (специфікація просить пагінацію під час прокрутки).
 
 ## Status
 
 Accepted. Implemented by [WS-55](https://webitel.atlassian.net/browse/WS-55); the
-backend side is [WS-54](https://webitel.atlassian.net/browse/WS-54). Its decision
-that the list is searched on the client with no paging, and its rejection of rows
-from `GET /v1/threads`, are superseded for the Active tab by
-[ADR-0039](0039-chat-list-pages-threads-by-cursor.md); the rest stands. Builds on
+backend side is [WS-54](https://webitel.atlassian.net/browse/WS-54). Superseded for
+the Active tab by [ADR-0043](0043-chat-list-pages-threads-by-cursor.md), whose list
+is the threads the server returned. What stands: the Snoozed tab, the unread count
+and the tab indicators. Builds on
 [ADR-0008](0008-snoozed-chats-split-the-task-feed.md), which it leaves standing.
-How a row's last message and unread count are read is
+How what an item shows is read is
 [ADR-0038](0038-chat-list-rows-from-sdk-thread-previews.md).
 
 ## Context
@@ -82,8 +81,3 @@ whatever the search or the filter leaves showing.
 - The list reads every chat the agent has, as soon as it is listed (ADR-0038). A
   call-center agent holds a bounded number of chats, which is why this is
   accepted.
-
-## Known gaps
-
-Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-17
-(no paging on scroll, though AC_02.01.02 asks for it).

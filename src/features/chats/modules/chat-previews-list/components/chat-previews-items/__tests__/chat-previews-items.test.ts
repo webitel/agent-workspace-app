@@ -3,27 +3,25 @@ import { WtIntersectionObserver } from '@webitel/ui-sdk/components';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick, reactive } from 'vue';
 
-import { ChatListTab } from '../../../enums/ChatListTab.enum';
+import { ChatPreviewsListTab } from '../../../enums/ChatPreviewsListTab.enum';
 
-const chatListStore = reactive({
-	currentTab: ChatListTab.Active as ChatListTab,
-	currentTasks: [] as {
-		id: number;
-	}[],
-	threadIds: [] as string[],
+const chatPreviewsListStore = reactive({
+	currentTab: ChatPreviewsListTab.Active as ChatPreviewsListTab,
+	currentThreadIds: [] as string[],
+	loadedPageCount: 0,
 	hasMore: false,
 	isLoadingMore: false,
 	loadMore: vi.fn(),
 });
-vi.mock('../../../store/chat-list', () => ({
-	useChatListStore: () => chatListStore,
+vi.mock('../../../store/chat-previews-list', () => ({
+	useChatPreviewsListStore: () => chatPreviewsListStore,
 }));
 
-import ChatPreview from '../../chat-preview/chat-preview.vue';
-import ChatListItems from '../chat-list-items.vue';
+import ChatPreview from '../../../modules/previews/components/chat-preview/chat-preview.vue';
+import ChatPreviewsItems from '../chat-previews-items.vue';
 
 const mountItems = () =>
-	mount(ChatListItems, {
+	mount(ChatPreviewsItems, {
 		global: {
 			stubs: {
 				ChatPreview: true,
@@ -35,35 +33,27 @@ const mountItems = () =>
 const findObserver = (wrapper: ReturnType<typeof mountItems>) =>
 	wrapper.findComponent(WtIntersectionObserver);
 
-describe('chat-list-items', () => {
+describe('chat-previews-items', () => {
 	beforeEach(() => {
-		chatListStore.currentTab = ChatListTab.Active;
-		chatListStore.currentTasks = [];
-		chatListStore.threadIds = [];
-		chatListStore.hasMore = false;
-		chatListStore.isLoadingMore = false;
-		chatListStore.loadMore.mockClear();
+		chatPreviewsListStore.currentTab = ChatPreviewsListTab.Active;
+		chatPreviewsListStore.currentThreadIds = [];
+		chatPreviewsListStore.loadedPageCount = 0;
+		chatPreviewsListStore.hasMore = false;
+		chatPreviewsListStore.isLoadingMore = false;
+		chatPreviewsListStore.loadMore.mockClear();
 	});
 
-	it('shows a row for each chat of the tab', () => {
-		chatListStore.currentTasks = [
-			{
-				id: 1,
-			},
-			{
-				id: 2,
-			},
+	it('shows an item for each chat of the tab', () => {
+		chatPreviewsListStore.currentThreadIds = [
+			't1',
+			't2',
 		];
 
 		const previews = mountItems().findAllComponents(ChatPreview);
 
-		expect(previews.map((preview) => preview.props('task'))).toEqual([
-			{
-				id: 1,
-			},
-			{
-				id: 2,
-			},
+		expect(previews.map((preview) => preview.props('threadId'))).toEqual([
+			't1',
+			't2',
 		]);
 	});
 
@@ -72,11 +62,11 @@ describe('chat-list-items', () => {
 
 		findObserver(wrapper).vm.$emit('next');
 
-		expect(chatListStore.loadMore).toHaveBeenCalled();
+		expect(chatPreviewsListStore.loadMore).toHaveBeenCalled();
 	});
 
 	it('asks for more while there is more and none is loading', () => {
-		chatListStore.hasMore = true;
+		chatPreviewsListStore.hasMore = true;
 
 		const observer = findObserver(mountItems());
 
@@ -85,8 +75,8 @@ describe('chat-list-items', () => {
 	});
 
 	it('asks for no more while the next page is loading', () => {
-		chatListStore.hasMore = true;
-		chatListStore.isLoadingMore = true;
+		chatPreviewsListStore.hasMore = true;
+		chatPreviewsListStore.isLoadingMore = true;
 
 		const observer = findObserver(mountItems());
 
@@ -100,7 +90,7 @@ describe('chat-list-items', () => {
 
 	// the Snoozed tab is every snoozed chat at once, it has no pages
 	it('loads no pages on the Snoozed tab', () => {
-		chatListStore.currentTab = ChatListTab.Snoozed;
+		chatPreviewsListStore.currentTab = ChatPreviewsListTab.Snoozed;
 
 		expect(findObserver(mountItems()).exists()).toBe(false);
 	});
@@ -109,14 +99,11 @@ describe('chat-list-items', () => {
 	// would ask no more
 	it('watches the end of the list anew for each loaded page', async () => {
 		const wrapper = mountItems();
-		const before = findObserver(wrapper).vm;
+		const before = findObserver(wrapper).vm.$.uid;
 
-		chatListStore.threadIds = [
-			't1',
-			't2',
-		];
+		chatPreviewsListStore.loadedPageCount = 1;
 		await nextTick();
 
-		expect(findObserver(wrapper).vm).not.toBe(before);
+		expect(findObserver(wrapper).vm.$.uid).not.toBe(before);
 	});
 });

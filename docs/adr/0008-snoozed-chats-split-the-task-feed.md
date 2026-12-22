@@ -4,16 +4,19 @@ Date: 2026-10-22
 
 ## Коротко
 
-- Вкладки Active і Snoozed беруть рядки зі стрічки задач. Їх ділить набір id відкладених (Snoozed) тредів.
+- Набір id відкладених (Snoozed) тредів ділить задачі агента між вкладками Active і Snoozed. Які з активних чатів показано, вирішує сервер (ADR-0043).
 - Набір читаємо з `GET /v1/threads?tags=snoozed` на старті та після перепідключення сокета. Між читаннями його оновлює `threadTagsChangedEvent`.
 - Власний Snooze агента додає id одразу і забирає його, якщо запит не вдався.
-- Вкладки не будуємо з тредів: для кожного рядка-треду знову довелося б шукати задачу, а дві вкладки гортали б, шукали й оновлювалися б по-різному.
+- Вкладку Snoozed не будуємо з тредів: відкладених чатів мало, і їхні задачі вже є на клієнті.
 - Відкладений тред без задачі ніде не показуємо.
 
 ## Status
 
 Accepted. Implemented in [WS-57](https://webitel.atlassian.net/browse/WS-57);
-the backend side is [WS-56](https://webitel.atlassian.net/browse/WS-56).
+the backend side is [WS-56](https://webitel.atlassian.net/browse/WS-56). The Active
+tab's list is the server's since
+[ADR-0043](0043-chat-list-pages-threads-by-cursor.md); the split below still says
+which chats are active: for the tab's count, and for adding or removing one.
 
 ## Context
 
@@ -57,7 +60,7 @@ means not on the chat list, whatever the tag says.
 
 - The `tags` diff in `POST /v1/updates` is not used; the reseed after a reconnect
   covers the same gap.
-- Paging on scroll exists only inside the id read. Both tabs show every listed
-  chat (ADR-0011).
+- The Snoozed tab shows every snoozed chat; for it, paging exists only inside
+  the id read. The Active tab is paged on scroll (ADR-0043).
 - The `tags` / `fields` search params, `snooze` and the tags-changed socket
   event come from `@webitel/chat-web-sdk`.
