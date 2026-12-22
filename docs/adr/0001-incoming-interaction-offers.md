@@ -174,9 +174,12 @@ more; the toggle stops its click, so expanding the list does not open the chat
 and no divider (AC_06.01.06).
 
 **The gateway is read from the raw distribute event.** The call-center payload
-carries it as `distribute.communication.thread.channel.name`. The SDK keeps that
-event on the `Task` but does not type the channel, so `resolveSource` reads it
-through a cast. With no name the Channel line stays absent.
+carries it as `distribute.communication.thread.channel`, with its name and its
+type in short form (`telegram_bot`). The SDK keeps that event on the `Task` but
+does not type the channel, so `resolveSource` reads it through a cast. The
+Channel line shows the name, after the channel's logo picked by its type
+(`ChatChannelIcon`, as ADR-0036 draws it); a type with no logo, or none, gets the
+generic chat icon. With no name the Channel line stays absent.
 
 **A chat's name is the thread's subject first.** `thread.subject` is the
 client's name as the chat backend knows it. `distribute.member_name`
@@ -289,7 +292,7 @@ the same merge.
 ## Known gaps
 
 Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-3
-(the `+N` count), KI-4 (a chat's Channel line), KI-5 (the accept timeout by
+(the `+N` count), KI-5 (the accept timeout by
 channel), KI-6 (Accept on a call navigates), KI-7 (every variable reaches the
 card), KI-8 (a chat card's name), KI-9 (the untyped thread `channel`) and KI-10
 (the notifications corner). Ours to fix, in [TECH_DEBT.md](../../TECH_DEBT.md):

@@ -41,9 +41,10 @@ What the spec asks for and what the data and the design give differ in places:
 
 The thread read over REST carries `channel`, with the type as an enum
 (`THREAD_CHANNEL_TYPE_WHATSAPP`), and its members with their contacts. The
-thread preview the call-center pushes with the task has neither: on test it has
-no `channel`, and its members are bare (`iss`, `name`, `sub`, `type`), without
-a contact's username or phone.
+thread preview the call-center pushes with the task has neither in full: its
+`channel` has the name and the type in short form (`telegram_bot`) but no
+address, and its members are bare (`iss`, `name`, `sub`, `type`), without a
+contact's username or phone.
 
 ## Decision
 
