@@ -2,6 +2,12 @@
 
 Date: 2026-11-18
 
+## Коротко
+
+- Цей ADR замінено на ADR-0031. Тут лише історія: нова типографіка Work Sans перевизначала класи `typo-*` стайлгайду локально, за назвою.
+- Для кирилиці запасним шрифтом був Montserrat: у Work Sans кирилиці немає.
+- Відкрите (веде ADR-0031): KI-61, KI-63.
+
 ## Status
 
 Superseded by [ADR-0031](0031-app-typography-classes-are-ws-typo.md): the app's

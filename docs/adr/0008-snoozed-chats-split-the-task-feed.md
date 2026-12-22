@@ -2,6 +2,13 @@
 
 Date: 2026-10-22
 
+## Коротко
+
+- Вкладки Active і Snoozed беруть рядки зі стрічки задач. Їх ділить набір id відкладених (Snoozed) тредів.
+- Набір читаємо з `GET /v1/threads?tags=snoozed` на старті та після перепідключення сокета. Між читаннями його оновлює `threadTagsChangedEvent`.
+- Власний Snooze агента додає id одразу і забирає його, якщо запит не вдався.
+- Відкладений тред без задачі ніде не показуємо.
+
 ## Status
 
 Accepted. Implemented in [WS-57](https://webitel.atlassian.net/browse/WS-57);

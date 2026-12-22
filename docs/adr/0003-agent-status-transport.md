@@ -2,6 +2,13 @@
 
 Date: 2026-09-21
 
+## Коротко
+
+- Статус агента (Agent status) змінює компонент ui-sdk `wt-cc-agent-status-select`. Він пише статус через REST.
+- Показуємо статус із websocket-сесії. Без підписки `cc_agent_subscribe_status` статус застигає.
+- UI не змінює статус наперед. Новий статус з'являється, коли сервер надішле кадр `agent_status`.
+- Відкрите: KI-11.
+
 ## Status
 
 Accepted. Implemented alongside

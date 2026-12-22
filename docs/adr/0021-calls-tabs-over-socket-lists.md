@@ -2,6 +2,13 @@
 
 Date: 2026-11-13
 
+## Коротко
+
+- Вкладки Offline і Self-assigned — табличні стори ui-datalist над списками із сокета. REST для них немає.
+- Offline читаємо через адаптер, сторінка за сторінкою, лише на дію агента. Таймером не опитуємо.
+- Self-assigned тримає сам масив SDK `agent.waitingListCalls`, не копію. Тому таблиця оновлюється з кожною подією сокета.
+- Копія або map над `dataList` для Self-assigned тихо заморозить таблицю. Відкрите: KI-60 (список Offline застаріває).
+
 ## Status
 
 Accepted. Implemented in

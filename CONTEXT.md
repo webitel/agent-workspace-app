@@ -13,6 +13,11 @@ and should not be carried over wholesale.
 `docs/adr/` — read the ones touching the area you are about to work in. What
 is still open around them is in `KNOWN_ISSUES.md` (blocked outside this repo)
 and `TECH_DEBT.md` (ours to fix).
+
+Each ADR opens with `## Коротко`: a short summary in Ukrainian, with less
+detail, for a quick read. The English text below it is the record. A change
+that rewrites an ADR rewrites its summary too.
+
 - [ADR-0001](docs/adr/0001-incoming-interaction-offers.md) — incoming call and
   chat offers: the notifications module boundary, the channel-neutral
   `OfferCardContent` contract, offers derived from the SDK feeds and reconciled
