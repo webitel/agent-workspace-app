@@ -1,4 +1,4 @@
-import { computed, nextTick, type Ref, ref } from 'vue';
+import { computed, nextTick, type Ref, ref, watch } from 'vue';
 
 import { fillQuickReplyVariables } from '../scripts/fillQuickReplyVariables';
 import { toQuickReplySearch } from '../scripts/toQuickReplySearch';
@@ -10,7 +10,8 @@ import { toQuickReplySearch } from '../scripts/toQuickReplySearch';
  *
  * As in cc-workspaces, the composer's field is the search while the list is
  * open: the draft is remembered on opening, and what is typed after it is the
- * search. Closing without a pick leaves the field as it reads.
+ * search. Emptying the field drops the remembered draft. Closing without a pick
+ * leaves the field as it reads.
  */
 export function useQuickReplies({
 	draft,
@@ -29,6 +30,23 @@ export function useQuickReplies({
 
 	const search = computed(() =>
 		isOpen.value ? toQuickReplySearch(draft.value, draftOnOpen.value) : '',
+	);
+
+	/**
+	 * @author Polina Sukhorukova
+	 * A field emptied while the list is open, by Alt+D or by hand, takes the
+	 * remembered draft with it, or a pick would bring the erased text back. Sync,
+	 * so that text typed right after cannot hide that the field was empty
+	 * [WS-164](https://webitel.atlassian.net/browse/WS-164) [NWS][FE] Додати Hotkey у Новий воркспейс
+	 */
+	watch(
+		draft,
+		(value) => {
+			if (isOpen.value && !value) draftOnOpen.value = '';
+		},
+		{
+			flush: 'sync',
+		},
 	);
 
 	function open(focus?: () => void) {
@@ -67,6 +85,25 @@ export function useQuickReplies({
 		void nextTick(() => focusComposer?.());
 	}
 
+	/**
+	 * @author Polina Sukhorukova
+	 * "/" typed into an empty field opens the list, as the button does, and is not
+	 * kept: the search starts empty. Anywhere else, pasted with more text or typed
+	 * while the list is open, it is an ordinary character. Called with each change
+	 * of the draft; says whether it opened the list
+	 * [WS-164](https://webitel.atlassian.net/browse/WS-164) [NWS][FE] Додати Hotkey у Новий воркспейс
+	 */
+	function openOnSlash(
+		value: string,
+		previous: string,
+		focus?: () => void,
+	): boolean {
+		if (isOpen.value || previous !== '' || value !== '/') return false;
+		draft.value = '';
+		open(focus);
+		return true;
+	}
+
 	/** Drops the list without touching focus, e.g. when the chat changes. */
 	function reset() {
 		isOpen.value = false;
@@ -80,6 +117,7 @@ export function useQuickReplies({
 		close,
 		toggle,
 		pick,
+		openOnSlash,
 		reset,
 	};
 }
