@@ -190,10 +190,18 @@ function focusComposer() {
 	threadView.value?.focus();
 }
 
-watch(draft, (value, previous) => {
-	if (!historyEl.value?.isConnected) findHistory();
-	quickReplies.openOnSlash(value, previous, focusComposer);
-});
+// After the render: PrimeVue's textarea keeps its own copy of the value, so a
+// "/" taken back before the field was given it would stay in the field.
+watch(
+	draft,
+	(value, previous) => {
+		if (!historyEl.value?.isConnected) findHistory();
+		quickReplies.openOnSlash(value, previous, focusComposer);
+	},
+	{
+		flush: 'post',
+	},
+);
 
 /**
  * @author Polina Sukhorukova

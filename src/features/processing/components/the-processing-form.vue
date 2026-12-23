@@ -32,8 +32,8 @@
 
 		<template #actions>
 			<wt-button
-				v-for="(action, index) in processing.formActions"
-				:ref="(button) => setActionButton(index, button)"
+				v-for="action in processing.formActions"
+				:ref="(button) => setActionButton({ actionId: action.id, button })"
 				:key="action.id"
 				:color="action.view.color"
 				:disabled="processing.isSubmitting"
@@ -122,15 +122,22 @@ watch(
 	},
 );
 
-// by place, which a v-for template ref array does not promise to keep
-const actionButtons: (HTMLElement | undefined)[] = [];
+// By action, not by place: when a button goes, Vue clears its ref after setting
+// those of the buttons that moved up, and would wipe the one now in its place.
+const actionButtons = new Map<string, HTMLElement>();
 
-function setActionButton(
-	index: number,
-	button: Element | ComponentPublicInstance | null,
-) {
-	actionButtons[index] =
-		button && '$el' in button ? (button.$el as HTMLElement) : undefined;
+function setActionButton({
+	actionId,
+	button,
+}: {
+	actionId: string;
+	button: Element | ComponentPublicInstance | null;
+}) {
+	if (button && '$el' in button) {
+		actionButtons.set(actionId, button.$el as HTMLElement);
+	} else {
+		actionButtons.delete(actionId);
+	}
 }
 
 /**
@@ -144,14 +151,14 @@ function setActionButton(
  * take focus without showing it, and the agent could not see what Enter presses
  * [WS-164](https://webitel.atlassian.net/browse/WS-164) [NWS][FE] Додати Hotkey у Новий воркспейс
  */
-FOCUS_FORM_ACTIONS.forEach((action, index) => {
-	useHotkey(action, () => {
-		const button = actionButtons[index];
-		if (button?.isConnected) {
-			button.focus({
-				focusVisible: true,
-			});
-		}
+FOCUS_FORM_ACTIONS.forEach((hotkeyAction, index) => {
+	useHotkey(hotkeyAction, () => {
+		const formAction = processing.value.formActions[index];
+		if (!formAction) return;
+
+		actionButtons.get(formAction.id)?.focus({
+			focusVisible: true,
+		});
 	});
 });
 </script>

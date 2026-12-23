@@ -114,6 +114,19 @@ describe('useQuickReplies', () => {
 		expect(focus).not.toHaveBeenCalled();
 	});
 
+	it('does not bring back with a pick the text erased while open', () => {
+		const { draft, focus, quickReplies } = setup('Добрий день');
+		quickReplies.open(focus);
+
+		draft.value = '';
+		expect(quickReplies.isOpen.value).toBe(true);
+		draft.value = 'дяк';
+		expect(quickReplies.search.value).toBe('дяк');
+
+		quickReplies.pick('Дякую');
+		expect(draft.value).toBe('Дякую');
+	});
+
 	describe('"/" in an empty field (WS-164)', () => {
 		it('opens the list and drops the "/", so the search starts empty', () => {
 			const { draft, focus, onOpen, quickReplies } = setup();

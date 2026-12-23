@@ -1,4 +1,4 @@
-import { computed, nextTick, type Ref, ref } from 'vue';
+import { computed, nextTick, type Ref, ref, watch } from 'vue';
 
 import { fillQuickReplyVariables } from '../scripts/fillQuickReplyVariables';
 import { toQuickReplySearch } from '../scripts/toQuickReplySearch';
@@ -10,7 +10,8 @@ import { toQuickReplySearch } from '../scripts/toQuickReplySearch';
  *
  * As in cc-workspaces, the composer's field is the search while the list is
  * open: the draft is remembered on opening, and what is typed after it is the
- * search. Closing without a pick leaves the field as it reads.
+ * search. Emptying the field drops the remembered draft. Closing without a pick
+ * leaves the field as it reads.
  */
 export function useQuickReplies({
 	draft,
@@ -29,6 +30,23 @@ export function useQuickReplies({
 
 	const search = computed(() =>
 		isOpen.value ? toQuickReplySearch(draft.value, draftOnOpen.value) : '',
+	);
+
+	/**
+	 * @author Polina Sukhorukova
+	 * A field emptied while the list is open, by Alt+D or by hand, takes the
+	 * remembered draft with it, or a pick would bring the erased text back. Sync,
+	 * so that text typed right after cannot hide that the field was empty
+	 * [WS-164](https://webitel.atlassian.net/browse/WS-164) [NWS][FE] Додати Hotkey у Новий воркспейс
+	 */
+	watch(
+		draft,
+		(value) => {
+			if (isOpen.value && !value) draftOnOpen.value = '';
+		},
+		{
+			flush: 'sync',
+		},
 	);
 
 	function open(focus?: () => void) {

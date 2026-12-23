@@ -447,6 +447,21 @@ describe('the-processing-form', () => {
 			expect(task.formAction).not.toHaveBeenCalled();
 		});
 
+		it('follows the buttons when the next form has fewer of them', async () => {
+			const { wrapper, task } = mountAttached();
+
+			task.form = {
+				...task.form,
+				actions: task.form.actions.filter(({ id }) => id === 'cancel'),
+			};
+			await nextTick();
+			pressAlt('Digit1');
+
+			const [cancel] = wrapper.findAll('.wt-button-stub');
+			expect(cancel.text()).toBe('Cancel');
+			expect(document.activeElement).toBe(cancel.element);
+		});
+
 		it('asks for the focus ring, which a key pressed with Alt does not bring by itself', () => {
 			const { wrapper } = mountAttached();
 			const [ok] = wrapper.findAll('.wt-button-stub');

@@ -383,7 +383,8 @@ describe('the-chat-thread', () => {
 
 	describe('Alt+D and "/" in the composer (WS-164)', () => {
 		// a ChatThread with a field bound to the draft and the focus methods it
-		// exposes, as the real one does
+		// exposes, as the real one does. The field keeps its own copy of the value and
+		// takes the draft only when it changes, like PrimeVue's textarea under it
 		const ComposerChatThreadStub = {
 			name: 'ChatThread',
 			props: [
@@ -400,8 +401,35 @@ describe('the-chat-thread', () => {
 				'update:draft',
 			],
 			template:
-				'<div><div class="chat-thread__history" /><textarea ref="field" :value="draft" @input="$emit(\x27update:draft\x27, $event.target.value)" /></div>',
+				'<div><div class="chat-thread__history" /><textarea ref="field" :value="ownValue" @input="handleInput($event.target.value)" /><slot name="actions" :focus="focus" :disabled="false" /></div>',
+			data(this: {
+				draft: string;
+			}) {
+				return {
+					ownValue: this.draft,
+				};
+			},
+			watch: {
+				draft(
+					this: {
+						ownValue: string;
+					},
+					value: string,
+				) {
+					this.ownValue = value;
+				},
+			},
 			methods: {
+				handleInput(
+					this: {
+						ownValue: string;
+						$emit: (event: string, value: string) => void;
+					},
+					value: string,
+				) {
+					this.ownValue = value;
+					this.$emit('update:draft', value);
+				},
 				focus(this: {
 					$refs: {
 						field: HTMLTextAreaElement;
@@ -435,6 +463,7 @@ describe('the-chat-thread', () => {
 					],
 					stubs: {
 						ChatThread: ComposerChatThreadStub,
+						QuickRepliesButton: QuickRepliesButtonStub,
 						ChatSnoozeButton: ChatSnoozeButtonStub,
 						QuickRepliesPanel: QuickRepliesPanelStub,
 					},
@@ -470,6 +499,20 @@ describe('the-chat-thread', () => {
 			expect((field.element as HTMLTextAreaElement).value).toBe('');
 		});
 
+		it('does not bring the text cleared by Alt+D back with a picked reply', async () => {
+			const field = await mountComposer();
+			await field.setValue('Добрий день');
+			await wrapper?.find('.quick-replies-button-stub').trigger('click');
+			(field.element as HTMLTextAreaElement).focus();
+
+			pressAltD();
+			await nextTick();
+			quickRepliesPanel()?.vm.$emit('pick', 'Дякую');
+			await nextTick();
+
+			expect((field.element as HTMLTextAreaElement).value).toBe('Дякую');
+		});
+
 		it('leaves the draft and the key alone on Alt+D with focus elsewhere', async () => {
 			const field = await mountComposer();
 			await field.setValue('Добрий день');
@@ -496,6 +539,8 @@ describe('the-chat-thread', () => {
 			await field.setValue('/');
 
 			expect(quickRepliesPanel()?.exists()).toBe(true);
+			// the field re-renders once more, after the "/" is taken back
+			await nextTick();
 			expect((field.element as HTMLTextAreaElement).value).toBe('');
 		});
 
