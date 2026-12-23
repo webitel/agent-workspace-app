@@ -7,7 +7,7 @@ Date: 2026-12-04
 - Гарячі клавіші (Hotkey) беруть компоненти на екрані через `useHotkey(action, handler)`, а не стори.
 - Гаряча клавіша — Alt (Option на macOS) плюс одна клавіша. Клавішу розпізнаємо за фізичним положенням (`KeyboardEvent.code`), а не за символом. Слухач один: на `window`, у фазі capture.
 - Натискання отримує один підписник: останній звичайний, інакше останній fallback. Fallback — завжди змонтований компонент (док задач, найстаріша картка офера).
-- Підписник, який зараз нічого не може зробити, лишається підписаним і нічого не робить. Натискання не переходить до наступного.
+- Підписник, який зараз нічого не може зробити, лишається підписаним і нічого не робить. Натискання не переходить до наступного. Підписник може й відмовитися від натискання (повернути `false`), тоді воно лишається браузеру.
 
 ## Status
 
@@ -20,9 +20,8 @@ the new workspace, spec "[NWS] Hotkey"). Builds on the design note on
 Most hotkeys stand in for a button, and what that button acts on depends on
 what the agent has open: Alt+E ends the chat in the central area, or hangs up
 the call in the Call window, or, with neither open, the call in the task dock.
-The others act on what is on screen as well: the chat's draft, a processing
-form's buttons. Only the
-component showing that thing knows it; a store asked "what is current" would
+The others act on what is on screen as well: the chat's draft, the buttons of a
+processing form or Reporting. Only the component showing that thing knows it; a store asked "what is current" would
 have to rebuild it from the route, the task dock and the call list.
 
 `cc-workspaces` subscribes components to an action through a module of its own,

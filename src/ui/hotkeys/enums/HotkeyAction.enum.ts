@@ -14,7 +14,7 @@ export const HotkeyAction = {
 	ToggleHold: 'toggleHold',
 	ToggleTransfer: 'toggleTransfer',
 	ClearDraft: 'clearDraft',
-	// the processing form's action buttons, by their place: one action per key
+	// the action buttons of the processing form or Reporting, by their place: one action per key
 	FocusFormAction1: 'focusFormAction1',
 	FocusFormAction2: 'focusFormAction2',
 	FocusFormAction3: 'focusFormAction3',

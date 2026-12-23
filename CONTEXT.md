@@ -585,11 +585,11 @@ schema's name, which the panel never shows in a contact's place.
 
 **Hotkey** — an Alt key combination (Option on macOS) that acts on what is on
 screen without the agent reaching for the mouse: it does what a button there
-does, clears the chat's draft, or puts focus on a processing form's button for
-Enter to press. It works whatever has focus, except clearing the draft, which
-happens only in the draft's own field and otherwise leaves the key to the
-browser. Enter, Shift+Enter and "/" are not hotkeys:
-they belong to the field they are typed in (ADR-0033).
+does, clears the chat's draft, or puts focus on a button of the processing form
+or **Reporting** for Enter to press. It works whatever has focus, except
+clearing the draft, which happens only in the draft's own field and otherwise
+leaves the key to the browser. Enter, Shift+Enter and "/" are not hotkeys: they
+belong to the field they are typed in (ADR-0033).
 
 **Hotkey target** — the interaction a hotkey acts on, which the spec calls
 "активна взаємодія". It is not an **Active call**: it can be a chat, an
@@ -600,8 +600,8 @@ transferring only; otherwise the live call, or the only call on hold (with
 several on hold and none live, there is none). An Offer's window is
 declined rather than ended. A hotkey whose target cannot do it at that moment
 (a call already hung up, a closed chat) does nothing. Clearing the draft and
-focusing a processing form's button act on the chat or form on screen, not on
-an interaction, and have no Hotkey target.
+focusing a button of the processing form or Reporting act on the chat or form on
+screen, not on an interaction, and have no Hotkey target.
 
 ## Conventions
 

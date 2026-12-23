@@ -1,6 +1,6 @@
 import { createTestingPinia } from '@pinia/testing';
-import { flushPromises, mount } from '@vue/test-utils';
-import { describe, expect, it, vi } from 'vitest';
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { reactive } from 'vue';
 import type { Task } from 'webitel-sdk';
 
@@ -56,6 +56,9 @@ vi.mock('../fields/processing-form-datetimepicker.vue', () => ({
 
 import TheReporting from '../the-reporting.vue';
 
+// a report left mounted would stay subscribed to the hotkeys of the next test
+enableAutoUnmount(afterEach);
+
 let nextId = 1;
 
 function makeTask({ isMember = true } = {}) {
@@ -76,6 +79,7 @@ const mountReporting = (task: ReturnType<typeof makeTask>) =>
 		props: {
 			task: task as unknown as Task,
 		},
+		attachTo: document.body,
 		global: {
 			plugins: [
 				createTestingPinia({
@@ -143,5 +147,26 @@ describe('the-reporting', () => {
 			description: '',
 		});
 		expect(wrapper.find('.wt-button-stub').text()).toBe('reusable.edit');
+	});
+
+	it('puts focus on the send button on Alt+1, without sending (WS-164)', () => {
+		const task = makeTask();
+		const wrapper = mountReporting(task);
+		const button = wrapper.find('.wt-button-stub').element as HTMLElement;
+		const focus = vi.spyOn(button, 'focus');
+
+		document.body.dispatchEvent(
+			new KeyboardEvent('keydown', {
+				code: 'Digit1',
+				altKey: true,
+				cancelable: true,
+			}),
+		);
+
+		expect(document.activeElement).toBe(button);
+		expect(focus).toHaveBeenCalledWith({
+			focusVisible: true,
+		});
+		expect(task.reporting).not.toHaveBeenCalled();
 	});
 });
