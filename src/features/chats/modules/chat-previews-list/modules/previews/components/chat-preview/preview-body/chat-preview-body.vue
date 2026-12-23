@@ -3,7 +3,8 @@
         <!-- the client's own avatar, or the standard one for the agent -->
         <wt-avatar
             v-if="sender"
-            size="xs"
+            :size="ComponentSize.XXS"
+            :src="sender === 'agent' ? unknownContactAvatar : undefined"
             :username="sender === 'client' ? name : undefined"
         />
         <last-message-text
@@ -16,7 +17,9 @@
 
 <script lang="ts" setup>
 import { WtAvatar } from '@webitel/ui-sdk/components';
+import { ComponentSize } from '@webitel/ui-sdk/enums';
 
+import unknownContactAvatar from '../../../../../../../../../app/assets/ws-unknown-contact-avatar.svg';
 import LastMessageText from '../../../../../../../components/last-message-text/last-message-text.vue';
 import type { LastMessageSender } from '../../../types/ChatPreview.types';
 
