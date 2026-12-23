@@ -29,7 +29,6 @@ export default {
 					chat: 'Incoming Chat Request',
 				},
 				channel: 'Channel',
-				timeToAccept: 'Waiting time',
 				accept: 'Accept',
 				decline: 'Decline',
 			},

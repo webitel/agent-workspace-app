@@ -51,13 +51,14 @@ AC_06.01.02 for the same Accept rule. The spec is not in the repo, so which
 number is right is not checked. **Resolved when:** the BA confirms the numbers,
 and the ADR, the code and KI-6 cite them.
 
-### KI-70: the offer card labels the accept countdown "Waiting time"
+### KI-70: the offer card labels the accept countdown "Wait time"
 
 Product, [WS-224] (AC_14.01.01, AC_14.01.04, AC_06.01.05) · `offer-time-to-accept.vue` (the label) · [ADR-0001]\
 DES-727 and AC_14.01.01 say "Waiting time"; AC_14.01.04 (calls) and AC_06.01.05
-(chats) say "Time to accept". The card follows the design, while its value counts down the agent's accept
-timeout, not the client's wait. **Resolved when:** the BA settles one label, and
-the spec, the design and the locales agree.
+(chats) say "Time to accept". The card shows the app's one wording, "Wait time"
+([ADR-0030]), while its value counts down the agent's accept timeout, not the
+client's wait. **Resolved when:** the BA settles one label, and the spec, the
+design and the locales agree.
 
 ### KI-7: every variable reaches the offer card
 

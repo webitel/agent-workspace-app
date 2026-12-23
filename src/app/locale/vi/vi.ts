@@ -29,7 +29,6 @@ export default {
 					chat: 'Yêu cầu trò chuyện đến',
 				},
 				channel: 'Kênh',
-				timeToAccept: 'Thời gian chờ',
 				accept: 'Chấp nhận',
 				decline: 'Từ chối',
 			},
