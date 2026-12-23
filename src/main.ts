@@ -16,6 +16,7 @@ import {
 	options as WebitelUiOptions,
 } from './app/plugins/webitel/ui-sdk';
 import { initRouter, router } from './app/router';
+import { closeSocketsOnLogout } from './app/scripts/closeSocketsOnLogout';
 import { setTokenFromUrl } from './app/scripts/setTokenFromUrl';
 import { useWorkspaceStore } from './app/stores/workspace';
 import App from './app/the-app.vue';
@@ -57,6 +58,7 @@ const initApp = async () => {
 	try {
 		await initializeConfig();
 		await initializeUserinfo();
+		closeSocketsOnLogout();
 		await initializeWorkspace();
 		createUserAccessControl(useUserinfoStore);
 		await initRouter({
