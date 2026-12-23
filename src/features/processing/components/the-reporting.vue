@@ -52,6 +52,7 @@
 
 		<template #actions>
 			<wt-button
+				ref="send-button"
 				:color="sendButtonColor"
 				:disabled="reporting.isSending"
 				:loading="reporting.isSending"
@@ -66,10 +67,12 @@
 <script setup lang="ts">
 import { WtButton, WtRadio, WtTextarea } from '@webitel/ui-sdk/components';
 import { ButtonColor } from '@webitel/ui-sdk/enums';
-import { computed } from 'vue';
+import { type ComponentPublicInstance, computed, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { Task } from 'webitel-sdk';
 
+import { useHotkey } from '../../../ui/hotkeys/composables/useHotkey';
+import { HotkeyAction } from '../../../ui/hotkeys/enums/HotkeyAction.enum';
 import { useReportingStore } from '../store/reporting';
 import ProcessingFormDatetimepicker from './fields/processing-form-datetimepicker.vue';
 import ProcessingWrapper from './processing-wrapper.vue';
@@ -108,6 +111,21 @@ function onNextDistributeAtChange(value: number | null) {
 	if (value === null) return;
 	reporting.value.nextDistributeAt = value;
 }
+
+const sendButton = useTemplateRef<ComponentPublicInstance>('send-button');
+
+/**
+ * @author Polina Sukhorukova
+ * Alt+1 puts focus on the only button here, and Enter presses it, as on a
+ * processing form: to the agent both are the same Post-processing tab. Why the
+ * focus ring is asked for is in `the-processing-form.vue`
+ * [WS-164](https://webitel.atlassian.net/browse/WS-164) [NWS][FE] Додати Hotkey у Новий воркспейс
+ */
+useHotkey(HotkeyAction.FocusFormAction1, () => {
+	(sendButton.value?.$el as HTMLElement | undefined)?.focus({
+		focusVisible: true,
+	});
+});
 </script>
 
 <style scoped>

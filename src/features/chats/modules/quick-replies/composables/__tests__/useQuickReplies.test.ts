@@ -113,4 +113,77 @@ describe('useQuickReplies', () => {
 		expect(quickReplies.isOpen.value).toBe(false);
 		expect(focus).not.toHaveBeenCalled();
 	});
+
+	it('does not bring back with a pick the text erased while open', () => {
+		const { draft, focus, quickReplies } = setup('Добрий день');
+		quickReplies.open(focus);
+
+		draft.value = '';
+		expect(quickReplies.isOpen.value).toBe(true);
+		draft.value = 'дяк';
+		expect(quickReplies.search.value).toBe('дяк');
+
+		quickReplies.pick('Дякую');
+		expect(draft.value).toBe('Дякую');
+	});
+
+	describe('"/" in an empty field (WS-164)', () => {
+		it('opens the list and drops the "/", so the search starts empty', () => {
+			const { draft, focus, onOpen, quickReplies } = setup();
+			draft.value = '/';
+
+			const opened = quickReplies.openOnSlash('/', '', focus);
+
+			expect(opened).toBe(true);
+			expect(quickReplies.isOpen.value).toBe(true);
+			expect(draft.value).toBe('');
+			expect(quickReplies.search.value).toBe('');
+			expect(focus).toHaveBeenCalledOnce();
+			expect(onOpen).toHaveBeenCalledOnce();
+		});
+
+		it('leaves the field empty when closed without a pick', () => {
+			const { draft, focus, quickReplies } = setup();
+			draft.value = '/';
+			quickReplies.openOnSlash('/', '', focus);
+
+			quickReplies.close();
+
+			expect(draft.value).toBe('');
+		});
+
+		it.each([
+			[
+				'typed after text',
+				'Добрий день/',
+				'Добрий день',
+			],
+			[
+				'pasted with more text',
+				'/дяк',
+				'',
+			],
+			[
+				'typed into a field that was not empty',
+				'/',
+				' ',
+			],
+		])('is an ordinary character %s', (_, value, previous) => {
+			const { draft, quickReplies } = setup(value);
+
+			expect(quickReplies.openOnSlash(value, previous)).toBe(false);
+			expect(quickReplies.isOpen.value).toBe(false);
+			expect(draft.value).toBe(value);
+		});
+
+		it('is part of the search while the list is open', () => {
+			const { draft, focus, quickReplies } = setup();
+			quickReplies.open(focus);
+			draft.value = '/';
+
+			expect(quickReplies.openOnSlash('/', '')).toBe(false);
+			expect(draft.value).toBe('/');
+			expect(quickReplies.search.value).toBe('/');
+		});
+	});
 });

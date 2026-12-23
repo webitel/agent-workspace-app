@@ -124,22 +124,58 @@ describe('toChatOfferContent', () => {
 		expect(content.body).toBeUndefined();
 	});
 
-	it('maps the gateway name from the thread channel', () => {
-		const task = buildTask({
+	const buildChannelTask = (channel: { name?: string; type?: string }) =>
+		buildTask({
 			communication: {
 				thread: {
-					channel: {
-						name: 'illia bot',
-						type: 'portal',
-					},
+					channel,
 				},
 			} as unknown as Task['communication'],
+		});
+
+	// the call-center names the type in short form, as seen on test
+	it("maps the gateway's name and its logo from the thread channel", () => {
+		const task = buildChannelTask({
+			name: 'illia bot',
+			type: 'telegram_bot',
 		});
 
 		expect(toChatOfferContent(task).source).toEqual({
 			label: 'ui.notifications.offer.channel',
 			value: 'illia bot',
+			icon: 'telegram-bot',
 		});
+	});
+
+	// a channel of no known type is still a chat
+	it.each([
+		[
+			'no type',
+			undefined,
+		],
+		[
+			'an unknown type',
+			'carrier_pigeon',
+		],
+		[
+			'a type with no logo',
+			'unspecified',
+		],
+	])('falls back to the chat icon for %s', (_, type) => {
+		const task = buildChannelTask({
+			name: 'illia bot',
+			type,
+		});
+
+		expect(toChatOfferContent(task).source?.icon).toBe('chat');
+	});
+
+	it('shows no gateway line for a channel without a name', () => {
+		const task = buildChannelTask({
+			type: 'telegram_bot',
+		});
+
+		expect(toChatOfferContent(task).source).toBeUndefined();
 	});
 
 	it('exposes the queue the chat came through', () => {

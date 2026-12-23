@@ -49,9 +49,10 @@ What the spec asks for and what the data and the design give differ in places:
 
 The thread read over REST carries `channel`, with the type as an enum
 (`THREAD_CHANNEL_TYPE_WHATSAPP`), and its members with their contacts. The
-thread preview the call-center pushes with the task has neither: on test it has
-no `channel`, and its members are bare (`iss`, `name`, `sub`, `type`), without
-a contact's username or phone.
+thread preview the call-center pushes with the task has neither in full: its
+`channel` has the name and the type in short form (`telegram_bot`) but no
+address, and its members are bare (`iss`, `name`, `sub`, `type`), without a
+contact's username or phone.
 
 ## Decision
 
@@ -87,7 +88,7 @@ accept it. The task's
 **The channel and the client come from the chat session's thread only**
 (ADR-0007), which every chat with a task has, its offer window included. Until
 the session has read it, Channel and From are absent; the task's preview is not
-read, as it has neither.
+read, as it has neither the channel's address nor the client's contact.
 
 **Only a chat with a task has the panel for now.** Closed and internal chats
 will get theirs later; their window shows no toggle meanwhile.

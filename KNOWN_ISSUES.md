@@ -26,14 +26,6 @@ a `+N` chip. Nothing on the call or chat payload carries the count, so
 `additionalContacts` stays absent and the card reads as exactly one match.
 **Resolved when:** the backend sends the count, and both offer mappers fill it.
 
-### KI-4: a chat offer's Channel line is not checked on a live instance
-
-Backend, [WS-35] · `toChatOfferContent.ts` (`resolveSource`) · [ADR-0001]\
-The gateway is read from `distribute.communication.thread.channel.name`. Nobody
-has seen that field on a live instance; if it does not arrive, the Channel line
-stays hidden. **Resolved when:** it is seen on a live chat offer, or the backend
-adds it.
-
 ### KI-5: the accept timeout is assumed to follow the channel
 
 Backend, [WS-32], [WS-19] · `toCallOfferContent.ts`, `toChatOfferContent.ts` (`acceptTimeoutSec`) · [ADR-0001]\
@@ -154,15 +146,6 @@ AC_02.06.02 reads the contact, then the username, then the phone. A row without
 a CRM contact shows the client's messenger name before the username. **Resolved
 when:** the BA confirms the order, and the code or the AC follows.
 
-### KI-1: a system notice as a chat row's last message shows only its time
-
-Front end, [DES-729] (comment 814543); from [WS-218] · `toLastMessage.ts` (chat previews) · [ADR-0038]\
-The previews read `last_msg`, which can be a notice ("Member added") from
-whoever caused it, so the row shows no text for it. Design settled that a row
-never shows a notice and shows the last content message instead, as the old
-workspace did. **Resolved when:** the previews take the thread's
-`last_content_msg`, which the SDK's preview fields do not request yet.
-
 ### KI-2: a read chat is read again after a reload, and the server answers 500
 
 **Bug** · Backend, [WS-218] (comment 813623) · `chat-session.ts` (`load`) · [ADR-0037]\
@@ -204,14 +187,6 @@ returns each membership's start, end and last message, and sorts by them.
 Backend, [WS-96] · `the-chats-page.vue` (the Closed tab), `closedChatsApiModule.ts` · [ADR-0010]\
 `ThreadManagement.SearchLeft` takes no search text, so the tab has no search
 field. **Resolved when:** SearchLeft accepts a query (`q`).
-
-### KI-21: opening a Closed chat without its thread pages all of `/threads/left`
-
-Backend, [WS-96] · `closed-chat.ts` (the `findLeftThread` fallback) · [ADR-0010]\
-SearchLeft has no `ids` filter, and `GET /v1/threads/{id}` does not answer a
-former member. A window that turns closed in place pages through the left
-threads until it finds its own; opening from the Closed tab does not. **Resolved
-when** SearchLeft takes `ids`, or the single-thread read answers former members.
 
 ### KI-22: a Closed chat's Post-processing tab is always disabled
 
@@ -299,10 +274,10 @@ those gateways.
 
 ### KI-34: Channel and From are absent until the session reads the thread
 
-Backend · `toChatInfoPanelContent.ts` · [ADR-0001], [ADR-0036]\
-The thread preview pushed with the task has no `channel`, and its members carry
-no contact username or phone. **Resolved when:** the preview carries them, or
-product accepts the gap.
+Backend · `toChatInfoPanelContent.ts` · [ADR-0036]\
+The thread preview pushed with the task names its channel and the channel's
+type but not its address, and its members carry no contact username or phone.
+**Resolved when:** the preview carries them, or product accepts the gap.
 
 ### KI-35: the chat icon box borrows the inbound call's colour token
 
@@ -570,7 +545,6 @@ one wording, and the allow-list entries go.
 [ADR-0039]: docs/adr/0039-reporting-for-calls.md
 [ADR-0040]: docs/adr/0040-active-chats-name-from-the-crm-contact.md
 
-[DES-729]: https://webitel.atlassian.net/browse/DES-729
 [WS-16]: https://webitel.atlassian.net/browse/WS-16
 [WS-19]: https://webitel.atlassian.net/browse/WS-19
 [WS-29]: https://webitel.atlassian.net/browse/WS-29

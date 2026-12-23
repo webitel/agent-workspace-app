@@ -1,4 +1,5 @@
 import { mount } from '@vue/test-utils';
+import { ComponentSize } from '@webitel/ui-sdk/enums';
 import { describe, expect, it } from 'vitest';
 
 import OfferSourceLine from '../offer-source-line.vue';
@@ -6,6 +7,18 @@ import OfferSourceLine from '../offer-source-line.vue';
 const source = {
 	label: 'Queue',
 	value: 'Support',
+};
+
+// the app registers wt-icon globally; the line relies on that one
+const stubs = {
+	'wt-icon': {
+		name: 'WtIcon',
+		props: [
+			'icon',
+			'size',
+		],
+		template: '<i class="icon" />',
+	},
 };
 
 describe('offer-source-line', () => {
@@ -30,20 +43,48 @@ describe('offer-source-line', () => {
 		expect(wrapper.attributes('title')).toBe('Support');
 	});
 
-	it('only draws an icon when one is asked for', () => {
-		const withoutIcon = mount(OfferSourceLine, {
+	it('draws no icon for a source without one', () => {
+		const wrapper = mount(OfferSourceLine, {
 			props: {
 				source,
 			},
-		});
-		const withIcon = mount(OfferSourceLine, {
-			props: {
-				source,
-				icon: 'chat',
+			global: {
+				stubs,
 			},
 		});
 
-		expect(withoutIcon.find('.wt-icon').exists()).toBe(false);
-		expect(withIcon.find('.wt-icon').exists()).toBe(true);
+		expect(
+			wrapper
+				.findComponent({
+					name: 'WtIcon',
+				})
+				.exists(),
+		).toBe(false);
+	});
+
+	// the gateway's logo is 16px in DES-727
+	it("draws the source's icon at the small size", () => {
+		const wrapper = mount(OfferSourceLine, {
+			props: {
+				source: {
+					...source,
+					icon: 'telegram-bot',
+				},
+			},
+			global: {
+				stubs,
+			},
+		});
+
+		expect(
+			wrapper
+				.findComponent({
+					name: 'WtIcon',
+				})
+				.props(),
+		).toEqual({
+			icon: 'telegram-bot',
+			size: ComponentSize.SM,
+		});
 	});
 });

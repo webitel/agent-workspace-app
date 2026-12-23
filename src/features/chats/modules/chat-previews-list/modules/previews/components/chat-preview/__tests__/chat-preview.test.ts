@@ -97,7 +97,7 @@ describe('chat-preview', () => {
 				t1: 4,
 			};
 
-			expect(mountPreview().find('.wt-badge').attributes('value')).toBe('4');
+			expect(mountPreview().find('.wt-badge').text()).toBe('4');
 		});
 
 		it('is absent when everything has been seen', () => {
