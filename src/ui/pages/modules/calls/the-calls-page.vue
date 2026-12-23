@@ -1,5 +1,26 @@
 <template>
 	<page-wrapper :tabs="tabs">
+		<template #[CallsPageTab.SelfAssigned]="{ tab }">
+			<span class="the-calls-page__tab">
+				{{ tab.text }}
+				<wt-badge-new
+					v-if="selfAssignedCallsCount !== undefined"
+					:value="selfAssignedCallsCount"
+					severity="secondary"
+				/>
+			</span>
+		</template>
+
+		<template #[CallsPageTab.Offline]="{ tab }">
+			<span class="the-calls-page__tab">
+				{{ tab.text }}
+				<wt-badge-new
+					v-if="offlineMembersTotal !== undefined"
+					:value="offlineMembersTotal"
+					severity="secondary"
+				/>
+			</span>
+		</template>
 		<template #actions-panel>
 			<calls-page-action-panel
 				v-if="currentTab?.store"
@@ -15,9 +36,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { WtBadgeNew } from '@webitel/ui-sdk/components';
+import { storeToRefs } from 'pinia';
+import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
+import { useWebSocketClient } from '../../../../app/api/socket/composables/useWebSocketClient';
 import PageWrapper from '../../components/page-wrapper.vue';
 import type { PageTab } from '../../types/PageTab.types';
 import CallsPageActionPanel from './calls-page-action-panel.vue';
@@ -26,6 +50,7 @@ import MissedCallsTable from './modules/missed/missed-calls-table.vue';
 import { useMissedCallsDataListStore } from './modules/missed/store/missed-calls';
 import OfflineCallsTable from './modules/offline/offline-calls-table.vue';
 import { useOfflineCallsDataListStore } from './modules/offline/store/offline-calls';
+import { useOfflineMembersTotalStore } from './modules/offline/store/offline-members-total';
 import SelfAssignedCallsTable from './modules/self-assigned/self-assigned-calls-table.vue';
 import { useSelfAssignedCallsDataListStore } from './modules/self-assigned/store/self-assigned-calls';
 
@@ -36,6 +61,37 @@ type CallsPageStore =
 
 const { t } = useI18n();
 const route = useRoute();
+const { agent } = useWebSocketClient();
+
+/**
+ * @author Oleksandr Palonnyi
+ * Every waiting call the agent's queues hold, whatever the tab's search leaves
+ * showing, like the chat list's grey Tab indicator. The SDK keeps it current
+ * from the socket. Missed has no indicator (AC_12.06.01).
+ * [WS-127](https://webitel.atlassian.net/browse/WS-127) [NWS][FE] US_12.06. Дзвінки. Індикатори у вкладках
+ */
+const selfAssignedCallsCount = computed(
+	() => agent.value?.waitingCallsAllCount,
+);
+
+const offlineMembersTotalStore = useOfflineMembersTotalStore();
+const { offlineMembersTotal } = storeToRefs(offlineMembersTotalStore);
+
+/**
+ * @author Oleksandr Palonnyi
+ * The agent session may load after the page, or change on re-login, and the
+ * count is the current agent's. Keyed on the agent id: the SDK sets the agent
+ * twice while a session loads (raw, then made reactive). Without a session
+ * the read clears the count, so no other agent's count is left showing.
+ * [WS-127](https://webitel.atlassian.net/browse/WS-127) [NWS][FE] US_12.06. Дзвінки. Індикатори у вкладках
+ */
+watch(
+	() => agent.value?.agentId,
+	() => offlineMembersTotalStore.loadOfflineMembersTotal(),
+	{
+		immediate: true,
+	},
+);
 
 const tabs = computed<PageTab<CallsPageStore>[]>(() => [
 	{
@@ -74,3 +130,11 @@ const searchPlaceholder = computed(() =>
 		: undefined,
 );
 </script>
+
+<style scoped>
+.the-calls-page__tab {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--spacing-2xs);
+}
+</style>

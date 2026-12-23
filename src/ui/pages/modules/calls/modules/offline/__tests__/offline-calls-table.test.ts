@@ -76,6 +76,14 @@ vi.mock('../api/callOfflineMember', () => ({
 	callOfflineMember: vi.fn(),
 }));
 
+const loadOfflineMembersTotal = vi.fn();
+
+vi.mock('../store/offline-members-total', () => ({
+	useOfflineMembersTotalStore: () => ({
+		loadOfflineMembersTotal,
+	}),
+}));
+
 const holdOtherLiveCalls = vi.fn();
 
 vi.mock('../../../../../../../features/calls/store/calls', () => ({
@@ -334,6 +342,7 @@ describe('offline-calls-table', () => {
 			callMock.mockReset();
 			holdOtherLiveCalls.mockReset();
 			holdOtherLiveCalls.mockResolvedValue(undefined);
+			loadOfflineMembersTotal.mockReset();
 			showColumns('phone');
 			showMember(member);
 		});
@@ -367,6 +376,15 @@ describe('offline-calls-table', () => {
 
 			expect(mockStore.updatePage).toHaveBeenCalledWith(1);
 			expect(mockStore.loadDataList).toHaveBeenCalledTimes(1);
+		});
+
+		it('reads the Offline tab count again once the queue took the call', async () => {
+			const wrapper = mountTable();
+
+			phonesCellOf(wrapper).vm.$emit('call', member.communications[0]);
+			await flushPromises();
+
+			expect(loadOfflineMembersTotal).toHaveBeenCalledTimes(1);
 		});
 
 		it('shows the loader on the row while the request is pending', async () => {
@@ -411,6 +429,7 @@ describe('offline-calls-table', () => {
 			await flushPromises();
 
 			expect(mockStore.loadDataList).not.toHaveBeenCalled();
+			expect(loadOfflineMembersTotal).not.toHaveBeenCalled();
 			expect(phonesCellOf(wrapper).props('loading')).toBe(false);
 			consoleError.mockRestore();
 		});
