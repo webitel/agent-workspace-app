@@ -42,8 +42,9 @@
 				:thread="closedChat.thread"
 			/>
 
-			<!-- keyed by mode: a chat turning closed or active in place starts on
-			     fresh panels, which read the stores of what it is now -->
+			<!-- keyed by mode: going between an active and a closed chat, or
+			     rejoining a closed one in place, starts on fresh panels, which read
+			     the stores of what it is now -->
 			<keep-alive :key="mode">
 				<component
 					:is="currentTab.is"
@@ -69,7 +70,7 @@ import emptyTableDark from '@webitel/ui-sdk/src/modules/TableComponentModule/_in
 import emptyTableLight from '@webitel/ui-sdk/src/modules/TableComponentModule/_internals/assets/empty-table-light.svg';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useThemedImage } from '../../../../../app/composables/useThemedImage';
 import ChatInfo from '../../../../../features/chats/components/chat-info/chat-info.vue';
 import ChatTopBar from '../../../../../features/chats/components/chat-top-bar/chat-top-bar.vue';
@@ -82,6 +83,7 @@ import { useChatsStore } from '../../../../../features/chats/store/chats';
 import TheProcessingForm from '../../../../../features/processing/components/the-processing-form.vue';
 import { useProcessingStore } from '../../../../../features/processing/store/processing';
 import SidebarToggleBtn from '../../../components/sidebar-toggle-btn.vue';
+import { ChatsPageTab } from '../enums/ChatsPageTab.enum';
 import TheChatThread from './the-chat-thread.vue';
 
 type ChatWindowTab = 'chat' | 'info' | 'processing';
@@ -95,6 +97,7 @@ interface ChatWindowTabItem {
 
 const { t } = useI18n();
 const route = useRoute();
+const router = useRouter();
 const chatsStore = useChatsStore();
 const threadId = computed(() => route.params.threadId as string);
 const mode = useChatWindowMode(threadId);
@@ -117,9 +120,6 @@ const emptyText = computed(() => {
 	return '';
 });
 
-// KNOWN-ISSUE(KI-24, WS-100): the read can beat the recorded leave
-// Both empty states are final only until asked again: right after a chat turns
-// closed in place, the read can run before the backend has recorded the leave.
 function retryClosedChat() {
 	void closedChat.value?.load();
 }
@@ -237,16 +237,47 @@ const currentTab = computed(() => {
 	};
 });
 
-// A closed chat is read once it is known to be closed, including when it turns
-// closed with its window open. A store already loaded is kept, as the Closed tab
-// may have handed it over; one read before a rejoin is gone by now (see above).
+/**
+ * @author Polina Sukhorukova
+ * the chat's task was released with its window on screen: the agent goes to the
+ * active chats. The window is dropped only after the navigation, as the
+ * workspace reopens any chat the route still names
+ * [WS-253](https://webitel.atlassian.net/browse/WS-253)
+ */
+async function leaveReleasedChat(id: string) {
+	await router.replace({
+		name: ChatsPageTab.Active,
+	});
+	chatsStore.closeChat(id);
+}
+
+// whether the chat on screen has been shown as closed since the agent opened it
+let wasShownClosed = false;
+
+// An active chat that turns closed under the agent closes its window. One opened
+// as closed is read here; a store already loaded is kept, as the Closed tab may
+// have handed it over, and one read before a rejoin is gone by now (see above).
+// A closed chat offered to the agent again and not accepted is closed as before,
+// so it is read again rather than left.
 watch(
 	[
 		threadId,
 		mode,
+		task,
 	],
-	([id, current]) => {
-		if (current === 'closed') void useClosedChatStore(id).load();
+	([id, current], [previousId, previous, previousTask]) => {
+		if (id !== previousId) wasShownClosed = false;
+		if (current !== 'closed') return;
+
+		const isReleased = previousId === id && previous === 'active';
+		const wasAccepted = Boolean(previousTask?.bridgedAt);
+		if (isReleased && (wasAccepted || !wasShownClosed)) {
+			void leaveReleasedChat(id);
+			return;
+		}
+
+		wasShownClosed = true;
+		void useClosedChatStore(id).load();
 	},
 	{
 		immediate: true,

@@ -1,5 +1,5 @@
 import { createTestingPinia } from '@pinia/testing';
-import { enableAutoUnmount, mount } from '@vue/test-utils';
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick, reactive } from 'vue';
 
@@ -9,8 +9,14 @@ const route = reactive({
 	},
 });
 
+const routerReplaceMock = vi.fn();
+const closeChatMock = vi.fn();
+
 vi.mock('vue-router', () => ({
 	useRoute: () => route,
+	useRouter: () => ({
+		replace: (...args: unknown[]) => routerReplaceMock(...args),
+	}),
 }));
 
 type FakeTask = ReturnType<typeof makeTask>;
@@ -20,7 +26,8 @@ const feed = reactive({
 });
 
 // The real chats store pulls the socket client, router and offers in; the
-// window only needs the thread -> task lookup and whether the feed is back.
+// window only needs the thread -> task lookup, whether the feed is back, and to
+// close itself.
 vi.mock('../../../../../../features/chats/store/chats', () => ({
 	useChatsStore: () => ({
 		get isTaskFeedReady() {
@@ -28,6 +35,7 @@ vi.mock('../../../../../../features/chats/store/chats', () => ({
 		},
 		hasChatTask: (id: string) => Boolean(tasksByThread[id]),
 		getTaskByThreadId: (id: string) => tasksByThread[id],
+		closeChat: (id: string) => closeChatMock(id),
 	}),
 }));
 
@@ -189,13 +197,15 @@ vi.mock(
 	}),
 );
 
+import { ChatsPageTab } from '../../enums/ChatsPageTab.enum';
 import TheChatWindow from '../the-chat-window.vue';
 
 let nextId = 1;
 
-function makeTask({ withForm = false, state = 'bridged' } = {}) {
+function makeTask({ withForm = false, state = 'bridged', bridgedAt = 1 } = {}) {
 	return reactive({
 		id: nextId++,
+		bridgedAt,
 		hasForm: withForm,
 		state,
 		form: withForm
@@ -264,6 +274,8 @@ describe('the-chat-window', () => {
 		for (const key of Object.keys(tasksByThread)) delete tasksByThread[key];
 		feed.isTaskFeedReady = true;
 		closedChats.clear();
+		routerReplaceMock.mockReset();
+		closeChatMock.mockReset();
 	});
 
 	it('always shows the tab strip, without the post-processing tab while there is no form', () => {
@@ -576,8 +588,6 @@ describe('the-chat-window', () => {
 			expect(showsClosedThread(wrapper)).toBe(false);
 		});
 
-		// the read can race the backend recording the leave of a chat that just
-		// turned closed in place, and the window stays open meanwhile
 		it.each([
 			[
 				'not found',
@@ -627,19 +637,132 @@ describe('the-chat-window', () => {
 			expect(showsClosedThread(wrapper)).toBe(true);
 		});
 
-		// a closed chat read before the agent rejoined is dropped by the
-		// coordinator, so the window only has to read what is there
-		it('turns into the closed chat in place when the task leaves', async () => {
+		it('leaves for the active chats when the task is released (WS-253)', async () => {
+			closedChats.set('thread-1', createClosedChat('thread-1'));
 			tasksByThread['thread-1'] = makeTask();
-			const wrapper = mountWindow();
-			expect(wrapper.find('.thread-stub').exists()).toBe(true);
+			mountWindow();
 
 			delete tasksByThread['thread-1'];
-			await nextTick();
+			await flushPromises();
+
+			expect(routerReplaceMock).toHaveBeenCalledExactlyOnceWith({
+				name: ChatsPageTab.Active,
+			});
+			expect(closeChatMock).toHaveBeenCalledExactlyOnceWith('thread-1');
+			expect(closedChats.get('thread-1')?.load).not.toHaveBeenCalled();
+		});
+
+		// the workspace reopens any chat the route still names
+		it('closes the window only once the navigation is over', async () => {
+			let finishNavigation = () => {};
+			routerReplaceMock.mockReturnValue(
+				new Promise<void>((resolve) => {
+					finishNavigation = resolve;
+				}),
+			);
+			tasksByThread['thread-1'] = makeTask();
+			mountWindow();
+
+			delete tasksByThread['thread-1'];
+			await flushPromises();
+			expect(routerReplaceMock).toHaveBeenCalledOnce();
+			expect(closeChatMock).not.toHaveBeenCalled();
+
+			finishNavigation();
+			await flushPromises();
+			expect(closeChatMock).toHaveBeenCalledOnce();
+		});
+
+		it('stays on a chat opened as closed once the feed is ready', async () => {
+			feed.isTaskFeedReady = false;
+			const wrapper = mountWindow();
+
+			feed.isTaskFeedReady = true;
+			await flushPromises();
 
 			expect(closedChats.get('thread-1')?.load).toHaveBeenCalledOnce();
 			expect(showsClosedThread(wrapper)).toBe(true);
-			expect(wrapper.find('.thread-stub').exists()).toBe(false);
+			expect(routerReplaceMock).not.toHaveBeenCalled();
+			expect(closeChatMock).not.toHaveBeenCalled();
+		});
+
+		it('stays when the agent goes from an active chat to a closed one', async () => {
+			tasksByThread['thread-1'] = makeTask();
+			const wrapper = mountWindow();
+
+			route.params.threadId = 'thread-2';
+			await flushPromises();
+
+			expect(closedChats.get('thread-2')?.load).toHaveBeenCalledOnce();
+			expect(showsClosedThread(wrapper)).toBe(true);
+			expect(routerReplaceMock).not.toHaveBeenCalled();
+			expect(closeChatMock).not.toHaveBeenCalled();
+		});
+
+		it('leaves when an offer opened from its card goes unanswered', async () => {
+			tasksByThread['thread-1'] = makeTask({
+				bridgedAt: 0,
+			});
+			mountWindow();
+
+			delete tasksByThread['thread-1'];
+			await flushPromises();
+
+			expect(routerReplaceMock).toHaveBeenCalledOnce();
+			expect(closeChatMock).toHaveBeenCalledExactlyOnceWith('thread-1');
+		});
+
+		describe('offered to the agent again while on screen', () => {
+			const offerAgain = async () => {
+				tasksByThread['thread-1'] = makeTask({
+					bridgedAt: 0,
+				});
+				await flushPromises();
+			};
+
+			it('is shown as closed again when the offer goes unanswered', async () => {
+				const wrapper = mountWindow();
+				await offerAgain();
+				expect(wrapper.find('.thread-stub').exists()).toBe(true);
+
+				delete tasksByThread['thread-1'];
+				await flushPromises();
+
+				expect(showsClosedThread(wrapper)).toBe(true);
+				expect(closedChats.get('thread-1')?.load).toHaveBeenCalledTimes(2);
+				expect(routerReplaceMock).not.toHaveBeenCalled();
+				expect(closeChatMock).not.toHaveBeenCalled();
+			});
+
+			// the SDK records the acceptance on the task it already holds
+			it('leaves once the accepted chat is released', async () => {
+				mountWindow();
+				await offerAgain();
+				tasksByThread['thread-1'].bridgedAt = 1;
+				await flushPromises();
+
+				delete tasksByThread['thread-1'];
+				await flushPromises();
+
+				expect(routerReplaceMock).toHaveBeenCalledOnce();
+				expect(closeChatMock).toHaveBeenCalledExactlyOnceWith('thread-1');
+			});
+
+			it('leaves an unanswered offer the agent came back to from another chat', async () => {
+				tasksByThread['thread-2'] = makeTask();
+				mountWindow();
+				route.params.threadId = 'thread-2';
+				await flushPromises();
+				await offerAgain();
+				route.params.threadId = 'thread-1';
+				await flushPromises();
+
+				delete tasksByThread['thread-1'];
+				await flushPromises();
+
+				expect(routerReplaceMock).toHaveBeenCalledOnce();
+				expect(closeChatMock).toHaveBeenCalledExactlyOnceWith('thread-1');
+			});
 		});
 
 		it('follows the route from one closed chat to another', async () => {

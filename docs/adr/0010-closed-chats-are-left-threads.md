@@ -5,10 +5,10 @@ Date: 2026-10-23
 ## Коротко
 
 - Закритий чат (Closed chat) — тред, з якого агент вийшов. Його читаємо з чат-бекенду (`/v1/threads/left`), не з call-center. Один тред — один закритий чат.
-- Вікно чату показує закритий чат на тому самому маршруті `/chats/:threadId`, коли за тредом немає задачі. Якщо агент виходить з треду при відкритому вікні, вікно стає карткою закритого чату на місці.
+- Вікно чату показує закритий чат на тому самому маршруті `/chats/:threadId`, коли за тредом немає задачі. Якщо задача чату зникає, поки агент дивиться на нього, вікно закривається і агент переходить до активних чатів (`/chats`). Виняток: закритий чат, який агенту знову запропонували і який він не прийняв, лишається на екрані закритим.
 - Закритий чат має власний невеликий стор без сокета: колишній учасник не отримує подій.
 - Чого бекенд не повертає (початок, кінець, тривалість, останнє повідомлення), не показуємо і не вигадуємо. Reopen немає.
-- Відкрите: TD-9, KI-19, KI-20, KI-22, KI-24…KI-26.
+- Відкрите: TD-9, KI-19, KI-20, KI-22, KI-25, KI-26.
 
 ## Status
 
@@ -45,11 +45,16 @@ active chat only and is dropped from the Closed list.
 task in the feed is shown as a Closed chat — but only after the feed's first
 load, so a window already open in the app never flashes as closed. (A cold deep
 link opens its window the same way, see Consequences.) A thread that is
-neither active nor left shows "not found". When the agent leaves the thread with
-its window open, the window turns into the Closed chat card in place, and its
-history is read again from the left-threads endpoint. "Not found" and a failed
-read offer Retry: right after the window turns closed in place, the read can
-run before the backend has recorded the leave.
+neither active nor left shows "not found". "Not found" and a failed read offer
+Retry.
+
+**An active chat's window closes with its task.** When the task leaves the feed
+with the chat on screen, whatever the reason (the form sent, its deadline passed,
+no post-processing, a transfer, an offer declined or gone to another agent), the
+agent goes to the active chats (`/chats`), and the chat is opened as a Closed
+chat from the Closed tab or its URL. A chat released off screen moves nobody.
+A Closed chat on screen that is offered to the agent again and not accepted goes
+back to its Closed chat card: the agent was reading it, and never took the offer.
 
 **A Closed chat has its own small store**, separate from the chat session: the
 thread from `/threads/left`, history by cursor from `left_threads/messages`, and
@@ -84,18 +89,20 @@ says the task's are not available.
   attempts — several rows for one conversation — and the history would still
   have to come from the chat backend.
 - **A separate route for the card** (`/chats/closed/:threadId`). It makes the
-  mode explicit, but the open window would have to redirect when the agent leaves
-  the thread, and an old link would land on the wrong card once membership
+  mode explicit, but an old link would land on the wrong card once membership
   changes.
+- **Turn the open window into the Closed chat card when its task leaves.** The
+  agent keeps the history in view, but a chat they are done with looks like it
+  never closed, and the read can run before the backend has recorded the leave.
 - **A mode flag on the chat session store.** It would share the loading code, at
   the cost of a store whose lifetime rules (ADR-0007) do not apply to half of
   its instances.
 
 ## Consequences
 
-- A Closed chat opened without its thread in hand (a URL, or the window turning
-  closed in place) costs one `/threads/left?ids=` request. Opening from the
-  Closed tab hands the row's thread over and costs nothing.
+- A Closed chat opened without its thread in hand (a URL) costs one
+  `/threads/left?ids=` request. Opening from the Closed tab hands the row's
+  thread over and costs nothing.
 - Messages the client wrote between two of the agent's periods, or after the
   last, are not part of the Closed chat. That is the backend's choice, and the
   card does not mark where one period ends.
@@ -121,6 +128,5 @@ Ours to fix, in [TECH_DEBT.md](../../TECH_DEBT.md): TD-9 (without an agent
 session a chat window loads forever). Open around this decision, in
 [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-19 (no Started, Ended, Duration or
 Message), KI-20 (the Closed tab has no search), KI-22 (the Post-processing tab
-is always disabled), KI-24 (a chat turning closed in place can need a manual Retry),
-KI-25 (only the agent's own periods, with no mark between them) and KI-26 (a
-Closed chat cannot be reopened).
+is always disabled), KI-25 (only the agent's own periods, with no mark between
+them) and KI-26 (a Closed chat cannot be reopened).
