@@ -59,7 +59,7 @@ vi.mock('@webitel/ui-chats/v2', () => ({
 // why a chat cannot snooze is the store's to decide; the view only asks
 const unsnoozableThreadIds = new Set<string>();
 vi.mock(
-	'../../../../../../features/chats/modules/previews/store/chat-snoozed',
+	'../../../../../../features/chats/modules/chat-previews-list/modules/tabs/store/chat-snoozed',
 	() => ({
 		useChatSnoozedStore: () => ({
 			canSnooze: (threadId: string) => !unsnoozableThreadIds.has(threadId),
@@ -269,6 +269,19 @@ describe('the-chat-thread', () => {
 		});
 
 		expect(store.markRead).toHaveBeenCalledOnce();
+	});
+
+	it('reads nothing while the chat is only an offer', async () => {
+		const wrapper = mountThread({
+			mode: 'awaiting',
+		});
+		const store = await withThread(wrapper);
+
+		await chatThread(wrapper).vm.$emit('seen', {
+			id: 'm1',
+		});
+
+		expect(store.markRead).not.toHaveBeenCalled();
 	});
 
 	it('does not surface a failed read', async () => {

@@ -13,7 +13,7 @@ export function toTransferBotRows(contacts: IContact[]): TransferBotRow[] {
 					{
 						id: contact.id,
 						name: contact.name ?? '',
-						// TODO WS-48-A4: уточнити в BE, де лежить опис бота: окремого поля в IM contact немає, зараз беремо metadata.description
+						// KNOWN-ISSUE(KI-29, WS-48): уточнити в BE, де лежить опис бота: окремого поля в IM contact немає, зараз беремо metadata.description
 						description: contact.metadata?.description ?? '',
 						iss: contact.iss,
 						sub: contact.sub,

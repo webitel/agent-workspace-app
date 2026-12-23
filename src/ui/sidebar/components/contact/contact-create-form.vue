@@ -30,6 +30,7 @@
 				option-label="name"
 				data-key="id"
 			/>
+			<!-- KNOWN-ISSUE(KI-47): lists only labels in use -->
 			<wt-multi-select
 				v-model="draft.labels"
 				:label="t('vocabulary.labels', 2)"
@@ -93,6 +94,11 @@ import type { NewContactDraft } from './contact-create-form.types';
  */
 const props = defineProps<{
 	isSaving: boolean;
+	/**
+	 * what the form starts with, taken from the client the contact is created
+	 * for: a chat's client name and phone (ADR-0042); the agent can change it
+	 */
+	initialDraft?: Partial<Pick<NewContactDraft, 'name' | 'phoneNumber'>>;
 }>();
 
 const emit = defineEmits<{
@@ -104,6 +110,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 
+// TECH-DEBT(TD-30): a shared screen that reads a store by itself
 const { userId, userInfo } = storeToRefs(useUserinfoStore());
 
 /**
@@ -113,8 +120,8 @@ const { userId, userInfo } = storeToRefs(useUserinfoStore());
  * [WS-82](https://webitel.atlassian.net/browse/WS-82) [NWS][FE] US_07.06. Картка Контакту. Створити контакт
  */
 const draft = ref<NewContactDraft>({
-	name: '',
-	phoneNumber: '',
+	name: props.initialDraft?.name ?? '',
+	phoneNumber: props.initialDraft?.phoneNumber ?? '',
 	email: '',
 	timezone: null,
 	owner: userId.value
@@ -147,6 +154,7 @@ const draftSchema = z.object({
 		}),
 });
 
+// KNOWN-ISSUE(KI-40): ui-sdk does not translate `invalid_format`
 const { r$ } = useRegleSchema(draft, draftSchema, {
 	autoDirty: true,
 });
