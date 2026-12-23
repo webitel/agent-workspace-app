@@ -216,8 +216,8 @@ there, or keep them and drop this entry.
 
 ### TD-18: the app still uses bare `typo-*` classes
 
-`last-message-text.vue`, `quick-replies-panel.vue` · [ADR-0031]\
-ADR-0031 has the app use `ws-typo-*` only. These elements get the styleguide's
+`quick-replies-panel.vue` · [ADR-0031]\
+ADR-0031 has the app use `ws-typo-*` only. Its elements get the styleguide's
 sizes in Work Sans, not the Figma ones. **Fix:** switch them to `ws-typo-*`,
 checked against Figma.
 

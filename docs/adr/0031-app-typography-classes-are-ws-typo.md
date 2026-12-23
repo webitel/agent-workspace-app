@@ -4,7 +4,7 @@ Date: 2026-11-27
 
 ## Коротко
 
-- Типографіка застосунку — класи `ws-typo-*` (Work Sans за Figma). Застосунок має використовувати лише їх. Два компоненти ще мають голі `typo-*` (TD-18).
+- Типографіка застосунку — класи `ws-typo-*` (Work Sans за Figma). Застосунок має використовувати лише їх. Один компонент ще має голі `typo-*` (TD-18).
 - Класи `typo-*` стайлгайду отримують лише шрифт Work Sans, розміри лишаються їхні. Так компоненти `wt-*` не змінюють розміру.
 - Для кирилиці запасний шрифт — Montserrat: у Work Sans кирилиці немає. Tooltip, popover і chip поки лишаються на Montserrat.
 - Рішення тимчасове: коли стайлгайд випустить нові токени, файл `typography.css` приберемо, а `ws-typo-*` перейменуємо на назви стайлгайду. Відкрите: KI-61…KI-63, TD-18.
@@ -53,7 +53,7 @@ itself is in the `primevue` layer. The `primevue.css` rules for the tooltip,
 popover content and chip set Montserrat as well, so they stay Montserrat (see
 Consequences).
 
-The app uses `ws-typo-*` only, never a bare `typo-*`. Two components still use a
+The app uses `ws-typo-*` only, never a bare `typo-*`. One component still uses a
 bare `typo-*` (TD-18).
 
 ## Considered options

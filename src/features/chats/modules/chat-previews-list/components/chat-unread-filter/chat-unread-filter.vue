@@ -1,8 +1,11 @@
 <template>
-    <wt-icon-btn
+    <wt-button
         class="chat-unread-filter"
         :icon="chatActiveStore.onlyUnread ? 'chat--filled' : 'chat'"
-        :color="chatActiveStore.onlyUnread ? IconColor.ACTIVE : IconColor.DEFAULT"
+        :size="ComponentSize.SM"
+        :icon-color="chatActiveStore.onlyUnread ? IconColor.ACTIVE : IconColor.DEFAULT"
+        :color="ButtonColor.SECONDARY"
+        :variant="ButtonVariant.TEXT"
         :aria-pressed="chatActiveStore.onlyUnread"
         :title="t('ui.chatPreview.onlyUnread')"
         @click="chatPreviewsListStore.toggleOnlyUnread()"
@@ -10,8 +13,13 @@
 </template>
 
 <script setup lang="ts">
-import { WtIconBtn } from '@webitel/ui-sdk/components';
-import { IconColor } from '@webitel/ui-sdk/enums';
+import { WtButton } from '@webitel/ui-sdk/components';
+import {
+	ButtonColor,
+	ButtonVariant,
+	ComponentSize,
+	IconColor,
+} from '@webitel/ui-sdk/enums';
 import { useI18n } from 'vue-i18n';
 
 import { useChatActiveStore } from '../../modules/tabs/store/chat-active';

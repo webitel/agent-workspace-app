@@ -4,7 +4,14 @@
         :class="`client-identity-block--${size}`"
     >
         <div class="client-identity-block__avatar">
+            <!-- the padding leaves room for the ring -->
+            <padded-avatar
+                v-if="size === ComponentSize.SM"
+                :username="name"
+                :size="size"
+            />
             <wt-avatar
+                v-else
                 :username="name"
                 :size="size"
             />
@@ -13,7 +20,10 @@
         </div>
         <div class="client-identity-block__info">
             <div class="client-identity-block__name-row">
-                <p class="client-identity-block__name ws-typo-body-1-bold">
+                <p
+                    class="client-identity-block__name"
+                    :class="size === ComponentSize.LG ? 'ws-typo-body-1-bold' : 'ws-typo-body-2-bold'"
+                >
                     {{ name || t('ui.reusable.unknownContact') }}
                 </p>
                 <!-- identification can match several contacts; this is the remainder -->
@@ -34,7 +44,7 @@
             <p
                 v-if="identifier"
                 class="client-identity-block__identifier"
-                :class="size === 'lg' ? 'ws-typo-body-1' : 'ws-typo-caption'"
+                :class="size === ComponentSize.LG ? 'ws-typo-body-1' : 'ws-typo-caption'"
             >
                 {{ identifier }}
             </p>
@@ -65,6 +75,7 @@ import { WtAvatar, WtChip, WtIcon } from '@webitel/ui-sdk/components';
 import { ChipColor, ComponentSize } from '@webitel/ui-sdk/enums';
 import { useI18n } from 'vue-i18n';
 
+import PaddedAvatar from '../padded-avatar/padded-avatar.vue';
 import type { ClientIdentityChannel } from './types/ClientIdentityBlock.types';
 
 /**
@@ -74,7 +85,7 @@ import type { ClientIdentityChannel } from './types/ClientIdentityBlock.types';
  * calls and a username for chats, and `channel` names the chat gateway.
  */
 defineProps<{
-	size: 'sm' | 'lg';
+	size: typeof ComponentSize.SM | typeof ComponentSize.LG;
 	name?: string;
 	additionalContacts?: number;
 	identifier?: string;
@@ -138,7 +149,11 @@ const { t } = useI18n();
 }
 
 .client-identity-block__aside {
+    display: flex;
     flex: none;
+    flex-direction: column;
+    gap: var(--wt-ws-client-identity-block-sizes-root-gap-y);
+    align-items: flex-end;
     margin-left: auto;
 }
 

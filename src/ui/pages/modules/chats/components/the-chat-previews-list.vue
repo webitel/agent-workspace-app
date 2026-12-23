@@ -37,14 +37,18 @@ const chatPreviewsStore = useChatPreviewsStore();
 
 <style scoped>
 .the-chat-previews-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wt-ws-chat-queue-pannel-sizes-root-gap);
     overflow-y: auto;
 }
 
 .the-chat-previews-list__toolbar {
     display: flex;
+    gap: var(--wt-ws-chat-queue-pannel-sizes-control-panel-gap);
     align-items: center;
     justify-content: space-between;
-    padding: var(--spacing-xs);
+    padding-left: var(--wt-ws-chat-queue-pannel-sizes-control-panel-padding-x);
 }
 
 .the-chat-previews-list__search {

@@ -7,13 +7,13 @@
         @click="openChat(threadId)"
     >
         <client-identity-block
-            size="sm"
+            :size="ComponentSize.SM"
             :name="preview.name"
         >
             <template #aside>
                 <time
                     v-if="time"
-                    class="chat-preview__time ws-typo-caption"
+                    class="chat-preview__time ws-typo-body-1"
                 >
                     {{ time }}
                 </time>
@@ -41,6 +41,7 @@
 
 <script setup lang="ts">
 import { WtBadgeNew } from '@webitel/ui-sdk/components';
+import { ComponentSize } from '@webitel/ui-sdk/enums';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { type Task } from 'webitel-sdk';
