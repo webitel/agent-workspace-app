@@ -4,8 +4,11 @@ const connectMock = vi.fn();
 const disconnectMock = vi.fn();
 // Captures the SDK-level ThreadTagsChanged callback so tests can emit one.
 let sdkTagsChangedHandler: ((data: unknown) => void) | null = null;
+// Captures the SDK-level ThreadMessage callback the same way.
+let sdkThreadMessageHandler: ((data: unknown) => void) | null = null;
 const onMessageMock = vi.fn((event: string, cb: (data: unknown) => void) => {
 	if (event === 'threadTagsChangedEvent') sdkTagsChangedHandler = cb;
+	if (event === 'threadMessageEvent') sdkThreadMessageHandler = cb;
 });
 // Captures the SDK's reconnected callback so tests can report a recovery.
 let sdkReconnectedHandler: ((payload: { attempt: number }) => void) | null =
@@ -26,6 +29,7 @@ const createSocketConfigMock = vi.fn((...args: unknown[]) => args[0]);
 
 vi.mock('@webitel/chat-web-sdk', () => ({
 	ChatsSocketMessage: {
+		ThreadMessage: 'threadMessageEvent',
 		ThreadTagsChanged: 'threadTagsChangedEvent',
 	},
 	createChatsSocketClient: (...args: unknown[]) =>
@@ -45,6 +49,7 @@ describe('useChatsSocket', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		sdkTagsChangedHandler = null;
+		sdkThreadMessageHandler = null;
 		sdkReconnectedHandler = null;
 		// clearAllMocks keeps queued once-answers; a test that leaves one unused
 		// must not hand it to the next test's connect
@@ -143,6 +148,24 @@ describe('useChatsSocket', () => {
 
 		expect(handler).toHaveBeenCalledOnce();
 		expect(handler).toHaveBeenCalledWith(changed);
+	});
+
+	it('hands a new message to every registered handler', async () => {
+		const { connect, onThreadMessage } = useChatsSocket();
+		await connect();
+		const handler = vi.fn();
+		const stop = onThreadMessage(handler);
+
+		const message = {
+			threadId: 'chat-1',
+			type: 'text',
+		};
+		sdkThreadMessageHandler?.(message);
+		stop();
+		sdkThreadMessageHandler?.(message);
+
+		expect(handler).toHaveBeenCalledOnce();
+		expect(handler).toHaveBeenCalledWith(message);
 	});
 
 	it('tells reconnect listeners once the SDK reports the socket is back', async () => {

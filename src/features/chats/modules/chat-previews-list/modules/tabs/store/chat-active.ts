@@ -1,5 +1,6 @@
 import { acceptHMRUpdate, defineStore } from 'pinia';
 import { computed, ref } from 'vue';
+import type { Task } from 'webitel-sdk';
 
 import { useChatsStore } from '../../../../../store/chats';
 import { useChatPreviewsStore } from '../../previews/store/chat-previews';
@@ -9,10 +10,8 @@ import { useChatSnoozedStore } from './chat-snoozed';
  * The Active tab's chats: every chat the agent has accepted and not snoozed, or
  * the unread ones when the filter is on (AC_02.01.04). The chats themselves
  * belong to the task feed, which `chats` owns; this store is what the Active
- * tab makes of them.
- *
- * Paging on scroll (AC_02.01.02) is deliberately not here yet; the list is every
- * active chat the task feed carries.
+ * tab makes of them. Which of them are on screen is `chat-previews-list`'s: the
+ * pages it has read and the socket events since (ADR-0043).
  */
 export const useChatActiveStore = defineStore('chat-active', () => {
 	const chatsStore = useChatsStore();
@@ -35,16 +34,18 @@ export const useChatActiveStore = defineStore('chat-active', () => {
 		() => onlyUnread.value && previewsStore.hasUnreadData,
 	);
 
-	const unreadTasks = computed(() =>
-		activeTasks.value.filter((task) =>
-			previewsStore.isUnread(task.thread?.id ?? ''),
-		),
+	const isUnread = (task: Task) =>
+		previewsStore.isUnread(task.thread?.id ?? '');
+
+	const unreadTasks = computed(() => activeTasks.value.filter(isUnread));
+
+	const activeThreadIds = computed(() =>
+		activeTasks.value.flatMap((task) => task.thread?.id ?? []),
 	);
 
-	// KNOWN-ISSUE(KI-17, WS-55): no paging on scroll (AC_02.01.02)
-	const tasks = computed(() =>
-		isFilteringUnread.value ? unreadTasks.value : activeTasks.value,
-	);
+	// the server read the unread threads; a chat read since stays out of sight
+	const matchesUnreadFilter = (threadId: string) =>
+		!isFilteringUnread.value || previewsStore.isUnread(threadId);
 
 	// the tab's indicator counts its chats, not what the unread filter leaves
 	const count = computed(() => activeTasks.value.length);
@@ -71,9 +72,10 @@ export const useChatActiveStore = defineStore('chat-active', () => {
 
 		// getters
 		isFilteringUnread,
-		tasks,
 		count,
 		unreadCount,
+		activeThreadIds,
+		matchesUnreadFilter,
 
 		// actions
 		toggleOnlyUnread,

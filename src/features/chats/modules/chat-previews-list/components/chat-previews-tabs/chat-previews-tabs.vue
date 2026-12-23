@@ -63,7 +63,7 @@ const currentTab = computed(() =>
 
 <style scoped>
 .chat-previews-tabs {
-	--tab-gap: var(--spacing-sm);
+	--tab-gap: var(--wt-ws-chat-queue-pannel-sizes-control-panel-gap);
 }
 
 .chat-previews-tabs__tab {

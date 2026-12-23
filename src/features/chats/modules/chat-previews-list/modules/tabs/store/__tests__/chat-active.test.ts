@@ -50,6 +50,14 @@ const buildChats = (count: number, firstId = 1) =>
 		}),
 	);
 
+const keptByUnreadFilter = (
+	store: ReturnType<typeof useChatActiveStore>,
+	chats: ReturnType<typeof buildChats>,
+) =>
+	chats
+		.filter((chat) => store.matchesUnreadFilter(chat.thread.id))
+		.map((chat) => chat.id);
+
 describe('chat-active store', () => {
 	beforeEach(() => {
 		chatTaskList.value = [];
@@ -59,11 +67,19 @@ describe('chat-active store', () => {
 	});
 
 	describe('chats', () => {
-		it('lists every active chat', () => {
-			chatTaskList.value = buildChats(45);
+		it('gives the threads of the active chats, leaving out a task with none', () => {
+			chatTaskList.value = [
+				...buildChats(2),
+				{
+					id: 3,
+				},
+			];
 			const store = useChatActiveStore();
 
-			expect(store.tasks).toHaveLength(45);
+			expect(store.activeThreadIds).toEqual([
+				't1',
+				't2',
+			]);
 		});
 
 		it('counts every chat, whatever the unread filter shows', () => {
@@ -88,9 +104,9 @@ describe('chat-active store', () => {
 			]);
 			const store = useChatActiveStore();
 
-			expect(store.tasks.map((task) => task.id)).toEqual([
-				1,
-				3,
+			expect(store.activeThreadIds).toEqual([
+				't1',
+				't3',
 			]);
 			expect(store.count).toBe(2);
 		});
@@ -112,17 +128,23 @@ describe('chat-active store', () => {
 
 	describe('unread filter', () => {
 		it('does not filter on a choice made while it was unavailable', () => {
-			chatTaskList.value = buildChats(3);
+			const chats = buildChats(3);
+			chatTaskList.value = chats;
 			const store = useChatActiveStore();
 
 			store.toggleOnlyUnread();
 
 			expect(store.isFilteringUnread).toBe(false);
-			expect(store.tasks).toHaveLength(3);
+			expect(keptByUnreadFilter(store, chats)).toEqual([
+				1,
+				2,
+				3,
+			]);
 		});
 
 		it('keeps only the chats with unread messages', async () => {
-			chatTaskList.value = buildChats(4);
+			const chats = buildChats(4);
+			chatTaskList.value = chats;
 			unreadByThread.value = {
 				t2: 1,
 				t3: 0,
@@ -134,14 +156,15 @@ describe('chat-active store', () => {
 			await nextTick();
 
 			expect(store.isFilteringUnread).toBe(true);
-			expect(store.tasks.map((task) => task.id)).toEqual([
+			expect(keptByUnreadFilter(store, chats)).toEqual([
 				2,
 				4,
 			]);
 		});
 
 		it('lists every chat again once switched off', () => {
-			chatTaskList.value = buildChats(4);
+			const chats = buildChats(4);
+			chatTaskList.value = chats;
 			unreadByThread.value = {
 				t2: 1,
 			};
@@ -150,7 +173,7 @@ describe('chat-active store', () => {
 			store.toggleOnlyUnread();
 			store.toggleOnlyUnread();
 
-			expect(store.tasks).toHaveLength(4);
+			expect(keptByUnreadFilter(store, chats)).toHaveLength(4);
 		});
 	});
 
