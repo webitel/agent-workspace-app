@@ -20,7 +20,7 @@
 			/>
 			<wt-avatar
 				:username="header.name"
-				size="sm"
+				:size="ComponentSize.SM"
 			/>
 		</template>
 
@@ -46,10 +46,10 @@
 				     holds its place -->
 				<wt-button
 					:aria-label="t('ui.pages.chats.topBar.pin')"
-					color="secondary"
+					:color="ButtonColor.SECONDARY"
 					icon="pin"
-					size="sm"
-					variant="text"
+					:size="ComponentSize.SM"
+					:variant="ButtonVariant.TEXT"
 					width-by-content
 					disabled
 				/>
@@ -61,9 +61,9 @@
 
 				<wt-button
 					:aria-label="t('ui.pages.chats.topBar.transfer')"
-					color="transfer"
+					:color="ButtonColor.TRANSFER"
 					icon="chat-transfer--filled"
-					size="sm"
+					:size="ComponentSize.SM"
 					:disabled="!threadId || isPostProcessing"
 					@click="isTransferPopupOpen = true"
 				/>
@@ -72,9 +72,9 @@
 					v-tooltip="{ value: t('ui.pages.chats.topBar.end'), disabled: isEnding }"
 					:loading="isEnding"
 					:aria-label="t('ui.pages.chats.topBar.end')"
-					color="error"
+					:color="ButtonColor.ERROR"
 					icon="chat-end--filled"
-					size="sm"
+					:size="ComponentSize.SM"
 					@click="openEndPopup"
 				/>
 
@@ -95,7 +95,12 @@
 </template>
 
 <script setup lang="ts">
-import { IconColor } from '@webitel/ui-sdk/enums';
+import {
+	ButtonColor,
+	ButtonVariant,
+	ComponentSize,
+	IconColor,
+} from '@webitel/ui-sdk/enums';
 import { eventBus } from '@webitel/ui-sdk/scripts';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
