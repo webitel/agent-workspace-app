@@ -43,6 +43,14 @@ call's payload carries service keys that push real variables off the card's
 first three lines. **Fix:** check a live call; if it does, filter for the card
 and the Info tab alike.
 
+### TD-28: a chat offer is read from timestamps, not from `state`
+
+`isIncomingChatOffer.ts` · [ADR-0001]\
+The predicate moved to the timestamps in WS-19, reasoned from the SDK code then
+installed (26.4.31). The installed SDK sets `state` from most task frames, so
+`state === "offering"` may now work. **Fix:** check it on a live chat offer,
+then switch or record why not.
+
 ## Processing and Reporting
 
 ### TD-5: an unsaved processing form is lost on reload
@@ -68,13 +76,6 @@ possibly mid-call. Sent much later, it can be in the past. cc-workspaces does
 the same. **Fix:** work the default out at send time, or validate it.
 
 ## Chats
-
-### TD-8: a deep link to a chat lands on the chat list
-
-`the-chats-workspace.vue` (the route guard) · [ADR-0010]\
-The workspace keeps windows only for chats opened in this session, so
-`/chats/:threadId` on load or refresh is sent to `/chats`. **Fix:** open a
-window from the route, and let the feed decide between active and Closed.
 
 ### TD-9: without an agent session a chat window loads forever
 
@@ -116,6 +117,37 @@ differs, though its own comment says it looks like the shared one. **Fix:**
 render `phone-call-button` with an `@click` that emits `answer`, as
 `offline-member-phones-cell.vue` does.
 
+### TD-22: the Offline tab has one loader for every member
+
+`offline-calls-table.vue` (`callingMemberId`) · [ADR-0014]\
+One ref holds the member being called. Calling member B while A's request runs
+moves the loader to B, lets A be called again, and A's `finally` clears B's
+loader. **Fix:** keep the members being called in a `Set`, as
+`self-assigned-calls-table.vue` does.
+
+### TD-23: an Offline row opens the panel on its first communication, empty or not
+
+`offline-calls-table.vue` (`openMember`) · [ADR-0014]\
+The phone cell shows the first communication with a destination, but the name
+cell selects `communications[0]?.destination`. A row whose first communication
+is empty shows a number and opens the Unknown contact. **Fix:** select the
+number the cell shows.
+
+### TD-24: Missed reads the name and the number from `from`, whatever the direction
+
+`missed-calls-table.vue` (`getName`, the phone cell) · [ADR-0022]\
+ADR-0022 picks the other party by direction, as the panel's search does
+(`getCallPhoneNumber`). The table shows `from` for every row, so an outbound
+missed call would show the agent's own side. **Fix:** pick both by direction,
+as History does.
+
+### TD-25: a consult to a typed number does nothing
+
+`transfer-popup.vue` (`requestTransferToPhone`), `task-dock-call-lane.vue` · [ADR-0016]\
+Consult is enabled for a typed number, but the popup only emits `transfer`, and
+its one mount listens to no `transfer`. **Fix:** place the consult call in the
+popup, as for an Agents row, or disable Consult for a number until then.
+
 ### TD-21: the Calls nav badge always reads 3
 
 `calls.ts` (`newCallsCount`)\
@@ -154,6 +186,32 @@ reads, or test it against that.
 A save started on one call or chat makes SAVE wait on another one's form.
 **Fix:** keep the saving state per call or chat.
 
+### TD-26: a hidden contact still opens from a table row that links it
+
+`contact-card-by-id.vue`, the table panels · [ADR-0019], [ADR-0020]\
+The call's and the chat's panels and the search by number check
+`WbtHideContact`; `contact-card-by-id` does not. A Missed, History, Users,
+Active chats or Self-assigned row with a linked contact opens it, and it loads
+and shows the contact. **Fix:** check the setting before loading, and show what
+a hidden search shows.
+
+### TD-27: a reload misses the contact being linked
+
+`useCallContact.ts` (`reloadContact`) · [ADR-0020]\
+The reload replaces the contact in the identified, searched and pending lists,
+not in `linkingContacts`. A phone or an email added while SELECT or CREATE is
+linking that contact is lost from the panel until it loads again. **Fix:**
+replace it in `linkingContacts` too.
+
+### TD-30: some shared contact screens save or load by themselves
+
+`contact-card-communication.vue`, `contact-create-form.vue`, `contact-card-by-id.vue` · [ADR-0019]\
+ADR-0019 has most shared screens take props and emit events, and lists three
+that do more: the card's Communication section saves a phone or an email, the
+create form reads the userinfo store, and `contact-card-by-id` loads its
+contact. **Fix:** decide whether these belong to the containers; move them
+there, or keep them and drop this entry.
+
 ## UI and locale
 
 ### TD-18: the app still uses bare `typo-*` classes
@@ -170,6 +228,13 @@ Without plural rules the noun goes first ("Контакт 2 из 21") to avoid a
 with the number. **Fix:** configure plural rules for these locales, and put the
 number first.
 
+### TD-29: a locale allow-list entry can outlive its reason
+
+`locale-duplicates.test.ts` · [ADR-0030]\
+The test fails on an allow-listed key that no longer exists, but not on one
+that stays and stops being a duplicate. **Fix:** fail on an allow-listed key
+whose values no longer match.
+
 ## Tests
 
 ### TD-20: the live e2e fixture patches an endpoint the app never calls
@@ -182,14 +247,19 @@ together.
 
 [ADR-0001]: docs/adr/0001-incoming-interaction-offers.md
 [ADR-0004]: docs/adr/0004-processing-form-state.md
+[ADR-0007]: docs/adr/0007-chat-session-lifetime.md
 [ADR-0009]: docs/adr/0009-call-info-tab-variables.md
 [ADR-0010]: docs/adr/0010-closed-chats-are-left-threads.md
 [ADR-0013]: docs/adr/0013-selecting-an-identified-contact.md
 [ADR-0014]: docs/adr/0014-offline-members-are-called-through-the-queue.md
 [ADR-0015]: docs/adr/0015-self-assigned-calls-are-intercepted.md
+[ADR-0016]: docs/adr/0016-transfer-agents-list.md
 [ADR-0017]: docs/adr/0017-consult-call-is-derived.md
 [ADR-0018]: docs/adr/0018-bridge-is-offered-from-the-live-call.md
+[ADR-0019]: docs/adr/0019-right-panel-follows-the-route.md
 [ADR-0020]: docs/adr/0020-call-contact-identification.md
+[ADR-0022]: docs/adr/0022-call-history-and-missed.md
+[ADR-0030]: docs/adr/0030-one-locale-key-per-meaning.md
 [ADR-0031]: docs/adr/0031-app-typography-classes-are-ws-typo.md
 [ADR-0032]: docs/adr/0032-creating-a-contact-from-the-right-panel.md
 [ADR-0039]: docs/adr/0039-reporting-for-calls.md

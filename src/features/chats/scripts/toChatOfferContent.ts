@@ -38,7 +38,7 @@ function resolveName(task: Task): string | undefined {
 
 /**
  * The client's username, from `communication.destination`. Dropped when it
- * only repeats the name, as the SDK does for a call's number.
+ * only repeats the name; for a call the SDK drops the name instead.
  */
 function resolveIdentifier(task: Task): string | undefined {
 	const identifier = task.displayNumber || undefined;

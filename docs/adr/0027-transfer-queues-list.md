@@ -2,6 +2,13 @@
 
 Date: 2026-11-11
 
+## Коротко
+
+- Список черг у попапі переведення — `createTableStore`, як список агентів (ADR-0016). Лише вхідні черги.
+- Вибраний рядок фарбує сам `wt-table` через `active-row`. Таблиця не має власного кольору: потрібного токена не існує.
+- Гонка відповідей та сама, що в агентів. Вимкнені черги теж є в списку.
+- Відкрите: KI-49, KI-57.
+
 ## Status
 
 Accepted. Implemented by [WS-95](https://webitel.atlassian.net/browse/WS-95).
@@ -48,7 +55,15 @@ workspace token. The table computes the row from its `dataList` and
 
 - A slow answer to an older search can replace a newer one on the Queues tab,
   as on the Agents tab (ADR-0016).
-- The list does not leave out a disabled queue: the list API has no `enabled`
-  filter.
+- The list does not leave out a disabled queue: the generated `searchQueue`
+  params have `enabled`, but the `QueuesAPI.getList` wrapper in
+  `@webitel/api-services` does not forward it. It is a change in that package,
+  not in the backend ([KI-57](../../KNOWN_ISSUES.md)).
 - The Agents table uses `active-row` too,
   so both tabs highlight the selected row the same way.
+
+## Known gaps
+
+Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-49
+(a transfer list shows the last answer to arrive, not the latest) and KI-57
+(the transfer popup lists disabled queues).

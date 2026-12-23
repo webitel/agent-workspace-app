@@ -2,6 +2,15 @@
 
 Date: 2026-11-10
 
+## Коротко
+
+- Розділ Communication картки контакту показує телефони, пошти й месенджери з самого контакту, без окремого запиту. Мапер `toContactCommunication` дає по списку на кожну вкладку.
+- Месенджер показує `user.name` як є. Запис без `user` показуємо лише іконкою шлюзу. Інші поля запису замість імені не підставляємо.
+- На вкладці Phones кнопка дзвінка набирає номер через `useOutboundCall`.
+- Телефон або пошту додають у формі на вкладці лише в трьох місцях: сторінка Contacts, панель дзвінка, поки він `active` або `hold` (не під час дзвону і не після завершення), панель прийнятого й не завершеного чату. Інші панелі картку лише показують.
+- Форма перевіряє дані схемами CRM через regle. Після збереження власник контакту перечитує його.
+- Відкрите: KI-36…KI-40, KI-67.
+
 ## Status
 
 Accepted. Implemented in [WS-125](https://webitel.atlassian.net/browse/WS-125),
@@ -61,17 +70,18 @@ renders the card, during a call too. Send message (AC_07.07.06) is not
 rendered. Every row is as tall as one holding an action button, so tabs whose
 rows have none (Messaging, Emails) are spaced like Phones.
 
-**A phone or an email is added in two places only.** On the Contacts page,
+**A phone or an email is added in three places only.** On the Contacts page,
 always, on both its tabs: the contact picked on Contacts, the user's contact
 picked on Users. On the call panel, while the call is accepted (`Active` or
 `Hold`), the same condition as CREATE, SELECT and Contact search there: not
 while it rings, nor while an outbound call is not yet answered, nor after
 hangup. There any contact the panel shows takes one, linked to the call or not:
-one of several identified contacts, a search result. Every other panel that
-renders the card (History, Missed, Offline member, Self-assigned call, Active
-chats) shows it
+one of several identified contacts, a search result. On the chat panel one is
+added while the chat is accepted and has not ended, the same condition as SELECT
+and Contact search there (ADR-0042). Every other panel that renders the card
+(History, Missed, Offline member, Self-assigned call, Active chats) shows it
 read-only. The card is told by `canAddCommunication`, off unless one of those
-two panels turns it on.
+three panels turns it on.
 
 **It is added inline, on its own tab** (AC_07.07.08–09). An add button sits at
 the right of the tab row on Phones and Emails. On Messaging (AC_07.07.10 is not
@@ -156,3 +166,14 @@ rights for it and cc-workspaces checks none. A save the backend refuses fails li
   button.
 - A malformed email reads `invalid_format` until ui-sdk's `configureZod`
   translates that issue; the fix belongs there, and corrects CRM too.
+
+## Known gaps
+
+The add form and the create form (ADR-0032) behave differently when the call or
+the chat ends: a create form left open is closed, while an add form left open
+stays and can still save. Open for the team: one rule for both, or this
+difference kept on purpose (KI-67). Open around this decision, in
+[KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-36 (an IM-stack messenger is a
+bare gateway icon), KI-37 (a messenger's name and username come as one string),
+KI-38 (an empty tab has no empty state), KI-39 (adding checks no rights) and
+KI-40 (a malformed email reads `invalid_format`).

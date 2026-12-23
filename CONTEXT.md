@@ -13,6 +13,7 @@ and should not be carried over wholesale.
 `docs/adr/` — read the ones touching the area you are about to work in. What
 is still open around them is in `KNOWN_ISSUES.md` (blocked outside this repo)
 and `TECH_DEBT.md` (ours to fix).
+
 - [ADR-0001](docs/adr/0001-incoming-interaction-offers.md) — incoming call and
   chat offers: the notifications module boundary, the channel-neutral
   `OfferCardContent` contract, offers derived from the SDK feeds and reconciled
@@ -84,8 +85,9 @@ and `TECH_DEBT.md` (ours to fix).
   is its linked one (or the bridged call's), otherwise the contacts its number
   finds by the same loose search as `cc-workspaces`; found contacts are shown
   from the search's answer, so switching between them loads nothing, the only
-  match is linked at once, a failed link or search shows nothing, and a hidden
-  contact is neither searched for nor shown.
+  match is linked at once, a failed automatic link or number search shows the
+  Unknown contact (with CREATE while the call is active), and a hidden contact
+  is neither searched for nor shown.
 - [ADR-0021](docs/adr/0021-calls-tabs-over-socket-lists.md) — the Offline and
   Self-assigned tabs are datalist tables over socket lists: offline members are
   read a page at a time through an adapter and not polled, self-assigned calls
@@ -133,9 +135,9 @@ and `TECH_DEBT.md` (ours to fix).
   right panel's contact search has no Cancel: clearing the query ends it and
   gives the identified contacts back, superseding that part of ADR-0020.
 - [ADR-0036](docs/adr/0036-chat-info-panel.md) — a chat's info block in the
-  right panel: Channel is the chat channel's address, From the client's phone,
-  else a readable username, else their messenger name, logo and title
-  by channel type, and a timer from acceptance that runs on through
+  right panel: Channel is the chat channel's address, else its name, From the
+  client's phone, else a readable username, else their messenger name, logo and
+  title by channel type, and a timer from acceptance that runs on through
   post-processing.
 - [ADR-0037](docs/adr/0037-chat-session-is-the-sdk-thread-timeline.md) — a chat
   session wraps chat-web-sdk's thread timeline, which pages, follows the socket
@@ -145,7 +147,8 @@ and `TECH_DEBT.md` (ours to fix).
   by id, kept current by chat-web-sdk's thread previews.
 - [ADR-0039](docs/adr/0039-reporting-for-calls.md) — a call from a queue with
   post-processing and no form schema shows Reporting on its Post-processing tab
-  from the answer on, its values in a store per attempt, the request in
+  from the answer on (from the start for an auto-answered call), its values in a
+  store per attempt, the request in
   `cc-workspaces`' shape; calls only, no draft autosave yet.
 - [ADR-0040](docs/adr/0040-active-chats-name-from-the-crm-contact.md) — the
   Active chats table names a row after its CRM contact, loaded for the whole
@@ -158,6 +161,10 @@ and `TECH_DEBT.md` (ours to fix).
   is the one bound to its thread, else the candidates the backend identified;
   the agent binds one with SELECT, search or CREATE, only in an accepted chat
   that has not ended.
+
+Each ADR opens with `## Коротко`: a short summary in Ukrainian, with less
+detail, for a quick read. The English text below it is the record. A change
+that rewrites an ADR rewrites its summary too.
 
 ## Language
 
@@ -192,7 +199,8 @@ A processing form can exist without post-processing (it arrived mid-chat).
 post-processing but no processing form: whether it was successful, a
 description, and for a failure, the **Next distribution**. It is how
 such a queue lets the agent finish before the deadline. It can be filled in as
-soon as the call is answered, not only in post-processing, and sent again after
+soon as the call is answered (or from the start, for a call the queue sets to
+auto-answer), not only in post-processing, and sent again after
 it has been sent. A processing form, when there is one, takes its place. Built
 for calls only: a chat from such a queue still shows no Post-processing tab,
 and its task is released when the deadline passes.
@@ -311,8 +319,9 @@ call being its parent, not remembered (ADR-0017).
 **Bridge** — joining two Active calls to each other so the agent drops out and
 the two parties talk (AC_14.02.07, ADR-0018). It is not a transfer and not part of a
 **Consult transfer** only: it applies to any two Active calls, and is offered
-whenever the agent has more than one (its icon is in the call dock's action bar
-only then, not for a single call). The agent opens it from one call and picks the
+from a call that is not on hold whenever the agent has more than one (its icon is
+in the call dock's action bar only then, not for a single call or a held one).
+The agent opens it from one call and picks the
 other one in a popup. Afterwards the two connected calls are active and the third
 is dropped; a call that came from a queue goes on to its **Post-processing**
 (BA, not yet seen on a live call).
@@ -373,7 +382,8 @@ the top-right corner. Calls and chats share one design.
 
 **Chat list** — the left panel of the Chats section: the agent's call-center chats
 (their tasks), on an Active and a Snoozed tab, every one of them, which a search by
-the client's name narrows. It is not paged: the task feed arrives whole. Internal chats, which have a thread and
+the client's name or username narrows. It is not paged: the task feed arrives
+whole. Internal chats, which have a thread and
 no task, are not in it; they are reached from the chats table (ADR-0011).
 
 **Chat preview** — one row of the chat list: a chat the agent has
@@ -399,9 +409,10 @@ text, when it was sent, and whether the agent or the client sent it. Kept for
 every listed chat, whether or not its window is open; it is not read
 from an open chat's message history. The task carries a summary of its thread too, but only as
 it was when the chat was distributed, and nothing refreshes it. It identifies the
-thread, so the chats socket's events can be matched to the chat; its text and its
-members are never shown or relied on, and a row shows no message until the first
-read of the Last message answers.
+thread, so the chats socket's events can be matched to the chat. Its members are
+never relied on, and its text is shown only on the **Offer card**, as the message
+the chat was offered with; a row shows no message until the first read of the
+Last message answers.
 
 **Quick reply** — a prepared text the agent adds to a chat's draft instead of
 typing it. Quick replies are kept in Admin; which ones an agent gets, and in
@@ -419,8 +430,9 @@ chat's messages clears its count here at once. The spec words "read" as the agen
 having opened the chat and clicked its input field (AC_02.03.03); the app counts it
 read as the thread view marks the messages seen, which is what the backend counts.
 Another tab or device reading the chat is heard of when the chats socket says the
-agent read it. The narrowing control shows once that first read has answered, since
-before it nothing can be said to be unread.
+agent read it. The narrowing control shows once the read has returned at least
+one listed chat, since before it nothing can be said to be unread; an answer
+that returns none of them leaves it hidden (ADR-0038, KI-68).
 
 **Snoozed chat** — a chat the agent has set aside to wait for the client or for
 themselves, with **Snooze** in its chat window. Not closed: the task and thread
@@ -559,14 +571,18 @@ already has a contact, and the new contact then replaces it.
 **Right panel** — the column beside the central area that shows the contact or
 the communication behind what is open there: the row the agent picked in a
 table, the call on the Call window, or the chat in the chat window (for now one
-with a task only). The spec calls it "права панель" (ПП),
-the code calls it the sidebar. Only the agent opens and closes it (ADR-0019).
+with a task only). The spec calls it "права панель" (ПП), the code calls it the
+sidebar. Only the agent opens it; it closes when the agent closes it or moves to
+another page or tab, and a change of filters or page number on the same page
+leaves it open (ADR-0019).
 
-**Unknown contact** — what the right panel of a table page shows for a row with
-no CRM contact behind it: the row has no linked contact (for a chat, no CRM
-contact picked for its thread, or one the agent may not see), or the search by
-its number finds none or the contacts are hidden. Not a member's or a schema's
-name, which the panel never shows in a contact's place.
+**Unknown contact** — what the right panel shows when there is no CRM contact to
+show. On a table page: the row has no linked contact (for a chat, no CRM contact
+picked for its thread, or one the agent may not see), or the search by its
+number finds none or the contacts are hidden. For a call: its number finds no
+contact, or the automatic link or the number search fails; while the call is
+active, the card offers CREATE (ADR-0020, ADR-0032). Not a member's or a
+schema's name, which the panel never shows in a contact's place.
 
 **Hotkey** — an Alt key combination (Option on macOS) that does what a button
 on screen does, without the agent reaching for the mouse. It works whatever

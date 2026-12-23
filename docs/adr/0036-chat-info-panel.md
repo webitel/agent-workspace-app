@@ -2,6 +2,14 @@
 
 Date: 2026-12-01
 
+## Коротко
+
+- Інфо-блок чату в правій панелі. Рядок Channel — адреса каналу чату (номер WhatsApp, назва сторінки Facebook), інакше його назва.
+- From — телефон клієнта, інакше читабельний username, інакше ім'я з профілю месенджера. Це відрізняється від специфікації: у ній username іде першим.
+- Логотип і заголовок «<месенджер> Chat» визначає тип каналу, через `Record` з записом для кожного типу. Viber BM малюємо логотипом Infobip.
+- Таймер іде від прийняття чату (`task.bridgedAt`) і не зупиняється після завершення, як у `cc-workspaces`.
+- Channel і From беремо лише з треду сесії чату. Панель поки має лише чат із задачею. Відкрите: KI-18, KI-32…KI-35.
+
 ## Status
 
 Accepted. Implemented in
@@ -80,7 +88,7 @@ accept it. The task's
 **The channel and the client come from the chat session's thread only**
 (ADR-0007), which every chat with a task has, its offer window included. Until
 the session has read it, Channel and From are absent; the task's preview is not
-read, as it has neither.
+read, as it has neither the channel's address nor the client's contact.
 
 **Only a chat with a task has the panel for now.** Closed and internal chats
 will get theirs later; their window shows no toggle meanwhile.
@@ -113,3 +121,11 @@ will get theirs later; their window shows no toggle meanwhile.
 - The styleguide has no chat token for the icon box behind the logo; it is
   filled like an inbound call's, as the design draws it, with the inbound call's
   token. The header's top bar uses the chat indicator colour.
+
+## Known gaps
+
+Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-18
+(no right panel for a chat without a task), KI-32 (the From line's order is
+not the spec's), KI-33 (a Facebook page id shown as the address), KI-34
+(Channel and From absent until the thread is read) and KI-35 (the icon box
+borrows the inbound call's colour token).

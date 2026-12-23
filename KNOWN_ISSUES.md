@@ -42,6 +42,15 @@ AC_06.01.02 says for chats. The code follows WS-87: it opens the Call window and
 keeps a return target. **Resolved when:** the product rules which holds, and the
 code or the AC follows.
 
+### KI-66: the chat Accept rule cites two AC numbers
+
+Product, [WS-19] · `chats.ts` (`acceptOffer`) · [ADR-0001]\
+ADR-0001 and the code cite AC_06.01.04 for Accept on a chat leaving the agent
+where they are, and for a click on the card body opening the chat. KI-6 cites
+AC_06.01.02 for the same Accept rule. The spec is not in the repo, so which
+number is right is not checked. **Resolved when:** the BA confirms the numbers,
+and the ADR, the code and KI-6 cite them.
+
 ### KI-7: every variable reaches the offer card
 
 Product, [WS-66] (US_06.02) · `toChatOfferContent.ts`, `toCallOfferContent.ts` (variables) · [ADR-0001]\
@@ -113,14 +122,21 @@ the client's messenger name, so the order and the matches do not follow the
 column for those rows. The IM backend declines to carry CRM names in the thread.
 **Resolved when:** the threads search can sort and search by the CRM name.
 
-### KI-1: a system notice as a chat row's last message shows only its time
+### KI-68: an empty unread answer keeps the unread filter hidden
 
-Front end, [DES-729] (comment 814543); from [WS-218] · `toLastMessage.ts` (chat previews) · [ADR-0038]\
-The previews read `last_msg`, which can be a notice ("Member added") from
-whoever caused it, so the row shows no text for it. Design settled that a row
-never shows a notice and shows the last content message instead, as the old
-workspace did. **Resolved when:** the previews take the thread's
-`last_content_msg`, which the SDK's preview fields do not request yet.
+Product, [WS-218] · `chat-previews.ts` (`hasUnreadData`) · [ADR-0038]\
+The unread filter and the green tab indicator show only once the read has
+returned a count for at least one listed chat. An answer that returns none of
+them leaves both hidden, as if nothing had been read. `chat-list.spec.ts` pins
+it. **Resolved when:** the team decides whether such an answer means "nothing
+is unread", and the code or the e2e follows.
+
+### KI-69: the Active chats Name falls back in another order than AC_02.06.02
+
+Product, [WS-44] · `activeChatsApiModule.ts` (the row's name) · [ADR-0040]\
+AC_02.06.02 reads the contact, then the username, then the phone. A row without
+a CRM contact shows the client's messenger name before the username. **Resolved
+when:** the BA confirms the order, and the code or the AC follows.
 
 ### KI-2: a read chat is read again after a reload, and the server answers 500
 
@@ -163,14 +179,6 @@ returns each membership's start, end and last message, and sorts by them.
 Backend, [WS-96] · `the-chats-page.vue` (the Closed tab), `closedChatsApiModule.ts` · [ADR-0010]\
 `ThreadManagement.SearchLeft` takes no search text, so the tab has no search
 field. **Resolved when:** SearchLeft accepts a query (`q`).
-
-### KI-21: opening a Closed chat without its thread pages all of `/threads/left`
-
-Backend, [WS-96] · `closed-chat.ts` (the `findLeftThread` fallback) · [ADR-0010]\
-SearchLeft has no `ids` filter, and `GET /v1/threads/{id}` does not answer a
-former member. A window that turns closed in place pages through the left
-threads until it finds its own; opening from the Closed tab does not. **Resolved
-when** SearchLeft takes `ids`, or the single-thread read answers former members.
 
 ### KI-22: a Closed chat's Post-processing tab is always disabled
 
@@ -305,6 +313,14 @@ Library `@webitel/ui-sdk` (`customZodErrorsHandler` has no `invalid_format` case
 Ui-sdk returns the issue code for an issue it does not handle. CRM shows the
 same raw code. **Resolved when:** ui-sdk translates `invalid_format`.
 
+### KI-67: the add form outlives the call or chat, the create form closes
+
+Product, [WS-195] · `contact-card-communication.vue` (`canAddCommunication`), `useContactCreationForm.ts` · [ADR-0012], [ADR-0032]\
+When the call or the chat ends, an add form left open on the contact card stays
+and can still save, while a create form left open is closed. Nothing in the spec
+says which is right. **Resolved when:** the BA rules one behaviour for both, or
+confirms the difference.
+
 ### KI-41: a contact cannot be linked in post-processing
 
 Product · `the-call-panel.vue` (`isCallActive`) · [ADR-0013]\
@@ -312,13 +328,14 @@ SELECT, CREATE, search and add follow one condition, Active or Hold, as in
 cc-workspaces. The spec does not say whether post-processing allows it.
 **Resolved when:** the spec says.
 
-### KI-42: a failed link shows the agent nothing
+### KI-42: a failed link shows the agent no error
 
 Library `webitel-sdk` · `useCallContact.ts` (`selectContact`), `identifyCallContact.ts` (the automatic link) · [ADR-0013], [ADR-0020]\
 `setContact` rejects with a bare `{ id, detail }`, with no message and nothing
 on the socket's `error` event, so the app only logs it. A failed automatic link
-looks like "nothing found". **Resolved when:** the SDK rejects with a displayable
-error, or design and product ask for a notification.
+looks like "nothing found": no error message is shown, and the panel shows the
+Unknown contact with CREATE ([ADR-0020]). **Resolved when:** the SDK rejects
+with a displayable error, or design and product ask for a notification.
 
 ### KI-43: the only match is linked while the call still rings
 
@@ -329,7 +346,7 @@ Active or Hold, so a ringing Offer opened in its Call window gets linked.
 
 ### KI-44: CREATE shows beside a linked contact
 
-Product · `the-call-panel.vue` (CREATE's condition) · [ADR-0020]\
+Product · `the-call-panel.vue` (CREATE's condition) · [ADR-0020], [ADR-0032]\
 CREATE shows whenever the call is accepted, beside a linked contact
 (AC_07.05.15) and beside an unavailable one too. Whether it belongs there is
 open in the spec. **Resolved when:** the spec answers.
@@ -429,9 +446,12 @@ that matches the column.
 
 ### KI-57: the transfer popup lists disabled queues
 
-Backend, [WS-95] · `transferQueuesApiModule.ts` · [ADR-0027]\
-`QueuesAPI.getList` has no `enabled` filter. **Resolved when:** the list API
-filters by `enabled`, and the module passes it.
+Library `@webitel/api-services`, [WS-95] · `transferQueuesApiModule.ts` ·
+[ADR-0027]\
+The generated `searchQueue` params have `enabled`, but the `QueuesAPI.getList`
+wrapper does not forward it, so the module cannot ask for enabled queues only.
+**Resolved when:** the wrapper in api-services passes `enabled` on (a WTEL
+issue), and the module sets it.
 
 ### KI-58: a handed-over call is seen on one kind of call only
 
@@ -479,7 +499,7 @@ released and bumped here.
 
 ### KI-63: Ukrainian text mixes Work Sans and Montserrat
 
-Design · `typography.css` (the font stack) · [ADR-0024]\
+Design · `typography.css` (the font stack) · [ADR-0024], [ADR-0031]\
 Work Sans has no Cyrillic, so the browser falls back to Montserrat glyph by
 glyph. **Resolved when:** design settles a font with Cyrillic.
 
@@ -517,7 +537,6 @@ one wording, and the allow-list entries go.
 [ADR-0039]: docs/adr/0039-reporting-for-calls.md
 [ADR-0040]: docs/adr/0040-active-chats-name-from-the-crm-contact.md
 
-[DES-729]: https://webitel.atlassian.net/browse/DES-729
 [WS-16]: https://webitel.atlassian.net/browse/WS-16
 [WS-19]: https://webitel.atlassian.net/browse/WS-19
 [WS-29]: https://webitel.atlassian.net/browse/WS-29
@@ -538,6 +557,7 @@ one wording, and the allow-list entries go.
 [WS-96]: https://webitel.atlassian.net/browse/WS-96
 [WS-100]: https://webitel.atlassian.net/browse/WS-100
 [WS-188]: https://webitel.atlassian.net/browse/WS-188
+[WS-195]: https://webitel.atlassian.net/browse/WS-195
 [WS-205]: https://webitel.atlassian.net/browse/WS-205
 [WS-210]: https://webitel.atlassian.net/browse/WS-210
 [WS-218]: https://webitel.atlassian.net/browse/WS-218

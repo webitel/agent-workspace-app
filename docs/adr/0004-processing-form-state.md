@@ -2,6 +2,13 @@
 
 Date: 2026-09-24
 
+## Коротко
+
+- Значення форми обробки (Processing form) пишемо прямо у форму на задачі SDK (`task.form`). Копій немає.
+- Решта стану (дія, що надсилається, помилка, таймер постобробки) живе в окремому сторі на кожну спробу, за ключем `task.id`.
+- Видаляє цей стор лише вотчер модуля обробки, коли задача зникає зі стрічки SDK. Компоненти його не видаляють.
+- Незбережене введення губиться після перезавантаження сторінки (TD-5).
+
 ## Status
 
 Accepted. Implemented alongside
@@ -34,9 +41,11 @@ no copy of the values anywhere else.
 created on first use by whoever renders the attempt, and disposed only by the
 processing module's own watcher over the whole SDK task feed
 (`watchProcessingDisposal`, for any channel) once the task leaves it — the SDK
-drops it at `wrap_time` — never by components, which may be showing another
-attempt by then. It holds the action being submitted, the last error, and what
-the post-processing countdown needs, with `renew()`.
+drops it on `wrap_time`, `missed` and `waiting`, and moves it to the new
+attempt's id on `transfer`, which ends the old attempt — never by components,
+which may be showing another attempt by then. It holds the action being
+submitted, the last error, and what the post-processing countdown needs, with
+`renew()`.
 
 ## Alternatives considered
 
@@ -65,3 +74,8 @@ lands.
 
 A component that renders the form must not cache values locally; it reads and
 writes the SDK form, and reads everything else from the attempt's store.
+
+## Known gaps
+
+Ours to fix, in [TECH_DEBT.md](../../TECH_DEBT.md): TD-5
+(an unsaved processing form is lost on reload).
