@@ -6,7 +6,7 @@
 				<wt-badge-new
 					v-if="selfAssignedCallsCount !== undefined"
 					:value="selfAssignedCallsCount"
-					severity="secondary"
+					:severity="BadgeSeverity.SECONDARY"
 				/>
 			</span>
 		</template>
@@ -17,7 +17,7 @@
 				<wt-badge-new
 					v-if="offlineMembersTotal !== undefined"
 					:value="offlineMembersTotal"
-					severity="secondary"
+					:severity="BadgeSeverity.SECONDARY"
 				/>
 			</span>
 		</template>
@@ -37,6 +37,7 @@
 
 <script setup lang="ts">
 import { WtBadgeNew } from '@webitel/ui-sdk/components';
+import { BadgeSeverity } from '@webitel/ui-sdk/enums';
 import { storeToRefs } from 'pinia';
 import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
