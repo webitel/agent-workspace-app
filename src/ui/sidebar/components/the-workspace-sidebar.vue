@@ -21,6 +21,12 @@ useSidebarRouteReset();
 </script>
 
 <style scoped>
+/**
+ * @author Oleksandr Palonnyi
+ * TECH-DEBT(TD-32): overrides the layout's Compact padding, set before the
+ * layouts took it from the density
+ * [WS-225](https://webitel.atlassian.net/browse/WS-225)
+ */
 .workspace-sidebar {
     padding: var(--spacing-xs);
 }

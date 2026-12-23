@@ -2,6 +2,15 @@
 
 Date: 2026-12-17
 
+## Коротко
+
+- Оболонка (`the-agent-workspace`) рендерить один Fluid `wt-layout`: у ньому сторінка з маршруту, а внизу док дзвінків. Перед ним іменований view `aside`, після нього права панель.
+- Сторінка не рендерить `wt-layout`, лише свій вміст. Ліву колонку сторінка дає як компонент `aside` свого маршруту: так Chats показує список чатів.
+- Док дзвінків один на весь застосунок і лежить у лейауті, як у дизайні. Док на кожній сторінці перемонтовувався б при кожній навігації.
+- Щільність Compact задаємо один раз, на `wt-page`. Відступи лейаутів беремо з ui-sdk і не перевизначаємо.
+- `wt-layout` не обрізає вміст, тому лейаут оболонки сам задає `overflow: hidden`. Інакше розгорнутий док на час анімації дає скролбари.
+- Відкрите: KI-71 (Compact дає 2px, макет малює 4px), TD-31 (вікно дзвінка, вікно чату й таблиця чатів без `wt-content-wrapper`), TD-32 (права панель сама задає відступи), TD-33 (вкладки Calls, Contacts і History не вирівняні з Chats).
+
 ## Status
 
 Accepted. Implemented in
@@ -65,7 +74,7 @@ or a change to this decision, not a layout inside the page.
 Not everything follows the spec yet. The call window, the chat window and the
 chats table (`chats-panel-wrapper`) are plain
 `<section>`s in the layout, not content wrappers; wrapping them changes their
-spacing and is left for its own change. The page body also holds
+spacing and is left for its own change (TD-31). The page body also holds
 `the-notifications-layer`, which is not a layout: it is positioned absolutely
 against the body and takes no part in the layouts' widths.
 
@@ -82,4 +91,14 @@ page positions absolutely past the layout's edge is clipped with it; what is
   tokens draw 4px. An override of the Compact variables in the shell was tried
   and dropped: the library owns the layout's spacing. Until design and ui-sdk
   agree, the pages are 2px off the mockup
-  ([KI-66](../../KNOWN_ISSUES.md#ki-66-a-layout-is-padded-2px-where-the-mockup-draws-4px)).
+  ([KI-71](../../KNOWN_ISSUES.md#ki-71-a-layout-is-padded-2px-where-the-mockup-draws-4px)).
+- The call window, the chat window and the chats table are plain `<section>`s
+  in the layout with spacing of their own, not `wt-content-wrapper`s
+  ([TD-31](../../TECH_DEBT.md#td-31-the-call-window-the-chat-window-and-the-chats-table-are-not-content-wrappers)).
+- The right panel still pads its `wt-layout` itself, against the rule above,
+  and its content adds padding of its own
+  ([TD-32](../../TECH_DEBT.md#td-32-the-right-panel-pads-its-layout-itself)).
+- With `page-wrapper`'s own padding gone, its header has no toolbar padding,
+  so the tabs of Calls, Contacts and History sit closer to the edge than those
+  of Chats
+  ([TD-33](../../TECH_DEBT.md#td-33-the-pages-tabs-do-not-line-up-across-sections)).

@@ -58,7 +58,7 @@ useHotkey(HotkeyAction.ToggleNumpad, () =>
  * @author Oleksandr Palonnyi
  * the layouts inside take their compact padding and gap from ui-sdk, not from
  * the app's `ws-layout` tokens.
- * KNOWN-ISSUE(KI-66, WS-225): ui-sdk's compact is 2px, the chats mockup draws 4px
+ * KNOWN-ISSUE(KI-71, WS-225): ui-sdk's compact is 2px, the chats mockup draws 4px
  * [WS-225](https://webitel.atlassian.net/browse/WS-225)
  */
 .the-agent-workspace {

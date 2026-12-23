@@ -489,7 +489,7 @@ pushes changes to offline members.
 
 ## Layout
 
-### KI-66: a layout is padded 2px where the mockup draws 4px
+### KI-71: a layout is padded 2px where the mockup draws 4px
 
 Design, library `@webitel/ui-sdk`, [WS-225] · `the-agent-workspace.vue` (the shell's `wt-layout`) · [ADR-0043]\
 The workspace's layouts use `wt-layout`'s Compact density, which pads 2px with

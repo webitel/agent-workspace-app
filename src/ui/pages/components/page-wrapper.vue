@@ -63,6 +63,12 @@ const changeTab = ({ pathName }: WsPageTab) => {
   align-items: center;
 }
 
+/**
+ * @author Oleksandr Palonnyi
+ * TECH-DEBT(TD-33): no toolbar padding, so the tabs sit closer to the edge
+ * than on Chats and in the call window
+ * [WS-225](https://webitel.atlassian.net/browse/WS-225)
+ */
 .page-wrapper__header {
   justify-content: space-between;
 }
