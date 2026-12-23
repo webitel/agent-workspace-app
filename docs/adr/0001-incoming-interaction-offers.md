@@ -9,7 +9,7 @@ Date: 2026-09-18
 - Поле, якому не довіряємо, лишається порожнім, і UI його ховає. Приблизне значення гірше за відсутнє.
 - Час на прийняття рахуємо від `offeringAt` для обох каналів. Черга і змінні — окремі поля: для чату це змінні задачі, для дзвінка — змінні дзвінка.
 - Accept на чаті лишає агента на місці, а клік по картці відкриває чат. Accept на дзвінку відкриває вікно дзвінка й запам'ятовує, куди повернутись (Return target). Клік по картці дзвінка відкриває його вікно ще до відповіді, і картку тим часом сховано.
-- Відкрите: KI-3…KI-10, KI-34, KI-66, TD-1…TD-4, TD-28.
+- Відкрите: KI-3, KI-5…KI-10, KI-66, TD-1…TD-4, TD-28.
 
 ## Status
 
@@ -183,9 +183,12 @@ more; the toggle stops its click, so expanding the list does not open the chat
 and no divider (AC_06.01.06).
 
 **The gateway is read from the raw distribute event.** The call-center payload
-carries it as `distribute.communication.thread.channel.name`. The SDK keeps that
-event on the `Task` but does not type the channel, so `resolveSource` reads it
-through a cast. With no name the Channel line stays absent.
+carries it as `distribute.communication.thread.channel`, with its name and its
+type in short form (`telegram_bot`). The SDK keeps that event on the `Task` but
+does not type the channel, so `resolveSource` reads it through a cast. The
+Channel line shows the name, after the channel's logo picked by its type
+(`ChatChannelIcon`, as ADR-0036 draws it); a type with no logo, or none, gets the
+generic chat icon. With no name the Channel line stays absent.
 
 **A chat's name is the thread's subject first.** `thread.subject` is the
 client's name as the chat backend knows it. `distribute.member_name`
@@ -300,7 +303,7 @@ the same merge.
 ## Known gaps
 
 Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-3
-(the `+N` count), KI-4 (a chat's Channel line), KI-5 (the accept timeout by
+(the `+N` count), KI-5 (the accept timeout by
 channel), KI-6 (Accept on a call navigates), KI-7 (every variable reaches the
 card), KI-8 (a chat card's name), KI-9 (the untyped thread `channel`) and KI-10
 (the notifications corner). Ours to fix, in [TECH_DEBT.md](../../TECH_DEBT.md):
@@ -309,9 +312,6 @@ and TD-4 (a call's `cc_*` variables). Also open:
 
 - KI-66: this ADR and the code cite AC_06.01.04 for Accept on a chat leaving
   the agent where they are, while KI-6 cites AC_06.01.02 for the same rule.
-- Whether the call-center payload carries `thread.channel` is unsettled: this
-  ADR and KI-9 say it does, [ADR-0036](0036-chat-info-panel.md) and KI-34 say it
-  does not. Only a live check settles it (see KI-4).
 - TD-28: a chat offer could now be detected from `state === "offering"` on the
   installed SDK; whether to switch is open, and 26.4.31 is not at hand to check
   the WS-19 reading. The e2e `offering` frame (`chat-top-bar.spec.ts`) carries

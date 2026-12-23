@@ -26,14 +26,6 @@ a `+N` chip. Nothing on the call or chat payload carries the count, so
 `additionalContacts` stays absent and the card reads as exactly one match.
 **Resolved when:** the backend sends the count, and both offer mappers fill it.
 
-### KI-4: a chat offer's Channel line is not checked on a live instance
-
-Backend, [WS-35] · `toChatOfferContent.ts` (`resolveSource`) · [ADR-0001]\
-The gateway is read from `distribute.communication.thread.channel.name`. Nobody
-has seen that field on a live instance; if it does not arrive, the Channel line
-stays hidden. **Resolved when:** it is seen on a live chat offer, or the backend
-adds it.
-
 ### KI-5: the accept timeout is assumed to follow the channel
 
 Backend, [WS-32], [WS-19] · `toCallOfferContent.ts`, `toChatOfferContent.ts` (`acceptTimeoutSec`) · [ADR-0001]\
@@ -274,10 +266,10 @@ those gateways.
 
 ### KI-34: Channel and From are absent until the session reads the thread
 
-Backend · `toChatInfoPanelContent.ts` · [ADR-0001], [ADR-0036]\
-The thread preview pushed with the task has no `channel`, and its members carry
-no contact username or phone. **Resolved when:** the preview carries them, or
-product accepts the gap.
+Backend · `toChatInfoPanelContent.ts` · [ADR-0036]\
+The thread preview pushed with the task names its channel and the channel's
+type but not its address, and its members carry no contact username or phone.
+**Resolved when:** the preview carries them, or product accepts the gap.
 
 ### KI-35: the chat icon box borrows the inbound call's colour token
 
