@@ -119,6 +119,16 @@ the deadline. The Reporting store and component already take any `Task`.
 **Resolved when:** product scopes Reporting for chats, and the chat window shows
 it under the rule calls use.
 
+### KI-70: PrimeVue is held at 4.5.4, so its fixes do not arrive
+
+PrimeVue / ui-sdk release, [WS-243] · `package.json` (`overrides`), `processing-form-datetimepicker.vue` · [ADR-0043]\
+**Updating PrimeVue to 4.5.5 breaks the date picker:** a date with a time typed
+by hand goes back to the old value on blur. The pin also holds back security
+fixes, and nothing announces them. When one is needed, follow "Changing the
+version" in [ADR-0043]. The pin covers this app only: `cc-workspaces` is on
+4.5.4 by its lock file alone. **Resolved when:** a 4.x release has the parser
+fixed, or ui-sdk works around it, and the override is removed.
+
 ## Chats
 
 ### KI-65: Active chats sort and search by a name the row may not show
@@ -544,6 +554,7 @@ one wording, and the allow-list entries go.
 [ADR-0038]: docs/adr/0038-chat-list-rows-from-sdk-thread-previews.md
 [ADR-0039]: docs/adr/0039-reporting-for-calls.md
 [ADR-0040]: docs/adr/0040-active-chats-name-from-the-crm-contact.md
+[ADR-0043]: docs/adr/0043-primevue-is-pinned-to-4-5-4.md
 
 [WS-16]: https://webitel.atlassian.net/browse/WS-16
 [WS-19]: https://webitel.atlassian.net/browse/WS-19
@@ -569,6 +580,7 @@ one wording, and the allow-list entries go.
 [WS-205]: https://webitel.atlassian.net/browse/WS-205
 [WS-210]: https://webitel.atlassian.net/browse/WS-210
 [WS-218]: https://webitel.atlassian.net/browse/WS-218
+[WS-243]: https://webitel.atlassian.net/browse/WS-243
 [WTEL-8323]: https://webitel.atlassian.net/browse/WTEL-8323
 [WTEL-8983]: https://webitel.atlassian.net/browse/WTEL-8983
 [WTEL-10464]: https://webitel.atlassian.net/browse/WTEL-10464

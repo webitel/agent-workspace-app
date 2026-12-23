@@ -78,6 +78,7 @@
 		"axios": "^1.17.0",
 		"decode-uri-component": "^0.5.1",
 		"@webitel/chat-web-sdk": "^0.0.37",
+		"primevue": "4.5.4",
 		"webitel-sdk": {
 			"query-string": "9.5.1"
 		}
