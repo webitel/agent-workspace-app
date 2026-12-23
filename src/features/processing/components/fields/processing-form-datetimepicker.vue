@@ -13,6 +13,8 @@ import { computed } from 'vue';
 
 import { getUserTimezone } from '../../utils/getUserTimezone';
 
+// KNOWN-ISSUE(KI-70, WS-243): PrimeVue 4.5.5 drops a typed time, pinned to 4.5.4
+
 // Mirror the underlying wt-datepicker model type (epoch ms | null; type-only import).
 type ModelValue = InstanceType<
 	typeof import('@webitel/ui-sdk/components').WtDatepicker
