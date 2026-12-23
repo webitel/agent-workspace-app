@@ -24,9 +24,7 @@ const mountTabs = async () => {
 	return wrapper;
 };
 
-const badgeValue = (badge?: {
-	attributes: (name: string) => string | undefined;
-}) => badge?.attributes('value');
+const badgeValue = (badge?: { text: () => string }) => badge?.text();
 
 const tabButton = (
 	wrapper: Awaited<ReturnType<typeof mountTabs>>,
@@ -87,7 +85,7 @@ describe('chat-previews-tabs', () => {
 		const badges = tabButton(wrapper, 'ui.chatList.tabs.active')?.findAll(
 			'.wt-badge',
 		);
-		expect(badges?.map((badge) => badge.attributes('value'))).toEqual([
+		expect(badges?.map((badge) => badge.text())).toEqual([
 			'9',
 			'2',
 		]);

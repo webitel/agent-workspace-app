@@ -43,7 +43,7 @@ import CommunicationInfoFields from '../../../../../ui/sidebar/components/commun
 import CommunicationInfoHeader from '../../../../../ui/sidebar/components/communication-info/communication-info-header.vue';
 import type { CommunicationInfoField } from '../../../../../ui/sidebar/components/communication-info/types/CommunicationInfoField.types';
 import { ChatChannelBrand } from '../../../enums/ChatChannelBrand.enum';
-import { ChatChannelIcon } from '../../../enums/ChatChannelIcon.enum';
+import { toChatChannelIcon } from '../../../scripts/toChatChannelIcon';
 import type { ChatInfoPanelContent } from '../types/ChatInfoPanelContent.types';
 
 const props = defineProps<{
@@ -52,12 +52,7 @@ const props = defineProps<{
 
 const { t } = useI18n();
 
-// a channel of no known type is still a chat
-const icon = computed(
-	() =>
-		(props.content.channelType && ChatChannelIcon[props.content.channelType]) ||
-		'chat',
-);
+const icon = computed(() => toChatChannelIcon(props.content.channelType));
 
 // "WhatsApp Chat"; a widget, a portal or a custom gateway is just "Chat"
 const title = computed(() => {

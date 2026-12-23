@@ -225,11 +225,12 @@ describe('chat-previews store', () => {
 			expect(fetchThreadsMock).toHaveBeenCalledOnce();
 		});
 
-		it('shows a system notice as the last message, without text', async () => {
-			serveThreads(
-				thread(
+		// DES-729: a row shows the last content message, never a notice
+		it('shows the last content message over a system notice', async () => {
+			serveThreads({
+				...thread(
 					't1',
-					restMessage('m1', 1, {
+					restMessage('m2', 2, {
 						type: 4,
 						body: '',
 						system: {
@@ -237,7 +238,8 @@ describe('chat-previews store', () => {
 						},
 					}),
 				),
-			);
+				lastContentMsg: restMessage('m1', 1),
+			});
 			const store = useChatPreviewsStore();
 
 			list([
@@ -246,7 +248,6 @@ describe('chat-previews store', () => {
 			await flushPromises();
 
 			expect(store.lastMessage('t1')?.id).toBe('m1');
-			expect(store.lastMessage('t1')?.body).toBeUndefined();
 		});
 
 		it('leaves the chat without a last message when the read fails, and retries on the next sync', async () => {
@@ -422,7 +423,7 @@ describe('chat-previews store', () => {
 			expect(store.lastMessage('t1')?.body).toBeUndefined();
 		});
 
-		it('takes a system notice as the newest message', async () => {
+		it('keeps the last message when a system notice comes', async () => {
 			const store = await listedChat();
 
 			socket.emit(
@@ -435,7 +436,7 @@ describe('chat-previews store', () => {
 				}),
 			);
 
-			expect(store.lastMessage('t1')?.id).toBe('notice');
+			expect(store.lastMessage('t1')?.id).toBe('m1');
 		});
 
 		it('keeps a socket message that beat a slow read', async () => {

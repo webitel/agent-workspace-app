@@ -29,7 +29,6 @@ export default {
 					chat: 'Solicitud de chat entrante',
 				},
 				channel: 'Canal',
-				timeToAccept: 'Tiempo para aceptar',
 				accept: 'Aceptar',
 				decline: 'Rechazar',
 			},

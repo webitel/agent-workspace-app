@@ -2,6 +2,14 @@
 
 Date: 2026-11-10
 
+## Коротко
+
+- Список агентів у попапі переведення — табличний стор `createTableStore` з `@webitel/ui-datalist`, як інші таблиці. Пошук не потрапляє в маршрут (`disablePersistence`).
+- API-модуль повертає готові рядки `TransferAgentRow`. Самого агента в списку немає.
+- Попап має одне поле пошуку і передає запит вкладкам лише на debounced-подію `search`. Кожна вкладка — окремий компонент зі своїм списком і вибраним рядком.
+- Повторний клік по вибраному рядку знімає його вибір. Так працює кожна вкладка.
+- Відома гонка: стор бере останню відповідь, що прийшла, а не відповідь на останній запит. Відкрите: TD-25, KI-49…KI-51.
+
 ## Status
 
 Accepted. Implemented by [WS-95](https://webitel.atlassian.net/browse/WS-95).
@@ -45,8 +53,14 @@ is `user`, whose id a chat is transferred to (ADR-0034).
 `searchInput` (the field's text) apart from `searchQuery` (what the list
 searches by) and moves the second on the search bar's debounced `search` event,
 not on every `input`. A tab body takes `search` as a prop and owns its list and
-its selected row (`v-model:selected-row-id`), so a tab is added by adding a
-component and a `TRANSFER_MODES_BY_TAB` entry, not by branching in the popup.
+its selected row (`v-model:selected-row-id`), so a tab body is added as a
+component, with a `TRANSFER_MODES_BY_TAB` entry for the modes its rows allow.
+The popup still branches by tab when a row is transferred to
+(`requestTransferToRow`): a Queues row goes to `requestTransferToQueue`, a
+consult to an Agents row is placed in the popup, and anything else only emits
+`transfer`. Users and Dialplans have no rows yet, and a Blind transfer to a
+typed number is placed in the popup too; a Consult to a typed number is the one
+case that reaches that emit, and nothing listens to it (TD-25).
 
 **The table sets the store up on mount and resets it on unmount.** The store is
 a singleton and the popup opens many times. Adding the `search` filter after
@@ -82,3 +96,11 @@ the agent has to learn per tab.
   (ADR-0001).
 - Every further tab inherits the same shape (an api module, a table store, a
   body component that takes `search`).
+
+## Known gaps
+
+Ours to fix, in [TECH_DEBT.md](../../TECH_DEBT.md): TD-25 (Consult is enabled
+for a typed number, but only emits `transfer`, which the popup's one mount does
+not handle, so the button does nothing). Open around this decision, in
+[KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-49 (the last answer to arrive
+wins), KI-50 (no channel states) and KI-51 (the status label beside `wt-badge`).

@@ -2,6 +2,14 @@
 
 Date: 2026-11-13
 
+## Коротко
+
+- Що показує права панель, виводимо з маршруту: `useSidebarContent` зіставляє назву маршруту з резолвером. Нова сторінка — один запис.
+- Відкритість панелі й вибір у таблиці — два окремі стори. Вибір має один з типів: `Contact`, `Unknown` або `PhoneNumber`.
+- Вікна дзвінка й чату вибір не використовують: їхня панель іде за дзвінком або задачею.
+- Вибір живе, поки панель відкрита і сторінка та сама. Перехід на іншу сторінку (зміна назви маршруту) закриває панель, зміна лише query — ні.
+- Кожна сторінка має свій контейнер панелі. Панель ніколи не відкривається сама. Відкрите: TD-26, TD-30, KI-18.
+
 ## Status
 
 Accepted.
@@ -54,21 +62,25 @@ The chat window's resolver does the same with the task of the route's
 Containers do not read the route or look their data up themselves.
 
 **Whether the panel is open and what is picked are two stores.**
-`workspace-sidebar` holds only whether the panel is open. `sidebar-selection`
-holds what the agent picked in a table, as one of:
+`workspace-sidebar` (`useWorkspaceSidebarStore`, store id `sidebar`) holds only
+whether the panel is open. `sidebar-selection` holds what the agent picked in a
+table, as one of:
 
 - `Contact`, with an id: the row has a linked contact;
 - `Unknown`: the row has none (History, Users; Active chats, where a thread has a
   contact only once an operator picks one, and only one the agent may see,
   ADR-0040);
 - `PhoneNumber`: the row carries only a number, and the panel searches the
-  contacts by it (Missed, Offline, and Self-assigned without a linked contact;
-  ADR-0014, ADR-0015).
+  contacts by it (Missed and Self-assigned without a linked contact, Offline
+  always; ADR-0014, ADR-0015).
 
 It is a union rather than an id plus flags, so a selection cannot be two things
 at once, and a container switches on its `type`. `selectContactOrUnknown` is
-the one entry for rows that may or may not carry a contact. Every `select*`
-opens the panel.
+the entry for rows that may or may not carry a contact (History, Users, Active
+chats). Missed and Self-assigned choose themselves between `selectContact` and
+`selectPhoneNumber`, since a row without a contact is searched by its number
+instead of being unknown; Offline always calls `selectPhoneNumber`. Every
+`select*` opens the panel.
 
 **The Call and chat windows do not use the selection.** Their panels follow the
 call or the task they are given; the selection serves table pages only.
@@ -79,12 +91,18 @@ empty state. A change of route name clears it and closes the panel
 (`useSidebarRouteReset`). A query-only change (filters, paging, sort) keeps
 both.
 
-**Each page has its own container**, `modules/<page>/the-<page>-panel.vue`. It
-picks the screen from the selection, or from its props, and renders its own
-section header, because the title follows the screen. The screens are shared
-components under `components/contact/` (`contact-card`, `contact-card-by-id`,
-`contact-card-unknown`, `contact-panel-empty`, `contact-identification`,
-`contact-create-form`): props in, events out, no store and no router.
+**Each page or tab has its own container**, `modules/<name>/the-<name>-panel.vue`
+(`active-chats`, `call`, `chat`, `contacts`, `history`, `missed-call`,
+`offline-member`, `self-assigned-call`; the Contacts and Users tabs share
+`contacts`). It picks the screen from the selection, or from its props, and
+renders its own section header, because the title follows the screen. The
+screens are shared components under `ui/sidebar/components/contact/`
+(`contact-card`, `contact-card-by-id`, `contact-card-unknown`,
+`contact-panel-empty`, `contact-identification`, `contact-create-form`). Most
+take props and emit events and know no router. Three do more: the contact
+card's Communication section saves a phone or an email itself (ADR-0012),
+`contact-create-form` reads the user's id and info from the userinfo store
+(ADR-0032), and `contact-card-by-id` loads its contact itself.
 
 **The panel never opens by itself.** The agent opens it with the toggle
 (`sidebar-toggle-btn`, in the tables' action panel, on the Call window and on a
@@ -123,3 +141,12 @@ call does not open it.
   and those that search by a number share the search composable. A container
   per page is kept anyway: the screens and actions differ (CREATE only on
   Contacts, SELECT only on a live call).
+
+## Known gaps
+
+Ours to fix, in [TECH_DEBT.md](../../TECH_DEBT.md): TD-30 (whether a screen
+that saves or loads by itself should hand that to its container is not
+decided), and TD-26 (a hidden contact still opens from a table row that links
+it, as `contact-card-by-id` checks no `WbtHideContact`; ADR-0020). Open around
+this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-18 (a chat
+without a task has no right panel).

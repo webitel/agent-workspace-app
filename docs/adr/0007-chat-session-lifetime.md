@@ -1,6 +1,12 @@
-# 7. A chat session lives while its chat is listed or has a window
+# 7. A chat session lives while its chat is listed or a task backs its open window
 
 Date: 2026-10-06
+
+## Коротко
+
+- Сесія чату живе, поки чат є в списку чатів або поки задача стоїть за його відкритим вікном. Коли немає ні того, ні іншого, сесію видаляємо.
+- Сесія слідкує за сокетом, навіть коли вікно закрите. Показана знову, вона перечитує лише тред, не історію.
+- Які сесії живуть, вирішує координатор `chats.ts`. `chat-session.ts` лише тримає реєстр.
 
 ## Status
 
@@ -27,17 +33,20 @@ previews store (ADR-0038), which does not read history.
 
 ## Decision
 
-**A chat session exists while its chat is listed or has a window**, and is
-disposed when neither holds. "Listed" is the chat list (`chatTaskList`, accepted
-chats). A window keeps a session while a task in the feed backs its thread: a
-deep-linked active chat that was never listed, or an offered one opened from
-the offer card, lives as long as its window. A chat whose task leaves the feed
-loses its session, and its window shows the Closed chat (ADR-0010). Until the
-feed is ready every window keeps its session, as it may still turn out to be
-active. Close window stays a view concern, as the glossary has it.
+**A chat session exists while its chat is listed or a task backs its open
+window**, and is disposed when neither holds. "Listed" is the chat list
+(`chatTaskList`, accepted chats). A window alone does not keep a session: it
+does so while a task in the feed backs its thread: an offered chat opened from
+the offer card, which is not listed yet, lives as long as its window. A chat
+whose task leaves the feed loses its session, and its window shows the Closed
+chat (ADR-0010). Until the feed is ready every window keeps its session, as it
+may still turn out to be active. Close window stays a view concern, as the
+glossary has it.
 
 Every live session follows the socket, open or not. A session shown again
 re-reads its thread only — for members who joined meanwhile — not its history.
+So does one whose thread gains a member (`MemberAdded`), the agent accepting
+the chat with its window open included.
 
 ## Consequences
 

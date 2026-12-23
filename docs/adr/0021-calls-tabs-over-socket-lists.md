@@ -2,6 +2,13 @@
 
 Date: 2026-11-13
 
+## Коротко
+
+- Вкладки Offline і Self-assigned — табличні стори ui-datalist над списками із сокета. REST для них немає.
+- Offline читаємо через адаптер, сторінка за сторінкою, лише на дію агента. Таймером не опитуємо.
+- Self-assigned тримає сам масив SDK `agent.waitingListCalls`, не копію. Тому таблиця оновлюється з кожною подією сокета.
+- Копія або map над `dataList` для Self-assigned тихо заморозить таблицю. Відкрите: KI-60 (список Offline застаріває).
+
 ## Status
 
 Accepted. Implemented in
@@ -21,7 +28,8 @@ websocket session (webitel-sdk), and in two different shapes:
 
 - **Offline members** are a request and a reply: `agent.offlineMembers(q, page,
   perPage, sort)` (`cc_fetch_offline_members`). The backend pages, sorts and
-  searches. It matches `q` exactly. The SDK declares no type for a member.
+  searches. It matches `q` exactly. The SDK types a member only as `{ id:
+  number; [key: string]: any }`.
   Nothing tells the app when the list changes.
 - **Self-assigned calls** are pushed. The SDK keeps them in
   `agent.waitingListCalls` and pages, sorts and searches them itself:
@@ -84,3 +92,8 @@ session appears or changes.
   (`hasMoreWaitingCalls`) whether there is more.
 - Anything that copies or maps `dataList` for Self-assigned (a transform, a
   spread) silently freezes the table. Map in the template or in cells instead.
+
+## Known gaps
+
+Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-60
+(the Offline list goes stale).

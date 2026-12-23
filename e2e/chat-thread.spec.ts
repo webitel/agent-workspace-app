@@ -297,7 +297,7 @@ async function mockHeldUpload(page: Page) {
 	});
 	const documentSends: Record<string, unknown>[] = [];
 	let uploadRequests = 0;
-	await page.route('**/storage/file/*/upload', async (route) => {
+	await page.route('**/storage/file/*/upload?channel=chat', async (route) => {
 		uploadRequests += 1;
 		// one stored file per multipart part, with its name and type, as storage answers
 		const parts = [
@@ -485,6 +485,34 @@ test.describe('chat thread', () => {
 				body: 'From the colleague',
 			},
 		];
+
+		// accepted with its window open: the thread was read before they joined
+		test('puts the operator’s messages on their side once they join the open chat', async ({
+			page,
+			socket,
+		}) => {
+			const members = [
+				COLLEAGUE,
+				BOT,
+			];
+			await mockThread(page, {
+				members,
+				history: internalHistory,
+				account: SIGNED_IN_AGENT,
+			});
+			await openChat(page, socket);
+			await expect(page.locator('.chat-message')).toHaveCount(3);
+			const own = page.locator('.chat-message--outgoing');
+			await expect(own).toHaveCount(0);
+
+			members.push(SIGNED_IN_AGENT);
+			socket.sendChatEvent('member_added_event', {
+				thread_id: THREAD_ID,
+			});
+
+			await expect(own).toHaveCount(1);
+			await expect(own).toContainText('Mine');
+		});
 
 		test('puts only the operator’s own messages on the outgoing side', async ({
 			page,
