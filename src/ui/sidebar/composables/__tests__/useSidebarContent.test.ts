@@ -3,9 +3,13 @@ import { reactive } from 'vue';
 
 import { CallsPageTab } from '../../../pages/modules/calls/enums/CallsPageTab.enum';
 import { CallsRouteName } from '../../../pages/modules/calls/enums/CallsRouteName.enum';
+import { ChatsPageTab } from '../../../pages/modules/chats/enums/ChatsPageTab.enum';
+import { ChatsRouteName } from '../../../pages/modules/chats/enums/ChatsRouteName.enum';
 import { ContactsPageTab } from '../../../pages/modules/contacts/enums/ContactsPageTab.enum';
 import { HistoryPageTab } from '../../../pages/modules/history/enums/HistoryPageTab.enum';
+import TheActiveChatsPanel from '../../modules/active-chats/the-active-chats-panel.vue';
 import TheCallPanel from '../../modules/call/the-call-panel.vue';
+import TheChatPanel from '../../modules/chat/the-chat-panel.vue';
 import TheContactsPanel from '../../modules/contacts/the-contacts-panel.vue';
 import TheHistoryPanel from '../../modules/history/the-history-panel.vue';
 import TheMissedCallPanel from '../../modules/missed-call/the-missed-call-panel.vue';
@@ -32,6 +36,16 @@ const callsById = reactive<Record<string, unknown>>({});
 vi.mock('../../../../features/calls/store/calls', () => ({
 	useCallsStore: () => ({
 		getCallById: (id: string) => callsById[id],
+	}),
+}));
+
+const chatTasksByThreadId = reactive<Record<string, unknown>>({});
+
+// The real chats store owns the task feed and the router; the map only needs
+// the thread id -> task lookup.
+vi.mock('../../../../features/chats/store/chats', () => ({
+	useChatsStore: () => ({
+		getTaskByThreadId: (id: string) => chatTasksByThreadId[id],
 	}),
 }));
 
@@ -90,6 +104,15 @@ describe('useSidebarContent', () => {
 		});
 	});
 
+	it('returns the active chats panel for the Chats active tab', () => {
+		route.name = ChatsPageTab.Active;
+		const { content } = useSidebarContent();
+
+		expect(content.value).toEqual({
+			component: TheActiveChatsPanel,
+		});
+	});
+
 	it('returns the call panel with the call open on the page', () => {
 		const call = {
 			id: 'call-1',
@@ -113,6 +136,36 @@ describe('useSidebarContent', () => {
 		route.name = CallsRouteName.CallWindow;
 		route.params = {
 			callId: 'gone',
+		};
+		const { content } = useSidebarContent();
+
+		expect(content.value).toBeNull();
+	});
+
+	it('returns the chat panel with the task of the chat open on the page', () => {
+		const task = {
+			id: 'task-1',
+		};
+		chatTasksByThreadId['thread-1'] = task;
+		route.name = ChatsRouteName.ChatWindow;
+		route.params = {
+			threadId: 'thread-1',
+		};
+		const { content } = useSidebarContent();
+
+		expect(content.value).toEqual({
+			component: TheChatPanel,
+			props: {
+				task,
+				threadId: 'thread-1',
+			},
+		});
+	});
+
+	it('returns null on the chat page when the chat has no task', () => {
+		route.name = ChatsRouteName.ChatWindow;
+		route.params = {
+			threadId: 'closed-thread',
 		};
 		const { content } = useSidebarContent();
 

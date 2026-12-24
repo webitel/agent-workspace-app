@@ -39,10 +39,12 @@ export async function identifyCallContact(
 
 	if (contacts.length !== 1) return contacts;
 
+	// KNOWN-ISSUE(KI-43): linked while the call still rings
 	try {
 		await call.setContact(Number(contacts[0].id));
 		return contacts;
 	} catch (err) {
+		// KNOWN-ISSUE(KI-42): a failed link is not shown
 		console.warn('[calls] linking the found contact failed', err);
 		return [];
 	}

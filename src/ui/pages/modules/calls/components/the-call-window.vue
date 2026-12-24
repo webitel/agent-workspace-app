@@ -9,22 +9,7 @@
 				:current="{ value: activeTab }"
 				:tabs="tabs"
 				@change="handleTabChange"
-			>
-				<!-- WtTabs has no disabled state; its buttons stay clickable, so the
-				     handler ignores these and the span below greys the label out -->
-				<template
-					v-for="tab in disabledTabs"
-					:key="tab.value"
-					#[tab.value]
-				>
-					<span
-						class="the-call-window__tab--disabled"
-						aria-disabled="true"
-					>
-						{{ tab.text }}
-					</span>
-				</template>
-			</wt-tabs>
+			/>
 			<sidebar-toggle-btn />
 		</div>
 
@@ -58,6 +43,7 @@ import CallTopBar from '../../../../../features/calls/components/call-top-bar/ca
 import CallInfo from '../../../../../features/calls/modules/info/components/call-info/call-info.vue';
 import { useCallsStore } from '../../../../../features/calls/store/calls';
 import TheProcessingForm from '../../../../../features/processing/components/the-processing-form.vue';
+import TheReporting from '../../../../../features/processing/components/the-reporting.vue';
 import { useProcessingStore } from '../../../../../features/processing/store/processing';
 import { useCallTransferPopupStore } from '../../../../call/modules/transfer/store/callTransferPopup';
 import SidebarToggleBtn from '../../../components/sidebar-toggle-btn.vue';
@@ -65,10 +51,8 @@ import SidebarToggleBtn from '../../../components/sidebar-toggle-btn.vue';
 type CallWindowTab = 'info' | 'processing';
 
 interface CallWindowTabItem {
-	value: string;
+	value: CallWindowTab;
 	text: string;
-	/** the tab shows in the strip (DES-711) but has no content yet */
-	disabled?: boolean;
 }
 
 const { t } = useI18n();
@@ -90,20 +74,44 @@ const isPostProcessing = computed(() =>
 	Boolean(processing.value?.isPostProcessing),
 );
 
-// Post-processing is where an unfinished form belongs; otherwise the variables.
+/**
+ * @author Oleksandr Palonnyi
+ * A queue with post-processing but no form schema still needs the tab: the
+ * agent finishes with Reporting there instead (ADR-0039). The SDK allows it
+ * from the call's answer on, as cc-workspaces showed it. The queue's form flag
+ * (`task.hasForm`), not the form itself, rules it out: a queue with a schema
+ * sends its form later (on bridge, mid-call, between two forms), and Reporting
+ * must not stand in for it meanwhile.
+ * [WS-205](https://webitel.atlassian.net/browse/WS-205) [FE][NWS] Не відображається вкладка Post-processing, якщо в черзі увімкнено постобробку без схеми постобробки
+ */
+const canReport = computed(
+	() => !task.value?.hasForm && Boolean(call.value?.allowReporting),
+);
+const hasProcessingTab = computed(() => hasForm.value || canReport.value);
+
+/**
+ * @author Oleksandr Palonnyi
+ * Post-processing is where an unfinished form or report belongs; otherwise
+ * the variables.
+ * [WS-205](https://webitel.atlassian.net/browse/WS-205) [FE][NWS] Не відображається вкладка Post-processing, якщо в черзі увімкнено постобробку без схеми постобробки
+ */
 const defaultTab = (): CallWindowTab =>
-	hasForm.value && isPostProcessing.value ? 'processing' : 'info';
+	hasProcessingTab.value && isPostProcessing.value ? 'processing' : 'info';
 
 const activeTab = ref<CallWindowTab>(defaultTab());
 
-// The strip follows Figma (DES-711): Post-processing, Info, then the tabs whose
-// content is not built yet. Only Post-processing comes and goes with the form,
-// and a form arriving mid-call does not pull the agent away from Info.
+/**
+ * @author Oleksandr Palonnyi
+ * Post-processing comes and goes with the form or Reporting, and neither
+ * arriving mid-call pulls the agent away from Info.
+ * [WS-183](https://webitel.atlassian.net/browse/WS-183) [FE][NWS] Сторінка активного дзвінка: відображаються неактивні вкладки Interactions, Screenshots, Contact та iFrame
+ * [WS-205](https://webitel.atlassian.net/browse/WS-205) [FE][NWS] Не відображається вкладка Post-processing, якщо в черзі увімкнено постобробку без схеми постобробки
+ */
 const tabs = computed<CallWindowTabItem[]>(() => [
-	...(hasForm.value
+	...(hasProcessingTab.value
 		? [
 				{
-					value: 'processing',
+					value: 'processing' as const,
 					text: t('ui.processing.postProcessing.title'),
 				},
 			]
@@ -112,42 +120,48 @@ const tabs = computed<CallWindowTabItem[]>(() => [
 		value: 'info',
 		text: t('ui.reusable.info'),
 	},
-	{
-		value: 'interaction',
-		text: t('ui.reusable.interactions'),
-		disabled: true,
-	},
-	{
-		value: 'screenshots',
-		text: t('objects.screenshots', 2),
-		disabled: true,
-	},
-	{
-		value: 'contact',
-		text: t('objects.contact'),
-		disabled: true,
-	},
-	{
-		value: 'iframe',
-		text: t('ui.pages.calls.tabs.iframe'),
-		disabled: true,
-	},
+	/**
+	 * @author Oleksandr Palonnyi
+	 * Not in the MVP: US_13.02 (WS-91) scopes the Call window to Info and
+	 * Post-processing only. Interactions and Contact are separate stories
+	 * (US_03.04, US_03.05) not taken yet; Screenshots and iFrame are in the
+	 * DES-711 mockup only. Shown disabled, they read as broken (WS-183).
+	 * Restore a tab here, without `disabled`, once its content is built.
+	 * [WS-183](https://webitel.atlassian.net/browse/WS-183) [FE][NWS] Сторінка активного дзвінка: відображаються неактивні вкладки Interactions, Screenshots, Contact та iFrame
+	 */
+	// {
+	// 	value: 'interaction',
+	// 	text: t('ui.reusable.interactions'),
+	// },
+	// {
+	// 	value: 'screenshots',
+	// 	text: t('objects.screenshots', 2),
+	// },
+	// {
+	// 	value: 'contact',
+	// 	text: t('objects.contact'),
+	// },
+	// {
+	// 	value: 'iframe',
+	// 	text: t('ui.pages.calls.tabs.iframe'),
+	// },
 ]);
 
-const disabledTabs = computed(() => tabs.value.filter((tab) => tab.disabled));
-
 function handleTabChange(tab: CallWindowTabItem) {
-	if (tab.disabled) return;
-	activeTab.value = tab.value as CallWindowTab;
+	activeTab.value = tab.value;
 }
 
-// keep-alive preserves each panel (form input, table sort) across switches;
-// leaving the window altogether keeps the input too, since it lives on the SDK
-// form (ADR-0004, AC_13.02.04).
+/**
+ * @author Oleksandr Palonnyi
+ * keep-alive preserves each panel (form input, table sort) across switches;
+ * leaving the window altogether keeps the input too, since it lives on the SDK
+ * form (ADR-0004, AC_13.02.04) or in the attempt's reporting store (ADR-0039).
+ * [WS-205](https://webitel.atlassian.net/browse/WS-205) [FE][NWS] Не відображається вкладка Post-processing, якщо в черзі увімкнено постобробку без схеми постобробки
+ */
 const currentTab = computed(() => {
 	if (activeTab.value === 'processing' && task.value) {
 		return {
-			is: TheProcessingForm,
+			is: hasForm.value ? TheProcessingForm : TheReporting,
 			props: {
 				task: task.value,
 			},
@@ -161,22 +175,35 @@ const currentTab = computed(() => {
 	};
 });
 
-// Opening a call lands on its form when it is already in post-processing.
+/**
+ * @author Oleksandr Palonnyi
+ * Opening a call lands on its form or Reporting when it is already in
+ * post-processing.
+ * [WS-205](https://webitel.atlassian.net/browse/WS-205) [FE][NWS] Не відображається вкладка Post-processing, якщо в черзі увімкнено постобробку без схеми постобробки
+ */
 watch(callId, () => {
 	activeTab.value = defaultTab();
 });
 
-// The call ending with a form waiting — or a form landing once it has ended —
-// is the cue to fill it in.
+/**
+ * @author Oleksandr Palonnyi
+ * The call ending with a form or report waiting — or a form landing once it
+ * has ended — is the cue to fill it in.
+ * [WS-205](https://webitel.atlassian.net/browse/WS-205) [FE][NWS] Не відображається вкладка Post-processing, якщо в черзі увімкнено постобробку без схеми постобробки
+ */
 watch(
-	() => hasForm.value && isPostProcessing.value,
+	() => hasProcessingTab.value && isPostProcessing.value,
 	(value) => {
 		if (value) activeTab.value = 'processing';
 	},
 );
 
-// Nothing left to show on the tab once the form is gone.
-watch(hasForm, (value) => {
+/**
+ * @author Oleksandr Palonnyi
+ * Nothing left to show on the tab once the form and Reporting are gone.
+ * [WS-205](https://webitel.atlassian.net/browse/WS-205) [FE][NWS] Не відображається вкладка Post-processing, якщо в черзі увімкнено постобробку без схеми постобробки
+ */
+watch(hasProcessingTab, (value) => {
 	if (!value && activeTab.value === 'processing') activeTab.value = 'info';
 });
 </script>
@@ -212,11 +239,6 @@ watch(hasForm, (value) => {
 
 	flex: 1;
 	min-width: 0;
-}
-
-.the-call-window__tab--disabled {
-	display: block;
-	opacity: 0.4;
 }
 
 .the-call-window__top-bar {

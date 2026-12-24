@@ -1,5 +1,5 @@
 import { createTestingPinia } from '@pinia/testing';
-import { flushPromises, mount } from '@vue/test-utils';
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick, reactive } from 'vue';
 
@@ -35,6 +35,21 @@ vi.mock('vue-i18n', async (importOriginal) => ({
 import { useOffersStore } from '../../../../../ui/notifications/modules/offers/store/offers';
 import type { Offer } from '../../../../../ui/notifications/modules/offers/types/Offer.types';
 import ChatTopBar from '../chat-top-bar.vue';
+
+// a bar left mounted would stay subscribed to the hotkeys of the next test
+enableAutoUnmount(afterEach);
+
+// not bubbling: the hotkeys listen in the capture phase, and the offer sounds'
+// unlock-on-first-key listener, which jsdom has no AudioContext for, does not
+const pressAlt = (code: string) => {
+	const event = new KeyboardEvent('keydown', {
+		code,
+		altKey: true,
+		cancelable: true,
+	});
+	document.body.dispatchEvent(event);
+	return event;
+};
 
 let nextId = 1;
 
@@ -79,9 +94,6 @@ const stubs = {
 		],
 		template: '<i class="avatar">{{ username }}</i>',
 	},
-	'wt-tooltip': {
-		template: '<div><slot name="activator" /><slot /></div>',
-	},
 	'wt-icon-btn': {
 		props: [
 			'disabled',
@@ -98,7 +110,23 @@ const stubs = {
 		template:
 			'<button class="button" :class="icon" :disabled="disabled" :data-loading="loading" />',
 	},
+	ChatTransferPopup: {
+		props: [
+			'threadId',
+		],
+		emits: [
+			'close',
+		],
+		template:
+			'<div class="transfer-popup-stub" :data-thread-id="threadId"><button class="transfer-popup-close" @click="$emit(\'close\')" /></div>',
+	},
 };
+
+const transferButton = (wrapper: ReturnType<typeof mountBar>) =>
+	wrapper.find('.button.chat-transfer--filled');
+
+const transferPopup = (wrapper: ReturnType<typeof mountBar>) =>
+	wrapper.find('.transfer-popup-stub');
 
 const endButton = (wrapper: ReturnType<typeof mountBar>) =>
 	wrapper.find('.button.chat-end--filled');
@@ -145,6 +173,26 @@ describe('chat-top-bar', () => {
 
 		expect(endButton(wrapper).exists()).toBe(true);
 		expect(wrapper.find('.post-processing-timer').exists()).toBe(false);
+	});
+
+	it('names the End button in a tooltip, but not while it is ending', async () => {
+		let finishEnding!: () => void;
+		endChatMock.mockReturnValue(
+			new Promise<void>((resolve) => {
+				finishEnding = resolve;
+			}),
+		);
+		const wrapper = mountBar(makeTask());
+		expect(endButton(wrapper).attributes('data-tooltip')).toBe(
+			'ui.pages.chats.topBar.end',
+		);
+
+		await endButton(wrapper).trigger('click');
+		expect(endButton(wrapper).attributes('data-loading')).toBe('true');
+		expect(endButton(wrapper).attributes('data-tooltip')).toBeUndefined();
+
+		finishEnding();
+		await flushPromises();
 	});
 
 	describe('while the chat is offered (AC_06.01.04)', () => {
@@ -207,6 +255,34 @@ describe('chat-top-bar', () => {
 			expect(decline).toHaveBeenCalledWith(String(task.id));
 		});
 
+		it('declines the offer on Alt+E, without ending anything', async () => {
+			const task = makeTask();
+			await mountOfferedBar(task);
+			const decline = vi
+				.spyOn(useOffersStore(), 'decline')
+				.mockResolvedValue(undefined);
+
+			pressAlt('KeyE');
+
+			expect(decline).toHaveBeenCalledWith(String(task.id));
+			expect(endChatMock).not.toHaveBeenCalled();
+		});
+
+		it('opens no transfer on Alt+T', async () => {
+			const wrapper = await mountOfferedBar(
+				makeTask({
+					thread: {
+						id: 'thread-1',
+					},
+				}),
+			);
+
+			pressAlt('KeyT');
+			await nextTick();
+
+			expect(transferPopup(wrapper).exists()).toBe(false);
+		});
+
 		it('gives way to the chat actions once the offer is gone', async () => {
 			const wrapper = await mountOfferedBar();
 
@@ -226,12 +302,148 @@ describe('chat-top-bar', () => {
 		expect(pin.attributes('disabled')).toBeDefined();
 	});
 
-	it('keeps transfer in place but disabled', () => {
-		const wrapper = mountBar(makeTask());
+	describe('transfer (AC_06.04.01)', () => {
+		const makeThreadTask = (overrides = {}) =>
+			makeTask({
+				thread: {
+					id: 'thread-1',
+				},
+				...overrides,
+			});
 
-		const transfer = wrapper.find('.button.chat-transfer--filled');
-		expect(transfer.exists()).toBe(true);
-		expect(transfer.attributes('disabled')).toBeDefined();
+		it('disables transfer for a task without a thread', () => {
+			const wrapper = mountBar(makeTask());
+
+			expect(transferButton(wrapper).exists()).toBe(true);
+			expect(transferButton(wrapper).attributes('disabled')).toBeDefined();
+		});
+
+		it("opens the transfer popup for the chat's thread", async () => {
+			const wrapper = mountBar(makeThreadTask());
+			expect(transferButton(wrapper).attributes('disabled')).toBeUndefined();
+			expect(transferPopup(wrapper).exists()).toBe(false);
+
+			await transferButton(wrapper).trigger('click');
+
+			expect(transferPopup(wrapper).attributes('data-thread-id')).toBe(
+				'thread-1',
+			);
+		});
+
+		it('closes the popup when it asks to', async () => {
+			const wrapper = mountBar(makeThreadTask());
+			await transferButton(wrapper).trigger('click');
+
+			await wrapper.find('.transfer-popup-close').trigger('click');
+
+			expect(transferPopup(wrapper).exists()).toBe(false);
+		});
+
+		it('does not carry an open popup over to the next chat', async () => {
+			const wrapper = mountBar(makeThreadTask());
+			await transferButton(wrapper).trigger('click');
+
+			await wrapper.setProps({
+				task: makeThreadTask() as never,
+			});
+
+			expect(transferPopup(wrapper).exists()).toBe(false);
+		});
+
+		it('disables transfer once the chat is in post-processing', async () => {
+			const task = makeThreadTask();
+			const wrapper = mountBar(task);
+
+			task.state = 'processing';
+			task.totalProcessingSec = 100;
+			task.processingTimeoutAt = NOW + 59_000;
+			await nextTick();
+
+			expect(transferButton(wrapper).attributes('disabled')).toBeDefined();
+		});
+
+		it('closes an open popup once the chat goes into post-processing', async () => {
+			const task = makeThreadTask();
+			const wrapper = mountBar(task);
+			await transferButton(wrapper).trigger('click');
+
+			task.state = 'processing';
+			task.totalProcessingSec = 100;
+			task.processingTimeoutAt = NOW + 59_000;
+			await nextTick();
+
+			expect(transferPopup(wrapper).exists()).toBe(false);
+		});
+
+		it('opens the transfer popup on Alt+T and closes it on the next', async () => {
+			const wrapper = mountBar(makeThreadTask());
+
+			pressAlt('KeyT');
+			await nextTick();
+			expect(transferPopup(wrapper).attributes('data-thread-id')).toBe(
+				'thread-1',
+			);
+
+			pressAlt('KeyT');
+			await nextTick();
+			expect(transferPopup(wrapper).exists()).toBe(false);
+		});
+
+		it('keeps Alt+T, with nothing to open, for a chat that cannot be transferred', async () => {
+			const wrapper = mountBar(makeTask());
+
+			const event = pressAlt('KeyT');
+			await nextTick();
+
+			expect(transferPopup(wrapper).exists()).toBe(false);
+			expect(event.defaultPrevented).toBe(true);
+		});
+	});
+
+	describe('Alt+E (WS-164)', () => {
+		it('ends the chat, as the End button does', async () => {
+			const task = makeTask();
+			endChatMock.mockResolvedValue(undefined);
+			mountBar(task);
+
+			pressAlt('KeyE');
+			await flushPromises();
+
+			expect(endChatMock).toHaveBeenCalledWith(task);
+		});
+
+		it('does not end the chat twice while it is ending', async () => {
+			endChatMock.mockResolvedValue(undefined);
+			mountBar(makeTask());
+
+			pressAlt('KeyE');
+			pressAlt('KeyE');
+			await flushPromises();
+
+			expect(endChatMock).toHaveBeenCalledOnce();
+		});
+
+		it('keeps the press in post-processing, with nothing to end', async () => {
+			const task = makeTask();
+			mountBar(task);
+			task.state = 'processing';
+			task.totalProcessingSec = 100;
+			task.processingTimeoutAt = NOW + 59_000;
+			await nextTick();
+
+			const event = pressAlt('KeyE');
+
+			expect(endChatMock).not.toHaveBeenCalled();
+			// taken, so it never reaches the live call in the dock
+			expect(event.defaultPrevented).toBe(true);
+		});
+
+		it('leaves Alt+M and Alt+H to the live call', () => {
+			mountBar(makeTask());
+
+			expect(pressAlt('KeyM').defaultPrevented).toBe(false);
+			expect(pressAlt('KeyH').defaultPrevented).toBe(false);
+		});
 	});
 
 	it('ends the chat on click, without asking first (AC_03.01.05)', async () => {

@@ -1,0 +1,97 @@
+# 38. The chat list's rows read chat-web-sdk's thread previews
+
+Date: 2026-12-09
+
+## Коротко
+
+- Останнє повідомлення й кількість непрочитаних у рядку списку чатів дає один запит тредів за `ids`, сторінками по 100. Далі їх оновлюють thread previews з chat-web-sdk.
+- Previews слухають сокет: нове повідомлення збільшує лічильник, якщо його написав не агент. Прочитання зменшує лічильник, зокрема з інших пристроїв.
+- Прочитання в сесії чату одразу скидає лічильник.
+- Фільтр і лічильники непрочитаних сховані, доки не прочитано лічильник хоча б одного чату зі списку. Бейдж чатів у навігації рахує лише активні чати з непрочитаними.
+- Відкрите: KI-68.
+
+## Status
+
+Accepted ([WS-218](https://webitel.atlassian.net/browse/WS-218)).
+Builds on [ADR-0011](./0011-chat-list-stays-the-task-feed.md), whose rows are
+the agent's tasks; this record says how a row's last message and unread count
+are read.
+
+## Context
+
+A chat list row shows its chat's last message and the agent's unread count.
+The rows are the agent's tasks (ADR-0011); each needs the thread's newest
+message and count, kept current while the list is open. The previews are kept
+for the listed chats, apart from the chat sessions that hold history
+(ADR-0007).
+
+Options considered:
+
+1. **Read history per listed chat** and keep the newest from the chats socket,
+   reading all again after a reconnect. One request per chat, and no unread
+   count: the backend gives it only on the thread.
+2. **One read of the listed threads by `ids`**, kept current by chat-web-sdk's thread previews (`createThreadPreviews`).
+   Seeded with threads as `fetchThreads` returns them, they hold each thread's
+   last content message (`lastContentMsg`) and the agent's unread count (`unreadCount`).
+   They follow the chats socket: a new message raises the count unless the
+   agent wrote it, edits and deletions change the newest message, and a read
+   moves the count down, from this window or the agent's other devices
+   (`MessageStatus`). After a reconnect, or when the browser tab is shown
+   again, they read their threads again.
+
+## Decision
+
+Option 2.
+
+**The previews store wraps one thread previews instance**, built once the chats
+socket exists and built again only if who the agent is changes. It is told who
+the agent is, which tells their own messages apart: their chat account's
+contact, or before it answers the webitel contact whose subject is their user
+id, which is the same contact.
+
+**The listed chats are read by id**, those the previews do not hold yet, in
+`fetchThreads({ ids })` pages of 100 (the most the API answers), asking for the
+fields the previews need (`THREAD_PREVIEW_FIELDS`), whenever the list changes.
+That read gives each row its last message and unread count. A page that fails
+is read once more after 5 seconds. A chat the answer leaves out, or whose page
+failed again, is read on the next change of the list or the next reconnect. A
+chat that leaves the list and returns is not read again: the previews kept
+following it. The list is the task feed: the store reads the
+chats store's listed threads itself, and only the list's rows ask it for a
+thread, though the previews hear of every thread the agent is in.
+
+**A row's last message is the thread's last content message** ([DES-729]): a
+system notice (a member joined, the chat was transferred) never replaces it.
+
+**A read drops the count at once.** A chat session's timeline is given the
+previews, and tells them when it read the thread.
+
+**The chats nav badge counts what the Active tab's green indicator counts**: the
+active chats with unread messages. A snoozed chat waits on the Snoozed tab and
+does not call the agent back.
+
+## Consequences
+
+- The list costs one request per 100 newly listed chats. On reconnect it reads
+  only the listed chats the previews do not hold yet; the previews read their
+  own threads again.
+- The unread count, the unread filter and the Active tab's green indicator work
+  on what the backend counts. They stay hidden until a listed chat's count has
+  been read (`hasUnreadData`): before then "nothing is unread" would be a gap,
+  not a fact, and the filter would empty the list for no reason. A read that
+  answers for none of the listed chats leaves them hidden.
+- Another device reading a chat is heard of from the socket, when it sends
+  `MessageStatus` for the agent.
+- The coordinator does not pass socket messages to the previews nor read them
+  again on reconnect; `useChatsSocket` does not fan out `ThreadMessage`.
+
+## Known gaps
+
+Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md):
+
+- KI-68: whether an answer that returns none of the listed chats should count
+  as an answer and show the unread filter is open for the team.
+  `chat-list.spec.ts` ("shows no unread filter while there is no unread data"
+  and the matching test for the count) pins the current behaviour.
+
+[DES-729]: https://webitel.atlassian.net/browse/DES-729

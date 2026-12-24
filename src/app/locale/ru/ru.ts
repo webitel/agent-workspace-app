@@ -36,6 +36,10 @@ export default {
 				runFlowSuccess: 'Схема успешно запущена',
 				runFlowError: 'Не удалось запустить схему',
 			},
+			connectionQuality: {
+				low: 'Во время звонка было обнаружено низкое качество сети',
+				medium: 'Во время звонка были обнаружены задержки в сети',
+			},
 		},
 		reusable: {
 			run: 'Запустить',
@@ -51,6 +55,7 @@ export default {
 			unknownContact: 'Неизвестный контакт',
 			info: 'Информация',
 			interactions: 'Взаимодействия',
+			moreCount: '+ еще {count}',
 		},
 		numpad: {
 			call: 'Позвонить',
@@ -60,6 +65,11 @@ export default {
 				title: 'Пост-обработка',
 				extend: 'Продлить пост-обработку',
 				extensionsLeft: 'Осталось продлений: {count}',
+			},
+			reporting: {
+				isSuccess: 'Была ли задача успешной?',
+				nextDistributeAtTitle: 'Запланировать следующую задачу?',
+				nextDistributeAt: 'Время следующей задачи',
 			},
 		},
 		variables: {
@@ -83,6 +93,7 @@ export default {
 				attributes: 'Атрибуты',
 				noAttributes: 'Пользовательские переменные не заданы',
 				communicationOptions: 'Способы связи',
+				// TECH-DEBT(TD-19): no plural rules
 				contactPosition: 'Контакт {current} из {count}',
 				search: {
 					title: 'Поиск контакта',
@@ -119,6 +130,10 @@ export default {
 					transfer: 'Перевести чат',
 					end: 'Завершить чат',
 				},
+				transfer: {
+					bots: 'Боты',
+					submit: 'Перевести',
+				},
 				closed: {
 					notFound: 'Чат не найден',
 					loadError: 'Не удалось загрузить чат',
@@ -152,15 +167,12 @@ export default {
 			contacts: {
 				phones: {
 					call: 'Позвонить на {number}',
-					moreNumbers: '+{count} ещё номер(ов)',
 					noPhone: 'Нет телефона',
 				},
 				chats: {
-					moreChats: '+{count} ещё чат(ов)',
 					noChat: 'Нет чата',
 				},
 				emails: {
-					moreEmails: '+{count} ещё email',
 					noEmail: 'Нет email',
 				},
 				groups: {
@@ -222,6 +234,9 @@ export default {
 			dtmfFailed: 'Не удалось отправить цифру. Попробуйте ещё раз.',
 			transferFailed: 'Не удалось перевести звонок. Попробуйте ещё раз.',
 			bridgeFailed: 'Не удалось соединить звонки. Попробуйте ещё раз.',
+		},
+		chats: {
+			transferFailed: 'Не удалось перевести чат. Попробуйте ещё раз.',
 		},
 		websocket: {
 			[DeviceNotAllowPermissionError.id]:

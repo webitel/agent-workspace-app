@@ -15,27 +15,17 @@
 		/>
 
 		<template v-else>
-			<wt-tabs
-				class="the-chat-window__tabs"
-				:current="{ value: activeTab }"
-				:tabs="tabs"
-				@change="handleTabChange"
-			>
-				<!-- WtTabs has no disabled state; its buttons stay clickable, so the
-				     handler ignores these and the span below greys the label out -->
-				<template
-					v-for="tab in disabledTabs"
-					:key="tab.value"
-					#[tab.value]
-				>
-					<span
-						class="the-chat-window__tab--disabled"
-						aria-disabled="true"
-					>
-						{{ tab.text }}
-					</span>
-				</template>
-			</wt-tabs>
+			<div class="the-chat-window__toolbar">
+				<wt-tabs
+					class="the-chat-window__tabs"
+					:current="{ value: activeTab }"
+					:tabs="tabs"
+					@change="handleTabChange"
+				/>
+				<!-- KNOWN-ISSUE(KI-18): a chat without a task has no panel -->
+				<!-- the panel shows a chat with a task only (closed and internal chats come later) -->
+				<sidebar-toggle-btn v-if="task" />
+			</div>
 
 			<wt-divider />
 
@@ -91,6 +81,7 @@ import { toChatThreadMode } from '../../../../../features/chats/scripts/toChatTh
 import { useChatsStore } from '../../../../../features/chats/store/chats';
 import TheProcessingForm from '../../../../../features/processing/components/the-processing-form.vue';
 import { useProcessingStore } from '../../../../../features/processing/store/processing';
+import SidebarToggleBtn from '../../../components/sidebar-toggle-btn.vue';
 import TheChatThread from './the-chat-thread.vue';
 
 type ChatWindowTab = 'chat' | 'info' | 'processing';
@@ -126,6 +117,7 @@ const emptyText = computed(() => {
 	return '';
 });
 
+// KNOWN-ISSUE(KI-24, WS-100): the read can beat the recorded leave
 // Both empty states are final only until asked again: right after a chat turns
 // closed in place, the read can run before the backend has recorded the leave.
 function retryClosedChat() {
@@ -167,6 +159,8 @@ const tabs = computed<ChatWindowTabItem[]>(() => [
 		value: 'info',
 		text: t('ui.reusable.info'),
 	},
+	// KNOWN-ISSUE(KI-22, WS-100): no submitted forms for a left thread
+	// KNOWN-ISSUE(KI-14, WS-205): no form, no tab: chats get no Reporting
 	...(mode.value === 'closed'
 		? [
 				{
@@ -199,8 +193,6 @@ const tabs = computed<ChatWindowTabItem[]>(() => [
 		disabled: true,
 	},
 ]);
-
-const disabledTabs = computed(() => tabs.value.filter((tab) => tab.disabled));
 
 function handleTabChange(tab: ChatWindowTabItem) {
 	if (tab.disabled) return;
@@ -293,11 +285,11 @@ watch(hasForm, (value) => {
 }
 
 /* the page toolbar of DES-730 */
-.the-chat-window__tabs {
-	--tab-gap: var(--wt-ws-page-toolbar-sizes-gap);
-	--tab-underline-border-radius: var(--border-radius--pill);
-
+.the-chat-window__toolbar {
 	flex: 0 0 auto;
+	display: flex;
+	align-items: center;
+	gap: var(--wt-ws-page-toolbar-sizes-gap);
 	padding: var(--wt-ws-page-toolbar-sizes-padding-y)
 		var(--wt-ws-page-toolbar-sizes-padding-right)
 		var(--wt-ws-page-toolbar-sizes-padding-y)
@@ -306,9 +298,12 @@ watch(hasForm, (value) => {
 	background: var(--wt-ws-page-toolbar-colors-background);
 }
 
-.the-chat-window__tab--disabled {
-	display: block;
-	opacity: 0.4;
+.the-chat-window__tabs {
+	--tab-gap: var(--wt-ws-page-toolbar-sizes-gap);
+	--tab-underline-border-radius: var(--border-radius--pill);
+
+	flex: 1;
+	min-width: 0;
 }
 
 .the-chat-window__loader,

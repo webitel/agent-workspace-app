@@ -33,6 +33,7 @@
 		<template #actions>
 			<wt-button
 				v-for="action in processing.formActions"
+				:ref="(button) => setActionButton({ actionId: action.id, button })"
 				:key="action.id"
 				:color="action.view.color"
 				:disabled="processing.isSubmitting"
@@ -46,9 +47,16 @@
 </template>
 
 <script setup lang="ts">
-import { type Component, computed, watch } from 'vue';
+import {
+	type Component,
+	type ComponentPublicInstance,
+	computed,
+	watch,
+} from 'vue';
 import type { Task } from 'webitel-sdk';
 
+import { useHotkey } from '../../../ui/hotkeys/composables/useHotkey';
+import { FOCUS_FORM_ACTIONS } from '../../../ui/hotkeys/enums/HotkeyAction.enum';
 import { ProcessingFieldComponent } from '../enums/ProcessingFieldComponent.enum';
 import { useProcessingStore } from '../store/processing';
 import type { FormBodyElement } from '../types/ProcessingForm.types';
@@ -113,6 +121,46 @@ watch(
 		immediate: true,
 	},
 );
+
+// By action, not by place: when a button goes, Vue clears its ref after setting
+// those of the buttons that moved up, and would wipe the one now in its place.
+const actionButtons = new Map<string, HTMLElement>();
+
+function setActionButton({
+	actionId,
+	button,
+}: {
+	actionId: string;
+	button: Element | ComponentPublicInstance | null;
+}) {
+	if (button && '$el' in button) {
+		actionButtons.set(actionId, button.$el as HTMLElement);
+	} else {
+		actionButtons.delete(actionId);
+	}
+}
+
+/**
+ * @author Polina Sukhorukova
+ * Alt+1…Alt+9 put focus on the form's action button in that place, and Enter
+ * presses it, as in cc-workspaces: a hotkey that pressed the button outright
+ * would submit the form on a slip of the finger. A number past the last button
+ * does nothing. The form is on a tab kept alive, so it takes these only while
+ * its tab is shown. The focus ring is asked for outright: Chrome does not count
+ * a key pressed with Alt as keyboard use, so after the mouse the button would
+ * take focus without showing it, and the agent could not see what Enter presses
+ * [WS-164](https://webitel.atlassian.net/browse/WS-164) [NWS][FE] Додати Hotkey у Новий воркспейс
+ */
+FOCUS_FORM_ACTIONS.forEach((hotkeyAction, index) => {
+	useHotkey(hotkeyAction, () => {
+		const formAction = processing.value.formActions[index];
+		if (!formAction) return;
+
+		actionButtons.get(formAction.id)?.focus({
+			focusVisible: true,
+		});
+	});
+});
 </script>
 
 <style scoped>

@@ -2,6 +2,15 @@
 
 Date: 2026-11-10
 
+## Коротко
+
+- Розділ Communication картки контакту показує телефони, пошти й месенджери з самого контакту, без окремого запиту. Мапер `toContactCommunication` дає по списку на кожну вкладку.
+- Месенджер показує `user.name` як є. Запис без `user` показуємо лише іконкою шлюзу. Інші поля запису замість імені не підставляємо.
+- На вкладці Phones кнопка дзвінка набирає номер через `useOutboundCall`.
+- Телефон або пошту додають у формі на вкладці лише в трьох місцях: сторінка Contacts, панель дзвінка, поки він `active` або `hold` (не під час дзвону і не після завершення), панель прийнятого й не завершеного чату. Інші панелі картку лише показують.
+- Форма перевіряє дані схемами CRM через regle. Після збереження власник контакту перечитує його.
+- Відкрите: KI-36…KI-40, KI-67.
+
 ## Status
 
 Accepted. Implemented in [WS-125](https://webitel.atlassian.net/browse/WS-125),
@@ -54,20 +63,25 @@ emails without a value are dropped.
 the row and the mapper stay unaware of them. On Phones the slot holds the shared
 `phone-call-button` (AC_07.07.05), the same green handset as in the phone
 columns of the tables, at the right end of the row. A click dials through
-`useOutboundCall`, so the agent gets the outbound call card; the section's call
-buttons are disabled while a call is starting. It is shown in every panel that
+`useOutboundCall`, so the agent gets the outbound call card; while a call is
+starting, the button of the number being dialled is disabled and a click on
+another is dropped. It is shown in every panel that
 renders the card, during a call too. Send message (AC_07.07.06) is not
 rendered. Every row is as tall as one holding an action button, so tabs whose
 rows have none (Messaging, Emails) are spaced like Phones.
 
-**A phone or an email is added only on the call panel, while the call is
-accepted** (`Active` or `Hold`), the same condition as CREATE, SELECT and
-Contact search there. Not while it rings, nor while an outbound call is not yet
-answered, nor after hangup. Any contact the panel shows takes one, linked to the
-call or not: one of several identified contacts, a search result. Every other
-panel that renders the card (Contacts, History, Missed, Offline member,
-Self-assigned call) shows it read-only. The card is told by
-`canAddCommunication`, off unless the call panel turns it on.
+**A phone or an email is added in three places only.** On the Contacts page,
+always, on both its tabs: the contact picked on Contacts, the user's contact
+picked on Users. On the call panel, while the call is accepted (`Active` or
+`Hold`), the same condition as CREATE, SELECT and Contact search there: not
+while it rings, nor while an outbound call is not yet answered, nor after
+hangup. There any contact the panel shows takes one, linked to the call or not:
+one of several identified contacts, a search result. On the chat panel one is
+added while the chat is accepted and has not ended, the same condition as SELECT
+and Contact search there (ADR-0042). Every other panel that renders the card
+(History, Missed, Offline member, Self-assigned call, Active chats) shows it
+read-only. The card is told by `canAddCommunication`, off unless one of those
+three panels turns it on.
 
 **It is added inline, on its own tab** (AC_07.07.08–09). An add button sits at
 the right of the tab row on Phones and Emails. On Messaging (AC_07.07.10 is not
@@ -80,8 +94,7 @@ between the tabs and the list: the value (Phone number / Email) and a
 leaves the open form as it is. Cancel and save sit below, cancel first, as in
 the design. Switching the tab or the contact drops the form and what was typed. A form
 already open stays open and can still save once the call is no longer accepted
-(a hangup mid-typing), as the call panel's CREATE form does; only a new one
-cannot be opened.
+(a hangup mid-typing); only a new one cannot be opened.
 
 The rules are CRM's, and so is the way they are checked: the form runs
 `contactPhoneSchema` / `contactEmailSchema` from api-services through regle's
@@ -135,10 +148,9 @@ rights for it and cc-workspaces checks none. A save the backend refuses fails li
 - **Pushing the saved record into the shown contact,** as cc-workspaces does.
   It would mutate the loaded contact and guess where the backend puts the
   record; a refetch shows what is stored.
-
 - **Validating by hand with the same schemas** (`safeParse` for save, a
-  vuelidate-shaped object for the email error) kept the app off a new direct
-  dependency, but duplicated what regle does and spelled the email error
+  vuelidate-shaped object for the email error). It keeps the app off a new
+  direct dependency, but duplicates what regle does and spells the email error
   differently from CRM.
 
 ## Consequences
@@ -154,3 +166,14 @@ rights for it and cc-workspaces checks none. A save the backend refuses fails li
   button.
 - A malformed email reads `invalid_format` until ui-sdk's `configureZod`
   translates that issue; the fix belongs there, and corrects CRM too.
+
+## Known gaps
+
+The add form and the create form (ADR-0032) behave differently when the call or
+the chat ends: a create form left open is closed, while an add form left open
+stays and can still save. Open for the team: one rule for both, or this
+difference kept on purpose (KI-67). Open around this decision, in
+[KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-36 (an IM-stack messenger is a
+bare gateway icon), KI-37 (a messenger's name and username come as one string),
+KI-38 (an empty tab has no empty state), KI-39 (adding checks no rights) and
+KI-40 (a malformed email reads `invalid_format`).

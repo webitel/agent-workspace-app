@@ -81,6 +81,7 @@ vi.mock('../../../../features/appConfig/config', () => ({
 
 import { useUserinfoStore } from '../../../../features/userinfo/stores/userinfoStore';
 import AgentStatusSelect from '../agent-status-select.vue';
+import AgentStatusTypeChip from '../agent-status-type-chip.vue';
 import TheWorkspaceHeader from '../the-workspace-header.vue';
 import UserDndSwitcher from '../user-dnd-switcher.vue';
 
@@ -142,6 +143,17 @@ describe('the-workspace-header', () => {
 			html.indexOf('user-dnd-switcher'),
 		);
 		expect(wrapper.findComponent(UserDndSwitcher).exists()).toBe(true);
+	});
+
+	it('places the status type chip right after the status select, as designed', () => {
+		const wrapper = mountHeader();
+
+		const html = wrapper.html();
+
+		expect(wrapper.findComponent(AgentStatusTypeChip).exists()).toBe(true);
+		expect(html.indexOf('agent-status-type-chip')).toBeGreaterThan(
+			html.indexOf('agent-status-select'),
+		);
 	});
 });
 

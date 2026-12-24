@@ -28,10 +28,11 @@ const WtLoaderStub = {
 	template: '<div class="wt-loader-stub" />',
 };
 
-const mountCard = () =>
+const mountCard = (canAddCommunication?: boolean) =>
 	mount(ContactCardById, {
 		props: {
 			contactId: '42',
+			canAddCommunication,
 		},
 		global: {
 			stubs: {
@@ -66,6 +67,30 @@ describe('contact-card-by-id', () => {
 		expect(wrapper.findComponent(ContactCard).props('contact')).toEqual({
 			id: '42',
 		});
+	});
+
+	it('lets the card add phones and emails when asked to (WS-171)', () => {
+		contact.value = {
+			id: '42',
+		};
+		isLoading.value = false;
+		const wrapper = mountCard(true);
+
+		expect(
+			wrapper.findComponent(ContactCard).props('canAddCommunication'),
+		).toBe(true);
+	});
+
+	it('leaves the card read-only by default (WS-171)', () => {
+		contact.value = {
+			id: '42',
+		};
+		isLoading.value = false;
+		const wrapper = mountCard();
+
+		expect(
+			wrapper.findComponent(ContactCard).props('canAddCommunication'),
+		).toBeFalsy();
 	});
 
 	it('shows nothing when the contact failed to load', () => {

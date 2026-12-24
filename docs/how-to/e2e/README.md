@@ -1,21 +1,27 @@
 # End-to-end tests
 
-Playwright specs live in `e2e/`. They run in two projects, both Chromium.
+Playwright specs live in `e2e/`. They run in three projects, all Chromium.
 
 | project | specs | backend | token |
 |---|---|---|---|
-| `mocked` | `*.spec.ts` | every call intercepted in `e2e/fixtures/mocks.ts` | fake |
+| `mocked` | `*.spec.ts`, except the two below | every call intercepted in `e2e/fixtures/mocks.ts` | fake |
+| `service-worker` | `service-worker-notifications.spec.ts` | as `mocked` | fake |
 | `live` | `*.live.spec.ts` | the instance in `.env.e2e` | real, required |
 
 ```sh
 npm run test:e2e        # mocked only — the CI default
+npm run test:e2e:sw     # service-worker, one worker
 npm run test:e2e:live   # real instance
-npm run test:e2e:ui     # both, in Playwright's UI mode
+npm run test:e2e:ui     # all projects, in Playwright's UI mode
 ```
+
+`service-worker` is kept out of `mocked` because it cannot run in parallel: a
+service worker registration and its notifications are per-origin browser state
+that Playwright does not isolate per test (see `playwright.config.ts`).
 
 ## Authorization
 
-There is no login form to drive. `src/app/router/index.ts` redirects to
+There is no login form to drive. `src/app/router/authGuard.ts` redirects to
 `VITE_AUTH_URL` when `localStorage['access-token']` is missing, and every API
 call reads that same key, so seeding it is the whole of "being logged in":
 
@@ -34,8 +40,8 @@ Both projects run the app under vite's `e2e` mode, so they read `.env.e2e`
 (committed) rather than whatever `.env.development.local` happens to point at,
 and they use their own port so they never reuse a dev server started by hand.
 
-`.env.e2e` sends the app at same-origin `/api`, which `vite.config.ts` proxies
-to `E2E_API_ORIGIN` — the instance rejects CORS preflights from `localhost`, so
+`.env.e2e` sends the app at same-origin `/api` and `/chat`, which
+`vite.config.ts` proxies to `E2E_API_ORIGIN` — the instance rejects CORS preflights from `localhost`, so
 the live tests need the proxy to get past app bootstrap.
 
 ## CI

@@ -25,10 +25,13 @@ const agent = ref<object | undefined>(undefined);
 const offers = {
 	initialize: vi.fn(),
 	// biome-ignore lint/suspicious/noExplicitAny: test double for the store action
-	notify: vi.fn() as any,
+	reconcile: vi.fn() as any,
 	dismiss: vi.fn(),
-	retainOnly: vi.fn(),
 };
+
+/** The offers the store handed over on the last feed change. */
+// biome-ignore lint/suspicious/noExplicitAny: test double for the store action
+const lastOffers = (): any[] => offers.reconcile.mock.lastCall?.[1] ?? [];
 
 vi.mock('../../../../ui/notifications/modules/offers/store/offers', () => ({
 	useOffersStore: () => offers,
@@ -50,8 +53,6 @@ vi.mock('../../modules/closed/store/closed-chat', () => ({
 
 const loadMock = vi.fn();
 const refreshThreadMock = vi.fn();
-const catchUpMock = vi.fn();
-const receiveMessageMock = vi.fn();
 // chats that have a session, the way the real registry tracks them
 const sessionIds = new Set<string>();
 let sessionInitialized = false;
@@ -61,8 +62,6 @@ const useChatSessionStoreMock = vi.fn((chatId: string) => {
 		initialized: sessionInitialized,
 		load: loadMock,
 		refreshThread: refreshThreadMock,
-		catchUp: catchUpMock,
-		receiveMessage: receiveMessageMock,
 	};
 });
 const retainChatSessionsMock = vi.fn();
@@ -70,9 +69,6 @@ const retainChatSessionsMock = vi.fn();
 vi.mock('../chat-session', () => ({
 	useChatSessionStore: (chatId: string) => useChatSessionStoreMock(chatId),
 	hasChatSession: (chatId: string) => sessionIds.has(chatId),
-	chatSessionIds: () => [
-		...sessionIds,
-	],
 	retainChatSessions: (...args: unknown[]) => retainChatSessionsMock(...args),
 }));
 
@@ -84,25 +80,18 @@ vi.mock('../chat-account', () => ({
 	}),
 }));
 
-const receivePreviewMessageMock = vi.fn();
-const reseedPreviewsMock = vi.fn();
-
-vi.mock('../../modules/previews/store/chat-previews', () => ({
-	useChatPreviewsStore: () => ({
-		receiveMessage: receivePreviewMessageMock,
-		reseed: reseedPreviewsMock,
-	}),
-}));
-
 const loadSnoozedMock = vi.fn();
 const receiveTagsChangedMock = vi.fn();
 
-vi.mock('../../modules/previews/store/chat-snoozed', () => ({
-	useChatSnoozedStore: () => ({
-		load: loadSnoozedMock,
-		receiveTagsChanged: receiveTagsChangedMock,
+vi.mock(
+	'../../modules/chat-previews-list/modules/tabs/store/chat-snoozed',
+	() => ({
+		useChatSnoozedStore: () => ({
+			load: loadSnoozedMock,
+			receiveTagsChanged: receiveTagsChangedMock,
+		}),
 	}),
-}));
+);
 
 let tagsChangedHandler:
 	| ((changed: { threadId: string; tags: string[] }) => void)
@@ -115,15 +104,6 @@ const onThreadTagsChangedMock = vi.fn(
 );
 
 const connectChatsSocketMock = vi.fn();
-// Captures the handler chats registers so tests can emit a socket message.
-let threadMessageHandler: ((message: { threadId?: string }) => void) | null =
-	null;
-const onThreadMessageMock = vi.fn(
-	(cb: (message: { threadId?: string }) => void) => {
-		threadMessageHandler = cb;
-		return () => {};
-	},
-);
 
 let reconnectedHandler: (() => void) | null = null;
 const onReconnectedMock = vi.fn((callback: () => void) => {
@@ -135,7 +115,6 @@ vi.mock('../../composables/useChatsSocket', () => ({
 	useChatsSocket: () => ({
 		connect: connectChatsSocketMock,
 		disconnect: vi.fn(),
-		onThreadMessage: onThreadMessageMock,
 		onReconnected: onReconnectedMock,
 		onThreadTagsChanged: onThreadTagsChangedMock,
 	}),
@@ -189,7 +168,7 @@ describe('chats store', () => {
 	/**
 	 * The store watches a module-level `tasks` ref. Without disposing, every
 	 * previous test's store keeps watching it, so a later mutation fires all of
-	 * them and `notify.mock.calls[0]` belongs to a stale store.
+	 * them and `reconcile.mock.lastCall` belongs to a stale store.
 	 */
 	let pinia: ReturnType<typeof createTestingPinia> | null = null;
 
@@ -222,7 +201,6 @@ describe('chats store', () => {
 		sessionInitialized = false;
 		tasks.value = [];
 		agent.value = undefined;
-		threadMessageHandler = null;
 		tagsChangedHandler = null;
 		reconnectedHandler = null;
 		routerCurrentRoute.value.params = {};
@@ -247,43 +225,12 @@ describe('chats store', () => {
 	});
 
 	describe('chats socket routing', () => {
-		it('connects the chats socket and registers a message handler on initialize', () => {
+		it('connects the chats socket on initialize', () => {
 			const store = useChatsStore();
 
 			store.initialize();
 
 			expect(connectChatsSocketMock).toHaveBeenCalledOnce();
-			expect(onThreadMessageMock).toHaveBeenCalledWith(expect.any(Function));
-		});
-
-		it("routes a live message to the chat's session", () => {
-			const store = useChatsStore();
-			store.initialize();
-			store.openChat('chat-1');
-			useChatSessionStoreMock.mockClear();
-
-			threadMessageHandler?.({
-				threadId: 'chat-1',
-			});
-
-			expect(useChatSessionStoreMock).toHaveBeenCalledWith('chat-1');
-			expect(receiveMessageMock).toHaveBeenCalledWith({
-				threadId: 'chat-1',
-			});
-		});
-
-		// the list shows every accepted chat, not only the open ones
-		// whatever was written while the socket was down was never pushed
-		it('catches up the list and every chat session once the socket is back', () => {
-			const store = useChatsStore();
-			store.initialize();
-			store.openChat('chat-1');
-			store.openChat('chat-2', 'minimized');
-
-			reconnectedHandler?.();
-
-			expect(reseedPreviewsMock).toHaveBeenCalledOnce();
-			expect(catchUpMock).toHaveBeenCalledTimes(2);
 		});
 
 		// which chats are snoozed lives on the chat backend only (ADR-0008)
@@ -316,48 +263,9 @@ describe('chats store', () => {
 
 			expect(loadSnoozedMock).toHaveBeenCalledOnce();
 		});
-
-		// a listed chat's session outlives its window and must stay current
-		it('keeps routing to a session whose window was closed', () => {
-			const store = useChatsStore();
-			store.initialize();
-			store.openChat('chat-1');
-			store.closeChat('chat-1');
-
-			threadMessageHandler?.({
-				threadId: 'chat-1',
-			});
-
-			expect(receiveMessageMock).toHaveBeenCalledWith({
-				threadId: 'chat-1',
-			});
-		});
-
-		it('keeps the previews current for a chat that is not open', () => {
-			const store = useChatsStore();
-			store.initialize();
-
-			threadMessageHandler?.({
-				threadId: 'chat-unknown',
-			});
-
-			expect(receivePreviewMessageMock).toHaveBeenCalledWith({
-				threadId: 'chat-unknown',
-			});
-		});
-
-		it('ignores a message for a chat with no session', () => {
-			const store = useChatsStore();
-			store.initialize();
-
-			threadMessageHandler?.({
-				threadId: 'chat-unknown',
-			});
-
-			expect(receiveMessageMock).not.toHaveBeenCalled();
-		});
 	});
 
+	// the nav badge
 	it('exposes only im-channel tasks in chatTaskList', () => {
 		tasks.value = [
 			{
@@ -466,8 +374,8 @@ describe('chats store', () => {
 			];
 			await nextTick();
 
-			expect(offers.notify).toHaveBeenCalledTimes(1);
-			expect(offers.notify.mock.calls[0][0].id).toBe('1');
+			expect(lastOffers()).toHaveLength(1);
+			expect(lastOffers()[0].id).toBe('1');
 		});
 
 		/**
@@ -486,10 +394,10 @@ describe('chats store', () => {
 			tasks.value[0].bridgedAt = 2;
 			await nextTick();
 
-			expect(offers.retainOnly).toHaveBeenLastCalledWith('chat', []);
+			expect(offers.reconcile).toHaveBeenLastCalledWith('chat', []);
 		});
 
-		it('accepts the chat and opens it', async () => {
+		it('accepts the chat without opening it', async () => {
 			const store = useChatsStore();
 			store.initialize();
 
@@ -499,10 +407,10 @@ describe('chats store', () => {
 			];
 			await nextTick();
 
-			await offers.notify.mock.calls[0][0].onAccept();
+			await lastOffers()[0].onAccept();
 
 			expect(offer.accept).toHaveBeenCalledTimes(1);
-			expect(store.isOpen('thread-1')).toBe(true);
+			expect(store.isOpen('thread-1')).toBe(false);
 		});
 
 		it('declines without opening the chat', async () => {
@@ -515,7 +423,7 @@ describe('chats store', () => {
 			];
 			await nextTick();
 
-			await offers.notify.mock.calls[0][0].onDecline();
+			await lastOffers()[0].onDecline();
 
 			expect(offer.decline).toHaveBeenCalledTimes(1);
 			expect(store.isOpen('thread-1')).toBe(false);
@@ -532,7 +440,7 @@ describe('chats store', () => {
 			];
 			await nextTick();
 
-			offers.notify.mock.calls[0][0].onBodyClick();
+			lastOffers()[0].onBodyClick();
 
 			expect(offer.accept).not.toHaveBeenCalled();
 			expect(store.isOpen('thread-1')).toBe(true);
@@ -547,7 +455,7 @@ describe('chats store', () => {
 			];
 			await nextTick();
 
-			expect(offers.notify.mock.calls[0][0].onBodyClick).toBeUndefined();
+			expect(lastOffers()[0].onBodyClick).toBeUndefined();
 		});
 	});
 

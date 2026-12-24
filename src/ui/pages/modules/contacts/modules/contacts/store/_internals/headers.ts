@@ -16,7 +16,6 @@ export const headers: DatalistTableHeader[] = [
 		show: true,
 		field: 'groups',
 		width: '300px',
-		sort: SortSymbols.NONE,
 	},
 	{
 		value: 'phones',

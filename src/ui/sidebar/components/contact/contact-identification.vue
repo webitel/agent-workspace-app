@@ -11,8 +11,8 @@
 			<contact-panel-empty
 				v-if="isSearchActive"
 				:image="noResultsImage"
-				:title="t('ui.sidebar.contact.search.noResults')"
-				text=""
+				:text="t('ui.sidebar.contact.search.noResults')"
+				:image-size="ComponentSize.XXS"
 			/>
 			<contact-card-unknown v-else />
 		</template>
@@ -47,13 +47,6 @@
 		>
 			<slot name="actions" />
 			<wt-button
-				v-if="isSearchActive"
-				:color="ButtonColor.SECONDARY"
-				@click="emit('cancelSearch')"
-			>
-				{{ t('reusable.cancel') }}
-			</wt-button>
-			<wt-button
 				v-if="isSelectShown"
 				:color="ButtonColor.SUCCESS"
 				@click="emit('select', shownContact)"
@@ -68,7 +61,7 @@
 import { ContactsSearchMode } from '@webitel/api-services/api';
 import type { WebitelContactsContact } from '@webitel/api-services/gen/models';
 import { WtButton } from '@webitel/ui-sdk/components';
-import { ButtonColor } from '@webitel/ui-sdk/enums';
+import { ButtonColor, ComponentSize } from '@webitel/ui-sdk/enums';
 import emptyFiltersDark from '@webitel/ui-sdk/src/modules/TableComponentModule/_internals/assets/empty-filters-dark.svg';
 import emptyFiltersLight from '@webitel/ui-sdk/src/modules/TableComponentModule/_internals/assets/empty-filters-light.svg';
 import { computed, ref, watch } from 'vue';
@@ -107,10 +100,16 @@ const props = defineProps<{
 	canAddCommunication?: boolean;
 	/**
 	 * @author Oleksandr Palonnyi
-	 * whether contacts is the agent's search result rather than the identified contacts; an empty one then reads "no results" and Cancel shows
+	 * whether contacts is the agent's search result rather than the identified contacts; an empty one then reads "no results"
 	 * [WS-76](https://webitel.atlassian.net/browse/WS-76)
 	 */
 	isSearchActive?: boolean;
+	/**
+	 * SELECT is offered for a lone contact too, not only for several or a
+	 * search match: a chat's lone candidate, which nobody bound, unlike a call's
+	 * lone identified contact, which is already linked (ADR-0042)
+	 */
+	canSelectLoneContact?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -123,7 +122,6 @@ const emit = defineEmits<{
 			searchMode: ContactSearchMode;
 		},
 	];
-	cancelSearch: [];
 	/**
 	 * the card added a phone or an email to this contact: the parent, which
 	 * holds the contacts, reloads it
@@ -157,6 +155,7 @@ const { t } = useI18n();
 
 const identificationMode = computed<ContactIdentificationMode>(() => {
 	if (props.isLoading) return ContactIdentificationMode.Loading;
+	// KNOWN-ISSUE(KI-45): no design for an unavailable contact
 	if (props.isLinkedContactUnavailable)
 		return ContactIdentificationMode.LinkedContactUnavailable;
 	if (!props.contacts.length) return ContactIdentificationMode.NotFound;
@@ -175,7 +174,7 @@ const isSelectShown = computed(() => {
 		return true;
 	return (
 		identificationMode.value === ContactIdentificationMode.Single &&
-		Boolean(props.isSearchActive)
+		Boolean(props.isSearchActive || props.canSelectLoneContact)
 	);
 });
 
@@ -209,7 +208,7 @@ function showNext() {
 .contact-identification {
 	display: flex;
 	flex-direction: column;
-	gap: var(--spacing-xs);
+	gap: var(--spacing-sm);
 }
 
 .contact-identification .wt-loader {

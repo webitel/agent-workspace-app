@@ -71,6 +71,7 @@ export const useCallsStore = defineStore('calls', () => {
 
 	const isCallInProgress = computed(() => callList.value.some(isCallAudible));
 
+	// TECH-DEBT(TD-21): placeholder: the badge always reads 3
 	// TODO: замінити на реальний підрахунок нових/пропущених дзвінків
 	const newCallsCount = computed(() => 3);
 
@@ -118,6 +119,7 @@ export const useCallsStore = defineStore('calls', () => {
 			returnTargets.delete(callId);
 			return;
 		}
+		// KNOWN-ISSUE(KI-6, WS-32): opens the Call window, against AC_14.01.02
 		openWindowOnceConnected(callId);
 	}
 
@@ -213,6 +215,7 @@ export const useCallsStore = defineStore('calls', () => {
 	 * still put it on hold by hand, but a call left unanswered is lost
 	 * [WS-23](https://webitel.atlassian.net/browse/WS-23)
 	 */
+	// TECH-DEBT(TD-10): held calls are not resumed on a refusal
 	async function holdOtherLiveCalls(exceptCallId?: string) {
 		const liveCalls = callList.value.filter(
 			(existingCall) =>
@@ -347,6 +350,7 @@ export const useCallsStore = defineStore('calls', () => {
 		}
 
 		try {
+			// KNOWN-ISSUE(KI-54, WS-95): unverified on a live call
 			await call.bridgeTo(otherCall);
 			return true;
 		} catch (err) {
@@ -371,19 +375,16 @@ export const useCallsStore = defineStore('calls', () => {
 	/**
 	 * Diffing by id, not by array identity: the SDK mutates `Call` objects in
 	 * place, so unrelated field changes re-run this watcher with the same
-	 * instances.
+	 * instances. `reconcile` does the diff.
 	 */
 	function subscribeToOffers() {
+		// TECH-DEBT(TD-1): started outside `storeScope`
 		watch(
 			incomingOffers,
 			(offers) => {
-				offersStore.retainOnly(
+				offersStore.reconcile(
 					OfferKind.Call,
-					offers.map((call) => call.id),
-				);
-
-				for (const call of offers) {
-					offersStore.notify({
+					offers.map((call) => ({
 						id: call.id,
 						// a getter, so the card tracks the live call instead of a snapshot
 						content: () => toCallOfferContent(call),
@@ -397,10 +398,11 @@ export const useCallsStore = defineStore('calls', () => {
 						 * [WS-105](https://webitel.atlassian.net/browse/WS-105)
 						 */
 						isHidden: () => isOnCallWindow(call.id),
-					});
-				}
+					})),
+				);
 			},
 			{
+				// TECH-DEBT(TD-2): deep watch over SDK objects
 				deep: true,
 			},
 		);
@@ -412,6 +414,7 @@ export const useCallsStore = defineStore('calls', () => {
 	 * [WS-133](https://webitel.atlassian.net/browse/WS-133)
 	 */
 	function subscribeToCallInProgress() {
+		// TECH-DEBT(TD-1): started outside `storeScope`
 		watch(
 			isCallInProgress,
 			(inProgress) => offersStore.setCallInProgress(inProgress),

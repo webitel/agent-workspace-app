@@ -6,9 +6,6 @@
 		:icon="CHAT_ICON"
 		:icon-color="IconColor.CHAT"
 	>
-		<template #more-tooltip="{ count }">
-			{{ t('ui.pages.contacts.chats.moreChats', { count }) }}
-		</template>
 	</communication-cell-list>
 
 	<communication-cell-empty

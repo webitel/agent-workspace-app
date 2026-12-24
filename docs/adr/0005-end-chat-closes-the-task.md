@@ -2,6 +2,13 @@
 
 Date: 2026-09-30
 
+## Коротко
+
+- End chat викликає `Task.close()`, тобто закриває задачу в call-center. Вихід із треду не використовуємо: для нього потрібен власний учасник агента, відомий лише після завантаження треду, а задача вже має дію закриття.
+- Запит іде з першого кліку, без підтвердження. Кнопка лишається в стані завантаження, доки сокет не принесе новий стан.
+- На живому інстансі не перевірено, чи бекенд приймає `cc_agent_task_close` для чату. Якщо ні, запасний шлях — вийти з треду.
+- `closeChat` (закрити вікно) — інша дія. Вона не замінює End chat.
+
 ## Status
 
 Accepted, with one part unverified against a live instance (see Consequences).
@@ -41,20 +48,22 @@ chat and the one the bar is already built on; ending it is one call on it. The
 call center reacts by starting post-processing or releasing the task, and the
 top bar only consumes that state.
 
-**End is confirmed and then held disabled.** The confirmation stays open while
-the request runs; after it resolves the button stays disabled, because the state
-change arrives later over the socket and a second request in that gap would
-fire against a chat already ending.
+**End is sent on the first click, and then held.** AC_03.01.05 asks for no
+confirmation. The button shows as loading from the click and stays so after the
+request resolves, because the state change arrives later over the socket and a
+second request in that gap would fire against a chat already ending. The End
+hotkey is held the same way. In post-processing the button is not shown.
 
 ## Alternatives considered
 
 **Leaving the thread through the agent's own member.** Closest to what
-`cc-workspaces` did. It was the first proposal and was built, then dropped. It
-ends the chat in the chat backend and lets the call center follow, but it needs
-the agent's own member, and nothing on a thread member says which one that is:
-the only candidate rule was `contact.sub` equal to the logged-in user id, which
-the types do not promise. A wrong rule leaves End disabled everywhere. It also
-crosses into the chat SDK for an action the task already exposes.
+`cc-workspaces` did. It ends the chat in the chat backend and lets the call
+center follow, but it needs the agent's own member (`findSelfMemberId`: the
+member whose contact is the logged-in IM account, or, while the account is
+unknown, the Webitel user id), which is unknown until the thread has loaded, so
+End would wait on the thread. It also crosses
+into the chat SDK for an action the task already exposes, and leaves the
+call-center attempt to follow the chat backend instead of ending it.
 
 ## Consequences
 
@@ -66,5 +75,5 @@ never sent `cc_agent_task_close` for a chat. Treat the live check as blocking.
 If it is refused, the request fails and the error is
 shown, and the leave-the-thread route above is the fallback.
 
-The window's `closeChat` is unrelated and unchanged: it drops a window, and must
+The window's `closeChat` is unrelated: it drops a window, and must
 never stand in for this.

@@ -1,18 +1,23 @@
 import type { DatalistTableHeader } from '@webitel/ui-datalist';
 import { SortSymbols } from '@webitel/ui-sdk/scripts/sortQueryAdapters';
 
+// Name sorts by the counterpart's name as the agent sees it (name, username,
+// phone), worked out by the threads search itself.
+// KNOWN-ISSUE(KI-65, WS-44): sorts and searches by the messenger name
 export const headers: DatalistTableHeader[] = [
 	{
 		value: 'name',
 		locale: 'reusable.name',
 		show: true,
 		field: 'name',
+		sort: SortSymbols.NONE,
 	},
 	{
 		value: 'source',
 		locale: 'cases.source',
 		show: true,
-		field: 'source',
+		field: 'channel_name',
+		sort: SortSymbols.NONE,
 	},
 	{
 		value: 'queue',
@@ -21,13 +26,14 @@ export const headers: DatalistTableHeader[] = [
 			1,
 		],
 		show: true,
-		field: 'queue',
+		field: 'queue_name',
+		sort: SortSymbols.NONE,
 	},
 	{
 		value: 'startedAt',
 		locale: 'ui.reusable.startedAt',
 		show: true,
-		field: 'created_at',
+		field: 'joined_at',
 		sort: SortSymbols.ASC,
 	},
 	{

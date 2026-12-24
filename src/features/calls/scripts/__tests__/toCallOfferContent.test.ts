@@ -1,17 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { Call } from 'webitel-sdk';
 
 import { OfferKind } from '../../../../ui/notifications/modules/offers/types/Offer.types';
 import { maskNumber, toCallOfferContent } from '../toCallOfferContent';
-
-// the shared i18n instance can't be constructed under the global vue-i18n mock
-vi.mock('../../../../app/locale/i18n', () => ({
-	default: {
-		global: {
-			t: (key: string) => key,
-		},
-	},
-}));
 
 const buildCall = (overrides: Partial<Call> = {}): Call =>
 	({
@@ -20,8 +11,12 @@ const buildCall = (overrides: Partial<Call> = {}): Call =>
 		displayNumber: '380671234678',
 		hideNumber: false,
 		hideContact: false,
-		createdAt: 1_700_000_000_000,
 		queue: null,
+		task: {
+			offeringAt: 1_700_000_000_000,
+			acceptTimeoutSec: 30,
+		},
+		variables: {},
 		...overrides,
 	}) as unknown as Call;
 
@@ -47,9 +42,9 @@ describe('toCallOfferContent', () => {
 			kind: OfferKind.Call,
 			name: 'John Smith',
 			identifier: '380671234678',
-			source: undefined,
-			waitingSince: 1_700_000_000_000,
-			maxWaitSec: undefined,
+			queueName: undefined,
+			offeredAt: 1_700_000_000_000,
+			acceptTimeoutSec: 30,
 		});
 	});
 
@@ -86,7 +81,7 @@ describe('toCallOfferContent', () => {
 		expect(content.identifier).toBe('*****678');
 	});
 
-	it('exposes the queue as the source line', () => {
+	it('exposes the queue name', () => {
 		const content = toCallOfferContent(
 			buildCall({
 				queue: {
@@ -95,28 +90,57 @@ describe('toCallOfferContent', () => {
 			} as Partial<Call>),
 		);
 
-		expect(content.source).toEqual({
-			label: 'objects.queue.queue',
-			value: 'Support',
-		});
+		expect(content.queueName).toBe('Support');
 	});
 
-	// the field does not exist on the wire yet (WS-16) — the bar stays hidden
-	it('leaves maxWaitSec undefined until the queue exposes it', () => {
-		expect(toCallOfferContent(buildCall()).maxWaitSec).toBeUndefined();
-	});
-
-	it('picks up the queue max wait time as soon as it appears', () => {
+	// ADR-0009: the call's own payload, not its queue task's variables
+	it("lists the call's variables, not its task's", () => {
 		const content = toCallOfferContent(
 			buildCall({
-				queue: {
-					queue_name: 'Support',
-					// not on `QueueParameters` yet — this is the field WS-16 should add
-					max_wait_time: 120,
+				variables: {
+					orderId: '42',
+				},
+				task: {
+					offeringAt: 1_700_000_000_000,
+					acceptTimeoutSec: 30,
+					variables: {
+						queueOnly: 'x',
+					},
 				},
 			} as unknown as Partial<Call>),
 		);
 
-		expect(content.maxWaitSec).toBe(120);
+		expect(content.variables).toEqual([
+			{
+				label: 'orderId',
+				value: '42',
+			},
+		]);
+	});
+
+	// a call that did not come from a queue has no task, so no accept deadline
+	it('hides the time to accept for a call with no task', () => {
+		const content = toCallOfferContent(
+			buildCall({
+				task: null,
+			}),
+		);
+
+		expect(content.offeredAt).toBeUndefined();
+		expect(content.acceptTimeoutSec).toBeUndefined();
+	});
+
+	it('hides the time to accept until the task is offered', () => {
+		const content = toCallOfferContent(
+			buildCall({
+				task: {
+					offeringAt: 0,
+					acceptTimeoutSec: 0,
+				},
+			} as unknown as Partial<Call>),
+		);
+
+		expect(content.offeredAt).toBeUndefined();
+		expect(content.acceptTimeoutSec).toBeUndefined();
 	});
 });

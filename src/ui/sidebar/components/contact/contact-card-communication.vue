@@ -1,6 +1,6 @@
 <template>
 	<section class="contact-card-communication">
-		<div class="typo-body-1-bold">
+		<div class="ws-typo-body-1-bold">
 			{{ t('ui.sidebar.contact.communicationOptions') }}
 		</div>
 
@@ -36,6 +36,7 @@
 			@cancel="isAdding = false"
 		/>
 
+		<!-- KNOWN-ISSUE(KI-38): no designed empty state -->
 		<ul class="contact-card-communication__list">
 			<contact-card-communication-item
 				v-for="item of communication[currentTab.value]"
@@ -92,11 +93,14 @@ const props = defineProps<{
 	contact: WebitelContactsContact;
 	/**
 	 * @author Polina Sukhorukova
-	 * whether a phone or an email can be added: only on the call panel, while
-	 * the call is accepted; off everywhere else. Turning it off leaves an open
-	 * form open and able to save, as the call panel's CREATE form is
-	 * [WS-195](https://webitel.atlassian.net/browse/WS-195)
+	 * whether a phone or an email can be added: on the call panel while the
+	 * call is accepted, on the chat panel while the chat is accepted and has
+	 * not ended, and always on the Contacts page; off everywhere else.
+	 * Turning it off leaves an open form open and able to save (ADR-0012)
+	 * [WS-195](https://webitel.atlassian.net/browse/WS-195) [FE][NWS] Права панель: до прийняття комунікації можна додати контакту номер телефону та імейл
+	 * [WS-171](https://webitel.atlassian.net/browse/WS-171) [FE][NWS] У мінікартці контакта в блоці Communication у вкладках Phones та Emails не відображається іконка додавання
 	 */
+	// KNOWN-ISSUE(KI-67, WS-195): an add form stays open after a hangup or chat end
 	canAddCommunication?: boolean;
 }>();
 
@@ -150,6 +154,7 @@ const addableTab = computed(() =>
  * [WS-171](https://webitel.atlassian.net/browse/WS-171)
  * [WS-195](https://webitel.atlassian.net/browse/WS-195)
  */
+// KNOWN-ISSUE(KI-39): no rights check
 const isAddButtonHidden = computed(
 	() => !props.canAddCommunication || !addableTab.value,
 );
@@ -196,6 +201,7 @@ const savingKey = ref<string | null>(null);
  * by api-services and leaves an open form with what was typed
  * [WS-171](https://webitel.atlassian.net/browse/WS-171)
  */
+// TECH-DEBT(TD-30): a shared screen that saves by itself
 async function save(tab: AddableCommunicationTab, record: NewCommunication) {
 	const contactId = props.contact.id ?? '';
 	const key = toFormKey(contactId, tab);

@@ -1,8 +1,11 @@
 import type { AccountModel } from '@webitel/chat-web-sdk';
 import { acceptHMRUpdate, defineStore } from 'pinia';
-import { shallowRef } from 'vue';
+import { computed, shallowRef } from 'vue';
 
+import { useUserinfoStore } from '../../userinfo/stores/userinfoStore';
 import { accountService } from '../api/chatSdk';
+import { WEBITEL_ISSUER } from '../scripts/findSelfMemberId';
+import type { ContactIdentity } from '../scripts/isSelfContact';
 
 /**
  * The agent's own account in the chat backend: who they are in a thread, which
@@ -24,6 +27,23 @@ export const useChatAccountStore = defineStore('chat-account', () => {
 	const account = shallowRef<AccountModel | null>(null);
 	// the request in flight, so concurrent callers share one
 	let request: Promise<AccountModel> | null = null;
+	const userinfoStore = useUserinfoStore();
+
+	/**
+	 * Who the agent is in the chat backend, for chat-web-sdk's `self`: the
+	 * account's contact once it loaded, and until then (or when it failed) the
+	 * webitel contact whose subject is their user id, which is what that
+	 * account is. `undefined` only when neither is known.
+	 */
+	const selfContact = computed<ContactIdentity | undefined>(() => {
+		if (account.value?.contact?.sub) return account.value.contact;
+		const { userId } = userinfoStore;
+		if (userId == null || userId === '') return undefined;
+		return {
+			iss: WEBITEL_ISSUER,
+			sub: String(userId),
+		};
+	});
 
 	async function load() {
 		if (account.value) return account.value;
@@ -43,6 +63,9 @@ export const useChatAccountStore = defineStore('chat-account', () => {
 	return {
 		// state
 		account,
+
+		// getters
+		selfContact,
 
 		// actions
 		load,

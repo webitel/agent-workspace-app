@@ -36,6 +36,10 @@ export default {
 				runFlowSuccess: 'Sxema muvaffaqiyatli ishga tushirildi',
 				runFlowError: 'Sxemani ishga tushirib boʻlmadi',
 			},
+			connectionQuality: {
+				low: 'Qoʻngʻiroq vaqtida tarmoq sifati pastligi aniqlandi',
+				medium: 'Qoʻngʻiroq vaqtida tarmoqda kechikishlar aniqlandi',
+			},
 		},
 		reusable: {
 			run: 'Ishga tushirish',
@@ -51,6 +55,7 @@ export default {
 			unknownContact: 'Nomaʼlum kontakt',
 			info: 'Maʼlumot',
 			interactions: "O'zaro aloqalar",
+			moreCount: '+ yana {count}',
 		},
 		numpad: {
 			call: 'Qoʻngʻiroq qilish',
@@ -60,6 +65,11 @@ export default {
 				title: 'Keyingi ishlov',
 				extend: 'Keyingi ishlovni uzaytirish',
 				extensionsLeft: 'Qolgan uzaytirishlar: {count}',
+			},
+			reporting: {
+				isSuccess: 'Vazifa muvaffaqiyatli bajarildimi?',
+				nextDistributeAtTitle: 'Keyingi vazifani rejalashtirasizmi?',
+				nextDistributeAt: 'Keyingi vazifa vaqti',
 			},
 		},
 		variables: {
@@ -119,6 +129,10 @@ export default {
 					transfer: 'Chatni yoʻnaltirish',
 					end: 'Chatni tugatish',
 				},
+				transfer: {
+					bots: 'Botlar',
+					submit: 'Yoʻnaltirish',
+				},
 				closed: {
 					notFound: 'Chat topilmadi',
 					loadError: 'Chatni yuklab boʻlmadi',
@@ -152,15 +166,12 @@ export default {
 			contacts: {
 				phones: {
 					call: '{number} raqamiga qo‘ng‘iroq qilish',
-					moreNumbers: '+{count} ta raqam yana',
 					noPhone: 'Telefon yo‘q',
 				},
 				chats: {
-					moreChats: '+{count} ta chat yana',
 					noChat: 'Chat yo‘q',
 				},
 				emails: {
-					moreEmails: '+{count} ta email yana',
 					noEmail: 'Email yo‘q',
 				},
 				groups: {
@@ -223,6 +234,9 @@ export default {
 			transferFailed:
 				'Qoʻngʻiroqni oʻtkazib boʻlmadi. Qaytadan urinib koʻring.',
 			bridgeFailed: 'Qoʻngʻiroqlarni ulab boʻlmadi. Qaytadan urinib koʻring.',
+		},
+		chats: {
+			transferFailed: 'Chatni yoʻnaltirib boʻlmadi. Qaytadan urinib koʻring.',
 		},
 		websocket: {
 			[DeviceNotAllowPermissionError.id]:

@@ -39,10 +39,9 @@
 import { storeToRefs } from 'pinia';
 import { computed, onUnmounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { TransferFilterName } from '../../../../transfer/enums/TransferFilterName.enum';
 import { useTransferQueuesDataListStore } from '../store/transferQueuesDataList';
 import type { TransferQueueRow } from '../types/CallTransfer.types';
-
-const SEARCH_FILTER_NAME = 'search';
 
 const props = defineProps<{
 	search: string;
@@ -66,9 +65,10 @@ const { dataList, shownHeaders, next, isLoading } = storeToRefs(store);
  * popup mounts clean
  * [WS-95](https://webitel.atlassian.net/browse/WS-95)
  */
+// KNOWN-ISSUE(KI-49, WS-95): a stale answer can replace a newer list
 function applySearch(search: string): void {
 	addFilter({
-		name: SEARCH_FILTER_NAME,
+		name: TransferFilterName.Search,
 		value: search,
 	});
 }

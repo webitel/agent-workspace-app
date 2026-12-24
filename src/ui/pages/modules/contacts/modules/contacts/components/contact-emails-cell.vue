@@ -6,9 +6,6 @@
 		:icon="EMAIL_ICON"
 		:icon-color="IconColor.MAIL"
 	>
-		<template #more-tooltip="{ count }">
-			{{ t('ui.pages.contacts.emails.moreEmails', { count }) }}
-		</template>
 	</communication-cell-list>
 
 	<communication-cell-empty

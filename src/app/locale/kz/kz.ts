@@ -36,6 +36,10 @@ export default {
 				runFlowSuccess: 'Схема сәтті іске қосылды',
 				runFlowError: 'Схеманы іске қосу сәтсіз аяқталды',
 			},
+			connectionQuality: {
+				low: 'Қоңырау кезінде желі сапасының төмендігі анықталды',
+				medium: 'Қоңырау кезінде желіде кідірістер анықталды',
+			},
 		},
 		reusable: {
 			run: 'Іске қосу',
@@ -51,6 +55,7 @@ export default {
 			unknownContact: 'Белгісіз контакт',
 			info: 'Ақпарат',
 			interactions: 'Өзара әрекеттер',
+			moreCount: '+ тағы {count}',
 		},
 		numpad: {
 			call: 'Қоңырау шалу',
@@ -60,6 +65,11 @@ export default {
 				title: 'Кейінгі өңдеу',
 				extend: 'Кейінгі өңдеуді ұзарту',
 				extensionsLeft: 'Қалған ұзартулар: {count}',
+			},
+			reporting: {
+				isSuccess: 'Тапсырма сәтті болды ма?',
+				nextDistributeAtTitle: 'Келесі тапсырманы жоспарлайсыз ба?',
+				nextDistributeAt: 'Келесі тапсырманың уақыты',
 			},
 		},
 		variables: {
@@ -119,6 +129,10 @@ export default {
 					transfer: 'Чатты қайта бағыттау',
 					end: 'Чатты аяқтау',
 				},
+				transfer: {
+					bots: 'Боттар',
+					submit: 'Қайта бағыттау',
+				},
 				closed: {
 					notFound: 'Чат табылмады',
 					loadError: 'Чатты жүктеу мүмкін болмады',
@@ -152,15 +166,12 @@ export default {
 			contacts: {
 				phones: {
 					call: '{number} нөміріне қоңырау шалу',
-					moreNumbers: '+{count} нөмір тағы',
 					noPhone: 'Телефон жоқ',
 				},
 				chats: {
-					moreChats: '+{count} чат тағы',
 					noChat: 'Чат жоқ',
 				},
 				emails: {
-					moreEmails: '+{count} email тағы',
 					noEmail: 'Email жоқ',
 				},
 				groups: {
@@ -222,6 +233,9 @@ export default {
 			dtmfFailed: 'Санды жіберу мүмкін болмады. Қайталап көріңіз.',
 			transferFailed: 'Қоңырауды ауыстыру мүмкін болмады. Қайталап көріңіз.',
 			bridgeFailed: 'Қоңырауларды қосу мүмкін болмады. Қайталап көріңіз.',
+		},
+		chats: {
+			transferFailed: 'Чатты қайта бағыттау мүмкін болмады. Қайталап көріңіз.',
 		},
 		websocket: {
 			[DeviceNotAllowPermissionError.id]:

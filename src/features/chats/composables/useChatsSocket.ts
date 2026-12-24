@@ -7,19 +7,25 @@ import {
 import { shallowRef } from 'vue';
 
 import { serviceConfig } from '../api/chatSdk';
-import type { IMessage } from '../types/ChatSession.types';
 
 type ChatsSocketClient = ReturnType<typeof createChatsSocketClient>;
 
-// Module-level singleton: the chats socket is one connection for the whole app,
-// covering every open session. Handlers live in a Set so consumers can add/remove
-// their own callbacks — the SDK exposes no off(), only onMessage().
+// Module-level singleton: the chats socket is one connection for the whole app.
+// Thread timelines and the list's previews subscribe to the client themselves;
+// the handlers here are the app's own, added before the client exists.
 const client = shallowRef<ChatsSocketClient | null>(null);
-const messageHandlers = new Set<(message: IMessage) => void>();
 const tagsChangedHandlers = new Set<
 	(changed: SocketThreadTagsChangedEventPayload) => void
 >();
 const reconnectHandlers = new Set<() => void>();
+
+/**
+ * The app's chats socket, once `connect()` built it; `null` before that and
+ * after `disconnect()`. Thread timelines subscribe to it themselves.
+ */
+export function getChatsSocketClient(): ChatsSocketClient | null {
+	return client.value;
+}
 
 /**
  * The SDK reconnects a dropped socket on its own (backoff 1s to 30s, a timeout
@@ -44,11 +50,6 @@ export function useChatsSocket() {
 			followBrowserNetwork: true,
 		});
 
-		socketClient.onMessage(ChatsSocketMessage.ThreadMessage, (data) => {
-			messageHandlers.forEach((handler) => {
-				handler(data as IMessage);
-			});
-		});
 		socketClient.onMessage(ChatsSocketMessage.ThreadTagsChanged, (data) => {
 			tagsChangedHandlers.forEach((handler) => {
 				handler(data as SocketThreadTagsChangedEventPayload);
@@ -76,11 +77,6 @@ export function useChatsSocket() {
 		client.value = null;
 	}
 
-	function onThreadMessage(callback: (message: IMessage) => void): () => void {
-		messageHandlers.add(callback);
-		return () => messageHandlers.delete(callback);
-	}
-
 	/** The agent's own tags on a thread changed: their snooze, or its end. */
 	function onThreadTagsChanged(
 		callback: (changed: SocketThreadTagsChangedEventPayload) => void,
@@ -98,7 +94,6 @@ export function useChatsSocket() {
 	return {
 		connect,
 		disconnect,
-		onThreadMessage,
 		onThreadTagsChanged,
 		onReconnected,
 	};
