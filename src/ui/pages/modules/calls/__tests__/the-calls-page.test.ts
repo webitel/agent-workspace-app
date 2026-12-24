@@ -7,10 +7,14 @@ import { reactive, shallowRef } from 'vue';
 
 import { CallsPageTab } from '../enums/CallsPageTab.enum';
 
+const route = reactive<{
+	name: CallsPageTab;
+}>({
+	name: CallsPageTab.Missed,
+});
+
 vi.mock('vue-router', () => ({
-	useRoute: () => ({
-		name: CallsPageTab.Missed,
-	}),
+	useRoute: () => route,
 	useRouter: () => ({
 		push: vi.fn(),
 	}),
@@ -134,6 +138,7 @@ const badgeOf = (
 
 describe('the-calls-page', () => {
 	beforeEach(() => {
+		route.name = CallsPageTab.Missed;
 		agent.value = new AgentDouble(1);
 		setActivePinia(
 			createTestingPinia({
@@ -253,6 +258,53 @@ describe('the-calls-page', () => {
 			expect(
 				offlineMembersTotalStore.loadOfflineMembersTotal,
 			).toHaveBeenCalledTimes(2);
+		});
+
+		it('reads it again when the agent opens the Offline tab', async () => {
+			await mountPage();
+
+			route.name = CallsPageTab.Offline;
+			await flushPromises();
+
+			expect(
+				offlineMembersTotalStore.loadOfflineMembersTotal,
+			).toHaveBeenCalledTimes(2);
+		});
+
+		it('does not read it when the agent leaves the Offline tab', async () => {
+			route.name = CallsPageTab.Offline;
+			await mountPage();
+
+			route.name = CallsPageTab.SelfAssigned;
+			await flushPromises();
+
+			expect(
+				offlineMembersTotalStore.loadOfflineMembersTotal,
+			).toHaveBeenCalledTimes(1);
+		});
+
+		it('reads it again each time the agent comes back to the Offline tab', async () => {
+			route.name = CallsPageTab.Offline;
+			await mountPage();
+
+			route.name = CallsPageTab.Missed;
+			await flushPromises();
+			route.name = CallsPageTab.Offline;
+			await flushPromises();
+
+			expect(
+				offlineMembersTotalStore.loadOfflineMembersTotal,
+			).toHaveBeenCalledTimes(2);
+		});
+
+		it('reads it once on a page opened on the Offline tab', async () => {
+			route.name = CallsPageTab.Offline;
+
+			await mountPage();
+
+			expect(
+				offlineMembersTotalStore.loadOfflineMembersTotal,
+			).toHaveBeenCalledTimes(1);
 		});
 	});
 });

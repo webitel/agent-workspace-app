@@ -480,12 +480,13 @@ answers as a fallback.
 
 ### KI-60: the Offline list and its tab indicator go stale
 
-Backend, [WS-34], [WS-127] · `offline-calls-table.vue`, `offline-members-total.ts` · [ADR-0021]\
+Backend, [WS-34], [WS-127] · `offline-calls-table.vue`, `offline-members-total.ts`, `useOfflineMembersTotalRefresh.ts` · [ADR-0021]\
 Nothing pushes changes to offline members, so the list is read only on open,
 scroll, sort or search, and after the agent calls a member. A member another
 agent called stays listed. The Offline tab's count is read only when the Calls
-section opens, when the agent session changes, and after the agent calls a
-member, so a member added or called elsewhere changes it only then. Polling was
+section opens, when the agent session changes, when the agent moves to the
+Offline tab, and after the agent calls a member, so a member added or called
+elsewhere changes it only then. Polling was
 rejected. **Resolved when:** the socket pushes changes to offline members.
 
 ### KI-70: whether the Offline tab's count is capped is not known

@@ -39,7 +39,7 @@
 import { WtBadgeNew } from '@webitel/ui-sdk/components';
 import { BadgeSeverity } from '@webitel/ui-sdk/enums';
 import { storeToRefs } from 'pinia';
-import { computed, watch } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { useWebSocketClient } from '../../../../app/api/socket/composables/useWebSocketClient';
@@ -49,6 +49,7 @@ import CallsPageActionPanel from './calls-page-action-panel.vue';
 import { CallsPageTab } from './enums/CallsPageTab.enum';
 import MissedCallsTable from './modules/missed/missed-calls-table.vue';
 import { useMissedCallsDataListStore } from './modules/missed/store/missed-calls';
+import { useOfflineMembersTotalRefresh } from './modules/offline/composables/useOfflineMembersTotalRefresh';
 import OfflineCallsTable from './modules/offline/offline-calls-table.vue';
 import { useOfflineCallsDataListStore } from './modules/offline/store/offline-calls';
 import { useOfflineMembersTotalStore } from './modules/offline/store/offline-members-total';
@@ -75,24 +76,18 @@ const selfAssignedCallsCount = computed(
 	() => agent.value?.waitingCallsAllCount,
 );
 
-const offlineMembersTotalStore = useOfflineMembersTotalStore();
-const { offlineMembersTotal } = storeToRefs(offlineMembersTotalStore);
+const { offlineMembersTotal } = storeToRefs(useOfflineMembersTotalStore());
 
 /**
  * @author Oleksandr Palonnyi
- * The agent session may load after the page, or change on re-login, and the
- * count is the current agent's. Keyed on the agent id: the SDK sets the agent
- * twice while a session loads (raw, then made reactive). Without a session
- * the read clears the count, so no other agent's count is left showing.
+ * Reading the count as the Offline tab opens relies on `<component :is>`
+ * mounting the table again, which re-reads its list. A `keep-alive` around it
+ * would leave the list as it was while the count moved on (ADR-0021).
  * [WS-127](https://webitel.atlassian.net/browse/WS-127) [NWS][FE] US_12.06. Дзвінки. Індикатори у вкладках
  */
-watch(
-	() => agent.value?.agentId,
-	() => offlineMembersTotalStore.loadOfflineMembersTotal(),
-	{
-		immediate: true,
-	},
-);
+const isOfflineTabOpen = computed(() => route.name === CallsPageTab.Offline);
+
+useOfflineMembersTotalRefresh(isOfflineTabOpen);
 
 const tabs = computed<PageTab<CallsPageStore>[]>(() => [
 	{

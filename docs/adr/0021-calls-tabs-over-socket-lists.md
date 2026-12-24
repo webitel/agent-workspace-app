@@ -9,7 +9,7 @@ Date: 2026-11-13
 - Self-assigned тримає сам масив SDK `agent.waitingListCalls`, не копію. Тому таблиця оновлюється з кожною подією сокета.
 - Копія або map над `dataList` для Self-assigned тихо заморозить таблицю.
 - Сірий індикатор біля вкладки рахує всі записи, пошук на нього не впливає. Self-assigned бере кількість із SDK, вона оновлюється з сокета.
-- Offline рахує бекенд (`total`) окремим запитом без пошуку. Читаємо його при відкритті розділу, при зміні сесії агента і після дзвінка учаснику. На Missed індикатора немає.
+- Offline рахує бекенд (`total`) окремим запитом без пошуку. Читаємо його при відкритті розділу, при зміні сесії агента, при переході на вкладку Offline (разом зі списком) і після дзвінка учаснику. На Missed індикатора немає.
 - Відкрите: KI-60 (список і лічильник Offline застарівають), KI-70 (невідомо, чи бекенд обмежує `total`).
 
 ## Status
@@ -91,7 +91,10 @@ until a count is known, and shows 0 once it is.
   used. A small store (`useOfflineMembersTotalStore`) keeps the answer, since
   the page shows it and the table changes it. The count is read when the Calls
   section opens or the agent id changes (a read without a session clears it),
-  and after the agent calls a member, without holding the row's loader.
+  when the agent moves to the Offline tab, and after the agent calls a member,
+  without holding the row's loader. The Offline table mounts again and re-reads
+  its list on every move to its tab, so the count is read with it; leaving the
+  tab reads nothing, and a page opened straight on Offline reads the count once.
   Overlapping reads keep the latest one, and a failed read keeps the last
   count.
 
@@ -111,6 +114,13 @@ until a count is known, and shows 0 once it is.
   that `total` is under the table's search, while the indicator counts every
   member, and the table does not read its first page while the agent is on
   another tab.
+- **Reading the count when the Offline table mounts**, beside its list. It
+  sits next to the table's own read after a call, but a page opened straight
+  on Offline would read the count twice (the agent id's read and the table's),
+  and each read costs the backend a pass over every member. Rejected for a
+  page-level read as the tab opens, which is not immediate. That read relies on
+  the table mounting again on each visit; a `keep-alive` around it would break
+  it.
 - **A separate API module for Self-assigned**, as Offline has. Rejected:
   there is nothing to adapt beyond passing the query on, so the
   `getList` lives in the store.
