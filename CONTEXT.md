@@ -91,7 +91,9 @@ and `TECH_DEBT.md` (ours to fix).
 - [ADR-0021](docs/adr/0021-calls-tabs-over-socket-lists.md) — the Offline and
   Self-assigned tabs are datalist tables over socket lists: offline members are
   read a page at a time through an adapter and not polled, self-assigned calls
-  are the SDK's own live array, never copied.
+  are the SDK's own live array, never copied; each tab's count is every record,
+  the SDK's for Self-assigned and the backend's `total` for Offline, read on
+  its own.
 - [ADR-0022](docs/adr/0022-call-history-and-missed.md) — call history and
   Missed share one API module that reads through `getListPost` to keep variable
   keys, default to all time worked out per request rather than seeded into the
@@ -490,12 +492,19 @@ before), ended when they last left, and its duration is the sum of its periods �
 the time the agent had it, without the stretches it spent with someone else.
 Its last message is the last one inside those periods.
 
-**Tab indicator** — the badge beside a chat list tab's name. The grey one is the
+**Tab indicator** — the badge beside a tab's name, in the chat list and in the
+Calls section. In the chat list, the grey one is the
 number of chats on that tab, whatever the search or the unread filter leaves
 showing. The green one, on Active only, is the number of
 **Unread chats**, so it is hidden whenever the unread count is (AC_02.12.02). The
 spec also has it vanish when the agent returns to the Active tab (AC_02.12.03);
 that would be "new activity", not unread, and is deliberately not built.
+
+In the Calls section only the grey one exists (AC_12.06.01): on Self-assigned
+the number of **Self-assigned calls**, on Offline the number of **Offline
+members**, each whatever the search leaves showing, and none on Missed. It
+shows once the count is known, 0 included. The Offline one is as current as
+the last read of it (ADR-0021).
 
 _Avoid_ "conversation" for either: webitel-sdk uses `Conversation` for the older
 chat model, which this app does not use.

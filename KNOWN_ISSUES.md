@@ -479,13 +479,26 @@ Offer. Without `autoAnswer` the call rings with no card and no way to answer it
 from the app. **Resolved when:** the backend guarantees `autoAnswer`, or the app
 answers as a fallback.
 
-### KI-60: the Offline list goes stale
+### KI-60: the Offline list and its tab indicator go stale
 
-Backend, [WS-34] · `offline-calls-table.vue` · [ADR-0021]\
+Backend, [WS-34], [WS-127] · `offline-calls-table.vue`, `offline-members-total.ts`, `useOfflineMembersTotalRefresh.ts` · [ADR-0021]\
 Nothing pushes changes to offline members, so the list is read only on open,
 scroll, sort or search, and after the agent calls a member. A member another
-agent called stays listed. Polling was rejected. **Resolved when:** the socket
-pushes changes to offline members.
+agent called stays listed. The Offline tab's count is read only when the Calls
+section opens, when the agent session changes, when the agent moves to the
+Offline tab, and after the agent calls a member, so a member added or called
+elsewhere changes it only then. Polling was
+rejected. **Resolved when:** the socket pushes changes to offline members.
+
+### KI-70: whether the Offline tab's count is capped is not known
+
+Backend, [WS-127] · `getOfflineMembersTotal.ts` · [ADR-0021]\
+The count is the backend's `total` for `cc_fetch_offline_members`. WAIP-158
+lets a list that grows without bound cap `total` (shown as "10000+"), and the
+offline members are such a list, but nothing says whether this one is capped
+or at what value. The indicator shows the number as it comes. **Resolved
+when:** the backend says whether `total` is exact; if it is capped, the
+indicator shows the cap with a "+".
 
 ## Typography and locale
 
@@ -565,6 +578,7 @@ one wording, and the allow-list entries go.
 [WS-95]: https://webitel.atlassian.net/browse/WS-95
 [WS-96]: https://webitel.atlassian.net/browse/WS-96
 [WS-100]: https://webitel.atlassian.net/browse/WS-100
+[WS-127]: https://webitel.atlassian.net/browse/WS-127
 [WS-188]: https://webitel.atlassian.net/browse/WS-188
 [WS-195]: https://webitel.atlassian.net/browse/WS-195
 [WS-205]: https://webitel.atlassian.net/browse/WS-205
