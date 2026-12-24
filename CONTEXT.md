@@ -621,6 +621,9 @@ include covers both suffixes and would silently adopt a `.spec.ts` placed under
 
 `cc-workspaces` names its unit tests `*.spec.js`. Rename when porting from it.
 
+What to test and how to word and check it:
+[docs/how-to/unit-tests](docs/how-to/unit-tests/README.md).
+
 ### API modules do not use stores
 
 A module under an `api/` folder only makes the request: whatever it needs from
