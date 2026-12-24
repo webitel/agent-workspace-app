@@ -9,8 +9,10 @@
   - the code is wrong → fix the code, leave the test, and tell the developer that the
     test did its job and what it caught;
   - the test has to change → check every test in its file, draw a conclusion about the
-    file as a whole, then improve it (TEST-17).
+    file as a whole, propose the improvements as a diff, and apply them after the
+    developer approves (TEST-17).
 - After adding, changing or removing tests in an existing file, report it in your reply
-  as a table: test, what is wrong with it (in full), what it checks now (TEST-18). Never
-  put this report in the code.
-- When reviewing changes, refer to test rules by ID, for example TEST-09.
+  and in the PR description as a table: test, what is wrong with it (in full), what it
+  checks now (TEST-18). Never put this report in the code.
+- When reviewing changes, check the new and changed tests against these rules and refer
+  to the rules by ID, for example TEST-09.

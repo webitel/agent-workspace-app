@@ -11,7 +11,7 @@ npm run test:unit
 Rules have stable IDs, so a review can refer to them. A deleted rule leaves a gap.
 
 The rules apply to new and changed tests. Do not rewrite existing tests only to match
-them. When a test fails, its whole file is reviewed (TEST-17).
+them. When a failed test itself has to change, its whole file is reviewed (TEST-17).
 
 ## What to test
 
@@ -43,7 +43,8 @@ browser.
 ### TEST-04 No decision, no test
 
 When it is not settled what should happen, ask the BA or the backend first. Do not fix
-accidental behaviour in place with a test.
+accidental behaviour in place with a test. When the behaviour is settled and only the
+data format is not confirmed, write the test and mark the format (TEST-13).
 
 - ❌ `logs a warning when mute fails`, while nobody decided whether the agent should know
 
@@ -126,9 +127,9 @@ confirmed in the test too, with `KNOWN-ISSUE(KI-n)` and an entry in
 
 ### TEST-14 Make sure the test can fail
 
-Recommended for every new test: break the code it protects for a moment, run the test,
-then restore the code. A test that stays green protects nothing. For a bug fix this is
-required (TEST-03).
+Required for every new test: break the code it protects for a moment, run the test,
+then restore the code. A test that stays green protects nothing. For a bug fix, run it
+on the code without the fix (TEST-03).
 
 ### TEST-16 Green unit tests do not prove the feature works
 
@@ -162,16 +163,19 @@ When the failed test itself has to change:
    and which it misses. Name every gap in the conclusion itself, even when the file is
    good overall, and if you broke the code on purpose to check the tests, say how many
    of those breaks they caught.
-3. Improve the file: remove tests that protect nothing, rewrite weak ones, add the
-   missing ones. Leave good tests as they are.
-4. Describe the changes for the developer (TEST-18).
+3. Propose the improvements as a diff and wait for the developer's approval: remove
+   tests that protect nothing, rewrite weak ones, add the missing ones. Leave good
+   tests as they are.
+4. Apply the approved changes and describe them for the developer (TEST-18).
 
 Put changes to tests that did not fail in a separate commit. When tests have to change
 in 10 or more files, agree with the developer which files to review in full.
 
 ### TEST-18 Tell the developer what happened
 
-Write it in the reply to the developer and in the PR description, never in the code.
+Do it when a test caught a bug, and after adding, changing or removing tests in an
+existing file, whether or not a test failed. A new test file needs no table. Write it
+in the reply to the developer and in the PR description, never in the code.
 
 **The test did its job.** Say so plainly, so that it does not look like a broken test:
 
@@ -183,10 +187,10 @@ Write it in the reply to the developer and in the PR description, never in the c
 added, changed or removed test. Explain the problem in full: what the test did, and
 which bug it would have missed.
 
-> `call-card.test.ts` protects ending a call, but missed a failed hangup.
+> `call-card.test.ts` protects ending a call, but missed a failed hold.
 
 | Test | What is wrong with it | What it checks now |
 |---|---|---|
 | "ends the call" | It expected `isCallInProgress` to be `false` after the call ended, but `false` is also the default. The test passed even if the call had never started, so it would have missed a broken hangup (TEST-09) | The call is in progress first (`true`), and only then ended (`false`) |
 | "renders" | It only checked that the component exists, which is always true. No bug in the card could make it fail (TEST-10) | Removed: "ends the call" already shows that the card works |
-| "keeps the call when hangup fails" | It was missing: nothing checked what the agent sees when the hangup request fails (TEST-01) | A failed hangup leaves the call on screen |
+| "keeps the call active when hold fails" | It was missing: nothing checked what the agent sees when the hold request fails (TEST-01) | A failed hold leaves the call shown as active |
