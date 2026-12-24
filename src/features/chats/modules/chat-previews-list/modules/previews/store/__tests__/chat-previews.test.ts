@@ -423,6 +423,44 @@ describe('chat-previews store', () => {
 			expect(store.lastMessage('t1')?.body).toBeUndefined();
 		});
 
+		// the agent's own leave drops the thread from the previews, while its
+		// chat stays listed in post-processing
+		describe('after the agent leaves a listed chat', () => {
+			const leave = async () => {
+				vi.mocked(accountService.getAccount).mockResolvedValueOnce({
+					contact: {
+						id: 'agent-contact',
+						sub: '42',
+						iss: 'webitel',
+					},
+				} as never);
+				await useChatAccountStore().load();
+				const store = await listedChat();
+				socket.emit(ChatsSocketMessage.MemberLeft, {
+					threadId: 't1',
+					contactId: 'agent-contact',
+				});
+				await flushPromises();
+				return store;
+			};
+
+			it('keeps its row as it was', async () => {
+				const store = await leave();
+
+				expect(store.lastMessage('t1')?.id).toBe('m1');
+				expect(fetchThreadsMock).toHaveBeenCalledTimes(1);
+			});
+
+			it('drops its row once the chat leaves the list', async () => {
+				const store = await leave();
+
+				list([]);
+				await flushPromises();
+
+				expect(store.lastMessage('t1')).toBeUndefined();
+			});
+		});
+
 		it('keeps the last message when a system notice comes', async () => {
 			const store = await listedChat();
 

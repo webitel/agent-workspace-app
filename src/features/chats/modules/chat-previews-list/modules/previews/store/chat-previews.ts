@@ -3,6 +3,7 @@ import {
 	createThreadPreviews,
 	type IThreadPreviews,
 	THREAD_PREVIEW_FIELDS,
+	type ThreadPreview,
 	type ThreadPreviewsSnapshot,
 } from '@webitel/chat-web-sdk';
 import { acceptHMRUpdate, defineStore } from 'pinia';
@@ -46,6 +47,9 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 	});
 
 	const snapshot = shallowRef<ThreadPreviewsSnapshot | null>(null);
+	// the previews drop a thread on the agent's own leave, while its chat can
+	// stay listed (post-processing): its row keeps what it last showed
+	const leftRows = shallowRef<Record<string, ThreadPreview>>({});
 
 	let previews: IThreadPreviews | null = null;
 	let stopFollowing: (() => void) | null = null;
@@ -69,6 +73,31 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 		stopFollowing = null;
 		previews = null;
 		snapshot.value = null;
+		leftRows.value = {};
+	}
+
+	const rowOf = (threadId: string) =>
+		snapshot.value?.byThread[threadId] ?? leftRows.value[threadId];
+
+	/** Keeps the rows of listed chats the previews just dropped. */
+	function setSnapshot(next: ThreadPreviewsSnapshot) {
+		const dropped = Object.values(snapshot.value?.byThread ?? {}).filter(
+			({ threadId }) =>
+				!next.byThread[threadId] &&
+				chatsStore.listedThreadIds.includes(threadId),
+		);
+		if (dropped.length) {
+			leftRows.value = {
+				...leftRows.value,
+				...Object.fromEntries(
+					dropped.map((row) => [
+						row.threadId,
+						row,
+					]),
+				),
+			};
+		}
+		snapshot.value = next;
 	}
 
 	/** A chat left out or failed stays unheld, so a later seed asks again. */
@@ -95,10 +124,9 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 
 	/** Reads listed chats not held yet; socket-only ones have no unread count. */
 	function seed({ retryOnFailure = true } = {}) {
-		const held = previews?.getSnapshot().byThread;
-		if (!held) return;
+		if (!previews) return;
 		const unheld = chatsStore.listedThreadIds.filter(
-			(threadId) => held[threadId]?.unreadCount === undefined,
+			(threadId) => rowOf(threadId)?.unreadCount === undefined,
 		);
 		for (const page of toPages(unheld)) {
 			void seedPage({
@@ -125,9 +153,7 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 			});
 			previews = next;
 			snapshot.value = next.getSnapshot();
-			const unsubscribe = next.subscribe(() => {
-				snapshot.value = next.getSnapshot();
-			});
+			const unsubscribe = next.subscribe(() => setSnapshot(next.getSnapshot()));
 			// the SDK re-reads held chats on reconnect; failed ones are read here
 			const stopReadingOnReconnect = socket.onReconnected(() => seed());
 			stopFollowing = () => {
@@ -144,20 +170,27 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 	// every listed chat, whatever the search or unread filter shows
 	watch(
 		() => chatsStore.listedThreadIds,
-		() => seed(),
+		(listed) => {
+			leftRows.value = Object.fromEntries(
+				Object.entries(leftRows.value).filter(([threadId]) =>
+					listed.includes(threadId),
+				),
+			);
+			seed();
+		},
 	);
 
 	onScopeDispose(stop);
 
 	/** The thread's newest message as the row shows it. */
 	function lastMessage(threadId: string): LastMessage | undefined {
-		const newest = snapshot.value?.byThread[threadId]?.lastMessage;
+		const newest = rowOf(threadId)?.lastMessage;
 		return newest && toLastMessage(newest);
 	}
 
 	/** `undefined` until the chat has been read from the server. */
 	function unreadCount(threadId: string): number | undefined {
-		return snapshot.value?.byThread[threadId]?.unreadCount;
+		return rowOf(threadId)?.unreadCount;
 	}
 
 	const isUnread = (threadId: string) => (unreadCount(threadId) ?? 0) > 0;
