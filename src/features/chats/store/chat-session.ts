@@ -41,6 +41,10 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 	const messages = computed(() => snapshot.value?.messages ?? NO_MESSAGES);
 	const readStates = computed(() => snapshot.value?.readStates ?? {});
 	const hasMore = computed(() => snapshot.value?.hasOlder ?? false);
+	// US_30.08: where "New messages" goes and the scroll button's badge; the
+	// timeline decides both from the operator's own read position (ADR-0037)
+	const unreadFromId = computed(() => snapshot.value?.unreadFromId);
+	const unreadCount = computed(() => snapshot.value?.unreadCount ?? 0);
 	// the operator's own member in this thread: which side a message is on,
 	// and its delivery ticks. The timeline finds it among the members it was
 	// built with; one who joined since is found in the re-read thread
@@ -221,11 +225,23 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 		await timeline?.markRead();
 	}
 
+	/** Whether the operator sees the newest messages: they raise no "New messages" then. */
+	function setAtBottom(atBottom: boolean) {
+		timeline?.setAtBottom(atBottom);
+	}
+
+	/** The operator has taken in "New messages": it goes until a new batch arrives. */
+	function dismissUnread() {
+		timeline?.dismissUnread();
+	}
+
 	return {
 		thread,
 		messages,
 		readStates,
 		hasMore,
+		unreadFromId,
+		unreadCount,
 		selfMemberId,
 		initialized,
 		load,
@@ -235,6 +251,8 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 		sendFiles,
 		retry,
 		markRead,
+		setAtBottom,
+		dismissUnread,
 	};
 });
 

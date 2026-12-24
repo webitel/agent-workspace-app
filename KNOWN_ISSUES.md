@@ -158,6 +158,8 @@ fails. **Resolved when:** the backend returns `read_states` on the thread (or
 names the `fields` value that does) and answers a repeated read with 2xx. A
 front-end workaround (reading the positions from `fetchThreads({ ids })`) was
 rejected in review of #370.
+The same gap opens a chat without "New messages" and the badge for what was
+unread before (US_30.08, [WS-113]); messages that arrive afterwards get both.
 
 ### KI-17: the chat list does not page on scroll, though AC_02.01.02 asks for it
 
@@ -565,6 +567,7 @@ one wording, and the allow-list entries go.
 [WS-95]: https://webitel.atlassian.net/browse/WS-95
 [WS-96]: https://webitel.atlassian.net/browse/WS-96
 [WS-100]: https://webitel.atlassian.net/browse/WS-100
+[WS-113]: https://webitel.atlassian.net/browse/WS-113
 [WS-188]: https://webitel.atlassian.net/browse/WS-188
 [WS-195]: https://webitel.atlassian.net/browse/WS-195
 [WS-205]: https://webitel.atlassian.net/browse/WS-205
