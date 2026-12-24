@@ -3,10 +3,11 @@
 		<template #[CallsPageTab.SelfAssigned]="{ tab }">
 			<span class="the-calls-page__tab">
 				{{ tab.text }}
-				<wt-badge-new
+				<wt-badge
 					v-if="selfAssignedCallsCount !== undefined"
 					:value="selfAssignedCallsCount"
-					:severity="BadgeSeverity.SECONDARY"
+					:color="BadgeColor.SECONDARY"
+					:size="ComponentSize.MD"
 				/>
 			</span>
 		</template>
@@ -14,10 +15,11 @@
 		<template #[CallsPageTab.Offline]="{ tab }">
 			<span class="the-calls-page__tab">
 				{{ tab.text }}
-				<wt-badge-new
+				<wt-badge
 					v-if="offlineMembersTotal !== undefined"
 					:value="offlineMembersTotal"
-					:severity="BadgeSeverity.SECONDARY"
+					:color="BadgeColor.SECONDARY"
+					:size="ComponentSize.MD"
 				/>
 			</span>
 		</template>
@@ -36,8 +38,8 @@
 </template>
 
 <script setup lang="ts">
-import { WtBadgeNew } from '@webitel/ui-sdk/components';
-import { BadgeSeverity } from '@webitel/ui-sdk/enums';
+import { WtBadge } from '@webitel/ui-sdk/components';
+import { BadgeColor, ComponentSize } from '@webitel/ui-sdk/enums';
 import { storeToRefs } from 'pinia';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';

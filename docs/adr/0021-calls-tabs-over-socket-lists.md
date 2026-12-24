@@ -81,7 +81,7 @@ session appears or changes.
 
 **Each tab's count is every record, whatever the search leaves showing**, as
 the chat list's grey Tab indicator is. The page draws it through a tab slot of
-`page-wrapper`, with the same `wt-badge-new` as the chat list. It is hidden
+`page-wrapper`, with the same `wt-badge` as the chat list. It is hidden
 until a count is known, and shows 0 once it is.
 
 - *Self-assigned* reads `agent.waitingCallsAllCount`. The agent is reactive,

@@ -164,7 +164,7 @@ describe('the-calls-page', () => {
 
 			const badge = badgeOf(wrapper, 'ui.pages.calls.pageTabs.selfAssigned');
 			expect(badge?.text()).toBe('12');
-			expect(badge?.classes()).toContain('p-badge--secondary');
+			expect(badge?.classes()).toContain('wt-badge--color-secondary');
 		});
 
 		it('follows the self-assigned count as the socket changes it', async () => {
@@ -187,7 +187,7 @@ describe('the-calls-page', () => {
 
 			const badge = badgeOf(wrapper, 'ui.pages.calls.pageTabs.offline');
 			expect(badge?.text()).toBe('5');
-			expect(badge?.classes()).toContain('p-badge--secondary');
+			expect(badge?.classes()).toContain('wt-badge--color-secondary');
 		});
 
 		it('shows a zero count rather than none', async () => {
