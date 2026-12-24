@@ -43,6 +43,9 @@ merged into the same i18n instance and translated into all nine locales.
   "Wait time", "Post-processing", «Інформація» for every Info tab,
   "Interactions" for both windows, and ui-sdk's «Знімки екрана»
   (`objects.screenshots`).
+- "Wait time" is the one wording across the app: the offer card's countdown and
+  the Self-assigned table's column both read `ui.reusable.waitTime`
+  ([ADR-0001](0001-incoming-interaction-offers.md), KI-70).
 - `src/app/locale/__tests__/locale-duplicates.test.ts` fails on two app keys
   with the same English text, and on an app key whose English and Ukrainian
   match a ui-sdk key. Each deliberate exception sits in an allow-list with its

@@ -239,7 +239,9 @@ run several gateways of one type, so neither the name nor the address is ever
 stood in for by the type. Viber BM is the gateway the spec calls Infobip. Not the task's
 `channel`, which is only the interaction kind (`im` for every chat). An internal
 chat has no chat channel. The chats tables call it Source and show its logo and
-name, the name alone for a type without a logo.
+name, the name alone for a type without a logo. A chat's **Offer card** calls it
+Channel and shows its logo and name, a generic chat icon for a type without a
+logo.
 
 **Bot** — an automated member of a thread: a chat flow writing to it, not a
 person. Its messages carry the bot avatar instead of initials. Not the Telegram
@@ -420,7 +422,8 @@ what order, the backend decides. The agent cannot create or change them here —
 only edit the text once it is in the draft. A `${name}` placeholder in it is
 filled from the chat's variables as it is added (the thread's over the task's);
 one the chat has no variable for stays as written. The spec calls them
-"швидкі відповіді".
+"швидкі відповіді". Their list opens from its button in the composer, or by
+typing "/" into an empty draft, which is then not kept.
 
 **Unread chat** — a chat with messages the agent has not seen. The chat backend
 counts them per thread for the agent asking, leaving out their own and system
@@ -591,10 +594,13 @@ contact, or the automatic link or the number search fails; while the call is
 active, the card offers CREATE (ADR-0020, ADR-0032). Not a member's or a
 schema's name, which the panel never shows in a contact's place.
 
-**Hotkey** — an Alt key combination (Option on macOS) that does what a button
-on screen does, without the agent reaching for the mouse. It works whatever
-field has focus. Enter, Shift+Enter and "/" are not hotkeys: they belong to the
-field they are typed in (ADR-0033).
+**Hotkey** — an Alt key combination (Option on macOS) that acts on what is on
+screen without the agent reaching for the mouse: it does what a button there
+does, clears the chat's draft, or puts focus on a button of the processing form
+or **Reporting** for Enter to press. It works whatever has focus, except
+clearing the draft, which happens only in the draft's own field and otherwise
+leaves the key to the browser. Enter, Shift+Enter and "/" are not hotkeys: they
+belong to the field they are typed in (ADR-0033).
 
 **Hotkey target** — the interaction a hotkey acts on, which the spec calls
 "активна взаємодія". It is not an **Active call**: it can be a chat, an
@@ -604,7 +610,9 @@ Call window, whatever the hotkey; the chat in the chat window, for ending and
 transferring only; otherwise the live call, or the only call on hold (with
 several on hold and none live, there is none). An Offer's window is
 declined rather than ended. A hotkey whose target cannot do it at that moment
-(a call already hung up, a closed chat) does nothing.
+(a call already hung up, a closed chat) does nothing. Clearing the draft and
+focusing a button of the processing form or Reporting act on the chat or form on
+screen, not on an interaction, and have no Hotkey target.
 
 ## Conventions
 

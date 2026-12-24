@@ -71,7 +71,7 @@ describe('useWorkspaceNavRail', () => {
 			expect(navRail.value.activeItemId).not.toBe('numpad');
 		});
 
-		it('maps a counter to a rail badge with the matching severity', () => {
+		it('maps a counter to a rail badge with the matching color', () => {
 			badgesByRoute.value = {
 				'/calls': {
 					variant: 'error',
@@ -88,11 +88,11 @@ describe('useWorkspaceNavRail', () => {
 
 			expect(calls.badge).toEqual({
 				value: 3,
-				severity: 'error',
+				color: 'error',
 			});
 			expect(chats.badge).toEqual({
 				value: 5,
-				severity: 'success',
+				color: 'success',
 			});
 		});
 

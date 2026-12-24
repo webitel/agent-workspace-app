@@ -26,14 +26,6 @@ a `+N` chip. Nothing on the call or chat payload carries the count, so
 `additionalContacts` stays absent and the card reads as exactly one match.
 **Resolved when:** the backend sends the count, and both offer mappers fill it.
 
-### KI-4: a chat offer's Channel line is not checked on a live instance
-
-Backend, [WS-35] · `toChatOfferContent.ts` (`resolveSource`) · [ADR-0001]\
-The gateway is read from `distribute.communication.thread.channel.name`. Nobody
-has seen that field on a live instance; if it does not arrive, the Channel line
-stays hidden. **Resolved when:** it is seen on a live chat offer, or the backend
-adds it.
-
 ### KI-5: the accept timeout is assumed to follow the channel
 
 Backend, [WS-32], [WS-19] · `toCallOfferContent.ts`, `toChatOfferContent.ts` (`acceptTimeoutSec`) · [ADR-0001]\
@@ -58,6 +50,15 @@ where they are, and for a click on the card body opening the chat. KI-6 cites
 AC_06.01.02 for the same Accept rule. The spec is not in the repo, so which
 number is right is not checked. **Resolved when:** the BA confirms the numbers,
 and the ADR, the code and KI-6 cite them.
+
+### KI-70: the offer card labels the accept countdown "Wait time"
+
+Product, [WS-224] (AC_14.01.01, AC_14.01.04, AC_06.01.05) · `offer-time-to-accept.vue` (the label) · [ADR-0001]\
+DES-727 and AC_14.01.01 say "Waiting time"; AC_14.01.04 (calls) and AC_06.01.05
+(chats) say "Time to accept". The card shows the app's one wording, "Wait time"
+([ADR-0030]), while its value counts down the agent's accept timeout, not the
+client's wait. **Resolved when:** the BA settles one label, and the spec, the
+design and the locales agree.
 
 ### KI-7: every variable reaches the offer card
 
@@ -274,10 +275,10 @@ those gateways.
 
 ### KI-34: Channel and From are absent until the session reads the thread
 
-Backend · `toChatInfoPanelContent.ts` · [ADR-0001], [ADR-0036]\
-The thread preview pushed with the task has no `channel`, and its members carry
-no contact username or phone. **Resolved when:** the preview carries them, or
-product accepts the gap.
+Backend · `toChatInfoPanelContent.ts` · [ADR-0036]\
+The thread preview pushed with the task names its channel and the channel's
+type but not its address, and its members carry no contact username or phone.
+**Resolved when:** the preview carries them, or product accepts the gap.
 
 ### KI-35: the chat icon box borrows the inbound call's colour token
 
@@ -583,6 +584,7 @@ one wording, and the allow-list entries go.
 [WS-205]: https://webitel.atlassian.net/browse/WS-205
 [WS-210]: https://webitel.atlassian.net/browse/WS-210
 [WS-218]: https://webitel.atlassian.net/browse/WS-218
+[WS-224]: https://webitel.atlassian.net/browse/WS-224
 [WTEL-8323]: https://webitel.atlassian.net/browse/WTEL-8323
 [WTEL-8983]: https://webitel.atlassian.net/browse/WTEL-8983
 [WTEL-10464]: https://webitel.atlassian.net/browse/WTEL-10464
