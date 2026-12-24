@@ -242,7 +242,7 @@ const currentTab = computed(() => {
  * the chat's task was released with its window on screen: the agent goes to the
  * active chats. The window is dropped only after the navigation, as the
  * workspace reopens any chat the route still names
- * [WS-253](https://webitel.atlassian.net/browse/WS-253)
+ * [WS-253](https://webitel.atlassian.net/browse/WS-253) [FE][NWS] Активний чат: після закриття чату та надсилання постобробки сторінка чату не закривається до оновлення сторінки
  */
 async function leaveReleasedChat(id: string) {
 	await router.replace({
