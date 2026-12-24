@@ -262,6 +262,10 @@ when the queue has no post-processing.
 
 **Close window** — dropping a chat from the workspace's open windows. Purely a
 view concern: the thread and task carry on. Never a substitute for **End chat**.
+An active or offered chat's window on screen also closes by itself when its task
+is released, and the agent lands on the active chats; a **Closed chat** stays
+open until they leave it, even if it is offered to them again meanwhile and they
+do not accept.
 
 **Outbound attempt** — one manual dial by the agent, from the request until the
 callee answers or the agent closes it. Ringing and No answer are states of an

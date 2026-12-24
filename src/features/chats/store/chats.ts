@@ -147,7 +147,7 @@ export const useChatsStore = defineStore('chats', () => {
 	/**
 	 * A chat session lives while its chat is listed, or has a window over a
 	 * thread a task backs (ADR-0007, ADR-0010): an offered chat opened from its
-	 * card lives as long as its window, while a window whose task left the feed
+	 * card lives as long as its window, while a window over a thread with no task
 	 * shows the closed chat and keeps no session.
 	 */
 	function releaseUnusedSessions() {

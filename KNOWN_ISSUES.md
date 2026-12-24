@@ -195,14 +195,6 @@ Backend, [WS-100], [WS-96] · `the-chat-window.vue` (the Closed chat's tabs) · 
 The backend does not return the forms submitted on a left thread. **Resolved
 when** it returns them, and the tab shows them read-only.
 
-### KI-24: a chat that turns closed in place can need a manual Retry
-
-Backend, [WS-100] · `the-chat-window.vue` (`retryClosedChat`) · [ADR-0010]\
-`/threads/left` can be read before the backend records the leave. The window
-then shows "not found" until the agent presses Retry. **Resolved when:** the
-backend records the leave before (or with) the task's release, or sends an event
-the app can wait for.
-
 ### KI-25: a Closed chat shows only the agent's own periods, with no mark between them
 
 Backend, design, [WS-45] · `the-closed-chat-thread.vue` · [ADR-0010]\

@@ -599,8 +599,8 @@ describe('chats store', () => {
 			expect(retainChatSessionsMock).toHaveBeenLastCalledWith(new Set());
 		});
 
-		// the task was released with the window open: the window shows the
-		// closed chat now, which keeps no session (ADR-0010)
+		// a window alone keeps no session once its task is released, whether or not
+		// it is on screen to close (ADR-0010)
 		it('releases the session of a chat whose task leaves while its window is open', async () => {
 			agent.value = {};
 			tasks.value = [
