@@ -159,7 +159,9 @@ When the failed test itself has to change:
 
 1. Check every test in the file against the rules above: is it worth having?
 2. Draw a conclusion about the file as a whole: which risks it really protects from,
-   and which it misses.
+   and which it misses. Name every gap in the conclusion itself, even when the file is
+   good overall, and if you broke the code on purpose to check the tests, say how many
+   of those breaks they caught.
 3. Improve the file: remove tests that protect nothing, rewrite weak ones, add the
    missing ones. Leave good tests as they are.
 4. Describe the changes for the developer (TEST-18).
