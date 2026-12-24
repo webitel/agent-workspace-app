@@ -31,7 +31,7 @@ and `TECH_DEBT.md` (ours to fix).
   live on the SDK task, and a per-attempt store holds only the UI state around
   them.
 - [ADR-0005](docs/adr/0005-end-chat-closes-the-task.md) — ending a chat closes
-  its task, and why leaving the thread was not used.
+  its task, once the agent confirms it, and why leaving the thread was not used.
 - [ADR-0006](docs/adr/0006-info-tab-variables.md) — the Info tab merges the
   task's and the thread's variables, shows a key held by both twice, and treats
   a 403/404 on the thread read as "none".
@@ -256,9 +256,9 @@ call itself. Every call has them, task or not. A queue call's task also carries
 the queue's distribution variables, but the Call window's Info tab shows only
 the call variables (ADR-0009).
 
-**End chat** — the agent's request to the backend to finish the task. It is
-answered by post-processing starting, or by the task being released outright
-when the queue has no post-processing.
+**End chat** — the agent's request to the backend to finish the task, sent once
+the agent confirms it. It is answered by post-processing starting, or by the task
+being released outright when the queue has no post-processing.
 
 **Close window** — dropping a chat from the workspace's open windows. Purely a
 view concern: the thread and task carry on. Never a substitute for **End chat**.

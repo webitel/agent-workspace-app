@@ -20,7 +20,7 @@
 			/>
 			<wt-avatar
 				:username="header.name"
-				size="sm"
+				:size="ComponentSize.SM"
 			/>
 		</template>
 
@@ -46,10 +46,10 @@
 				     holds its place -->
 				<wt-button
 					:aria-label="t('ui.pages.chats.topBar.pin')"
-					color="secondary"
+					:color="ButtonColor.SECONDARY"
 					icon="pin"
-					size="sm"
-					variant="text"
+					:size="ComponentSize.SM"
+					:variant="ButtonVariant.TEXT"
 					width-by-content
 					disabled
 				/>
@@ -61,9 +61,9 @@
 
 				<wt-button
 					:aria-label="t('ui.pages.chats.topBar.transfer')"
-					color="transfer"
+					:color="ButtonColor.TRANSFER"
 					icon="chat-transfer--filled"
-					size="sm"
+					:size="ComponentSize.SM"
 					:disabled="!threadId || isPostProcessing"
 					@click="isTransferPopupOpen = true"
 				/>
@@ -72,10 +72,16 @@
 					v-tooltip="{ value: t('ui.pages.chats.topBar.end'), disabled: isEnding }"
 					:loading="isEnding"
 					:aria-label="t('ui.pages.chats.topBar.end')"
-					color="error"
+					:color="ButtonColor.ERROR"
 					icon="chat-end--filled"
-					size="sm"
-					@click="end"
+					:size="ComponentSize.SM"
+					@click="openEndPopup"
+				/>
+
+				<chat-end-popup
+					v-if="isEndPopupOpen"
+					@confirm="confirmEnd"
+					@close="isEndPopupOpen = false"
 				/>
 
 				<chat-transfer-popup
@@ -89,7 +95,12 @@
 </template>
 
 <script setup lang="ts">
-import { IconColor } from '@webitel/ui-sdk/enums';
+import {
+	ButtonColor,
+	ButtonVariant,
+	ComponentSize,
+	IconColor,
+} from '@webitel/ui-sdk/enums';
 import { eventBus } from '@webitel/ui-sdk/scripts';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -104,6 +115,7 @@ import { useProcessingStore } from '../../../processing/store/processing';
 import ChatTransferPopup from '../../modules/transfer/components/chat-transfer-popup.vue';
 import { toChatHeader } from '../../scripts/toChatHeader';
 import { useChatsStore } from '../../store/chats';
+import ChatEndPopup from './chat-end-popup.vue';
 
 const props = defineProps<{
 	task: Task;
@@ -130,21 +142,25 @@ const isTransferPopupOpen = ref(false);
 // Stays on after the request resolves: the backend flips the task's state only
 // later, and a second click in between would fire against a chat already ending.
 const isEnding = ref(false);
+const isEndPopupOpen = ref(false);
 
-// One bar serves every chat the window shows; a pending end or an open
-// transfer popup is not the next chat's.
+// One bar serves every chat the window shows; a pending end or an open popup
+// is not the next chat's.
 watch(
 	() => props.task.id,
 	() => {
 		isEnding.value = false;
+		isEndPopupOpen.value = false;
 		isTransferPopupOpen.value = false;
 	},
 );
 
-// a chat that went into post-processing has nothing left to transfer, so a
-// popup opened before that is closed
+// a chat that went into post-processing has nothing left to end or transfer, so
+// a popup opened before that is closed
 watch(isPostProcessing, (isProcessing) => {
-	if (isProcessing) isTransferPopupOpen.value = false;
+	if (!isProcessing) return;
+	isEndPopupOpen.value = false;
+	isTransferPopupOpen.value = false;
 });
 
 async function end() {
@@ -160,22 +176,45 @@ async function end() {
 	}
 }
 
-const canTransfer = computed(
-	() => !isOffered.value && Boolean(threadId.value) && !isPostProcessing.value,
+// An open popup covers the bar's buttons, so the hotkeys, which stand in for
+// them, do not open the other popup over it.
+const canEnd = computed(
+	() =>
+		!isOffered.value &&
+		!isPostProcessing.value &&
+		!isEnding.value &&
+		!isTransferPopupOpen.value,
 );
+const canTransfer = computed(
+	() =>
+		!isOffered.value &&
+		Boolean(threadId.value) &&
+		!isPostProcessing.value &&
+		!isEndPopupOpen.value,
+);
+
+function openEndPopup() {
+	if (canEnd.value) isEndPopupOpen.value = true;
+}
+
+function confirmEnd() {
+	isEndPopupOpen.value = false;
+	end();
+}
 
 /**
  * @author Polina Sukhorukova
  * The chat window's chat is the hotkey target for ending and transferring, and
- * the bar does what its buttons do: Alt+E declines an offered chat and ends an
- * accepted one, Alt+T opens or closes the transfer popup. Whatever the bar cannot
- * do at the moment, the press stops here rather than reaching the live call.
+ * the bar does what its buttons do: Alt+E declines an offered chat and asks to
+ * confirm ending an accepted one, Alt+T opens or closes the transfer popup.
+ * Whatever the bar cannot do at the moment, the press stops here rather than
+ * reaching the live call.
  * Mute and hold are not a chat's, so those go on to the live call
  * [WS-164](https://webitel.atlassian.net/browse/WS-164) [NWS][FE] Додати Hotkey у Новий воркспейс
  */
 useHotkey(HotkeyAction.End, () => {
 	if (isOffered.value) offersStore.decline(offerId.value);
-	else if (!isPostProcessing.value && !isEnding.value) end();
+	else openEndPopup();
 });
 useHotkey(HotkeyAction.ToggleTransfer, () => {
 	if (isTransferPopupOpen.value) isTransferPopupOpen.value = false;

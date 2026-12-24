@@ -129,6 +129,10 @@ export default {
 					transfer: 'Chuyển cuộc trò chuyện',
 					end: 'Kết thúc cuộc trò chuyện',
 				},
+				endPopup: {
+					title: 'Xác nhận hành động',
+					message: 'Bạn có chắc chắn muốn đóng chat đang hoạt động không?',
+				},
 				transfer: {
 					bots: 'Bot',
 					submit: 'Chuyển',

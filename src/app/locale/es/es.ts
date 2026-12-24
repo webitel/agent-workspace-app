@@ -129,6 +129,10 @@ export default {
 					transfer: 'Transferir chat',
 					end: 'Finalizar chat',
 				},
+				endPopup: {
+					title: 'Confirmar acción',
+					message: '¿Está seguro de que desea cerrar el chat activo?',
+				},
 				transfer: {
 					bots: 'Bots',
 					submit: 'Transferir',
