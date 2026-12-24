@@ -1,12 +1,14 @@
+import { BadgeColor } from '@webitel/ui-sdk/enums';
+
 import { TransferAgentStatus } from '../enums/TransferAgentStatus.enum';
 
-export const TRANSFER_AGENT_BADGE_COLOR_VARIABLES: Record<
+export const TRANSFER_AGENT_BADGE_COLORS: Record<
 	TransferAgentStatus,
-	string
+	BadgeColor
 > = {
-	[TransferAgentStatus.Online]: 'success-color',
-	[TransferAgentStatus.Pause]: 'hold-color',
-	[TransferAgentStatus.BreakOut]: 'info-color',
-	[TransferAgentStatus.Offline]: 'disabled-color',
-	[TransferAgentStatus.Dnd]: 'error-color',
+	[TransferAgentStatus.Online]: BadgeColor.ONLINE,
+	[TransferAgentStatus.Pause]: BadgeColor.PAUSE,
+	[TransferAgentStatus.BreakOut]: BadgeColor.INFO,
+	[TransferAgentStatus.Offline]: BadgeColor.OFFLINE,
+	[TransferAgentStatus.Dnd]: BadgeColor.DND,
 };
