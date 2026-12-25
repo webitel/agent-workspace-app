@@ -279,6 +279,8 @@ export async function connect({
 export async function destroyClient() {
 	if (!client.value) return;
 
+	reconnector.cancel();
+
 	try {
 		await client.value.destroy?.();
 	} catch (e) {

@@ -206,6 +206,33 @@ describe('useWebSocketClient', () => {
 			expect(cli.destroy).toHaveBeenCalledOnce();
 			expect(api.state.value).toBe(WebSocketConnectionState.Disconnected);
 		});
+
+		it('drops a pending reconnect before the client finishes closing', async () => {
+			const api = await loadModule();
+			const cli = await connectCli(api);
+			vi.useFakeTimers();
+			cli.destroy.mockImplementation(
+				() => new Promise<void>((resolve) => setTimeout(resolve, 5000)),
+			);
+
+			cli.fire('disconnected', 1006);
+			const destroyed = api.destroyClient();
+			await vi.advanceTimersByTimeAsync(20_000);
+			await destroyed;
+
+			expect(cli.connect).toHaveBeenCalledOnce();
+			expect(FakeClient.instances).toHaveLength(1);
+			expect(api.state.value).toBe(WebSocketConnectionState.Disconnected);
+			vi.useRealTimers();
+		});
+
+		it('does nothing when there is no client', async () => {
+			const api = await loadModule();
+
+			await api.destroyClient();
+
+			expect(FakeClient.instances).toHaveLength(0);
+		});
 	});
 
 	describe('event pipeline', () => {
