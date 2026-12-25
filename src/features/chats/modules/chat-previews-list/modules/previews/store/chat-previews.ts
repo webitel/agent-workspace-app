@@ -10,6 +10,8 @@ import { computed, onScopeDispose, shallowRef, watch } from 'vue';
 
 import { threadsService } from '../../../../../api/chatSdk';
 import { getChatsSocketClient } from '../../../../../composables/useChatsSocket';
+import type { ChatHeader } from '../../../../../scripts/toChatHeader';
+import { toThreadHeader } from '../../../../../scripts/toThreadHeader';
 import { useChatAccountStore } from '../../../../../store/chat-account';
 import { useChatsStore } from '../../../../../store/chats';
 import { toLastMessage } from '../scripts/toLastMessage';
@@ -31,9 +33,10 @@ const toPages = (threadIds: string[]) =>
 	);
 
 /**
- * Last message and unread count of every listed chat, via chat-web-sdk thread
- * previews (ADR-0038). Apart from chat sessions, which hold history and live
- * by their own rule (ADR-0007). Seeded by id, then kept by the socket.
+ * What an item shows of every listed chat (client, queue, last message, unread
+ * count), via chat-web-sdk thread previews (ADR-0038). Apart from chat
+ * sessions, which hold history and live by their own rule (ADR-0007). Seeded by
+ * id, then kept by the socket.
  */
 export const useChatPreviewsStore = defineStore('chat-previews', () => {
 	const chatsStore = useChatsStore();
@@ -93,12 +96,16 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 		}
 	}
 
-	/** Reads listed chats not held yet; socket-only ones have no unread count. */
+	/** Whether the server has returned the thread; a socket event brings no members. */
+	function hasThreadData(threadId: string) {
+		return snapshot.value?.byThread[threadId]?.members !== undefined;
+	}
+
+	/** Reads the listed chats the server has not returned yet. */
 	function seed({ retryOnFailure = true } = {}) {
-		const held = previews?.getSnapshot().byThread;
-		if (!held) return;
+		if (!previews) return;
 		const unheld = chatsStore.listedThreadIds.filter(
-			(threadId) => held[threadId]?.unreadCount === undefined,
+			(threadId) => !hasThreadData(threadId),
 		);
 		for (const page of toPages(unheld)) {
 			void seedPage({
@@ -149,7 +156,12 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 
 	onScopeDispose(stop);
 
-	/** The thread's newest message as the row shows it. */
+	/** The client's name and the queue as the item shows them. */
+	function header(threadId: string): ChatHeader {
+		return toThreadHeader(snapshot.value?.byThread[threadId] ?? {});
+	}
+
+	/** The thread's newest message as the item shows it. */
 	function lastMessage(threadId: string): LastMessage | undefined {
 		const newest = snapshot.value?.byThread[threadId]?.lastMessage;
 		return newest && toLastMessage(newest);
@@ -180,6 +192,7 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 		hasUnreadData,
 
 		// actions
+		header,
 		lastMessage,
 		unreadCount,
 		isUnread,

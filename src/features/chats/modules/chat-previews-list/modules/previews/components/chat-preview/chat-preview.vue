@@ -45,7 +45,6 @@ import { WtBadge } from '@webitel/ui-sdk/components';
 import { BadgeColor, ComponentSize } from '@webitel/ui-sdk/enums';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { type Task } from 'webitel-sdk';
 
 import ClientIdentityBlock from '../../../../../../../../ui/components/client-identity-block/client-identity-block.vue';
 import { useChatAccountStore } from '../../../../../../store/chat-account';
@@ -57,7 +56,7 @@ import ChatPreviewBody from './preview-body/chat-preview-body.vue';
 import ChatPreviewFooter from './preview-footer/chat-preview-footer.vue';
 
 const props = defineProps<{
-	task: Task;
+	threadId: string;
 }>();
 
 const chatsStore = useChatsStore();
@@ -65,19 +64,16 @@ const previewsStore = useChatPreviewsStore();
 const accountStore = useChatAccountStore();
 const { locale } = useI18n();
 
-// the route param threadId equals task.thread.id
-const threadId = computed(() => props.task.thread?.id ?? '');
-
 const preview = computed(() =>
 	toChatPreview(
-		props.task,
-		previewsStore.lastMessage(threadId.value),
+		previewsStore.header(props.threadId),
+		previewsStore.lastMessage(props.threadId),
 		accountStore.account,
 	),
 );
 
 const unreadCount = computed(
-	() => previewsStore.unreadCount(threadId.value) ?? 0,
+	() => previewsStore.unreadCount(props.threadId) ?? 0,
 );
 
 const time = computed(() => {
@@ -90,7 +86,7 @@ const time = computed(() => {
 });
 
 // the chat open in the central panel (AC_02.03.04)
-const isSelected = computed(() => chatsStore.mainChat?.id === threadId.value);
+const isSelected = computed(() => chatsStore.mainChat?.id === props.threadId);
 
 // openChat is an action — safe to destructure (stays bound, unlike state/getters)
 const { openChat } = chatsStore;

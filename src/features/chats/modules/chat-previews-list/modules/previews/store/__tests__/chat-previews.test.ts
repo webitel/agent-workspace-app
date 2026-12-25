@@ -281,6 +281,38 @@ describe('chat-previews store', () => {
 		});
 	});
 
+	describe('what an item is drawn from', () => {
+		it("gives the client's name and the queue of the thread", async () => {
+			serveThreads({
+				...thread('t1'),
+				members: [
+					{
+						...CLIENT,
+						contact: {
+							...CLIENT.contact,
+							username: 'john',
+						},
+					},
+				],
+				queue: {
+					id: '7',
+					name: 'Support',
+				},
+			});
+			const store = useChatPreviewsStore();
+
+			list([
+				't1',
+			]);
+			await flushPromises();
+
+			expect(store.header('t1')).toEqual({
+				name: 'john',
+				queueName: 'Support',
+			});
+		});
+	});
+
 	describe('unread', () => {
 		it('holds no unread data before the chats are read', () => {
 			const store = useChatPreviewsStore();
