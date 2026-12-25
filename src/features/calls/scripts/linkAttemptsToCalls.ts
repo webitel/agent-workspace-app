@@ -1,60 +1,61 @@
 import { type Call, CallDirection } from 'webitel-sdk';
-
 import type {
 	OutboundCallAssignment,
 	OutboundCallAttempt,
 } from '../types/OutboundCallAttempt.types';
+import { isCallNamedByDialedIds } from './isCallNamedByDialedIds';
 
 /**
  * @author Oleksandr Palonnyi
- * `client.call()` returns nothing that identifies the call, so an attempt can
- * only be matched by elimination: attempts are served in dialling order and each
- * takes the first outbound call that was not in the list when it dialled and is
- * not already owned. `claimedCallIds` holds calls handed out earlier whose attempt
- * is gone (answered, closed, hung up early), so a later attempt cannot adopt them.
- * Two outbound calls started elsewhere at the same moment (desk phone, another
- * tab) can be matched to the wrong attempt, an accepted risk
+ * The ids the dial returned name the attempt's call. Until they come, the call is the one
+ * placed from this tab's socket: only one dial request is open at a time. The one exception
+ * is a late call of a dial whose request was rejected. A Consult call can carry the same
+ * socket id, hence the parent check. Full reasoning: ADR-0026
  * [WTEL-WS-13](https://webitel.atlassian.net/browse/WTEL-WS-13)
+ * [WS-155](https://webitel.atlassian.net/browse/WS-155) [NWS][FE] Відкривати плажку активного дзвінка в розгорнутому стані після прийняття вихідного дзвінка
  */
 export function linkAttemptsToCalls({
 	attempts,
 	callList,
-	claimedCallIds,
 }: {
 	attempts: OutboundCallAttempt[];
 	callList: Call[];
-	claimedCallIds: ReadonlySet<string>;
 }): OutboundCallAssignment[] {
-	const ownedCallIds = new Set([
-		...claimedCallIds,
-		...attempts.flatMap((attempt) =>
-			attempt.placedCall
-				? [
-						attempt.placedCall.id,
-					]
-				: [],
-		),
-	]);
-	const assignments: OutboundCallAssignment[] = [];
+	const listedCallIds = new Set(callList.map((call) => call.id));
+	const dialledCalls = callList.filter(
+		(call) =>
+			call.direction === CallDirection.Outbound &&
+			!listedCallIds.has(call.parentId),
+	);
 
-	for (const attempt of attempts) {
-		if (attempt.placedCall) continue;
+	function findCallOf({
+		dialedCallIds,
+		callIdsBeforeDial,
+	}: OutboundCallAttempt): Call | undefined {
+		return dialledCalls.find((call) => {
+			if (callIdsBeforeDial.has(call.id)) return false;
+			if (dialedCallIds) return isCallNamedByDialedIds(call, dialedCallIds);
 
-		// TECH-DEBT(TD-11): can adopt a ringing Consult call
-		const newOutboundCall = callList.find(
-			(existingCall) =>
-				existingCall.direction === CallDirection.Outbound &&
-				!attempt.callIdsBeforeDial.has(existingCall.id) &&
-				!ownedCallIds.has(existingCall.id),
-		);
-		if (!newOutboundCall) continue;
-
-		ownedCallIds.add(newOutboundCall.id);
-		assignments.push({
-			attemptId: attempt.id,
-			call: newOutboundCall,
+			// KNOWN-ISSUE(KI-75, WS-155): needs `sock_id` from the backend, not checked live
+			return call.isFromThisInstance();
 		});
 	}
 
+	const assignments: OutboundCallAssignment[] = [];
+	for (const attempt of attempts) {
+		const { id: attemptId, placedCall, dialedCallIds } = attempt;
+		const isPlacedCallFinal =
+			placedCall &&
+			(!dialedCallIds || isCallNamedByDialedIds(placedCall, dialedCallIds));
+		if (isPlacedCallFinal) continue;
+
+		const call = findCallOf(attempt) ?? null;
+		if (call || placedCall) {
+			assignments.push({
+				attemptId,
+				call,
+			});
+		}
+	}
 	return assignments;
 }

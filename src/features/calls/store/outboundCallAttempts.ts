@@ -31,7 +31,6 @@ export const useOutboundCallAttemptsStore = defineStore(
 
 		let isInitialized = false;
 		let attemptsStartedCount = 0;
-		const claimedCallIds = new Set<string>();
 
 		/**
 		 * @author Oleksandr Palonnyi
@@ -98,6 +97,7 @@ export const useOutboundCallAttemptsStore = defineStore(
 				callIdsBeforeDial: new Set(
 					callsStore.callList.map((existingCall) => existingCall.id),
 				),
+				dialedCallIds: null,
 				isHangupRequested: false,
 			};
 			trackedAttempts.value = [
@@ -105,10 +105,24 @@ export const useOutboundCallAttemptsStore = defineStore(
 				attempt,
 			];
 
-			const isPlaced = await callsStore.call({
+			const dialedCallIds = await callsStore.call({
 				destination: rawDestination,
 			});
-			if (!isPlaced) clearAttempt(attempt.id);
+			if (!dialedCallIds) {
+				clearAttempt(attempt.id);
+				return;
+			}
+
+			updateAttempt(attempt.id, {
+				dialedCallIds,
+			});
+			/**
+			 * @author Oleksandr Palonnyi
+			 * The call list may not change again before the call rings, or at all when the
+			 * call already rang during the request, so the ids are matched against it now
+			 * [WS-155](https://webitel.atlassian.net/browse/WS-155) [NWS][FE] Відкривати плажку активного дзвінка в розгорнутому стані після прийняття вихідного дзвінка
+			 */
+			linkPlacedCalls(callsStore.callList);
 		}
 
 		/**
@@ -132,10 +146,9 @@ export const useOutboundCallAttemptsStore = defineStore(
 
 		/**
 		 * @author Oleksandr Palonnyi
-		 * Before `Ringing` there is no `Call` to hang up, and with a registered web
-		 * phone the SDK swallows `phone.call()` failures (they surface only as an
-		 * `error` event), so that `Ringing` may never come. The card therefore closes
-		 * immediately, and the hangup is carried out if the call arrives later
+		 * Before `Ringing` there is no `Call` to hang up, and `Ringing` may never come.
+		 * The card therefore closes immediately, and the hangup is carried out if the
+		 * call arrives later
 		 * [WTEL-WS-13](https://webitel.atlassian.net/browse/WTEL-WS-13)
 		 */
 		async function hangup(attemptId: string) {
@@ -162,30 +175,19 @@ export const useOutboundCallAttemptsStore = defineStore(
 		}
 
 		function linkPlacedCalls(callList: Call[]) {
-			const currentCallIds = new Set(callList.map((call) => call.id));
-			for (const claimedCallId of claimedCallIds) {
-				if (!currentCallIds.has(claimedCallId)) {
-					claimedCallIds.delete(claimedCallId);
-				}
-			}
-
 			const assignments = linkAttemptsToCalls({
 				attempts: trackedAttempts.value,
 				callList,
-				claimedCallIds,
 			});
 
 			for (const { attemptId, call } of assignments) {
-				claimedCallIds.add(call.id);
-
-				if (findAttemptById(attemptId)?.isHangupRequested) {
-					clearAttempt(attemptId);
-					callsStore.hangup(call.id);
-					continue;
-				}
 				updateAttempt(attemptId, {
 					placedCall: call,
 				});
+				if (call && findAttemptById(attemptId)?.isHangupRequested) {
+					clearAttempt(attemptId);
+					callsStore.hangup(call.id);
+				}
 			}
 		}
 
@@ -195,10 +197,12 @@ export const useOutboundCallAttemptsStore = defineStore(
 
 			/**
 			 * @author Oleksandr Palonnyi
-			 * `callsStore.call` returns no call id, and the `Call` reaches `callList` only
-			 * later (on `Ringing`), at an unknown moment. Each list change is therefore
-			 * checked for a new outbound call to attach to an attempt that has none yet
+			 * The `Call` reaches `callList` only later (on `Ringing`), at an unknown moment,
+			 * so each list change is checked for the call of an attempt that has none yet.
+			 * The list is enough: the SDK sets a call's `id`, `sipId` and `socketId` only
+			 * when it creates the call (`webitel-sdk` 26.4.48)
 			 * [WTEL-WS-13](https://webitel.atlassian.net/browse/WTEL-WS-13)
+			 * [WS-155](https://webitel.atlassian.net/browse/WS-155) [NWS][FE] Відкривати плажку активного дзвінка в розгорнутому стані після прийняття вихідного дзвінка
 			 */
 			watch(() => callsStore.callList, linkPlacedCalls);
 

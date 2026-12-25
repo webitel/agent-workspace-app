@@ -6,138 +6,229 @@ import { linkAttemptsToCalls } from '../linkAttemptsToCalls';
 
 const buildCall = (
 	id: string,
-	direction: CallDirection = CallDirection.Outbound,
+	{
+		isFromThisTab = false,
+		...overrides
+	}: Partial<Call> & {
+		isFromThisTab?: boolean;
+	} = {},
 ) =>
 	({
 		id,
-		direction,
+		direction: CallDirection.Outbound,
+		sipId: null,
+		parentId: null,
+		isFromThisInstance: () => isFromThisTab,
+		...overrides,
 	}) as unknown as Call;
 
 const buildAttempt = (
-	id: string,
 	overrides: Partial<OutboundCallAttempt> = {},
 ): OutboundCallAttempt => ({
-	id,
+	id: 'attempt-1',
 	destination: '100',
 	placedCall: null,
 	callIdsBeforeDial: new Set(),
+	dialedCallIds: null,
 	isHangupRequested: false,
 	...overrides,
 });
 
 describe('linkAttemptsToCalls', () => {
-	it('links nothing when there are no attempts', () => {
-		expect(
-			linkAttemptsToCalls({
-				attempts: [],
-				callList: [
-					buildCall('call-1'),
-				],
-				claimedCallIds: new Set(),
-			}),
-		).toEqual([]);
-	});
+	describe('while the dial request is open', () => {
+		it('takes the call placed from this tab, not an earlier one dialled elsewhere', () => {
+			const ownCall = buildCall('own-call', {
+				isFromThisTab: true,
+			});
 
-	it('links an attempt to the new outbound call', () => {
-		const call = buildCall('call-1');
-
-		const assignments = linkAttemptsToCalls({
-			attempts: [
-				buildAttempt('attempt-1'),
-			],
-			callList: [
-				call,
-			],
-			claimedCallIds: new Set(),
-		});
-
-		expect(assignments).toEqual([
-			{
-				attemptId: 'attempt-1',
-				call,
-			},
-		]);
-	});
-
-	it('skips inbound calls and calls that existed before dialling', () => {
-		const assignments = linkAttemptsToCalls({
-			attempts: [
-				buildAttempt('attempt-1', {
-					callIdsBeforeDial: new Set([
-						'old-call',
-					]),
+			expect(
+				linkAttemptsToCalls({
+					attempts: [
+						buildAttempt(),
+					],
+					callList: [
+						buildCall('foreign-call'),
+						ownCall,
+					],
 				}),
-			],
-			callList: [
-				buildCall('old-call'),
-				buildCall('inbound-call', CallDirection.Inbound),
-			],
-			claimedCallIds: new Set(),
+			).toEqual([
+				{
+					attemptId: 'attempt-1',
+					call: ownCall,
+				},
+			]);
 		});
 
-		expect(assignments).toEqual([]);
-	});
-
-	it('serves attempts in dialling order', () => {
-		const firstCall = buildCall('call-1');
-		const secondCall = buildCall('call-2');
-
-		const assignments = linkAttemptsToCalls({
-			attempts: [
-				buildAttempt('attempt-1'),
-				buildAttempt('attempt-2'),
-			],
-			callList: [
-				firstCall,
-				secondCall,
-			],
-			claimedCallIds: new Set(),
-		});
-
-		expect(assignments).toEqual([
-			{
-				attemptId: 'attempt-1',
-				call: firstCall,
-			},
-			{
-				attemptId: 'attempt-2',
-				call: secondCall,
-			},
-		]);
-	});
-
-	it('does not hand out a call that another attempt already owns', () => {
-		const ownedCall = buildCall('call-1');
-
-		const assignments = linkAttemptsToCalls({
-			attempts: [
-				buildAttempt('attempt-1', {
-					placedCall: ownedCall,
+		it('does not take a call listed before the dial', () => {
+			expect(
+				linkAttemptsToCalls({
+					attempts: [
+						buildAttempt({
+							callIdsBeforeDial: new Set([
+								'old-call',
+							]),
+						}),
+					],
+					callList: [
+						buildCall('old-call', {
+							isFromThisTab: true,
+						}),
+					],
 				}),
-				buildAttempt('attempt-2'),
-			],
-			callList: [
-				ownedCall,
-			],
-			claimedCallIds: new Set(),
+			).toEqual([]);
 		});
 
-		expect(assignments).toEqual([]);
+		it('does not take an inbound call', () => {
+			expect(
+				linkAttemptsToCalls({
+					attempts: [
+						buildAttempt(),
+					],
+					callList: [
+						buildCall('inbound-call', {
+							isFromThisTab: true,
+							direction: CallDirection.Inbound,
+						}),
+					],
+				}),
+			).toEqual([]);
+		});
+
+		it('does not take a Consult call placed from this tab', () => {
+			expect(
+				linkAttemptsToCalls({
+					attempts: [
+						buildAttempt({
+							callIdsBeforeDial: new Set([
+								'original-call',
+							]),
+						}),
+					],
+					callList: [
+						buildCall('original-call'),
+						buildCall('consult-call', {
+							isFromThisTab: true,
+							parentId: 'original-call',
+						}),
+					],
+				}),
+			).toEqual([]);
+		});
 	});
 
-	it('does not hand out a call whose attempt is already gone', () => {
-		const assignments = linkAttemptsToCalls({
-			attempts: [
-				buildAttempt('attempt-2'),
-			],
-			callList: [
-				buildCall('call-1'),
-			],
-			claimedCallIds: new Set([
-				'call-1',
-			]),
+	describe('with the ids the dial returned', () => {
+		it.each([
+			{
+				idName: 'sip id',
+				dialedCallIds: {
+					sipId: 'abcfromtag',
+				},
+			},
+			{
+				idName: 'call id',
+				dialedCallIds: {
+					callId: 'own-call',
+				},
+			},
+		])('takes the call its $idName names, not one placed from this tab earlier', ({
+			dialedCallIds,
+		}) => {
+			const ownCall = buildCall('own-call', {
+				sipId: 'abc',
+			});
+
+			expect(
+				linkAttemptsToCalls({
+					attempts: [
+						buildAttempt({
+							dialedCallIds,
+						}),
+					],
+					callList: [
+						buildCall('other-call', {
+							isFromThisTab: true,
+						}),
+						ownCall,
+					],
+				}),
+			).toEqual([
+				{
+					attemptId: 'attempt-1',
+					call: ownCall,
+				},
+			]);
 		});
 
-		expect(assignments).toEqual([]);
+		it('swaps the call it held for the one its ids name', () => {
+			const heldCall = buildCall('held-call', {
+				isFromThisTab: true,
+			});
+			const ownCall = buildCall('own-call');
+
+			expect(
+				linkAttemptsToCalls({
+					attempts: [
+						buildAttempt({
+							placedCall: heldCall,
+							dialedCallIds: {
+								callId: 'own-call',
+							},
+						}),
+					],
+					callList: [
+						heldCall,
+						ownCall,
+					],
+				}),
+			).toEqual([
+				{
+					attemptId: 'attempt-1',
+					call: ownCall,
+				},
+			]);
+		});
+
+		it('gives up the call it held once its ids name another that has not rung', () => {
+			const heldCall = buildCall('held-call', {
+				isFromThisTab: true,
+			});
+
+			expect(
+				linkAttemptsToCalls({
+					attempts: [
+						buildAttempt({
+							placedCall: heldCall,
+							dialedCallIds: {
+								callId: 'own-call',
+							},
+						}),
+					],
+					callList: [
+						heldCall,
+					],
+				}),
+			).toEqual([
+				{
+					attemptId: 'attempt-1',
+					call: null,
+				},
+			]);
+		});
+
+		it('keeps its own call after the call leaves the list', () => {
+			expect(
+				linkAttemptsToCalls({
+					attempts: [
+						buildAttempt({
+							placedCall: buildCall('own-call'),
+							dialedCallIds: {
+								callId: 'own-call',
+							},
+						}),
+					],
+					callList: [],
+				}),
+			).toEqual([]);
+		});
 	});
 });

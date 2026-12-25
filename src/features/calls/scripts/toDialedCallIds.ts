@@ -4,13 +4,14 @@ import type { DialedCallIds } from '../types/DialedCallIds.types';
 
 /**
  * @author Oleksandr Palonnyi
- * The SDK resolves `undefined` for an external phone and for a web phone dial that failed
- * (the failure surfaces only as an `error` event), so both count as a dial with no ids
+ * `null` is a dial that placed no call: when a web phone dial fails, the SDK emits `error`
+ * and resolves that dial with `undefined`. An external phone, which this app does not set,
+ * also resolves with `undefined`, but without an `error`
  * [WS-155](https://webitel.atlassian.net/browse/WS-155) [NWS][FE] Відкривати плажку активного дзвінка в розгорнутому стані після прийняття вихідного дзвінка
  */
 export function toDialedCallIds(
 	dialResult: OutboundCallResult | undefined,
-): DialedCallIds {
+): DialedCallIds | null {
 	if (dialResult?.callId) {
 		return {
 			callId: dialResult.callId,
@@ -21,5 +22,5 @@ export function toDialedCallIds(
 			sipId: dialResult.sipId,
 		};
 	}
-	return {};
+	return null;
 }

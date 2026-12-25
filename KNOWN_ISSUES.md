@@ -487,6 +487,31 @@ scroll, sort or search, and after the agent calls a member. A member another
 agent called stays listed. Polling was rejected. **Resolved when:** the socket
 pushes changes to offline members.
 
+### KI-73: without a web phone, the agent's own answer counts as the callee's
+
+Backend, product, [WS-155] · `getOutboundCallStatus.ts` · [ADR-0026]\
+The platform calls the agent's device first, and `active` comes when that device
+answers. The card closes and the call shows as active while the callee still
+rings. No event tells that the callee answered. **Resolved when:** the BA accepts
+this, or the backend sends such an event.
+
+### KI-74: a dial open when the socket closes blocks dialling until a reload
+
+Library `webitel-sdk`, [WS-155] · `calls.ts` (`call`) · [ADR-0026]\
+The SDK neither rejects nor times out a request whose socket closed. If that is
+the dial itself (without a web phone) or the hold of another call before it (with
+one too), `isOutboundCallRequestPending` stays `true` and every new dial is
+ignored. **Resolved when:** the SDK rejects open requests on close.
+
+### KI-75: the socket id on a call placed without a web phone is not checked live
+
+Backend, [WS-155] · `linkAttemptsToCalls.ts` · [ADR-0026]\
+Without a web phone an attempt finds its call by the `sock_id` of the `ringing`
+event (`freeswitch-mod-grpc` #28). On a backend that does not send it, the card
+stays in Dialing until the agent's device answers, and Hangup before that closes
+the card while the device keeps ringing. **Resolved when:** the backend is
+released and a live dial without a web phone shows Ringing at once.
+
 ## Typography and locale
 
 ### KI-61: Work Sans and the Figma sizes are a local override
@@ -535,6 +560,7 @@ one wording, and the allow-list entries go.
 [ADR-0022]: docs/adr/0022-call-history-and-missed.md
 [ADR-0024]: docs/adr/0024-work-sans-typography-override.md
 [ADR-0025]: docs/adr/0025-handed-over-call-is-a-hung-up-call.md
+[ADR-0026]: docs/adr/0026-outbound-attempt-names-its-call.md
 [ADR-0027]: docs/adr/0027-transfer-queues-list.md
 [ADR-0030]: docs/adr/0030-one-locale-key-per-meaning.md
 [ADR-0031]: docs/adr/0031-app-typography-classes-are-ws-typo.md
@@ -565,6 +591,7 @@ one wording, and the allow-list entries go.
 [WS-95]: https://webitel.atlassian.net/browse/WS-95
 [WS-96]: https://webitel.atlassian.net/browse/WS-96
 [WS-100]: https://webitel.atlassian.net/browse/WS-100
+[WS-155]: https://webitel.atlassian.net/browse/WS-155
 [WS-188]: https://webitel.atlassian.net/browse/WS-188
 [WS-195]: https://webitel.atlassian.net/browse/WS-195
 [WS-205]: https://webitel.atlassian.net/browse/WS-205

@@ -251,6 +251,8 @@ export const useCallsStore = defineStore('calls', () => {
 		try {
 			if (!(await ensureMicrophoneAllowed())) return null;
 
+			// KNOWN-ISSUE(KI-74, WS-155): the hold and `call_invite` requests never
+			// settle if the socket closes
 			await holdOtherLiveCalls();
 			const dialResult = await getClient().call({
 				destination,

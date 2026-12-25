@@ -8,7 +8,7 @@ Date: 2026-11-11
 - Поки він дзвонить, док показує картку вихідного дзвінка лише з Mute і Hangup. Після відповіді це звичайний активний дзвінок.
 - Оригінальний дзвінок ставить на утримання застосунок, не SDK. Попап закривається, щойно запит на консультацію вдався: оригінальний дзвінок лишається в списку, і більше ніщо попап не закриє.
 - Консультаційне переведення (Consult transfer) агентові, який не може прийняти дзвінок, не вдається, і агент, який переводить, про це не дізнається. Скасування консультації немає.
-- Відкрите: KI-52, KI-53, KI-55, TD-11.
+- Відкрите: KI-52, KI-53, KI-55.
 
 ## Status
 
@@ -57,8 +57,7 @@ the original stays in the call list and nothing else would close it.
 
 - *Remember the Consult call in the store when the consult starts.* Rejected: it
   needs the id the SDK does not return, so the call would be matched to the
-  request by guessing, as `linkAttemptsToCalls` does for dialled calls. It would
-  also be a second source of truth beside the call list.
+  request by guessing. It would also be a second source of truth beside the call list.
 - *Reuse the outbound attempt for it.* Rejected: attempts are the numpad's
   concept (the number as typed, a `Call` that outlives `Destroy`) and a consult
   has neither.
@@ -77,8 +76,8 @@ the original stays in the call list and nothing else would close it.
   told from a real one that ended fast by its fields. Not handled: the fix (blocking Consult for
   an unavailable agent in the popup, or a message and resuming the original) is
   a product decision.
-- `linkAttemptsToCalls` can adopt a ringing Consult call for a numpad attempt
-  dialled at the same moment. Accepted risk, like the desk-phone one.
+- `linkAttemptsToCalls` skips a call whose parent is listed, so a numpad attempt
+  does not take a Consult call (ADR-0026).
 - Bridging (`call.bridgeTo`, AC_14.02.07) is a feature for any two Active calls
   and needs no consult-specific code: the agent bridges from the answered
   Consult call to the held original (ADR-0018). Without bridging, the agent ends
@@ -91,5 +90,4 @@ the original stays in the call list and nothing else would close it.
 Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-52
 (a Consult to an unavailable agent fails without a word), KI-53 (a consult
 cannot be cancelled) and KI-55 (a Consult to a queue is not checked on a live
-call). Ours to fix, in [TECH_DEBT.md](../../TECH_DEBT.md): TD-11 (an outbound
-attempt can adopt a ringing Consult call).
+call).
