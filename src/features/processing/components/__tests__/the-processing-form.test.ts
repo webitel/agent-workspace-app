@@ -290,6 +290,68 @@ describe('the-processing-form', () => {
 		expect(wrapper.findComponent(ProcessingFormSelect).exists()).toBe(false);
 	});
 
+	it('renders a dependent select only while its parent holds parentValue', async () => {
+		const { wrapper, task } = mountForm({
+			title: '',
+			metadata: {},
+			actions: [],
+			body: [
+				{
+					id: 'topic',
+					value: '',
+					view: {
+						component: 'wt-select',
+						options: [],
+					},
+				},
+				{
+					id: 'subtopic',
+					value: '',
+					view: {
+						component: 'wt-select',
+						options: [],
+						dependsOn: 'topic',
+						parentValue: 'support',
+					},
+				},
+				{
+					id: 'detail',
+					value: '',
+					view: {
+						component: 'wt-select',
+						options: [],
+						dependsOn: 'subtopic',
+						parentValue: 'sub1',
+					},
+				},
+			],
+		});
+		const selects = () => wrapper.findAllComponents(ProcessingFormSelect);
+		const pick = async (index: number, value: string) => {
+			selects()[index].vm.$emit('update:modelValue', value);
+			await nextTick();
+		};
+
+		expect(selects()).toHaveLength(1);
+
+		await pick(0, 'support');
+		expect(selects()).toHaveLength(2);
+
+		await pick(1, 'sub1');
+		expect(selects()).toHaveLength(3);
+
+		await pick(0, 'sales');
+		expect(selects()).toHaveLength(1);
+		expect(task.form.body.map(({ value }) => value)).toEqual([
+			'sales',
+			'',
+			'',
+		]);
+		expect(wrapper.find('.the-processing-form__unsupported').exists()).toBe(
+			false,
+		);
+	});
+
 	it('renders one action button per form action', () => {
 		const { wrapper } = mountForm({
 			title: '',

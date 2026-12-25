@@ -13,6 +13,10 @@ import type {
 	ProcessingProlongation,
 } from '../types/ProcessingForm.types';
 import { formattingFormBeforeSend } from '../utils/formattingFormBeforeSend';
+import {
+	clearChangedDependents,
+	clearHiddenFields,
+} from '../utils/formDependencies';
 import { initFormValues } from '../utils/initFormValues';
 import { disposeReporting } from './reporting';
 
@@ -79,11 +83,27 @@ const processingStores = defineKeyedStore(
 			const current = form.value;
 			if (!current?.body.length || current.metadata?.isInited) return;
 			initFormValues(current);
+			// a hidden field must not send its initialValue
+			clearHiddenFields(current.body);
+			// first snapshot of the parents' selections, clears nothing
+			current.metadata.dependencyKeys = {};
+			clearChangedDependents(current.body, current.metadata.dependencyKeys);
 			syncFields();
 		}
 
 		function change(element: FormBodyElement, value: unknown) {
+			const current = form.value;
+			// A form saved before the keys existed arrives inited without them:
+			// snapshot the selections as they were, or this change has nothing to
+			// differ from.
+			if (current && !current.metadata.dependencyKeys) {
+				current.metadata.dependencyKeys = {};
+				clearChangedDependents(current.body, current.metadata.dependencyKeys);
+			}
 			element.value = value;
+			if (current?.metadata.dependencyKeys) {
+				clearChangedDependents(current.body, current.metadata.dependencyKeys);
+			}
 			syncFields();
 		}
 
