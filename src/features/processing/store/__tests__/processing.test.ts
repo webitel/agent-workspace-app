@@ -173,6 +173,104 @@ describe('processing store', () => {
 		});
 	});
 
+	const dependentForm = (
+		metadata: ProcessingFormData['metadata'],
+		topic: unknown = '',
+		subtopic: unknown = '',
+	): ProcessingFormData => ({
+		metadata,
+		actions: [],
+		body: [
+			{
+				id: 'topic',
+				value: topic,
+				view: {
+					component: 'wt-select',
+				},
+			},
+			{
+				id: 'subtopic',
+				value: subtopic,
+				view: {
+					component: 'wt-select',
+					dependsOn: 'topic',
+					parentValue: 'support',
+					initialValue: 'sub1',
+				},
+			},
+		],
+	});
+
+	it('initialize() empties a hidden field despite its initialValue, in fields too', () => {
+		const task = makeTask(dependentForm({}));
+
+		store(task).initialize();
+
+		expect(task.form?.body[1].value).toBe('');
+		expect(task.form?.fields).toEqual({
+			topic: '',
+			subtopic: '',
+		});
+	});
+
+	it('change() empties dependents once the parent selection changes', () => {
+		const task = makeTask(dependentForm({}, 'support'));
+		const processing = store(task);
+		processing.initialize();
+		expect(task.form?.body[1].value).toBe('sub1');
+
+		processing.change(processing.formBody[0], {
+			value: 'sales',
+		});
+
+		expect(task.form?.body[1].value).toBe('');
+		expect(task.form?.fields).toEqual({
+			topic: 'sales',
+			subtopic: '',
+		});
+	});
+
+	it('change() empties dependents of a form that came inited without dependency keys', () => {
+		const task = makeTask(
+			dependentForm(
+				{
+					isInited: true,
+				},
+				'support',
+				'sub1',
+			),
+		);
+		const processing = store(task);
+		processing.initialize();
+		expect(task.form?.body[1].value).toBe('sub1');
+
+		processing.change(processing.formBody[0], {
+			value: 'sales',
+		});
+
+		expect(task.form?.body[1].value).toBe('');
+		expect(task.form?.fields).toEqual({
+			topic: 'sales',
+			subtopic: '',
+		});
+	});
+
+	it('change() keeps dependents when a raw parent value turns into its option', () => {
+		const task = makeTask(dependentForm({}, 'support'));
+		const processing = store(task);
+		processing.initialize();
+		expect(task.form?.body[1].value).toBe('sub1');
+
+		processing.change(processing.formBody[0], {
+			value: 'support',
+		});
+
+		expect(task.form?.body[0].value).toEqual({
+			value: 'support',
+		});
+		expect(task.form?.body[1].value).toBe('sub1');
+	});
+
 	it('submits the formatted body, never stale backend fields', async () => {
 		const isoDate = '2026-07-14T10:00:00.000Z';
 		const task = makeTask({

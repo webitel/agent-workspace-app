@@ -2,6 +2,8 @@
 // (`view: object`, `actions: object[]`) than what the backend actually sends, so
 // we model the concrete shape the renderer relies on here.
 
+import type { DependencyKeys } from '../utils/formDependencies';
+
 export interface FormSelectOption {
 	value: unknown;
 	[key: string]: unknown;
@@ -100,6 +102,9 @@ export interface FormFieldView {
 	initialValue?: string | unknown[];
 	options?: FormSelectOption[];
 	currentTime?: boolean;
+	// a select shown only while the select `dependsOn` holds `parentValue`
+	dependsOn?: string;
+	parentValue?: string;
 	[key: string]: unknown;
 }
 
@@ -122,6 +127,7 @@ export interface ProcessingFormAction {
 
 export interface ProcessingFormMetadata {
 	isInited?: boolean;
+	dependencyKeys?: DependencyKeys;
 	[key: string]: unknown;
 }
 
