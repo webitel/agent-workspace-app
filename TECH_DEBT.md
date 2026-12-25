@@ -212,6 +212,37 @@ create form reads the userinfo store, and `contact-card-by-id` loads its
 contact. **Fix:** decide whether these belong to the containers; move them
 there, or keep them and drop this entry.
 
+## Layout
+
+### TD-31: the call window, the chat window and the chats table are not content wrappers
+
+`the-call-window.vue`, `the-chat-window.vue`, `chats-panel-wrapper.vue` · [ADR-0043]\
+The Layout spec puts a `wt-content-wrapper` between a layout and its content.
+These three are plain `<section>`s directly in the shell's layout and set their
+own gap (`--wt-ws-layout-sizes-root-gap`), so their spacing is not the one
+ui-sdk's density gives the other pages. **Fix:** wrap each in
+`wt-content-wrapper` and drop their own spacing.
+
+### TD-32: the right panel pads its layout itself
+
+`the-workspace-sidebar.vue` (`.workspace-sidebar`, `.workspace-sidebar__content`) · [ADR-0043]\
+The right panel's `wt-layout` sets its own 8px padding over the Compact
+density's 2px, and its content, a plain `div`, adds 8px more: 16px from the
+edge to the content. Both date from WS-204, before the layouts took their
+padding from the density. **Fix:** drop the layout's padding, make the content
+a `wt-content-wrapper`, and check the panel against the mockup.
+
+### TD-33: the pages' tabs do not line up across sections
+
+`page-wrapper.vue` (`.page-wrapper__header`) · [ADR-0043]\
+The chats table and the call window pad their toolbar with the
+`--wt-ws-page-toolbar-sizes-*` tokens; `page-wrapper`'s header has none. Since
+`page-wrapper` lost its own padding, the tabs of Calls, Contacts and History
+start 4px from the edge (layout 2px, content wrapper 2px), those of Chats 10px
+(layout 2px, toolbar 8px), so they jump between sections. **Fix:** give the
+pages one toolbar with the same padding: the toolbar tokens on
+`.page-wrapper__header`, or the shared toolbar component that replaces them.
+
 ## UI and locale
 
 ### TD-18: the app still uses bare `typo-*` classes
@@ -263,6 +294,7 @@ together.
 [ADR-0031]: docs/adr/0031-app-typography-classes-are-ws-typo.md
 [ADR-0032]: docs/adr/0032-creating-a-contact-from-the-right-panel.md
 [ADR-0039]: docs/adr/0039-reporting-for-calls.md
+[ADR-0043]: docs/adr/0043-layouts-belong-to-the-shell.md
 
 [WS-7]: https://webitel.atlassian.net/browse/WS-7
 [WS-205]: https://webitel.atlassian.net/browse/WS-205

@@ -487,6 +487,18 @@ scroll, sort or search, and after the agent calls a member. A member another
 agent called stays listed. Polling was rejected. **Resolved when:** the socket
 pushes changes to offline members.
 
+## Layout
+
+### KI-71: a layout is padded 2px where the mockup draws 4px
+
+Design, library `@webitel/ui-sdk`, [WS-225] · `the-agent-workspace.vue` (the shell's `wt-layout`) · [ADR-0043]\
+The workspace's layouts use `wt-layout`'s Compact density, which pads 2px with
+a 2px gap (`--spacing-3xs`). The chats mockup (New-WorkSpace, node 5753:46248)
+and the app's `--wt-ws-layout-sizes-root-*` tokens draw 4px. The layout's
+spacing is the library's, so the app does not override it. **Resolved when:**
+design and ui-sdk agree on one value: ui-sdk's Compact becomes 4px, or the
+mockup and the `ws-layout` tokens move to 2px.
+
 ## Typography and locale
 
 ### KI-61: Work Sans and the Figma sizes are a local override
@@ -545,6 +557,7 @@ one wording, and the allow-list entries go.
 [ADR-0038]: docs/adr/0038-chat-list-rows-from-sdk-thread-previews.md
 [ADR-0039]: docs/adr/0039-reporting-for-calls.md
 [ADR-0040]: docs/adr/0040-active-chats-name-from-the-crm-contact.md
+[ADR-0043]: docs/adr/0043-layouts-belong-to-the-shell.md
 
 [WS-16]: https://webitel.atlassian.net/browse/WS-16
 [WS-19]: https://webitel.atlassian.net/browse/WS-19
@@ -571,6 +584,7 @@ one wording, and the allow-list entries go.
 [WS-210]: https://webitel.atlassian.net/browse/WS-210
 [WS-218]: https://webitel.atlassian.net/browse/WS-218
 [WS-224]: https://webitel.atlassian.net/browse/WS-224
+[WS-225]: https://webitel.atlassian.net/browse/WS-225
 [WTEL-8323]: https://webitel.atlassian.net/browse/WTEL-8323
 [WTEL-8983]: https://webitel.atlassian.net/browse/WTEL-8983
 [WTEL-10464]: https://webitel.atlassian.net/browse/WTEL-10464

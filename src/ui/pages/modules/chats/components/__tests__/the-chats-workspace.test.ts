@@ -22,13 +22,6 @@ vi.mock('../../../../../../features/chats/store/chats', () => ({
 	}),
 }));
 
-vi.mock('../the-chat-previews-list.vue', () => ({
-	default: {
-		name: 'TheChatPreviewsList',
-		template: '<div />',
-	},
-}));
-
 const mountWorkspace = () =>
 	mount(TheChatsWorkspace, {
 		global: {

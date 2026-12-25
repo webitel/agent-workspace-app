@@ -161,6 +161,10 @@ and `TECH_DEBT.md` (ours to fix).
   is the one bound to its thread, else the candidates the backend identified;
   the agent binds one with SELECT, search or CREATE, only in an accepted chat
   that has not ended.
+- [ADR-0043](docs/adr/0043-layouts-belong-to-the-shell.md) — the shell renders
+  the one Fluid `wt-layout` with the routed page and the call dock at its
+  bottom; a page renders only its content, and a left column of its own comes
+  as the route's `aside` named view.
 
 Each ADR opens with `## Коротко`: a short summary in Ukrainian, with less
 detail, for a quick read. The English text below it is the record. A change

@@ -1,29 +1,26 @@
 <template>
-  <wt-layout class="page-wrapper">
+  <wt-content-wrapper align="stretch">
     <div class="page-wrapper__header">
-      <slot name="header"></slot>
+      <slot name="header" />
       <wt-tabs
         v-if="tabs.length"
         :current="currentTab"
         :tabs="tabs"
         @change="changeTab"
       />
-      <div
-        v-if="actionsPanel"
-        class="page-wrapper__actions-panel"
-      >
-        <slot name="actions-panel"></slot>
+      <div v-if="actionsPanel" class="page-wrapper__actions-panel">
+        <slot name="actions-panel" />
       </div>
     </div>
+  </wt-content-wrapper>
 
-    <div class="page-wrapper__main">
-      <slot name="main" > </slot>
-    </div>
-  </wt-layout>
+  <wt-content-wrapper align="stretch" class="page-wrapper__main">
+    <slot name="main" />
+  </wt-content-wrapper>
 </template>
 
 <script lang="ts" setup>
-import { WtLayout } from '@webitel/ui-sdk/components';
+import { WtContentWrapper } from '@webitel/ui-sdk/components';
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
@@ -60,30 +57,24 @@ const changeTab = ({ pathName }: WsPageTab) => {
 </script>
 
 <style scoped>
-.page-wrapper {
-  padding: var(--spacing-sm);
-  gap: var(--spacing-xs);
-}
-
-.page-wrapper__header,
-.page-wrapper__actions-panel,
-.page-wrapper__main {
-  box-sizing: border-box;
-}
-
 .page-wrapper__header,
 .page-wrapper__actions-panel {
   display: flex;
   align-items: center;
 }
 
+/**
+ * @author Oleksandr Palonnyi
+ * TECH-DEBT(TD-33): no toolbar padding, so the tabs sit closer to the edge
+ * than on Chats and in the call window
+ * [WS-225](https://webitel.atlassian.net/browse/WS-225)
+ */
 .page-wrapper__header {
   justify-content: space-between;
 }
 
 .page-wrapper__main {
-  display: flex;
-  flex: 1;
-  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 </style>
