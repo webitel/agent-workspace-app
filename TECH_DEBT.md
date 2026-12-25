@@ -94,13 +94,6 @@ refused. A call the SDK answers on its own holds nothing. Holding on the
 `active` event, as cc-workspaces does, was rejected. **Fix:** resume what was
 held on a refusal, or hold from a hook on the call going live.
 
-### TD-11: an outbound attempt can adopt a ringing Consult call
-
-`linkAttemptsToCalls.ts` · [ADR-0017]\
-Attempts are matched to calls by guessing, so a numpad attempt dialled at the
-moment of a consult can take the Consult call. **Fix:** skip calls with a listed
-parent, or match on the call id once the SDK returns it.
-
 ### TD-12: a bridge starts from the dock only
 
 `task-dock-call-lane.vue` (`bridgeCallId`), `call-top-bar-actions.vue` · [ADR-0018]\
@@ -254,7 +247,6 @@ together.
 [ADR-0014]: docs/adr/0014-offline-members-are-called-through-the-queue.md
 [ADR-0015]: docs/adr/0015-self-assigned-calls-are-intercepted.md
 [ADR-0016]: docs/adr/0016-transfer-agents-list.md
-[ADR-0017]: docs/adr/0017-consult-call-is-derived.md
 [ADR-0018]: docs/adr/0018-bridge-is-offered-from-the-live-call.md
 [ADR-0019]: docs/adr/0019-right-panel-follows-the-route.md
 [ADR-0020]: docs/adr/0020-call-contact-identification.md

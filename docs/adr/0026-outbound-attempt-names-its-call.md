@@ -1,114 +1,121 @@
-# 26. An outbound attempt is linked to its call by the ids the dial returns, elimination only without them
+# 26. An outbound attempt is linked to its call by the dial's ids, or by the tab's socket until they come
 
 Date: 2026-11-19
+
+## Коротко
+
+- Спроба вихідного дзвінка (Outbound attempt) з'являється раніше за свій дзвінок, а сокет шле події всім вкладкам агента. Тому вкладка має впізнати свій дзвінок, а не вгадувати.
+- З веб-телефоном набір одразу повертає `sipId`, і спроба бере лише дзвінок із цим id.
+- Без веб-телефона `callId` приходить лише після того, як відповів пристрій агента. До того спроба бере дзвінок, який платформа позначила сокетом цієї вкладки (`call.isFromThisInstance()`).
+- Методу виключення («перший новий вихідний дзвінок») більше немає. Набір, що не повернув ids, не вдався, і його спроба закривається.
+- Відкрите: KI-73, KI-74, KI-75.
 
 ## Status
 
 Accepted. Implemented in [WS-155](https://webitel.atlassian.net/browse/WS-155)
-on `webitel-sdk` 26.4.45, the release that returns the ids.
-
-Matching by elimination is interim. It covers gaps outside the frontend: the
-backend names the call only after the agent answers, and the SDK hides a failed
-web phone dial. Once both are fixed (see *Interim elimination*), elimination is
-removed and a new ADR supersedes this one.
+on `webitel-sdk` 26.4.48, the release that tells which socket placed a call.
 
 ## Context
 
 An **Outbound attempt** exists before its `Call` does: the call reaches the SDK
-list only on `Ringing`. `client.call()` in `webitel-sdk` 26.4.44 resolves with
-nothing, so `linkAttemptsToCalls` matched by elimination: the first new
-outbound call nobody owns. An attempt stuck in Dialing (the SDK swallows a
-failed `phone.call()`) then adopts a call dialled later on a desk phone or in
-another tab, and since WS-155 the call dock expands for that call. Raised in
-review of WS-155.
+list only on `Ringing`. Socket events go to the user, not to the tab, so the
+list also holds calls dialled in another tab or on a desk phone. The attempt's
+card can hang up and mute its call, so it must hold the right one.
 
-Socket events go to the user, not to the tab, so the call list cannot tell
-which tab dialled. Only the dial itself can say which call it placed.
+`linkAttemptsToCalls` used to match by elimination: the first new outbound call
+nobody owns. An attempt stuck in Dialing then adopted a call dialled later
+elsewhere. Review of WS-155 held that such guessing covers a gap in another part
+of the system and has to be fixed there. Two SDK changes did:
 
-A change to `webitel-sdk` makes `Client.call` resolve with
-`OutboundCallResult { callId?, sipId? }`. It was checked live through
-`npm link`:
+- `Client.call` resolves with `OutboundCallResult { callId?, sipId? }` (26.4.45).
+- A call carries the id of the socket that placed it, `sock_id` on the `ringing`
+  event, and `call.isFromThisInstance()` compares it with the tab's own (26.4.48).
 
-- With a web phone, the dial resolves with `sipId` (the web phone's session
-  id: the SIP Call-ID followed by the from-tag) about 250 ms before the call
-  rings. `call.sipId` is a prefix of it. With two tabs dialling, each matched
-  only its own call.
-- Without a web phone (the agent talks on a desk IP phone), `call_invite`
-  returns `callId`, equal to `Call.id`, but only once the agent's own leg
-  answers, so `Ringing` arrives first. Checked live in WS-155: `ringing`
-  came 70 ms after the dial, `active` at 699 ms, the `callId` at 720 ms. The
-  backend runs `call_invite` as a FreeSWITCH originate, which replies only on
-  the SIP 200 OK.
-- An external phone (a custom `cli.phone` whose `call()` returns nothing)
-  resolves without ids. This app never sets one: `cli.phone` is only the SDK's
-  own JsSIP or RPC web phone. The one external phone in the making, the
-  Softphone Companion ([WTEL-10073](https://webitel.atlassian.net/browse/WTEL-10073)),
-  is not released in either workspace.
+What each dial gives, and when:
+
+- **With a web phone** the dial resolves with `sipId` (the SIP Call-ID followed
+  by the from-tag) before the call rings; `call.sipId` is a prefix of it. Checked
+  live: `sipId` at 169 ms, `ringing` at 482 ms. The JsSIP web phone does not send
+  its socket id with the INVITE, and the call arrives without one (checked live on
+  2026-12-25), so `isFromThisInstance()` is `false` here.
+- **Without a web phone** (the agent talks on a desk IP phone) `call_invite`
+  returns `callId`, equal to `Call.id`, only once the agent's own device
+  answers: the backend runs a FreeSWITCH originate, which replies on the SIP
+  200 OK. Checked live: `ringing` at 70 ms, `active` at 699 ms, `callId` at
+  720 ms. `call_invite` goes through the tab's socket, so the call should carry its
+  id (KI-75).
+- **A failed web phone dial** resolves without ids: the SDK emits `error` and
+  resolves that same dial with `undefined`. An external phone also resolves with
+  `undefined`, without an `error`; this app sets none.
 
 ## Decision
 
-`callsStore.call` returns `DialedCallIds | null` (`null` when nothing was
-placed), copied from the SDK's `OutboundCallResult` by `toDialedCallIds`. The
-attempt keeps the ids. `linkAttemptsToCalls` first gives an attempt with ids
-only the call they name (`isCallNamedByDialedIds`: `callId` equal to `call.id`, or `sipId`
-starting with `call.sipId`) and that was not listed when it dialled. It never
-adopts another call by elimination. A call it took by elimination before the
-ids came is given up as soon as the ids name another call, so until its own
-call rings its card controls nothing. A call held only by elimination does not
-count as owned against the ids: the attempt they name takes it, and the
-attempt that held it goes back to Dialing. The same holds once that attempt is
-gone (answered, closed): a call handed out earlier is claimed together with how
-it was linked, and only a claim by the ids keeps it from another attempt's ids.
-Otherwise an attempt whose `sipId` arrives after an attempt without ids took and
-answered its call would stay in Dialing beside that call for good. Attempts
-without ids (the request still open, an external phone, a failed web phone dial)
-are matched by elimination as before, after the attempts with ids, so they
-cannot take a call another attempt named, nor any claimed call. Linking reruns
-on a change to the call list only: `webitel-sdk` 26.4.45 sets a call's `id` and
-`sipId` when it creates the call and never later.
+`callsStore.call` returns `DialedCallIds | null` (`null` when the dial was not
+made, failed or was rejected; the attempt is then dropped). The attempt keeps the
+ids; its `dialedCallIds` is `null` while the request is open.
+`linkAttemptsToCalls` looks only at outbound calls that were not listed when the
+attempt dialled and whose parent is not listed (a **Consult call** has one, and can
+come from the same tab):
+
+1. **The dial returned ids:** the attempt takes only the call they name
+   (`isCallNamedByDialedIds`). If it holds another one, it gives that one up.
+2. **The request is still open:** the attempt takes the call placed from this
+   tab's socket.
+
+A socket id names a tab, not a dial. That is enough for step 2, because
+`callsStore` keeps one dial request open at a time; a late call of a rejected dial
+is the exception (see Consequences).
+
+Linking reruns on a change to the call list only: the SDK sets a call's `id`,
+`sipId` and `socketId` when it creates the call and never later.
 
 ## Considered options
 
-- **A link deadline** (an attempt older than N seconds stops adopting calls).
-  Tried in WS-155 and dropped: the value is a product decision, and a slow but
-  healthy attempt still loses its call.
-- **A correlation id sent with the dial and returned on the call's events.**
-  The web phone path sends only `X-Webitel-Display` / `X-Webitel-Contact-Id`
-  and drops `params.variables`, so it needs backend and SDK work. The backend
-  rejected it as too costly, and the ids the dial already has are enough.
-- **Linking only after the request resolves.** Without a web phone the id comes
-  after the answer, so the card would never show Ringing.
-- **Dropping elimination now.** Rejected for the time being. With a desk IP
-  phone, which agents do use, the card would stay in Dialing until the agent
-  answers, where `main` shows Ringing. A failed web phone dial would leave a
-  card in Dialing until the agent closes it.
-
-## Interim elimination
-
-Review of WS-155 held that frontend logic which guesses is a gap in another
-part of the system, to be fixed where it is. Elimination stays only until:
-
-- **Backend:** `call_invite` returns the call id at once, before the originate
-  is answered (agreed by the backend; it would run the originate separately).
-  How a failed originate then reaches the frontend is still open.
-- **SDK:** `Client.call` reports a failed web phone dial instead of resolving
-  `undefined` (an `error` in `OutboundCallResult`, or a rejection), so the
-  attempt can be cleared with a notification.
-- **External phone:** when the Softphone Companion or any other external phone
-  is wired in, its `call` must return the ids of the call it placed.
-
-Then `linkAttemptsByElimination`, `callIdsClaimedByElimination` and the rule
-that ids take a call back from elimination are removed, and an attempt without
-ids is an error, not a guess.
+- **Elimination.** Dropped: it is a guess, and a wrong one hangs up another call.
+- **A correlation id per dial, returned on the call's events.** The backend built
+  it and replaced it with the socket id in review. With one open request per tab
+  the socket id is as exact, except for a late call of a rejected dial.
+- **The socket id alone, without the dial's ids.** The web phone does not send
+  it, and that is the main way agents call.
+- **Linking only after the request resolves.** Without a web phone the card would
+  never show Ringing.
+- **A link deadline** (an attempt older than N seconds stops taking calls). The
+  value is a product decision, and a slow but healthy attempt loses its call.
+- **Remembering which calls earlier attempts had**, so that an open request cannot
+  take one. It matters only for a web phone whose calls carry the socket id, and
+  the one in use does not send it.
 
 ## Consequences
 
-- Without a web phone, the attempt is still linked by elimination while it
-  rings, until the `callId` arrives. Hanging up in that window ends whichever
-  call elimination picked, which can be one dialled elsewhere at the same
-  moment.
-- A failed `phone.call()` resolves without ids, so such an attempt can still
-  adopt a foreign call. Telling a failure apart needs the SDK change above.
-- An attempt that has ids but whose call never comes (the web phone session
-  fails after the dial) stays in Dialing, with no deadline (see the rejected
-  link deadline above). It no longer adopts a foreign call.
+- Without a web phone the card needs a backend that sends `sock_id`
+  (`freeswitch-mod-grpc` #28). On an older one it stays in Dialing until the
+  agent's device answers, and Hangup before that closes the card while the device
+  keeps ringing. So the backend is released first. The socket path is not yet
+  checked on a live instance (KI-75).
+- A failed web phone dial closes its card, and the agent sees the SDK's error. The
+  SDK does not emit `INVALID_STATE_ERROR`, so that failure closes it silently.
+- The SDK's other web phone (RPC, used when the backend reports `b2bua`) is not
+  checked. Should its calls carry the socket id, an open request could take a call
+  dialled just before it from the same tab.
+- Without a web phone, if the tab's socket closes between the dial and `ringing`,
+  the attempt stays in Dialing: the socket ids differ, and the reply with `callId`
+  never comes (KI-74). Its request then counts as open until a reload.
+- An attempt with an open request can take a Consult call from the same tab whose
+  original call has already left the list. Accepted as rare.
+- A rejected request drops the attempt even when its call has already rung. A call
+  that rings after the rejection can be taken by the next dial's open request.
+  Whether the backend rejects a dial the agent's device did not answer is not
+  checked.
+- An attempt whose call never comes after a successful dial stays in Dialing until
+  the agent closes it. It takes no other call.
+- When an external phone is wired in, its `call` must return the ids of the call
+  it placed, or its attempts are dropped.
+- The card is shown only in the tab that dialled. Whether other tabs should show
+  a ringing outbound call too is a product question raised in WS-155.
+
+## Known gaps
+
+Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-73
+(without a web phone, the agent's own answer counts as the callee's), KI-74 (a dial
+open when the socket closes blocks dialling) and KI-75 (the socket id on a call
+placed without a web phone is not checked live).

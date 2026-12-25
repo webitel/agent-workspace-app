@@ -4,7 +4,6 @@ import type { Call } from 'webitel-sdk';
 
 import { OutboundCallStatus } from '../enums/OutboundCallStatus.enum';
 import { getOutboundCallStatus } from '../scripts/getOutboundCallStatus';
-import { isPlacedCallNamedByDial } from '../scripts/isPlacedCallNamedByDial';
 import { linkAttemptsToCalls } from '../scripts/linkAttemptsToCalls';
 import { toOutboundCallPreview } from '../scripts/toOutboundCallPreview';
 import type {
@@ -32,8 +31,6 @@ export const useOutboundCallAttemptsStore = defineStore(
 
 		let isInitialized = false;
 		let attemptsStartedCount = 0;
-		const callIdsClaimedByDial = new Set<string>();
-		const callIdsClaimedByElimination = new Set<string>();
 
 		/**
 		 * @author Oleksandr Palonnyi
@@ -77,23 +74,7 @@ export const useOutboundCallAttemptsStore = defineStore(
 			);
 		}
 
-		/**
-		 * @author Oleksandr Palonnyi
-		 * A call is claimed when its attempt goes, not when it is linked: while the attempt
-		 * is tracked, its `placedCall` already says whose the call is. The claim remembers
-		 * how the call was linked, as the ids of another attempt may still take a call
-		 * claimed by elimination only
-		 * [WS-155](https://webitel.atlassian.net/browse/WS-155) [NWS][FE] Відкривати плажку активного дзвінка в розгорнутому стані після прийняття вихідного дзвінка
-		 */
 		function clearAttempt(attemptId: string) {
-			const clearedAttempt = findAttemptById(attemptId);
-			if (clearedAttempt?.placedCall) {
-				const claimedCallIds = isPlacedCallNamedByDial(clearedAttempt)
-					? callIdsClaimedByDial
-					: callIdsClaimedByElimination;
-				claimedCallIds.add(clearedAttempt.placedCall.id);
-			}
-
 			trackedAttempts.value = trackedAttempts.value.filter(
 				(attempt) => attempt.id !== attemptId,
 			);
@@ -116,7 +97,7 @@ export const useOutboundCallAttemptsStore = defineStore(
 				callIdsBeforeDial: new Set(
 					callsStore.callList.map((existingCall) => existingCall.id),
 				),
-				dialedCallIds: {},
+				dialedCallIds: null,
 				isHangupRequested: false,
 			};
 			trackedAttempts.value = [
@@ -165,10 +146,9 @@ export const useOutboundCallAttemptsStore = defineStore(
 
 		/**
 		 * @author Oleksandr Palonnyi
-		 * Before `Ringing` there is no `Call` to hang up, and with a registered web
-		 * phone the SDK swallows `phone.call()` failures (they surface only as an
-		 * `error` event), so that `Ringing` may never come. The card therefore closes
-		 * immediately, and the hangup is carried out if the call arrives later
+		 * Before `Ringing` there is no `Call` to hang up, and `Ringing` may never come.
+		 * The card therefore closes immediately, and the hangup is carried out if the
+		 * call arrives later
 		 * [WTEL-WS-13](https://webitel.atlassian.net/browse/WTEL-WS-13)
 		 */
 		async function hangup(attemptId: string) {
@@ -194,27 +174,10 @@ export const useOutboundCallAttemptsStore = defineStore(
 			await callsStore.toggleMute(placedCall.id);
 		}
 
-		function forgetCallsNoLongerListed(
-			claimedCallIds: Set<string>,
-			currentCallIds: ReadonlySet<string>,
-		) {
-			for (const claimedCallId of claimedCallIds) {
-				if (!currentCallIds.has(claimedCallId)) {
-					claimedCallIds.delete(claimedCallId);
-				}
-			}
-		}
-
 		function linkPlacedCalls(callList: Call[]) {
-			const currentCallIds = new Set(callList.map((call) => call.id));
-			forgetCallsNoLongerListed(callIdsClaimedByDial, currentCallIds);
-			forgetCallsNoLongerListed(callIdsClaimedByElimination, currentCallIds);
-
 			const assignments = linkAttemptsToCalls({
 				attempts: trackedAttempts.value,
 				callList,
-				callIdsClaimedByDial,
-				callIdsClaimedByElimination,
 			});
 
 			for (const { attemptId, call } of assignments) {
@@ -236,8 +199,8 @@ export const useOutboundCallAttemptsStore = defineStore(
 			 * @author Oleksandr Palonnyi
 			 * The `Call` reaches `callList` only later (on `Ringing`), at an unknown moment,
 			 * so each list change is checked for the call of an attempt that has none yet.
-			 * The list is enough: the SDK sets a call's `id` and `sipId` only when it
-			 * creates the call (`webitel-sdk` 26.4.45)
+			 * The list is enough: the SDK sets a call's `id`, `sipId` and `socketId` only
+			 * when it creates the call (`webitel-sdk` 26.4.48)
 			 * [WTEL-WS-13](https://webitel.atlassian.net/browse/WTEL-WS-13)
 			 * [WS-155](https://webitel.atlassian.net/browse/WS-155) [NWS][FE] Відкривати плажку активного дзвінка в розгорнутому стані після прийняття вихідного дзвінка
 			 */
