@@ -281,7 +281,6 @@ describe('chat-previews store', () => {
 		});
 	});
 
-	// the SDK previews keep no members; the row's name comes from the same read
 	describe('client', () => {
 		const threadWithClient = (id: string) => ({
 			...thread(id, restMessage('m1', 1)),
@@ -361,10 +360,79 @@ describe('chat-previews store', () => {
 
 			expect(store.client('t1')).toEqual({
 				sub: '592951161',
+				iss: 'telegram',
 				type: 'telegram',
 				username: 'irakuhar',
 				name: 'Ira Kuhar',
 				phone: '+380501112233',
+			});
+		});
+
+		// the SDK reads a chat it heard of from the socket on its own, before the
+		// agent accepts it and it gets on the list
+		describe('of a chat the socket told of before it was listed', () => {
+			beforeEach(() => {
+				vi.useFakeTimers();
+			});
+
+			afterEach(() => {
+				vi.useRealTimers();
+			});
+
+			const createThread = () =>
+				socket.emit(ChatsSocketMessage.ThreadCreated, {
+					id: 't1',
+					createdAt: 1000,
+					members: [],
+				});
+
+			it.each([
+				{
+					event: 'a message',
+					emit: () =>
+						socket.emit(
+							ChatsSocketMessage.ThreadMessage,
+							socketMessage('m1', 1),
+						),
+				},
+				{
+					event: 'its creation',
+					emit: createThread,
+				},
+			])('is known when the SDK read it after $event', async ({ emit }) => {
+				serveThreads(threadWithClient('t1'));
+				const store = useChatPreviewsStore();
+				await flushPromises();
+				emit();
+				expect(store.isLoading('t1')).toBe(true);
+				await vi.advanceTimersByTimeAsync(1000);
+
+				list([
+					't1',
+				]);
+				await flushPromises();
+
+				expect(store.isLoading('t1')).toBe(false);
+				expect(store.client('t1')?.username).toBe('irakuhar');
+			});
+
+			it('is read with the list when the SDK failed to read it', async () => {
+				fetchThreadsMock.mockRejectedValueOnce(new Error('offline'));
+				const store = useChatPreviewsStore();
+				await flushPromises();
+				createThread();
+				await vi.advanceTimersByTimeAsync(1000);
+				expect(fetchThreadsMock).toHaveBeenCalledOnce();
+				expect(store.isLoading('t1')).toBe(true);
+
+				serveThreads(threadWithClient('t1'));
+				list([
+					't1',
+				]);
+				await flushPromises();
+
+				expect(store.isLoading('t1')).toBe(false);
+				expect(store.client('t1')?.username).toBe('irakuhar');
 			});
 		});
 
