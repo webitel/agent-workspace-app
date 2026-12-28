@@ -9,6 +9,7 @@
         <client-identity-block
             size="sm"
             :name="preview.name"
+            :is-loading="previewsStore.isLoading(threadId)"
         >
             <template #aside>
                 <time
@@ -68,12 +69,14 @@ const { locale } = useI18n();
 // the route param threadId equals task.thread.id
 const threadId = computed(() => props.task.thread?.id ?? '');
 
+// KNOWN-ISSUE(KI-34): the preview has no username or phone of the client
 const preview = computed(() =>
-	toChatPreview(
-		props.task,
-		previewsStore.lastMessage(threadId.value),
-		accountStore.account,
-	),
+	toChatPreview({
+		task: props.task,
+		client: previewsStore.client(threadId.value),
+		lastMessage: previewsStore.lastMessage(threadId.value),
+		account: accountStore.account,
+	}),
 );
 
 const unreadCount = computed(
