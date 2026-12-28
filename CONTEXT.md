@@ -237,7 +237,8 @@ run several gateways of one type, so neither the name nor the address is ever
 stood in for by the type. Viber BM is the gateway the spec calls Infobip. Not the task's
 `channel`, which is only the interaction kind (`im` for every chat). An internal
 chat has no chat channel. The chats tables call it Source and show its logo and
-name, the name alone for a type without a logo. A chat's **Offer card** calls it
+name, a generic chat icon for a type without a logo, and "Chat" for a channel the
+backend sent without its name. A chat's **Offer card** calls it
 Channel and shows its logo and name, a generic chat icon for a type without a
 logo.
 

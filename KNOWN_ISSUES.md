@@ -173,6 +173,14 @@ The chat window's panel is built from its task, so a Closed chat and an internal
 chat get no panel and no toggle. **Resolved when:** a panel is specified for
 chats without a task, and built.
 
+### KI-76: a chat's Source without a name reads "Chat"
+
+Product, [WS-265] (comment 816488) · `chat-source-table-cell.vue` (the name) · [ADR-0036]\
+When the backend fails to look a gate or application up, it sends the channel
+with its id alone, or with the name it has stored. The Active and Closed tables
+then show the generic chat icon and "Chat", the right panel's title for such a
+chat. The specs do not cover it. **Resolved when:** the BA confirms the text.
+
 ## Closed chats
 
 ### KI-19: Closed chats have no Started, Ended, Duration or Message, and Duration does not sort
@@ -571,6 +579,7 @@ one wording, and the allow-list entries go.
 [WS-210]: https://webitel.atlassian.net/browse/WS-210
 [WS-218]: https://webitel.atlassian.net/browse/WS-218
 [WS-224]: https://webitel.atlassian.net/browse/WS-224
+[WS-265]: https://webitel.atlassian.net/browse/WS-265
 [WTEL-8323]: https://webitel.atlassian.net/browse/WTEL-8323
 [WTEL-8983]: https://webitel.atlassian.net/browse/WTEL-8983
 [WTEL-10464]: https://webitel.atlassian.net/browse/WTEL-10464

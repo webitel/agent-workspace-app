@@ -116,8 +116,7 @@ const stubs = {
 	ChatSourceTableCell: {
 		name: 'ChatSourceTableCell',
 		props: [
-			'type',
-			'name',
+			'source',
 		],
 		template: '<div class="source-cell" />',
 	},
@@ -141,8 +140,10 @@ const chat: ActiveChatRow = {
 	id: '1',
 	name: 'John Doe',
 	username: 'john',
-	source: 'Support bot',
-	sourceType: ChatChannelType.ThreadChannelTypeTelegramBot,
+	source: {
+		name: 'Support bot',
+		type: ChatChannelType.ThreadChannelTypeTelegramBot,
+	},
 	queue: 'Support',
 	message: 'Hello',
 	startedAt: STARTED_AT,
@@ -267,7 +268,7 @@ describe('active-chats-table', () => {
 			);
 		});
 
-		it("shows the source as the channel's type and the gate's name", () => {
+		it('shows the source', () => {
 			showColumns('source');
 
 			const wrapper = mountTable();
@@ -277,11 +278,8 @@ describe('active-chats-table', () => {
 					.findComponent({
 						name: 'ChatSourceTableCell',
 					})
-					.props(),
-			).toEqual({
-				type: ChatChannelType.ThreadChannelTypeTelegramBot,
-				name: 'Support bot',
-			});
+					.props('source'),
+			).toEqual(chat.source);
 		});
 
 		it('formats the start date', () => {

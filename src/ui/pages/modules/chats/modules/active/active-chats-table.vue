@@ -24,10 +24,7 @@
 			</template>
 
 			<template #source="{ item }">
-				<chat-source-table-cell
-					:type="item.sourceType"
-					:name="item.source"
-				/>
+				<chat-source-table-cell :source="item.source" />
 			</template>
 
 			<!-- empty for a thread the agent is not a member of -->

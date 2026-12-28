@@ -4,6 +4,7 @@ import { FormatDateMode } from '@webitel/ui-sdk/enums';
 import { formatDate } from '@webitel/ui-sdk/utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { reactive, ref } from 'vue';
+import { ChatChannelType } from '../../../../../../../features/chats/enums/ChatChannelType.enum';
 import type { ClosedChatRow } from '../api/closedChatsApiModule';
 
 /**
@@ -115,6 +116,13 @@ const stubs = {
 		],
 		template: '<button class="chat-btn" @click="$emit(\'click\')" />',
 	},
+	ChatSourceTableCell: {
+		name: 'ChatSourceTableCell',
+		props: [
+			'source',
+		],
+		template: '<div class="source-cell" />',
+	},
 };
 
 const mountTable = () =>
@@ -133,6 +141,10 @@ const chat = {
 	id: 'period-1',
 	name: 'John Doe',
 	username: 'john',
+	source: {
+		name: 'Support Telegram',
+		type: ChatChannelType.ThreadChannelTypeTelegramBot,
+	},
 	thread: {
 		id: 'thread-1',
 	},
@@ -203,6 +215,20 @@ describe('closed-chats-table', () => {
 			const wrapper = mountTable();
 
 			expect(wrapper.find('.cell-name').text()).toBe('plain:John Doe');
+		});
+
+		it('shows the source', () => {
+			showColumns('source');
+
+			const wrapper = mountTable();
+
+			expect(
+				wrapper
+					.findComponent({
+						name: 'ChatSourceTableCell',
+					})
+					.props('source'),
+			).toEqual(chat.source);
 		});
 
 		it.each([

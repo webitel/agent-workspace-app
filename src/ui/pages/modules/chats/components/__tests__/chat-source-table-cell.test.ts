@@ -3,6 +3,7 @@ import { ComponentSize } from '@webitel/ui-sdk/enums';
 import { describe, expect, it } from 'vitest';
 
 import { ChatChannelType } from '../../../../../../features/chats/enums/ChatChannelType.enum';
+import type { ChatSource } from '../../../../../../features/chats/types/ChatSource.types';
 import ChatSourceTableCell from '../chat-source-table-cell.vue';
 
 const stubs = {
@@ -16,9 +17,11 @@ const stubs = {
 	},
 };
 
-const mountCell = (props: { type?: ChatChannelType; name?: string }) =>
+const mountCell = (source?: ChatSource) =>
 	mount(ChatSourceTableCell, {
-		props,
+		props: {
+			source,
+		},
 		global: {
 			stubs,
 		},
@@ -43,22 +46,30 @@ describe('chat-source-table-cell', () => {
 		expect(wrapper.text()).toBe('Support bot');
 	});
 
-	it('shows the name alone for a type with no logo', () => {
+	it.each([
+		ChatChannelType.ThreadChannelTypeUnspecified,
+		undefined,
+	])('shows the generic chat icon for a type with no logo (%s)', (type) => {
 		const wrapper = mountCell({
-			type: ChatChannelType.ThreadChannelTypeUnspecified,
+			type,
 			name: 'Support bot',
 		});
 
-		expect(iconOf(wrapper).exists()).toBe(false);
+		expect(iconOf(wrapper).props('icon')).toBe('chat');
 		expect(wrapper.text()).toBe('Support bot');
 	});
 
-	it('shows the name alone when the type is unknown', () => {
-		const wrapper = mountCell({
-			name: 'Support bot',
-		});
+	it('names a channel "Chat" when its name did not come', () => {
+		const wrapper = mountCell({});
+
+		expect(iconOf(wrapper).props('icon')).toBe('chat');
+		expect(wrapper.text()).toBe('objects.chat.chat');
+	});
+
+	it('is empty for a chat with no channel', () => {
+		const wrapper = mountCell();
 
 		expect(iconOf(wrapper).exists()).toBe(false);
-		expect(wrapper.text()).toBe('Support bot');
+		expect(wrapper.text()).toBe('');
 	});
 });

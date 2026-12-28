@@ -14,6 +14,10 @@
 			@column-reorder="columnReorder"
 			@update:selected="updateSelected"
 		>
+			<template #source="{ item }">
+				<chat-source-table-cell :source="item.source" />
+			</template>
+
 			<template #startedAt="{ item }">
 				{{ formatOptionalDate(item.startedAt) }}
 			</template>
@@ -47,6 +51,7 @@ import { storeToRefs } from 'pinia';
 import { ref } from 'vue';
 import { seedClosedChat } from '../../../../../../features/chats/modules/closed/store/closed-chat';
 import { useChatsStore } from '../../../../../../features/chats/store/chats';
+import ChatSourceTableCell from '../../components/chat-source-table-cell.vue';
 import type { ClosedChatRow } from './api/closedChatsApiModule';
 import { useClosedChatsDataListStore } from './store/closed-chats';
 
