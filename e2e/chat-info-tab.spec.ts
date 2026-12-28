@@ -82,10 +82,16 @@ const openInfo = async (page: Page) => {
 
 const infoRows = (page: Page) => page.locator('.chat-info tbody tr');
 
-/** Rendered rows as "key=value", in table order. */
+/**
+ * Rendered rows as "key=value", in table order. A table with resizable columns
+ * ends each row with wt-table's empty filler cell, which is left out.
+ */
 const rowTexts = async (page: Page) =>
 	(await infoRows(page).allInnerTexts()).map((text) =>
-		text.split(/\s*\t\s*/).join('='),
+		text
+			.replace(/\s*\t\s*$/, '')
+			.split(/\s*\t\s*/)
+			.join('='),
 	);
 
 const header = (page: Page, name: string) =>

@@ -3,7 +3,7 @@ import type { WebitelContactsContact } from '@webitel/api-services/gen/models';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type Call, CallDirection } from 'webitel-sdk';
 
-import { CONTACT_FIELDS } from '../../constants/contactFields';
+import { CONTACT_FIELDS } from '../../../../../../ui/sidebar/components/contact/constants/contactFields';
 import { identifyCallContact } from '../identifyCallContact';
 
 vi.mock('@webitel/api-services/api', () => ({

@@ -130,7 +130,6 @@ export const useChatsStore = defineStore('chats', () => {
 	 * none (ADR-0005). This is not `closeChat`, which only drops the window.
 	 */
 	function endChat(task: Task) {
-		// KNOWN-ISSUE(KI-15, WS-52): closing an `im` task is unverified live
 		return task.close();
 	}
 
@@ -147,9 +146,9 @@ export const useChatsStore = defineStore('chats', () => {
 
 	/**
 	 * A chat session lives while its chat is listed, or has a window over a
-	 * thread a task backs (ADR-0007, ADR-0010): a deep-linked active chat that
-	 * was never listed lives as long as its window, while a window whose task
-	 * left the feed shows the closed chat and keeps no session.
+	 * thread a task backs (ADR-0007, ADR-0010): an offered chat opened from its
+	 * card lives as long as its window, while a window whose task left the feed
+	 * shows the closed chat and keeps no session.
 	 */
 	function releaseUnusedSessions() {
 		retainChatSessions(
@@ -164,6 +163,7 @@ export const useChatsStore = defineStore('chats', () => {
 	 * Accepting from the card keeps the current view; clicking the card body
 	 * navigates without accepting (AC_06.01.04).
 	 */
+	// KNOWN-ISSUE(KI-66, WS-19): AC_06.01.04 or AC_06.01.02
 	async function acceptOffer(task: Task) {
 		await task.accept();
 	}

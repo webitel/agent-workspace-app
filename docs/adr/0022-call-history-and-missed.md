@@ -2,6 +2,13 @@
 
 Date: 2026-11-13
 
+## Коротко
+
+- History і Missed читають один API-модуль `callsHistoryApiModule` через `getListPost`. Так ключі змінних лишаються як є.
+- Без фільтра дати період — увесь час до кінця сьогодні. Його рахуємо на кожен запит і у фільтр не записуємо.
+- Колонка Name не сортується: жодне поле бекенду не дає її порядку.
+- Відкрите: TD-24, KI-56.
+
 ## Status
 
 Accepted. Implemented in US_19.01 (History → Calls,
@@ -55,7 +62,7 @@ matches exactly otherwise.
 
 **The Name column is not sorted, on History or on Missed.** No backend field
 orders rows the way the column reads. Date & Time and Duration sort on the
-server.
+server, and on Missed so does Queue; Phone does not sort on either.
 
 **Call info is read on its own, for the main call.** The info popup asks
 `getListPost` for the one call `getMainCallId` gives, with `from: 0`, and
@@ -88,3 +95,11 @@ keeps `variables` and `form_fields` unconverted.
   question, not a frontend one.
 - A cell that needs another API field has to add it to `VIRTUAL_FIELDS`, or
   the field is not requested and the cell renders empty.
+
+## Known gaps
+
+Ours to fix, in [TECH_DEBT.md](../../TECH_DEBT.md): TD-24 (Missed shows the
+name and the number from `from` on every row, not by direction as above and as
+History does; the panel's search does pick by direction). Open around this
+decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-56 (no API field sorts
+like the Name column).

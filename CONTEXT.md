@@ -13,6 +13,7 @@ and should not be carried over wholesale.
 `docs/adr/` — read the ones touching the area you are about to work in. What
 is still open around them is in `KNOWN_ISSUES.md` (blocked outside this repo)
 and `TECH_DEBT.md` (ours to fix).
+
 - [ADR-0001](docs/adr/0001-incoming-interaction-offers.md) — incoming call and
   chat offers: the notifications module boundary, the channel-neutral
   `OfferCardContent` contract, offers derived from the SDK feeds and reconciled
@@ -84,8 +85,9 @@ and `TECH_DEBT.md` (ours to fix).
   is its linked one (or the bridged call's), otherwise the contacts its number
   finds by the same loose search as `cc-workspaces`; found contacts are shown
   from the search's answer, so switching between them loads nothing, the only
-  match is linked at once, a failed link or search shows nothing, and a hidden
-  contact is neither searched for nor shown.
+  match is linked at once, a failed automatic link or number search shows the
+  Unknown contact (with CREATE while the call is active), and a hidden contact
+  is neither searched for nor shown.
 - [ADR-0021](docs/adr/0021-calls-tabs-over-socket-lists.md) — the Offline and
   Self-assigned tabs are datalist tables over socket lists: offline members are
   read a page at a time through an adapter and not polled, self-assigned calls
@@ -133,19 +135,20 @@ and `TECH_DEBT.md` (ours to fix).
   right panel's contact search has no Cancel: clearing the query ends it and
   gives the identified contacts back, superseding that part of ADR-0020.
 - [ADR-0036](docs/adr/0036-chat-info-panel.md) — a chat's info block in the
-  right panel: Channel is the chat channel's address, From the client's phone,
-  else a readable username, else their messenger name, logo and title
-  by channel type, and a timer from acceptance that runs on through
+  right panel: Channel is the chat channel's address, else its name, From the
+  client's phone, else a readable username, else their messenger name, logo and
+  title by channel type, and a timer from acceptance that runs on through
   post-processing.
 - [ADR-0037](docs/adr/0037-chat-session-is-the-sdk-thread-timeline.md) — a chat
   session wraps chat-web-sdk's thread timeline, which pages, follows the socket
   and catches up; the coordinator does not route messages to sessions.
 - [ADR-0038](docs/adr/0038-chat-list-rows-from-sdk-thread-previews.md) — a list
-  row's last message and unread count come from one read of the listed threads
-  by id, kept current by chat-web-sdk's thread previews.
+  row's client, last message and unread count come from one read of the listed
+  threads by id, kept current by chat-web-sdk's thread previews.
 - [ADR-0039](docs/adr/0039-reporting-for-calls.md) — a call from a queue with
   post-processing and no form schema shows Reporting on its Post-processing tab
-  from the answer on, its values in a store per attempt, the request in
+  from the answer on (from the start for an auto-answered call), its values in a
+  store per attempt, the request in
   `cc-workspaces`' shape; calls only, no draft autosave yet.
 - [ADR-0040](docs/adr/0040-active-chats-name-from-the-crm-contact.md) — the
   Active chats table names a row after its CRM contact, loaded for the whole
@@ -154,6 +157,14 @@ and `TECH_DEBT.md` (ours to fix).
 - [ADR-0041](docs/adr/0041-variables-table-column-widths.md) — the Info tab's
   Key/Value table splits its width evenly until the agent resizes a column, and
   keeps the resized widths in localStorage, one set for calls and chats alike.
+- [ADR-0042](docs/adr/0042-chat-contact-identification.md) — a chat's contact
+  is the one bound to its thread, else the candidates the backend identified;
+  the agent binds one with SELECT, search or CREATE, only in an accepted chat
+  that has not ended.
+
+Each ADR opens with `## Коротко`: a short summary in Ukrainian, with less
+detail, for a quick read. The English text below it is the record. A change
+that rewrites an ADR rewrites its summary too.
 
 ## Language
 
@@ -188,7 +199,8 @@ A processing form can exist without post-processing (it arrived mid-chat).
 post-processing but no processing form: whether it was successful, a
 description, and for a failure, the **Next distribution**. It is how
 such a queue lets the agent finish before the deadline. It can be filled in as
-soon as the call is answered, not only in post-processing, and sent again after
+soon as the call is answered (or from the start, for a call the queue sets to
+auto-answer), not only in post-processing, and sent again after
 it has been sent. A processing form, when there is one, takes its place. Built
 for calls only: a chat from such a queue still shows no Post-processing tab,
 and its task is released when the deadline passes.
@@ -225,7 +237,13 @@ run several gateways of one type, so neither the name nor the address is ever
 stood in for by the type. Viber BM is the gateway the spec calls Infobip. Not the task's
 `channel`, which is only the interaction kind (`im` for every chat). An internal
 chat has no chat channel. The chats tables call it Source and show its logo and
-name, the name alone for a type without a logo.
+name, the name alone for a type without a logo. A chat's **Offer card** calls it
+Channel and shows its logo and name, a generic chat icon for a type without a
+logo.
+
+**Bot** — an automated member of a thread: a chat flow writing to it, not a
+person. Its messages carry the bot avatar instead of initials. Not the Telegram
+bot of a **Chat channel**: a client writing through a Telegram bot is the client.
 
 **Task variables** and **thread variables** — the two places a chat keeps
 variables, and not the same set. Task variables are attached by the queue when it
@@ -301,8 +319,9 @@ call being its parent, not remembered (ADR-0017).
 **Bridge** — joining two Active calls to each other so the agent drops out and
 the two parties talk (AC_14.02.07, ADR-0018). It is not a transfer and not part of a
 **Consult transfer** only: it applies to any two Active calls, and is offered
-whenever the agent has more than one (its icon is in the call dock's action bar
-only then, not for a single call). The agent opens it from one call and picks the
+from a call that is not on hold whenever the agent has more than one (its icon is
+in the call dock's action bar only then, not for a single call or a held one).
+The agent opens it from one call and picks the
 other one in a popup. Afterwards the two connected calls are active and the third
 is dropped; a call that came from a queue goes on to its **Post-processing**
 (BA, not yet seen on a live call).
@@ -363,11 +382,12 @@ the top-right corner. Calls and chats share one design.
 
 **Chat list** — the left panel of the Chats section: the agent's call-center chats
 (their tasks), on an Active and a Snoozed tab, every one of them, which a search by
-the client's name narrows. It is not paged: the task feed arrives whole. Internal chats, which have a thread and
-no task, are not in it; they are reached from the chats table (ADR-0011).
+any of what a row can call the client (see **Client name**) narrows. It is not
+paged: the task feed arrives whole. Internal chats, which have a thread and no
+task, are not in it; they are reached from the chats table (ADR-0011).
 
 **Chat preview** — one row of the chat list: a chat the agent has
-accepted, summarised before they open it. It shows who the client is, the
+accepted, summarised before they open it. It shows the **Client name**, the
 channel and queue, the **Last message**, and how many messages the agent has not
 seen. Opening it brings the chat into the central panel, and the row of the chat
 currently open there is shown selected.
@@ -376,9 +396,21 @@ currently open there is shown selected.
 **Offer card** for the notification. The SDK's `ThreadPreview` is its own name
 for the summary carried on a task and is neither of these.
 
+**Client name** — what a chat's top bar and its Chat preview call the client
+(the spec's "ім'я абонента"): their username in the messenger, if a person can
+read it; else the name their messenger profile shows; else their phone. Never
+the client's id in the messenger, which a Telegram account without a @username
+has in place of a username. An active or closed chat names the client the same
+way. Until the chat's thread is read the client is not known yet and a loader
+stands in for them; a read thread with no name for the client, or a thread that
+could not be read, shows **Unknown contact**.
+The right panel's From and the Active chats table's Name are other orders of the
+same facts, each by its own spec.
+
 **Own message** — a message in a chat that the agent sent, as opposed to one from
 the client, a bot, a colleague or the system. The chat window shows it on the
-agent's side, the other messages on the other. In an internal chat the other
+agent's side, and with it, in a chat with a client, the messages of a bot or a
+colleague; the client's are on the other side. In an internal chat the other
 side is the colleague. A member is the agent when their contact is the agent's
 chat account; while that account is unknown, a webitel contact whose subject is
 the agent's Webitel user id is.
@@ -388,9 +420,10 @@ text, when it was sent, and whether the agent or the client sent it. Kept for
 every listed chat, whether or not its window is open; it is not read
 from an open chat's message history. The task carries a summary of its thread too, but only as
 it was when the chat was distributed, and nothing refreshes it. It identifies the
-thread, so the chats socket's events can be matched to the chat; its text and its
-members are never shown or relied on, and a row shows no message until the first
-read of the Last message answers.
+thread, so the chats socket's events can be matched to the chat. Its members are
+never relied on, and its text is shown only on the **Offer card**, as the message
+the chat was offered with; a row shows no message until the first read of the
+Last message answers.
 
 **Quick reply** — a prepared text the agent adds to a chat's draft instead of
 typing it. Quick replies are kept in Admin; which ones an agent gets, and in
@@ -398,7 +431,8 @@ what order, the backend decides. The agent cannot create or change them here —
 only edit the text once it is in the draft. A `${name}` placeholder in it is
 filled from the chat's variables as it is added (the thread's over the task's);
 one the chat has no variable for stays as written. The spec calls them
-"швидкі відповіді".
+"швидкі відповіді". Their list opens from its button in the composer, or by
+typing "/" into an empty draft, which is then not kept.
 
 **Unread chat** — a chat with messages the agent has not seen. The chat backend
 counts them per thread for the agent asking, leaving out their own and system
@@ -408,8 +442,9 @@ chat's messages clears its count here at once. The spec words "read" as the agen
 having opened the chat and clicked its input field (AC_02.03.03); the app counts it
 read as the thread view marks the messages seen, which is what the backend counts.
 Another tab or device reading the chat is heard of when the chats socket says the
-agent read it. The narrowing control shows once that first read has answered, since
-before it nothing can be said to be unread.
+agent read it. The narrowing control shows once the read has returned at least
+one listed chat, since before it nothing can be said to be unread; an answer
+that returns none of them leaves it hidden (ADR-0038, KI-68).
 
 **Snoozed chat** — a chat the agent has set aside to wait for the client or for
 themselves, with **Snooze** in its chat window. Not closed: the task and thread
@@ -509,13 +544,16 @@ can be none, one or several; with several, the right panel shows them one at a
 time. Being identified does not link the contact to the call.
 
 **Contact search** — the agent's own look-up of contacts in the right panel while
-the call is an **Active call**, by Name, Destination (phone or email) or Attribute
-(`key=value`). Its result replaces the identified contacts for as long as it is
+the call is an **Active call**, or while the chat is accepted and has not ended,
+by Name, Destination (phone or email) or Attribute
+(`key=value`). Its result replaces the identified contacts or the chat's
+**Contact candidates** for as long as it is
 shown; clearing the search field gives them back, as there is no Cancel by design
 (ADR-0035). It only shows contacts and links nothing,
 even when it finds one; the agent links the one on screen with SELECT, whether
-the search found one or several (BA). That differs from **Identified contacts**,
-where the only one is linked automatically. A search that finds nothing
+the search found one or several (BA): to the call as its **Linked contact**, to
+the chat as its **Bound contact** (ADR-0042). That differs from **Identified
+contacts**, where the only one is linked automatically. A search that finds nothing
 shows "No results were found", whereas no identified contact at all shows the
 Unknown contact card.
 
@@ -525,30 +563,51 @@ when the agent selects it, and a contact the agent creates during the call as
 soon as it is saved. Once there is one, the panel shows it alone instead
 of the identified contacts, whoever linked it (ADR-0013, ADR-0032).
 
+**Contact candidate** — a CRM contact the backend identified for a chat's
+client, verified (matched a value from the channel platform) or unverified
+(matched a value the client typed). The backend binds the only verified one
+itself; the agent binds any other with SELECT. A chat's **Bound contact** is
+the one bound to its thread (`crm_contact_id`), at most one, the chat's
+counterpart of a call's **Linked contact** (ADR-0042).
+
 **Contact creation** — the agent adding a new CRM contact from the right panel
 with CREATE, in a create form that replaces the panel's contact block
-(US_07.06). It is offered on the Contacts page and while a call is an **Active
-call**. SAVE opens the new contact's card. During a call, SAVE also makes the
-contact the call's **Linked contact**. CANCEL creates nothing (ADR-0032).
-CREATE is offered even when the call already has a Linked contact, and the new
-contact then replaces it.
+(US_07.06). It is offered on the Contacts page, while a call is an **Active
+call**, and while a chat is accepted and has not ended. SAVE opens the new
+contact's card. During a call, SAVE also makes the contact the call's **Linked
+contact**; in a chat, it makes the contact the chat's **Bound contact**, and
+the form starts with the chat client's name and phone (ADR-0042). CANCEL
+creates nothing (ADR-0032). CREATE is offered even when the call or the chat
+already has a contact, and the new contact then replaces it.
 
 **Right panel** — the column beside the central area that shows the contact or
 the communication behind what is open there: the row the agent picked in a
 table, the call on the Call window, or the chat in the chat window (for now one
-with a task only). The spec calls it "права панель" (ПП),
-the code calls it the sidebar. Only the agent opens and closes it (ADR-0019).
+with a task only). The spec calls it "права панель" (ПП), the code calls it the
+sidebar. Only the agent opens it; it closes when the agent closes it or moves to
+another page or tab, and a change of filters or page number on the same page
+leaves it open (ADR-0019).
 
-**Unknown contact** — what the right panel of a table page shows for a row with
-no CRM contact behind it: the row has no linked contact (for a chat, no CRM
-contact picked for its thread, or one the agent may not see), or the search by
-its number finds none or the contacts are hidden. Not a member's or a schema's
-name, which the panel never shows in a contact's place.
+**Unknown contact** — what the right panel shows when there is no CRM contact to
+show. On a table page: the row has no linked contact (for a chat, no CRM contact
+picked for its thread, or one the agent may not see), or the search by its
+number finds none or the contacts are hidden. For a call: its number finds no
+contact, or the automatic link or the number search fails; while the call is
+active, the card offers CREATE (ADR-0020, ADR-0032). Not a member's or a
+schema's name, which the panel never shows in a contact's place.
 
-**Hotkey** — an Alt key combination (Option on macOS) that does what a button
-on screen does, without the agent reaching for the mouse. It works whatever
-field has focus. Enter, Shift+Enter and "/" are not hotkeys: they belong to the
-field they are typed in (ADR-0033).
+The same words stand in for a name nobody has wherever a task's counterpart is
+named: a chat's top bar and Chat preview when the read thread has no **Client
+name**, and a call's top bar and the Offer card when the call has no name.
+There they say only that no name is known, not that no CRM contact exists.
+
+**Hotkey** — an Alt key combination (Option on macOS) that acts on what is on
+screen without the agent reaching for the mouse: it does what a button there
+does, clears the chat's draft, or puts focus on a button of the processing form
+or **Reporting** for Enter to press. It works whatever has focus, except
+clearing the draft, which happens only in the draft's own field and otherwise
+leaves the key to the browser. Enter, Shift+Enter and "/" are not hotkeys: they
+belong to the field they are typed in (ADR-0033).
 
 **Hotkey target** — the interaction a hotkey acts on, which the spec calls
 "активна взаємодія". It is not an **Active call**: it can be a chat, an
@@ -558,7 +617,9 @@ Call window, whatever the hotkey; the chat in the chat window, for ending and
 transferring only; otherwise the live call, or the only call on hold (with
 several on hold and none live, there is none). An Offer's window is
 declined rather than ended. A hotkey whose target cannot do it at that moment
-(a call already hung up, a closed chat) does nothing.
+(a call already hung up, a closed chat) does nothing. Clearing the draft and
+focusing a button of the processing form or Reporting act on the chat or form on
+screen, not on an interaction, and have no Hotkey target.
 
 ## Conventions
 
@@ -575,6 +636,9 @@ include covers both suffixes and would silently adopt a `.spec.ts` placed under
 `src/` — nothing fails, it just reads as a misplaced e2e.
 
 `cc-workspaces` names its unit tests `*.spec.js`. Rename when porting from it.
+
+What to test and how to word and check it:
+[docs/how-to/unit-tests](docs/how-to/unit-tests/README.md).
 
 ### API modules do not use stores
 

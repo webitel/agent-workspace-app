@@ -16,12 +16,16 @@
 			/>
 			<contact-card-unknown v-else />
 		</template>
-		<contact-card
+		<div
 			v-else-if="identificationMode === ContactIdentificationMode.Single"
-			:contact="contacts[0]"
-			:can-add-communication="canAddCommunication"
-			@changed="emitChanged(contacts[0])"
-		/>
+			class="contact-identification__card wt-scrollbar"
+		>
+			<contact-card
+				:contact="contacts[0]"
+				:can-add-communication="canAddCommunication"
+				@changed="emitChanged(contacts[0])"
+			/>
+		</div>
 		<!-- a linked contact that failed to load shows nothing in its place (WS-186) -->
 		<div
 			v-else-if="identificationMode === ContactIdentificationMode.Multiple"
@@ -34,11 +38,16 @@
 				@next="showNext"
 			/>
 			<!-- the found contacts come with every field the card shows: switching loads nothing (WS-186) -->
-			<contact-card
-				:contact="shownContact"
-				:can-add-communication="canAddCommunication"
-				@changed="emitChanged(shownContact)"
-			/>
+			<div
+				:key="shownContact.id"
+				class="contact-identification__card wt-scrollbar"
+			>
+				<contact-card
+					:contact="shownContact"
+					:can-add-communication="canAddCommunication"
+					@changed="emitChanged(shownContact)"
+				/>
+			</div>
 		</div>
 		<!-- the parent's own actions (e.g. CREATE) share one row with SELECT -->
 		<div
@@ -104,6 +113,12 @@ const props = defineProps<{
 	 * [WS-76](https://webitel.atlassian.net/browse/WS-76)
 	 */
 	isSearchActive?: boolean;
+	/**
+	 * SELECT is offered for a lone contact too, not only for several or a
+	 * search match: a chat's lone candidate, which nobody bound, unlike a call's
+	 * lone identified contact, which is already linked (ADR-0042)
+	 */
+	canSelectLoneContact?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -168,7 +183,7 @@ const isSelectShown = computed(() => {
 		return true;
 	return (
 		identificationMode.value === ContactIdentificationMode.Single &&
-		Boolean(props.isSearchActive)
+		Boolean(props.isSearchActive || props.canSelectLoneContact)
 	);
 });
 
@@ -201,8 +216,10 @@ function showNext() {
 <style scoped>
 .contact-identification {
 	display: flex;
+	flex: 1 1 auto;
 	flex-direction: column;
 	gap: var(--spacing-sm);
+	min-height: 0;
 }
 
 .contact-identification .wt-loader {
@@ -213,11 +230,25 @@ function showNext() {
 	display: flex;
 	flex-direction: column;
 	gap: var(--spacing-xs);
+	min-height: 0;
+}
+
+.contact-identification__card {
+	padding-right: var(--spacing-xs);
+	min-height: 0;
+	overflow-y: auto;
+	scrollbar-gutter: stable;
 }
 
 .contact-identification__actions {
 	display: flex;
 	justify-content: center;
 	gap: var(--spacing-xs);
+	margin-top: auto;
+}
+
+/* no gap at the bottom when neither button is offered */
+.contact-identification__actions:empty {
+	display: none;
 }
 </style>

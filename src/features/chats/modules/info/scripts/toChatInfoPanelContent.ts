@@ -12,8 +12,9 @@ const TRANSFER_QUEUE_NAME = 'transfer';
 /**
  * Maps a chat's task and its thread onto what the right panel's info block
  * shows. The channel and the client come from the thread the chat session reads
- * over REST: the preview the task carries has neither (no channel, and members
- * without their contacts). Until the session has read the thread, those lines
+ * over REST: the preview the task carries has neither in full (a channel with
+ * no address, and members without their contacts). Until the session has read
+ * the thread, those lines
  * are absent. The queue and the times are the task's.
  *
  * From is the client's phone, else their username if it is one a person can
@@ -27,7 +28,7 @@ export function toChatInfoPanelContent({
 	task: Task;
 	thread?: IThread | null;
 }): ChatInfoPanelContent {
-	// KNOWN-ISSUE(KI-34): the preview has no channel or client contact
+	// KNOWN-ISSUE(KI-34): the preview has no channel address or client contact
 	const channel = thread?.channel;
 	const client = findClientContact(thread?.members);
 	const queueName = task.queue?.name;

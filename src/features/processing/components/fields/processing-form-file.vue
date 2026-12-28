@@ -19,7 +19,10 @@
 			/>
 			{{ label }}
 			<span v-if="files.length">({{ files.length }} {{ files.length === 1 ? 'file' : 'files' }})</span>
-			<wt-hint v-if="hint">{{ hint }}</wt-hint>
+			<wt-hint
+				v-if="hint"
+				:text="hint"
+			/>
 
 			<div class="processing-form-file__actions">
 				<wt-icon-btn

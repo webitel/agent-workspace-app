@@ -51,8 +51,9 @@ export interface ActiveChatRow {
 	/**
 	 * The name of the CRM contact picked for the thread, else the client's
 	 * messenger name, else their username if a person can read it, else their
-	 * phone (AC_02.06.02). Sorting and the search go by the client's name from
-	 * the messenger, as the threads search has no CRM names.
+	 * phone. AC_02.06.02 reads the contact, then the username, then the phone
+	 * (KI-69). Sorting and the search go by the client's name from the
+	 * messenger, as the threads search has no CRM names.
 	 */
 	name: string;
 	username: string;
@@ -138,6 +139,7 @@ const toActiveChatRow =
 
 		return {
 			id: thread.id ?? '',
+			// KNOWN-ISSUE(KI-69, WS-44): messenger name before username, against the AC
 			name:
 				crmContactName ||
 				client?.name ||

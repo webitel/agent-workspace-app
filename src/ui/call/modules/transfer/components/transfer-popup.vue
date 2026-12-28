@@ -215,6 +215,7 @@ function onTabChange(tab: { value: TransferTab }): void {
 async function requestTransferToPhone(mode: TransferMode): Promise<void> {
 	const destinationPhone = sanitizeDestination(phone.value);
 
+	// TECH-DEBT(TD-25): nothing handles this `transfer`
 	if (mode !== TransferMode.Blind) {
 		emit('transfer', {
 			mode,

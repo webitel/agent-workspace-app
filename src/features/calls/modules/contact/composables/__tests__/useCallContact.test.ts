@@ -15,7 +15,7 @@ import {
 } from 'vue';
 import { type Call, CallDirection } from 'webitel-sdk';
 
-import { CONTACT_FIELDS } from '../../constants/contactFields';
+import { CONTACT_FIELDS } from '../../../../../../ui/sidebar/components/contact/constants/contactFields';
 import { useCallContact } from '../useCallContact';
 
 vi.mock('@webitel/api-services/api', async (importOriginal) => ({
@@ -577,6 +577,54 @@ describe('useCallContact', () => {
 			expect(call.setContact).toHaveBeenCalledWith(15);
 			expect(ids(contacts)).toEqual([
 				'15',
+			]);
+		});
+
+		it("links a created contact at once, while a select still links, and shows it over the select's late answer", async () => {
+			getList.mockResolvedValue(found('15', '16'));
+			const linking = createDeferred<object>();
+			const call = buildCall({
+				setContact: vi
+					.fn()
+					.mockReturnValueOnce(linking.promise)
+					.mockResolvedValue({}),
+			});
+
+			const { contacts, selectContact, linkCreatedContact } = setup(call);
+			await flushPromises();
+			const selecting = selectContact(buildContact('15'));
+			await linkCreatedContact(buildContact('42'));
+
+			expect(call.setContact).toHaveBeenCalledTimes(2);
+			expect(call.setContact).toHaveBeenLastCalledWith(42);
+			expect(ids(contacts)).toEqual([
+				'42',
+			]);
+
+			linking.resolve({});
+			await selecting;
+
+			expect(ids(contacts)).toEqual([
+				'42',
+			]);
+		});
+
+		it('links a created contact while a select hangs', async () => {
+			getList.mockResolvedValue(found('15', '16'));
+			const call = buildCall({
+				setContact: vi
+					.fn()
+					.mockReturnValueOnce(new Promise(() => {}))
+					.mockResolvedValue({}),
+			});
+
+			const { contacts, selectContact, linkCreatedContact } = setup(call);
+			await flushPromises();
+			void selectContact(buildContact('15'));
+			await linkCreatedContact(buildContact('42'));
+
+			expect(ids(contacts)).toEqual([
+				'42',
 			]);
 		});
 

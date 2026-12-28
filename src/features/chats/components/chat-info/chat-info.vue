@@ -1,6 +1,5 @@
 <template>
 	<section class="chat-info">
-		<!-- KNOWN-ISSUE(KI-23, WS-100): no task variables for a left thread -->
 		<wt-message
 			v-if="isClosed"
 			class="chat-info__notice"
