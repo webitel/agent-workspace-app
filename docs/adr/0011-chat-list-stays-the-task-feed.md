@@ -2,6 +2,13 @@
 
 Date: 2026-10-29
 
+## Коротко
+
+- Рядки списку чатів — це задачі агента зі стрічки call-center, а не треди з чат-бекенду. Тому внутрішніх чатів у списку немає.
+- Пошук іде по задачах на клієнті. Пагінації немає: стрічка приходить цілою.
+- Кількість непрочитаних беремо з бекенду (ADR-0038). Лічильники вкладок точні.
+- Відкрите: KI-17 (специфікація просить пагінацію під час прокрутки).
+
 ## Status
 
 Accepted. Implemented by [WS-55](https://webitel.atlassian.net/browse/WS-55); the
@@ -72,3 +79,8 @@ whatever the search or the filter leaves showing.
 - The list reads every chat the agent has, as soon as it is listed (ADR-0038). A
   call-center agent holds a bounded number of chats, which is why this is
   accepted.
+
+## Known gaps
+
+Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-17
+(no paging on scroll, though AC_02.01.02 asks for it).

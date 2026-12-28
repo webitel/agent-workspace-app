@@ -2,11 +2,20 @@
 
 Date: 2026-12-09
 
+## Коротко
+
+- Сесія чату обгортає thread timeline з chat-web-sdk (`createThreadTimeline`). Сесія не збирає власний список повідомлень, а лише віддзеркалює знімок timeline у Vue.
+- Timeline сам гортає історію, застосовує події сокета, надсилає оптимістично й наздоганяє після перепідключення. Координатор не передає повідомлення сесіям.
+- Повідомлення, яке не вдалося надіслати, лишається на екрані як `failed` з кнопкою Retry, а поле вводу очищується.
+- Файли надсилаємо одним `timeline.send` з підписом. Поки йде завантаження, надіслати текст не можна.
+- Закритий чат timeline не має. Відкрите: KI-2.
+
 ## Status
 
 Accepted ([WS-218](https://webitel.atlassian.net/browse/WS-218)).
 Amends [ADR-0007](./0007-chat-session-lifetime.md): what keeps a live session
-current.
+current. Sending files was added with
+[WS-143](https://webitel.atlassian.net/browse/WS-143).
 
 ## Context
 
@@ -42,8 +51,8 @@ reading go through the timeline. Disposing the session disposes the timeline,
 which unsubscribes it.
 
 The coordinator does not route socket messages to sessions or catch them up on
-reconnect. A session's lifetime (ADR-0007) is: while its chat is listed or has
-a window.
+reconnect. A session's lifetime (ADR-0007) is: while its chat is listed or a
+task backs its open window.
 
 A failed send stays on screen as `failed` and the send resolves, so the
 composer clears: the text lives in the failed message, which ui-chats shows
@@ -81,3 +90,8 @@ endpoint and converted with `toChatMessage`.
 - The unit tests drive the real timeline over a fake socket client
   (`src/features/chats/__tests__/helpers/fakeChatsSocketClient.ts`), shaped
   like the SDK's: every subscriber is called, each has its own unsubscribe.
+
+## Known gaps
+
+Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-2
+(a read chat is read again after a reload, and the server answers 500).

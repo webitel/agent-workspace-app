@@ -135,6 +135,7 @@ describe('app locale', () => {
 		expect(repeatedKeys).toEqual([]);
 	});
 
+	// TECH-DEBT(TD-29): a kept key that stops being a duplicate passes
 	it('keeps the allow-lists free of keys that no longer exist', () => {
 		const staleKeys = [
 			...Object.keys(ALLOWED_APP_DUPLICATES),

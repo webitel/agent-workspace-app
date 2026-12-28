@@ -35,8 +35,8 @@ const toPages = (threadIds: string[]) =>
 /**
  * Last message and unread count of every listed chat, via chat-web-sdk thread
  * previews (ADR-0038), and its client, from the read that seeds them. Apart
- * from chat sessions, which exist only for opened chats (ADR-0007). Seeded by
- * id, then kept by the socket.
+ * from chat sessions, which hold history and live by their own rule (ADR-0007).
+ * Seeded by id, then kept by the socket.
  */
 export const useChatPreviewsStore = defineStore('chat-previews', () => {
 	const chatsStore = useChatsStore();
@@ -217,6 +217,7 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 		Boolean(threadId) && !loadFinishedIds.value.has(threadId);
 
 	/** Whether any listed chat's unread count has been read. */
+	// KNOWN-ISSUE(KI-68, WS-218): an empty answer keeps the filter hidden
 	const hasUnreadData = computed(() =>
 		chatsStore.listedThreadIds.some(
 			(threadId) => unreadCount(threadId) !== undefined,

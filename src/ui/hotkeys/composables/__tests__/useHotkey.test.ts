@@ -121,6 +121,22 @@ describe('useHotkey', () => {
 		expect(fallback).toHaveBeenCalledOnce();
 	});
 
+	it('leaves a declined press to the browser, and to no other subscriber', () => {
+		const earlier = vi.fn();
+		const fallback = vi.fn();
+		mountSubscriber(fallback, {
+			fallback: true,
+		});
+		mountSubscriber(earlier);
+		mountSubscriber(() => false);
+
+		const event = pressAltN();
+
+		expect(event.defaultPrevented).toBe(false);
+		expect(earlier).not.toHaveBeenCalled();
+		expect(fallback).not.toHaveBeenCalled();
+	});
+
 	describe('under KeepAlive', () => {
 		const Kept = defineComponent({
 			props: {

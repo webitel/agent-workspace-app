@@ -2,6 +2,13 @@
 
 Date: 2026-11-16
 
+## Коротко
+
+- Іконку з'єднання (Bridge) показуємо лише тоді, коли активних дзвінків більше одного, і лише на дзвінку не на утриманні. З'єднання з утриманого оригіналу завершувало дзвінок.
+- Попап перелічує інші активні дзвінки. Connect з'єднує одразу, без підтвердження.
+- Після з'єднання застосунок нічого не закриває: вікна йдуть за списком дзвінків SDK.
+- З'єднання з живого дзвінка ще не перевірено наскрізь на живому інстансі, зокрема чи `bridgeTo` потребує утримання. Відкрите: KI-54, TD-12.
+
 ## Status
 
 Accepted. Implemented by [WS-95](https://webitel.atlassian.net/browse/WS-95).
@@ -56,3 +63,9 @@ accepted, or when the call it was opened from ends.
   has to resume it first.
 - The Call window's top bar has no bridge icon; bridging starts from the
   call dock.
+
+## Known gaps
+
+Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-54
+(a bridge is not checked on a live call). Ours to fix, in
+[TECH_DEBT.md](../../TECH_DEBT.md): TD-12 (a bridge starts from the dock only).

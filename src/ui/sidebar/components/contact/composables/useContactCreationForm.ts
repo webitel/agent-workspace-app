@@ -89,6 +89,7 @@ export function useContactCreationForm({
 	 * creating is offered only while the communication is active, so its end closes a form left open
 	 * [WS-82](https://webitel.atlassian.net/browse/WS-82) [NWS][FE] US_07.06. Картка Контакту. Створити контакт
 	 */
+	// KNOWN-ISSUE(KI-67, WS-195): the card's add form stays open, this one closes
 	watch(
 		() => toValue(isActive),
 		(active) => {

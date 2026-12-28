@@ -2,6 +2,14 @@
 
 Date: 2026-12-10
 
+## Коротко
+
+- Дзвінок з черги з постобробкою, але без схеми форми, показує на вкладці Post-processing звіт (Reporting). Інакше агент не може завершити до дедлайну.
+- Reporting пропонуємо, коли SDK дозволяє (`call.allowReporting`) і черга не має схеми форми. Від відповіді на дзвінок (для дзвінка з `autoAnswer` — від самого початку), не лише в постобробці.
+- Значення живуть у сторі на кожну спробу (`useReportingStore`). Структура запиту така сама, як у `cc-workspaces`: час наступного розподілу (Next distribution) йде як `nextDistributeAt`.
+- Після надсилання звіт можна надіслати знову. Лише для дзвінків: чат з такої черги вкладки не отримує.
+- Відкрите: KI-12…KI-14, TD-6, TD-7.
+
 ## Status
 
 Accepted. Implemented alongside
@@ -21,7 +29,8 @@ It is sent with `task.reporting()` (`cc_reporting`).
 
 **The Post-processing tab shows for a form or for Reporting.** Reporting is
 offered when the SDK says the call allows it (`call.allowReporting`: the queue
-has post-processing and the call was answered) and the queue has no form
+has post-processing and the call was answered or carries `autoAnswer`) and the
+queue has no form
 schema (`task.hasForm`). The flag decides, not whether a form has arrived: a
 queue with a schema sends its form later (on bridge, mid-call, between two
 forms), and Reporting must not stand in for it meanwhile. As for a form, the tab is added
@@ -65,4 +74,14 @@ as they are.
   request is cast to it.
 - The next distribution's default time is an hour from when the agent first
   opens the tab, which can be during the call. Sent much later, it can already be past.
-  Kept as in `cc-workspaces` on purpose.
+  `cc-workspaces` does the same.
+
+## Known gaps
+
+Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-12
+(whether `cc_reporting` releases the task at once is unknown), KI-13
+(webitel-sdk names the Reporting field `next_distribute_at`) and KI-14 (a chat
+from a queue without a form gets no Reporting). Ours to fix, in
+[TECH_DEBT.md](../../TECH_DEBT.md): TD-6 (a Reporting draft is not saved) and
+TD-7 (the default next distribution is set when the store is created, not when
+it is sent, so it can already be past).

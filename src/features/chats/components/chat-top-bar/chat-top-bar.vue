@@ -131,7 +131,7 @@ const isTransferPopupOpen = ref(false);
 // The thread the task carries has no member contacts; the session's, read over
 // REST, has the client's. A loader stands in until the session has read it; when
 // the read failed, the client is unknown.
-// KNOWN-ISSUE(KI-34): the preview has no channel or client contact
+// KNOWN-ISSUE(KI-34): the preview has no username or phone of the client
 const session = computed(() =>
 	threadId.value ? useChatSessionStore(threadId.value) : null,
 );
