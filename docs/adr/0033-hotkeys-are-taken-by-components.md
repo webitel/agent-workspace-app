@@ -2,6 +2,13 @@
 
 Date: 2026-12-04
 
+## Коротко
+
+- Гарячі клавіші (Hotkey) беруть компоненти на екрані через `useHotkey(action, handler)`, а не стори.
+- Гаряча клавіша — Alt (Option на macOS) плюс одна клавіша. Клавішу розпізнаємо за фізичним положенням (`KeyboardEvent.code`), а не за символом. Слухач один: на `window`, у фазі capture.
+- Натискання отримує один підписник: останній звичайний, інакше останній fallback. Fallback — завжди змонтований компонент (док задач, найстаріша картка офера).
+- Підписник, який зараз нічого не може зробити, лишається підписаним і нічого не робить. Натискання не переходить до наступного. Підписник може й відмовитися від натискання (повернути `false`), тоді воно лишається браузеру.
+
 ## Status
 
 Accepted. [WS-164](https://webitel.atlassian.net/browse/WS-164) (hotkeys in
@@ -10,10 +17,11 @@ the new workspace, spec "[NWS] Hotkey"). Builds on the design note on
 
 ## Context
 
-A hotkey stands in for a button, and what that button acts on depends on what
-the agent has open: Alt+E ends the chat in the central area, or hangs up the
-call in the Call window, or, with neither open, the live call. Only the
-component showing that thing knows it; a store asked "what is current" would
+Most hotkeys stand in for a button, and what that button acts on depends on
+what the agent has open: Alt+E ends the chat in the central area, or hangs up
+the call in the Call window, or, with neither open, the call in the task dock.
+The others act on what is on screen as well: the chat's draft, the buttons of a
+processing form or Reporting. Only the component showing that thing knows it; a store asked "what is current" would
 have to rebuild it from the route, the task dock and the call list.
 
 `cc-workspaces` subscribes components to an action through a module of its own,
@@ -45,8 +53,10 @@ Info, Post-processing) under `keep-alive`.
   mounted and stands in when nothing more specific is open. Mount order alone
   would have put the dock above a window loaded with the page.
 - The key is prevented only when a subscriber takes it; with none on screen it
-  stays the browser's. The subscriber that takes it keeps it even when it has
-  nothing to do, so a press never falls through to the next one.
+  stays the browser's. The subscriber it goes to keeps it even when it has
+  nothing to do, so a press never falls through to the next one. It may
+  instead decline the press, by returning `false`: the key then stays the
+  browser's, and still goes to no other subscriber.
 
 ## Considered
 
@@ -64,8 +74,10 @@ Info, Post-processing) under `keep-alive`.
   level, not in one place; `useHotkey(` lists them.
 - A subscriber that should not act at the moment (a chat already ended) stays
   subscribed and does nothing, rather than unsubscribing to let the press
-  through to a fallback.
+  through to a fallback. Alt+D outside the draft's field is declined instead:
+  nothing else on screen takes it, and the browser's own Alt+D goes ahead.
 - The window's top bar takes its hotkeys (Call window, chat window, an
   Offer's window; a closed chat's window takes Alt+E and Alt+T and does
-  nothing); the task dock's live call and the oldest Offer card are the
-  fallbacks; Alt+N is the layout's.
+  nothing); the task dock's call and the oldest Offer card are the
+  fallbacks; Alt+N is the layout's, Alt+D the chat thread's and Alt+1…Alt+9
+  the processing form's and, for its one button, Reporting's.

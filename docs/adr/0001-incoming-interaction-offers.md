@@ -2,6 +2,15 @@
 
 Date: 2026-09-18
 
+## Коротко
+
+- Картка офера (Offer card) одна для дзвінків і чатів. Модуль `ui/notifications` не знає про SDK: домени передають йому нейтральний контракт `OfferCardContent`.
+- Офери не додаємо й не видаляємо вручну. Їх виводимо зі стрічки SDK і звіряємо за id окремо для кожного каналу. Тому картка зникає за будь-якого виходу з офера: прийняття, відхилення, кінець дзвінка з боку клієнта, відповідь на іншому пристрої. Accept і Decline самі картку не прибирають. Її прибирає стрічка, коли офер справді вирішився.
+- Поле, якому не довіряємо, лишається порожнім, і UI його ховає. Приблизне значення гірше за відсутнє.
+- Час на прийняття рахуємо від `offeringAt` для обох каналів. На картці він підписаний «Час очікування» (Wait time), спільним для застосунку текстом, хоча це зворотний відлік. Черга і змінні — окремі поля: для чату це змінні задачі, для дзвінка — змінні дзвінка.
+- Accept на чаті лишає агента на місці, а клік по картці відкриває чат. Accept на дзвінку відкриває вікно дзвінка й запам'ятовує, куди повернутись (Return target). Клік по картці дзвінка відкриває його вікно ще до відповіді, і картку тим часом сховано.
+- Відкрите: KI-3, KI-5…KI-10, KI-34, KI-66, KI-70, TD-1…TD-4, TD-28.
+
 ## Status
 
 Accepted. Implemented by [WS-32](https://webitel.atlassian.net/browse/WS-32)
@@ -44,11 +53,12 @@ and — once a second offer can exist — an action resolving against the wrong
 interaction.
 
 The product defines the line under the contact the same way for both channels:
-AC_14.01.04 (calls) and AC_06.01.05 (chats) read word for word alike. The card
-shows "Time to accept", a countdown from the team's accept timeout (Call accept
+AC_14.01.04 (calls) and AC_06.01.05 (chats) read word for word alike. They ask
+for "Time to accept", a countdown from the team's accept timeout (Call accept
 timeout for a call, Chat accept timeout for a chat) down to zero, and an
 animated line that fills as that timeout runs out: green to 33% of it passed,
-yellow to 66%, red above. Neither AC shows the client's waiting time.
+yellow to 66%, red above. Neither AC shows the client's waiting time. DES-727
+and item 7 of AC_14.01.01 label the same block "Waiting time".
 
 ## Decision
 
@@ -100,12 +110,19 @@ approximation is worse: a counter started from the wrong epoch reads as fact.
 **One time to accept for both channels.** `OfferCardContent` carries
 `offeredAt` (epoch ms the offer reached the agent) and `acceptTimeoutSec`
 (seconds). `useTimeToAccept` with `offer-time-to-accept` shows the seconds
-left, never below zero, under `ui.notifications.offer.timeToAccept`, and a
+left, never below zero, under `ui.reusable.waitTime`, and a
 single line whose width follows the share of the timeout passed, with a
 one-second linear transition to match the one-second clock. The share is
 floored to whole percent, so the spec's bands hold exactly: 33 is green, 34 is
 yellow, 66 yellow, 67 red. The colour step is `TimeToAcceptLevel` in
 `enums/TimeToAcceptLevel.enum.ts`. The card has no elapsed-wait block.
+
+**The block is labelled "Wait time".** DES-727 and AC_14.01.01 name it "Waiting
+time"; the app has one wording and one key for that, `ui.reusable.waitTime`
+([ADR-0030](0030-one-locale-key-per-meaning.md)), and the card uses it for both
+channels ([WS-224](https://webitel.atlassian.net/browse/WS-224)). Only the label
+follows them: the value stays the countdown of AC_14.01.04, and the code and
+this ADR keep calling it the time to accept.
 
 **Both channels count from `offeringAt`.** The same SDK `Task` stands behind
 both offers; a call reaches it through `call.task`. Two epochs are on the
@@ -174,15 +191,18 @@ more; the toggle stops its click, so expanding the list does not open the chat
 and no divider (AC_06.01.06).
 
 **The gateway is read from the raw distribute event.** The call-center payload
-carries it as `distribute.communication.thread.channel.name`. The SDK keeps that
-event on the `Task` but does not type the channel, so `resolveSource` reads it
-through a cast. With no name the Channel line stays absent.
+carries it as `distribute.communication.thread.channel`, with its name and its
+type in short form (`telegram_bot`). The SDK keeps that event on the `Task` but
+does not type the channel, so `resolveSource` reads it through a cast. The
+Channel line shows the name, after the channel's logo picked by its type
+(`ChatChannelIcon`, as ADR-0036 draws it); a type with no logo, or none, gets the
+generic chat icon. With no name the Channel line stays absent.
 
 **A chat's name is the thread's subject first.** `thread.subject` is the
 client's name as the chat backend knows it. `distribute.member_name`
 (`displayName`) often repeats the username and is only the fallback. The
-username (`displayNumber`) is dropped when it equals the name, as the SDK does
-for a call's number.
+username (`displayNumber`) is dropped when it equals the name. For a call the
+SDK drops the name instead, when it equals the number.
 
 **What a click does differs by channel.**
 
@@ -215,21 +235,23 @@ channels do apart:
 
 Calls use `call.allowAnswer` plus the guards in `isIncomingCallOffer`.
 
-Chats cannot use a state, and this is worth stating plainly because the obvious
-reading is wrong. Keying on `state === JobState.Offering` matches nothing: a
-chat task never reaches that state, so no card would appear and offered chats
-would not be filtered out of the previews list. Both halves would fail
-silently.
+A chat offer is read from the task's timestamps, not from its `state`. The
+predicate moved to the timestamps in WS-19 (commit 0a03f279), reasoned from the
+SDK code then installed (webitel-sdk 26.4.31): the `Task` constructor assigns
+`"offering"` and overwrites it with the `distribute` frame's status, and
+`setOffering()` was read as leaving `state` alone. The commit argues from that
+code and says the bug was found while writing the chat-offer e2e. The installed
+webitel-sdk (26.4.46) does move `state` for most task frames:
+`Agent.onChannelEvent` ends with `task.setState(e.status)`, so a task reads
+`"offering"` after the `offering` frame and `"bridged"` after `bridged`; `form`
+returns before that line, and `missed` and `processing` set their own state.
+Detection stays on the timestamps (see Known gaps). `setOffering()` records
+`offeringAt` and, when the frame carries `auto_answer` for a `task` or `im`
+channel, starts the SDK's own auto-accept timer. `setBridged` records
+`bridgedAt`.
 
-The SDK assigns `"offering"` in the `Task` constructor and immediately
-overwrites it with the event's own `status`. A task is only created on a
-`distribute` frame, so `state` reads `"distribute"`; the later `offering` frame
-calls `setOffering()`, which records `offeringAt` and nothing else, and
-`setBridged` records `bridgedAt` and leaves `state` alone. A live chat task
-therefore reads `"distribute"` from creation until it leaves the feed.
-
-Detection uses the timestamps the SDK does maintain — `offeringAt > 0`,
-`bridgedAt === 0`, `closedAt === 0`. Missed and closed tasks leave the feed
+Detection uses the timestamps — `offeringAt > 0`, `bridgedAt === 0`,
+`closedAt === 0`. Missed and closed tasks leave the feed
 entirely, because the agent drops them from its task map.
 
 The SDK's permission getters are not an alternative: `allowAccept`,
@@ -289,9 +311,20 @@ the same merge.
 ## Known gaps
 
 Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-3
-(the `+N` count), KI-4 (a chat's Channel line), KI-5 (the accept timeout by
+(the `+N` count), KI-5 (the accept timeout by
 channel), KI-6 (Accept on a call navigates), KI-7 (every variable reaches the
 card), KI-8 (a chat card's name), KI-9 (the untyped thread `channel`) and KI-10
 (the notifications corner). Ours to fix, in [TECH_DEBT.md](../../TECH_DEBT.md):
 TD-1 (watchers outside `storeScope`), TD-2 (deep watchers), TD-3 (clock skew)
-and TD-4 (a call's `cc_*` variables).
+and TD-4 (a call's `cc_*` variables). Also open:
+
+- KI-70: the label "Wait time" differs from the "Time to accept" of
+  AC_14.01.04 and AC_06.01.05.
+- KI-66: this ADR and the code cite AC_06.01.04 for Accept on a chat leaving
+  the agent where they are, while KI-6 cites AC_06.01.02 for the same rule.
+- TD-28: a chat offer could now be detected from `state === "offering"` on the
+  installed SDK; whether to switch is open, and 26.4.31 is not at hand to check
+  the WS-19 reading. The e2e `offering` frame (`chat-top-bar.spec.ts`) carries
+  no `offering` field, so `setOffering()` throws on `e.offering.auto_answer`
+  before `state` is set, and in the e2e an offered task still reads
+  `"distribute"`. A switch needs that frame fixed first.

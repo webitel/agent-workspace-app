@@ -2,6 +2,12 @@
 
 Date: 2026-11-18
 
+## Коротко
+
+- Цей ADR замінено на ADR-0031. Тут лише історія: нова типографіка Work Sans перевизначала класи `typo-*` стайлгайду локально, за назвою.
+- Для кирилиці запасним шрифтом був Montserrat: у Work Sans кирилиці немає.
+- Відкрите (веде ADR-0031): KI-61, KI-63.
+
 ## Status
 
 Superseded by [ADR-0031](0031-app-typography-classes-are-ws-typo.md): the app's
@@ -50,3 +56,11 @@ from PrimeVue keep the old values until the styleguide is updated.
 
 Two sources of typography exist until the styleguide is updated; a change there
 will be hidden by this file.
+
+## Known gaps
+
+This ADR is superseded, so these items are tracked under the Known gaps of
+[ADR-0031](0031-app-typography-classes-are-ws-typo.md). In
+[KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-61 (the override is local until the
+styleguide ships Work Sans and the new tokens) and KI-63 (Work Sans has no
+Cyrillic).

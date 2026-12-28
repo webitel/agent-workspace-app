@@ -2,6 +2,13 @@
 
 Date: 2026-09-21
 
+## Коротко
+
+- Статус агента (Agent status) змінює компонент ui-sdk `wt-cc-agent-status-select`. Він пише статус через REST.
+- Показуємо статус із websocket-сесії. Без підписки `cc_agent_subscribe_status` статус застигає.
+- UI не змінює статус наперед. Новий статус з'являється, коли сервер надішле кадр `agent_status`.
+- Відкрите: KI-11.
+
 ## Status
 
 Accepted. Implemented alongside
@@ -72,3 +79,8 @@ appears frozen, check for `cc_agent_subscribe_status` on the wire first.
 
 `Agent.stateDuration` exists but is a plain getter, so it never re-renders; the
 elapsed time comes from a ticking clock in the wrapper instead.
+
+## Known gaps
+
+Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-11
+(the app counts the status duration itself).

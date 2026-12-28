@@ -6,6 +6,8 @@ import {
 	OfferKind,
 } from '../../../ui/notifications/modules/offers/types/Offer.types';
 import { toOfferVariables } from '../../variables/scripts/toOfferVariables';
+import { toChatChannelIcon } from './toChatChannelIcon';
+import { toChatChannelType } from './toChatChannelType';
 
 // KNOWN-ISSUE(KI-9): webitel-sdk does not type `channel`
 /**
@@ -36,26 +38,29 @@ function resolveName(task: Task): string | undefined {
 
 /**
  * The client's username, from `communication.destination`. Dropped when it
- * only repeats the name, as the SDK does for a call's number.
+ * only repeats the name; for a call the SDK drops the name instead.
  */
 function resolveIdentifier(task: Task): string | undefined {
 	const identifier = task.displayNumber || undefined;
 	return identifier === resolveName(task) ? undefined : identifier;
 }
 
+/**
+ * The gateway the chat came through: its name, and its logo picked by the
+ * channel's type, which the call-center sends in short form (`telegram_bot`).
+ */
 function resolveSource(task: Task): OfferCardContent['source'] {
 	const thread = task.communication.thread as
 		| ThreadPreviewWithChannel
 		| undefined;
-	// KNOWN-ISSUE(KI-4, WS-35): `thread.channel.name` unseen on a live instance
 	const channel = thread?.channel;
+	if (!channel?.name) return undefined;
 
-	return channel?.name
-		? {
-				label: i18n.global.t('ui.notifications.offer.channel'),
-				value: channel.name,
-			}
-		: undefined;
+	return {
+		label: i18n.global.t('ui.notifications.offer.channel'),
+		value: channel.name,
+		icon: toChatChannelIcon(toChatChannelType(channel.type)),
+	};
 }
 
 export function toChatOfferContent(task: Task): OfferCardContent {

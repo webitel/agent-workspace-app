@@ -2,6 +2,13 @@
 
 Date: 2026-09-30
 
+## Коротко
+
+- End chat викликає `Task.close()`, тобто закриває задачу в call-center. Вихід із треду не використовуємо: для нього потрібен власний учасник агента, відомий лише після завантаження треду, а задача вже має дію закриття.
+- Запит іде з першого кліку, без підтвердження. Кнопка лишається в стані завантаження, доки сокет не принесе новий стан.
+- На живому інстансі не перевірено, чи бекенд приймає `cc_agent_task_close` для чату. Якщо ні, запасний шлях — вийти з треду.
+- `closeChat` (закрити вікно) — інша дія. Вона не замінює End chat.
+
 ## Status
 
 Accepted, with one part unverified against a live instance (see Consequences).
@@ -52,8 +59,9 @@ hotkey is held the same way. In post-processing the button is not shown.
 **Leaving the thread through the agent's own member.** Closest to what
 `cc-workspaces` did. It ends the chat in the chat backend and lets the call
 center follow, but it needs the agent's own member (`findSelfMemberId`: the
-member whose contact is the logged-in IM account), which is unknown until the
-thread and the account have loaded, so End would wait on both. It also crosses
+member whose contact is the logged-in IM account, or, while the account is
+unknown, the Webitel user id), which is unknown until the thread has loaded, so
+End would wait on the thread. It also crosses
 into the chat SDK for an action the task already exposes, and leaves the
 call-center attempt to follow the chat backend instead of ending it.
 

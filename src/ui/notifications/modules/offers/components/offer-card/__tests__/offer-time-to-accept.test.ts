@@ -25,7 +25,7 @@ describe('offer-time-to-accept', () => {
 			},
 		});
 
-		expect(wrapper.text()).toContain('ui.notifications.offer.timeToAccept');
+		expect(wrapper.text()).toContain('ui.reusable.waitTime');
 		expect(wrapper.text()).toContain('00:22');
 	});
 

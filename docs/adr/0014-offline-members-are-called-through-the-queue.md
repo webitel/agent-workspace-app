@@ -2,6 +2,13 @@
 
 Date: 2026-11-12
 
+## Коротко
+
+- Офлайн-учасника (Offline member) викликаємо через чергу: `directMember(memberId, communicationId)`. Номер вручну не набираємо, тож дзвінок лишається дзвінком черги.
+- Одночасно — лише один запит на учасника (насправді лоадер один на всю таблицю, TD-22). Після успіху список перечитуємо з першої сторінки. Відмову лише пишемо в `console.error`.
+- Ім'я в рядку відкриває власну панель вкладки. Вона шукає контакти за першим номером учасника і лише показує їх, без SELECT: дзвінка ще немає.
+- Відкрите: TD-10, TD-14, TD-22, TD-23.
+
 ## Status
 
 Accepted. Implemented in [WS-34](https://webitel.atlassian.net/browse/WS-34)
@@ -19,7 +26,9 @@ The other tables that dial by number — Contacts, Users, History and Missed
 — place a manual call with `useOutboundCall` (`outboundCallAttempts.start(number)`),
 which gives the agent the outbound call card. Their name cell opens the right
 panel on the row's contact (`selectContact`, `selectContactOrUnknown(contact?.id)`),
-because their rows come with one.
+because their rows come with one. Missed does so only for a call with a linked
+contact; otherwise its name cell selects the call's number, as the Offline tab
+does below, and no number for a call with `hideNumber`.
 
 `cc-workspaces` called an offline member with
 `agent.directMember(memberId, communicationId)` (`cc_member_direct`): the queue
@@ -36,8 +45,10 @@ cell emits the whole communication, not its number, and the table asks the queue
 with `directMember(memberId, communicationId)`. The call stays the queue's, and
 the member leaves the offline queue. The cell looks like the contacts' one: the
 first communication with a destination on the shared `phone-call-button`, the
-others behind a "+N" menu that lists numbers only (a member has no primary
-communication). Only the button's look is shared: its click goes to the cell,
+others counted by a "+N" chip whose menu lists every number, the first
+included, and nothing else (a member has no primary communication). A
+communication without a destination is left out of the cell. Only the button's
+look is shared: its click goes to the cell,
 not to `useOutboundCall`, which dials by number.
 
 **As in `cc-workspaces` around the request.** One request at a time per member,
@@ -81,3 +92,18 @@ calls `setContact`.
 - The panel's search (`useContactIdentificationByNumber`, shared with the Missed
   and Self-assigned panels) repeats the hidden-contact check and the stale-answer
   guard of `useCallContact`; one search by number would serve both.
+
+## Known gaps
+
+Ours to fix, in [TECH_DEBT.md](../../TECH_DEBT.md):
+
+- TD-22: one loader serves the whole table, not one per member. Calling a
+  second member while the first request runs moves the loader, lets the first
+  member be called again, and the first request's end clears the second's
+  loader.
+- TD-23: the phone cell shows the first communication with a destination, but
+  the name cell (`openMember`) selects the raw `communications[0]`. A row whose
+  first communication is empty shows a number, selects none, and the panel
+  shows the Unknown contact without searching.
+- TD-10 (a refused call leaves the other calls on hold) and TD-14 (the search
+  by number is written twice).

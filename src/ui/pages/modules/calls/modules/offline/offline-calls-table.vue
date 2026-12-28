@@ -75,12 +75,14 @@ const onLoading = async () => {
 	await appendToDataList();
 };
 
+// TECH-DEBT(TD-23): selects the first communication, empty or not
 const openMember = ({ communications }: OfflineMember) => {
 	selectPhoneNumber(communications[0]?.destination);
 };
 
 const { holdOtherLiveCalls } = useCallsStore();
 
+// TECH-DEBT(TD-22): one loader for every member
 const callingMemberId = ref<number | null>(null);
 
 /**

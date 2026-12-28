@@ -1,7 +1,7 @@
 import { createTestingPinia } from '@pinia/testing';
-import { flushPromises, mount } from '@vue/test-utils';
-import { describe, expect, it, vi } from 'vitest';
-import { reactive } from 'vue';
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { defineComponent, h, KeepAlive, nextTick, reactive, ref } from 'vue';
 
 import type { ProcessingFormData } from '../../types/ProcessingForm.types';
 import ProcessingFormTable from '../fields/form-table/processing-form-table.vue';
@@ -32,6 +32,9 @@ vi.mock('@webitel/api-services/api', () => ({
 			}),
 	},
 }));
+
+// a form left mounted would stay subscribed to the hotkeys of the next test
+enableAutoUnmount(afterEach);
 
 const globalStubs = {
 	'wt-single-select': true,
@@ -378,5 +381,162 @@ describe('the-processing-form', () => {
 		expect(cancel.attributes('disabled')).toBeDefined();
 		expect(ok.attributes('data-loading')).toBe('true');
 		expect(cancel.attributes('data-loading')).toBe('false');
+	});
+
+	describe('Alt+1…Alt+9 (WS-164)', () => {
+		const mountAttached = () => {
+			const task = makeTask({
+				title: '',
+				metadata: {
+					isInited: true,
+				},
+				actions: [
+					{
+						id: 'ok',
+						view: {
+							text: 'OK',
+						},
+					},
+					{
+						id: 'cancel',
+						view: {
+							text: 'Cancel',
+						},
+					},
+				],
+				body: [],
+			});
+			const wrapper = mount(TheProcessingForm, {
+				props: {
+					task: task as never,
+				},
+				attachTo: document.body,
+				global: {
+					plugins: [
+						createTestingPinia({
+							stubActions: false,
+							createSpy: vi.fn,
+						}),
+					],
+					stubs: globalStubs,
+				},
+			});
+			return {
+				wrapper,
+				task,
+			};
+		};
+
+		const pressAlt = (code: string) => {
+			const event = new KeyboardEvent('keydown', {
+				code,
+				altKey: true,
+				cancelable: true,
+			});
+			document.body.dispatchEvent(event);
+			return event;
+		};
+
+		it('puts focus on the action button in that place, without pressing it', () => {
+			const { wrapper, task } = mountAttached();
+			const [, cancel] = wrapper.findAll('.wt-button-stub');
+
+			pressAlt('Digit2');
+
+			expect(document.activeElement).toBe(cancel.element);
+			expect(task.formAction).not.toHaveBeenCalled();
+		});
+
+		it('follows the buttons when the next form has fewer of them', async () => {
+			const { wrapper, task } = mountAttached();
+
+			task.form = {
+				...task.form,
+				actions: task.form.actions.filter(({ id }) => id === 'cancel'),
+			};
+			await nextTick();
+			pressAlt('Digit1');
+
+			const [cancel] = wrapper.findAll('.wt-button-stub');
+			expect(cancel.text()).toBe('Cancel');
+			expect(document.activeElement).toBe(cancel.element);
+		});
+
+		it('asks for the focus ring, which a key pressed with Alt does not bring by itself', () => {
+			const { wrapper } = mountAttached();
+			const [ok] = wrapper.findAll('.wt-button-stub');
+			const focus = vi.spyOn(ok.element as HTMLElement, 'focus');
+
+			pressAlt('Digit1');
+
+			expect(focus).toHaveBeenCalledWith({
+				focusVisible: true,
+			});
+		});
+
+		it('does nothing for a number past the last button, but keeps the press', () => {
+			mountAttached();
+			const before = document.activeElement;
+
+			const event = pressAlt('Digit9');
+
+			expect(document.activeElement).toBe(before);
+			expect(event.defaultPrevented).toBe(true);
+		});
+
+		it('takes nothing while its tab is hidden under keep-alive, and again once shown', async () => {
+			const task = makeTask({
+				title: '',
+				metadata: {
+					isInited: true,
+				},
+				actions: [
+					{
+						id: 'ok',
+						view: {
+							text: 'OK',
+						},
+					},
+				],
+				body: [],
+			});
+			const isFormTabShown = ref(true);
+			const OtherTab = defineComponent({
+				render: () => h('div'),
+			});
+			mount(
+				defineComponent({
+					setup: () => () =>
+						h(KeepAlive, () =>
+							isFormTabShown.value
+								? h(TheProcessingForm, {
+										task: task as never,
+									})
+								: h(OtherTab),
+						),
+				}),
+				{
+					attachTo: document.body,
+					global: {
+						plugins: [
+							createTestingPinia({
+								stubActions: false,
+								createSpy: vi.fn,
+							}),
+						],
+						stubs: globalStubs,
+					},
+				},
+			);
+
+			isFormTabShown.value = false;
+			await nextTick();
+			expect(pressAlt('Digit1').defaultPrevented).toBe(false);
+
+			isFormTabShown.value = true;
+			await nextTick();
+			expect(pressAlt('Digit1').defaultPrevented).toBe(true);
+			expect(document.activeElement?.textContent).toBe('OK');
+		});
 	});
 });

@@ -304,6 +304,20 @@ test.describe('closed chats', () => {
 			expect(historyRequests).toHaveLength(1);
 		});
 
+		test('opens again from its URL after a reload', async ({ page }) => {
+			await mockLeftThreads(page);
+			await openClosedChat(page);
+
+			await page.reload();
+			await waitForAgentSession(page);
+
+			await expect(page).toHaveURL(new RegExp(`/chats/${THREAD_ID}$`));
+			await expect(page.locator('.closed-chat-top-bar')).toBeVisible();
+			await expect(page.locator('.chat-history')).toContainText(
+				'I cannot log in to my account',
+			);
+		});
+
 		test('keeps Post-processing in the strip but not selectable', async ({
 			page,
 		}) => {
