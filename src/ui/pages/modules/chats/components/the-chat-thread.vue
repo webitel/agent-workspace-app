@@ -270,6 +270,7 @@ watch(() => props.mode, reportAtBottom);
 // lives on, and what arrives meanwhile is new when the operator comes back
 function leaveChat(chatId: string) {
 	isViewAtBottom = false;
+	// a chat gone from the list has no session; `useChatSessionStore` would start one
 	if (!hasChatSession(chatId)) return;
 	const session = useChatSessionStore(chatId);
 	session.dismissUnread();

@@ -17,7 +17,7 @@ date separators `16181:29533`, scroll button `13340:86338` + badge `16286:101598
 
 **D1 — anchor = the agent's own read position.** First unread = first _incoming_ message (not own, not system)
 with `seq > readStates[self].readUpToSeq`. The rule and its state live in the chat-web-sdk timeline
-(`unreadFrom` message id), not in ui-chats or the app. The anchor is frozen once armed (`markRead` does not move
+(`unreadFromId` message id), not in ui-chats or the app. The anchor is frozen once armed (`markRead` does not move
 it) and armed only (a) at `load()` when the own position is known, (b) when the view reports it left the bottom —
 so messages read at the bottom never raise a divider. Base position = `max(readUpToSeq, last position marked
 read locally)`; unknown → no anchor, never a guess. Previews `unreadCount` is **not** used (server counter
@@ -49,10 +49,10 @@ ui-chats `message-status.vue`; the TECH_DEBT entry and `TODO(WS-145)` go.
 ## Stack
 
 1. **ui-sdk** — `clock` icon (D6).
-2. **chat-web-sdk** — timeline `unreadFrom`, `unreadCount`, arm on load / `armUnread()`, `dismissUnread()`,
+2. **chat-web-sdk** — timeline `unreadFromId`, `unreadCount`, arm on load / `setAtBottom()`, `dismissUnread()`,
    capped back-paging (D1, D4, D5); tests, `docs/timeline.md`, CHANGELOG.
 3. **ui-chats v2** — Yesterday + chip restyle; `unread` history item before an `unreadFromId` prop; badge from an
-   `unreadCount` prop; emits for left-bottom / divider seen / composer input; D3 open position; clock swap;
+   `unreadCount` prop; emits for left-bottom / composer input; D3 open position; clock swap;
    locale keys in every v2 locale; Ukrainian docs.
 4. **agent-workspace-app** — lib bumps; wire timeline ↔ `ChatThread`; closed chat keeps dividers + statuses, no
    badge/divider; ADR; KNOWN_ISSUES entry for the on-open divider (KI-2); mocked e2e.
