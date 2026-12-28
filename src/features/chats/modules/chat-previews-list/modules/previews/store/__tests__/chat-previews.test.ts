@@ -310,12 +310,16 @@ describe('chat-previews store', () => {
 		it('is unknown before the chat is loaded', () => {
 			const store = useChatPreviewsStore();
 
-			expect(store.isLoaded('t1')).toBe(false);
+			expect(store.isLoading('t1')).toBe(true);
 			expect(store.client('t1')).toBeUndefined();
 		});
 
+		it('is not awaited for a chat without a thread', () => {
+			expect(useChatPreviewsStore().isLoading('')).toBe(false);
+		});
+
 		// a read thread with no client is told apart from one not read yet
-		it('marks the chat loaded even when it has no client', async () => {
+		it('stops loading even when the chat has no client', async () => {
 			serveThreads({
 				...thread('t1', restMessage('m1', 1)),
 				members: [],
@@ -325,10 +329,24 @@ describe('chat-previews store', () => {
 			list([
 				't1',
 			]);
+			expect(store.isLoading('t1')).toBe(true);
 			await flushPromises();
 
-			expect(store.isLoaded('t1')).toBe(true);
+			expect(store.isLoading('t1')).toBe(false);
 			expect(store.client('t1')).toBeUndefined();
+		});
+
+		it('stops loading a chat the server left out', async () => {
+			serveThreads();
+			const store = useChatPreviewsStore();
+
+			list([
+				't1',
+			]);
+			expect(store.isLoading('t1')).toBe(true);
+			await flushPromises();
+
+			expect(store.isLoading('t1')).toBe(false);
 		});
 
 		it('is the thread’s client from the read of the listed chats', async () => {
@@ -349,7 +367,7 @@ describe('chat-previews store', () => {
 			});
 		});
 
-		it('stays loaded while the previews are built again', async () => {
+		it('does not load again while the previews are built again', async () => {
 			useUserinfoStore().userId = '42';
 			serveThreads(threadWithClient('t1'));
 			const store = useChatPreviewsStore();
@@ -364,11 +382,11 @@ describe('chat-previews store', () => {
 			await flushPromises();
 
 			expect(store.unreadCount('t1')).toBeUndefined();
-			expect(store.isLoaded('t1')).toBe(true);
+			expect(store.isLoading('t1')).toBe(false);
 			expect(store.client('t1')?.username).toBe('irakuhar');
 		});
 
-		it('stays unknown when the read fails', async () => {
+		it('keeps loading after a failed read, while a retry is ahead', async () => {
 			fetchThreadsMock.mockRejectedValueOnce(new Error('offline'));
 			const store = useChatPreviewsStore();
 
@@ -377,7 +395,8 @@ describe('chat-previews store', () => {
 			]);
 			await flushPromises();
 
-			expect(store.isLoaded('t1')).toBe(false);
+			expect(fetchThreadsMock).toHaveBeenCalledOnce();
+			expect(store.isLoading('t1')).toBe(true);
 			expect(store.client('t1')).toBeUndefined();
 		});
 	});
@@ -603,6 +622,21 @@ describe('chat-previews store', () => {
 			await vi.advanceTimersByTimeAsync(5000);
 
 			expect(fetchThreadsMock).toHaveBeenCalledTimes(2);
+		});
+
+		// otherwise the row would show a loader for good
+		it('stops the loading once the retry fails too', async () => {
+			fetchThreadsMock.mockRejectedValue(new Error('offline'));
+			const store = useChatPreviewsStore();
+			list([
+				't1',
+			]);
+			await flushPromises();
+			expect(store.isLoading('t1')).toBe(true);
+
+			await vi.advanceTimersByTimeAsync(5000);
+
+			expect(store.isLoading('t1')).toBe(false);
 		});
 
 		it('is read again after a reconnect', async () => {

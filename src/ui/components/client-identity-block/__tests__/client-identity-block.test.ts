@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils';
-import { WtAvatar } from '@webitel/ui-sdk/components';
+import { WtAvatar, WtLoader } from '@webitel/ui-sdk/components';
 import { describe, expect, it } from 'vitest';
 
 import ClientIdentityBlock from '../client-identity-block.vue';
@@ -22,15 +22,18 @@ describe('client-identity-block', () => {
 		expect(wrapper.text()).toContain('ui.reusable.unknownContact');
 	});
 
-	// nobody knows yet who it is: "unknown contact" would say there is nobody
-	it('shows no name while the name is loading', () => {
+	it('covers the client with a loader only while they are loading', async () => {
 		const wrapper = mountBlock({
 			name: undefined,
-			isNameLoading: true,
+			isLoading: true,
+		});
+		expect(wrapper.findComponent(WtLoader).exists()).toBe(true);
+
+		await wrapper.setProps({
+			isLoading: false,
 		});
 
-		expect(wrapper.find('.client-identity-block__name').text()).toBe('');
-		expect(wrapper.text()).not.toContain('ui.reusable.unknownContact');
+		expect(wrapper.findComponent(WtLoader).exists()).toBe(false);
 	});
 
 	it.each([

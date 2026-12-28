@@ -1,7 +1,10 @@
 <template>
     <div
         class="client-identity-block"
-        :class="`client-identity-block--${size}`"
+        :class="[
+            `client-identity-block--${size}`,
+            { 'client-identity-block--loading': isLoading },
+        ]"
     >
         <div class="client-identity-block__avatar">
             <wt-avatar
@@ -14,7 +17,7 @@
         <div class="client-identity-block__info">
             <div class="client-identity-block__name-row">
                 <p class="client-identity-block__name ws-typo-body-1-bold">
-                    {{ isNameLoading ? '' : name || t('ui.reusable.unknownContact') }}
+                    {{ name || t('ui.reusable.unknownContact') }}
                 </p>
                 <!-- identification can match several contacts; this is the remainder -->
                 <wt-chip
@@ -54,6 +57,11 @@
                 {{ channel.value }}
             </p>
         </div>
+        <wt-loader
+            v-if="isLoading"
+            class="client-identity-block__loader"
+            :size="ComponentSize.SM"
+        />
     </div>
 </template>
 
@@ -61,7 +69,7 @@
     setup
     lang="ts"
 >
-import { WtAvatar, WtChip, WtIcon } from '@webitel/ui-sdk/components';
+import { WtAvatar, WtChip, WtIcon, WtLoader } from '@webitel/ui-sdk/components';
 import { ChipColor, ComponentSize } from '@webitel/ui-sdk/enums';
 import { useI18n } from 'vue-i18n';
 
@@ -75,10 +83,10 @@ import type { ClientIdentityChannel } from './types/ClientIdentityBlock.types';
  */
 defineProps<{
 	size: 'sm' | 'lg';
-	/** Absent renders "Unknown contact", unless the name is still loading. */
+	/** Absent renders "Unknown contact". */
 	name?: string;
-	/** The client is not known yet: no name, rather than "Unknown contact". */
-	isNameLoading?: boolean;
+	/** The client is not known yet: a loader covers the block. */
+	isLoading?: boolean;
 	additionalContacts?: number;
 	identifier?: string;
 	channel?: ClientIdentityChannel;
@@ -89,6 +97,7 @@ const { t } = useI18n();
 
 <style scoped>
 .client-identity-block {
+    position: relative;
     display: flex;
     gap: var(--spacing-xs);
     min-width: 0;
@@ -102,6 +111,19 @@ const { t } = useI18n();
 
 .client-identity-block--sm {
     align-items: center;
+}
+
+/* hidden, not removed: the content keeps the height, so nothing moves when the
+   loader goes */
+.client-identity-block--loading {
+    visibility: hidden;
+}
+
+.client-identity-block__loader {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    visibility: visible;
 }
 
 .client-identity-block--sm .client-identity-block__info {

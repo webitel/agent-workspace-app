@@ -9,7 +9,7 @@
         <client-identity-block
             size="sm"
             :name="preview.name"
-            :is-name-loading="!previewsStore.isLoaded(threadId)"
+            :is-loading="previewsStore.isLoading(threadId)"
         >
             <template #aside>
                 <time

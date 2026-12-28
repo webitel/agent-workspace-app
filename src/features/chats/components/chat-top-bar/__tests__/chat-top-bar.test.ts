@@ -1,5 +1,6 @@
 import { createTestingPinia } from '@pinia/testing';
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
+import { WtLoader } from '@webitel/ui-sdk/components';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick, reactive } from 'vue';
 
@@ -14,9 +15,12 @@ vi.mock('../../../store/chats', () => ({
 
 // the thread each chat session has read over REST, by thread id
 const sessionThreads = new Map<string, unknown>();
+// the chats whose session could not read its thread
+const failedThreads = new Set<string>();
 vi.mock('../../../store/chat-session', () => ({
 	useChatSessionStore: (threadId: string) => ({
 		thread: sessionThreads.get(threadId) ?? null,
+		isLoadFailed: failedThreads.has(threadId),
 	}),
 }));
 
@@ -186,6 +190,7 @@ describe('chat-top-bar', () => {
 		endChatMock.mockReset();
 		emitMock.mockClear();
 		sessionThreads.clear();
+		failedThreads.clear();
 	});
 
 	afterEach(() => {
@@ -203,7 +208,7 @@ describe('chat-top-bar', () => {
 		expect(wrapper.text()).toContain('objects.queue.queue');
 	});
 
-	it('names nobody until the session has read the thread', () => {
+	it('shows a loader for the client until the session has read the thread', () => {
 		const wrapper = mountBar(
 			makeTask({
 				thread: {
@@ -212,11 +217,23 @@ describe('chat-top-bar', () => {
 			}),
 		);
 
-		expect(wrapper.find('.avatar').text()).toBe('');
+		expect(wrapper.findComponent(WtLoader).exists()).toBe(true);
 		expect(wrapper.text()).not.toContain('592951161');
-		// not known yet is not unknown
-		expect(wrapper.text()).not.toContain('ui.reusable.unknownContact');
-		expect(wrapper.text()).toContain('Support');
+	});
+
+	// otherwise the bar would show a loader for good
+	it('calls the client unknown when the session could not read the thread', () => {
+		failedThreads.add('thread-1');
+		const wrapper = mountBar(
+			makeTask({
+				thread: {
+					id: 'thread-1',
+				},
+			}),
+		);
+
+		expect(wrapper.findComponent(WtLoader).exists()).toBe(false);
+		expect(wrapper.text()).toContain('ui.reusable.unknownContact');
 	});
 
 	it('calls the client unknown once the read thread has no client', () => {

@@ -1,11 +1,14 @@
 <template>
 	<header class="task-top-bar">
-		<div class="task-top-bar__identity">
+		<div
+			class="task-top-bar__identity"
+			:class="{ 'task-top-bar__identity--loading': isLoading }"
+		>
 			<slot name="leading" />
 			<div class="task-top-bar__info">
 				<span class="task-top-bar__name-line">
 					<span class="task-top-bar__name ws-typo-body-2-bold">
-						{{ isNameLoading ? '' : name || t('ui.reusable.unknownContact') }}
+						{{ name || t('ui.reusable.unknownContact') }}
 					</span>
 					<slot name="name-append" />
 				</span>
@@ -24,6 +27,11 @@
 					</span>
 				</span>
 			</div>
+			<wt-loader
+				v-if="isLoading"
+				class="task-top-bar__loader"
+				:size="ComponentSize.SM"
+			/>
 		</div>
 
 		<div class="task-top-bar__trailing">
@@ -34,6 +42,8 @@
 </template>
 
 <script setup lang="ts">
+import { WtLoader } from '@webitel/ui-sdk/components';
+import { ComponentSize } from '@webitel/ui-sdk/enums';
 import { useI18n } from 'vue-i18n';
 
 /**
@@ -44,10 +54,13 @@ import { useI18n } from 'vue-i18n';
  * either SDK.
  */
 defineProps<{
-	/** Absent renders "Unknown contact", unless the name is still loading. */
+	/** Absent renders "Unknown contact". */
 	name?: string;
-	/** Whoever the task is with is not known yet: no name, rather than "Unknown contact". */
-	isNameLoading?: boolean;
+	/**
+	 * Whoever the task is with is not known yet: a loader covers the identity.
+	 * The status and the actions do not wait for it.
+	 */
+	isLoading?: boolean;
 	/** A username, a masked number, a queue — whatever the channel leads with. */
 	subtitle?: string;
 	/** Names the subtitle, rendered as `Queue: …`; without it the value stands alone. */
@@ -81,6 +94,20 @@ const { t } = useI18n();
 	align-items: center;
 	gap: var(--wt-ws-chat-page-sizes-top-bar-gap);
 	min-width: 0;
+	position: relative;
+}
+
+/* hidden, not removed: the content keeps the height, so nothing moves when the
+   loader goes */
+.task-top-bar__identity--loading {
+	visibility: hidden;
+}
+
+.task-top-bar__loader {
+	position: absolute;
+	inset: 0;
+	margin: auto;
+	visibility: visible;
 }
 
 .task-top-bar__info {

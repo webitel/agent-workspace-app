@@ -282,8 +282,8 @@ Backend Â· `toChatInfoPanelContent.ts`, `chat-top-bar.vue`, `chat-previews.ts` Â
 The thread preview pushed with the task has no `channel`, and its members carry
 no contact username or phone. The info panel and the top bar wait for the chat
 session to read the thread; a Chat preview waits for the read of the listed
-chats. Until then they show no Channel, From or Client name (a blank, not
-"Unknown contact"). **Resolved when:** the preview carries them, or product
+chats. Until then the panel shows no Channel or From, and a loader covers the
+client in the top bar and the preview. **Resolved when:** the preview carries them, or product
 accepts the gap.
 
 ### KI-35: the chat icon box borrows the inbound call's colour token

@@ -2,7 +2,7 @@
 	<task-top-bar
 		class="chat-top-bar"
 		:name="header.name"
-		:is-name-loading="isNameLoading"
+		:is-loading="isLoading"
 		:subtitle="header.queueName"
 		:subtitle-label="t('objects.queue.queue')"
 	>
@@ -129,18 +129,21 @@ const threadId = computed(() => props.task.thread?.id);
 const isTransferPopupOpen = ref(false);
 
 // The thread the task carries has no member contacts; the session's, read over
-// REST, has the client's. Until the session has read it, or when the read
-// failed, the bar has no name, not "Unknown contact": nobody knows yet.
+// REST, has the client's. A loader stands in until the session has read it; when
+// the read failed, the client is unknown.
 // KNOWN-ISSUE(KI-34): the preview has no channel or client contact
-const sessionThread = computed(() =>
-	threadId.value ? useChatSessionStore(threadId.value).thread : null,
+const session = computed(() =>
+	threadId.value ? useChatSessionStore(threadId.value) : null,
 );
-const isNameLoading = computed(
-	() => Boolean(threadId.value) && !sessionThread.value,
+const isLoading = computed(
+	() =>
+		session.value !== null &&
+		!session.value.thread &&
+		!session.value.isLoadFailed,
 );
 const header = computed(() =>
 	toChatHeader({
-		client: findClientContact(sessionThread.value?.members),
+		client: findClientContact(session.value?.thread?.members),
 		queueName: props.task.queue?.name,
 	}),
 );

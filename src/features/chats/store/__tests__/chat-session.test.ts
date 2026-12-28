@@ -272,6 +272,7 @@ describe('chat-session store', () => {
 
 			expect(store.initialized).toBe(false);
 			expect(store.thread).toBeNull();
+			expect(store.isLoadFailed).toBe(true);
 		});
 
 		it('stays uninitialized and leaves the socket when the history read fails', async () => {
@@ -289,6 +290,7 @@ describe('chat-session store', () => {
 			fetchThreadMock.mockRejectedValueOnce(new Error('boom'));
 			const store = useChatSessionStore('chat-1');
 			await store.load();
+			expect(store.isLoadFailed).toBe(true);
 			fetchMessageHistoryMock.mockResolvedValue(
 				historyPage(
 					[
@@ -300,6 +302,7 @@ describe('chat-session store', () => {
 
 			await store.load();
 
+			expect(store.isLoadFailed).toBe(false);
 			expect(store.initialized).toBe(true);
 			expect(shownIds(store)).toEqual([
 				'm1',

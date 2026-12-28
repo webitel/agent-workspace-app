@@ -390,8 +390,9 @@ for the summary carried on a task and is neither of these.
 read it; else the name their messenger profile shows; else their phone. Never
 the client's id in the messenger, which a Telegram account without a @username
 has in place of a username. An active or closed chat names the client the same
-way. Until the chat's thread is read the client is not known yet and the name is
-left blank; a read thread with no name for the client shows **Unknown contact**.
+way. Until the chat's thread is read the client is not known yet and a loader
+stands in for them; a read thread with no name for the client, or a thread that
+could not be read, shows **Unknown contact**.
 The right panel's From and the Active chats table's Name are other orders of the
 same facts, each by its own spec.
 

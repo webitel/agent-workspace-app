@@ -76,6 +76,18 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 		};
 	}
 
+	// The chats whose read is over, whether or not it brought the chat: one the
+	// server left out or failed to give is not awaited any longer. Kept, like the
+	// clients, when the previews are built again.
+	const loadFinishedIds = shallowRef<ReadonlySet<string>>(new Set());
+
+	function finishLoading(threadIds: string[]) {
+		loadFinishedIds.value = new Set([
+			...loadFinishedIds.value,
+			...threadIds,
+		]);
+	}
+
 	let previews: IThreadPreviews | null = null;
 	let stopFollowing: (() => void) | null = null;
 
@@ -118,8 +130,11 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 			});
 			previews?.seed(items);
 			keepClients(items);
+			finishLoading(threadIds);
 		} catch {
-			if (retryOnFailure && !retry.isPending.value) retry.start();
+			// the chat is still awaited while a retry is ahead
+			if (!retryOnFailure) finishLoading(threadIds);
+			else if (!retry.isPending.value) retry.start();
 		}
 	}
 
@@ -197,13 +212,9 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 
 	const isUnread = (threadId: string) => (unreadCount(threadId) ?? 0) > 0;
 
-	/**
-	 * Whether the chat has been loaded from the server, its client with it. The
-	 * client outlives a rebuild of the previews; a chat without one is known to
-	 * be loaded by its unread count.
-	 */
-	const isLoaded = (threadId: string) =>
-		client(threadId) !== undefined || unreadCount(threadId) !== undefined;
+	/** Whether the chat's client may still come; never for a chat without a thread. */
+	const isLoading = (threadId: string) =>
+		Boolean(threadId) && !loadFinishedIds.value.has(threadId);
 
 	/** Whether any listed chat's unread count has been read. */
 	const hasUnreadData = computed(() =>
@@ -226,7 +237,7 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 		client,
 		unreadCount,
 		isUnread,
-		isLoaded,
+		isLoading,
 		applyRead,
 	};
 });

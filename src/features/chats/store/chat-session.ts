@@ -35,6 +35,8 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 	const userinfoStore = useUserinfoStore();
 	const previewsStore = useChatPreviewsStore();
 	const initialized = ref(false);
+	// the last load failed; the next one clears it
+	const isLoadFailed = ref(false);
 
 	const messages = computed(() => snapshot.value?.messages ?? NO_MESSAGES);
 	const readStates = computed(() => snapshot.value?.readStates ?? {});
@@ -83,6 +85,7 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 		const socket = getChatsSocketClient();
 		if (initialized.value || loading || !socket) return;
 		loading = true;
+		isLoadFailed.value = false;
 		try {
 			// KNOWN-ISSUE(KI-2, WS-218): the thread comes without `read_states`, so a
 			// read chat is read again after a reload and the server answers 500
@@ -114,6 +117,7 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 			initialized.value = true;
 		} catch {
 			stopTimeline();
+			isLoadFailed.value = true;
 		} finally {
 			loading = false;
 		}
@@ -215,6 +219,7 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 		hasMore,
 		selfMemberId,
 		initialized,
+		isLoadFailed,
 		load,
 		loadMore,
 		refreshThread,
