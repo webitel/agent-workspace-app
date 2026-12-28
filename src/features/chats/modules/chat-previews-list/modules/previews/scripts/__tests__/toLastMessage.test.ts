@@ -89,6 +89,54 @@ describe('toLastMessage', () => {
 		expect(lastMessage.body).toBeUndefined();
 	});
 
+	describe('with a file', () => {
+		const report = {
+			id: 'f1',
+			name: 'report.pdf',
+			mime: 'application/pdf',
+		};
+
+		it('shows the name of a file sent without a caption', () => {
+			expect(
+				toLastMessage(
+					buildMessage({
+						body: '',
+						documents: [
+							report,
+						],
+					}),
+				).body,
+			).toBe('report.pdf');
+		});
+
+		it('shows the caption rather than the file name', () => {
+			expect(
+				toLastMessage(
+					buildMessage({
+						body: 'the report',
+						documents: [
+							report,
+						],
+					}),
+				).body,
+			).toBe('the report');
+		});
+
+		it('does not name the file of a deleted message', () => {
+			expect(
+				toLastMessage(
+					buildMessage({
+						body: '',
+						deleted: true,
+						documents: [
+							report,
+						],
+					}),
+				).body,
+			).toBeUndefined();
+		});
+	});
+
 	// chat-web-sdk gives 0 when the message carried no time
 	it('drops a missing timestamp', () => {
 		expect(

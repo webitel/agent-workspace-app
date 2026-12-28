@@ -405,7 +405,7 @@ chat account; while that account is unknown, a webitel contact whose subject is
 the agent's Webitel user id is.
 
 **Last message** — the newest message in a chat as the Chat preview shows it: its
-text, when it was sent, and whether the agent or the client sent it. Kept for
+text (or the name of a file sent without a caption), when it was sent, and whether the agent or the client sent it. Kept for
 every listed chat, whether or not its window is open; it is not read
 from an open chat's message history. The task carries a summary of its thread too, but only as
 it was when the chat was distributed, and nothing refreshes it. It identifies the
