@@ -2,6 +2,14 @@
 
 Date: 2026-12-17
 
+## Коротко
+
+- Колонка Name таблиці Active chats показує ім'я CRM-контакту треду. Пошук тредів повертає лише id контакту.
+- Без CRM-контакту — ім'я в месенджері, далі читабельний username, далі телефон. В AC_02.06.02 імені з месенджера немає: контакт, далі username, далі телефон (KI-69).
+- Імена завантажуємо одним запитом `ContactsAPI.getList` на сторінку. Сторінку показуємо, коли прийшли обидві відповіді, тож ім'я не змінюється на очах.
+- Контакт, що не повернувся (немає доступу або видалений), вважаємо відсутнім: рядок відкривається як Unknown contact.
+- Сортування й пошук ідуть за іменем у месенджері, а не за CRM-іменем. Відкрите: KI-65, KI-69.
+
 ## Status
 
 Accepted. Built in [WS-44](https://webitel.atlassian.net/browse/WS-44)
@@ -12,7 +20,8 @@ Accepted. Built in [WS-44](https://webitel.atlassian.net/browse/WS-44)
 
 The Name column of the Chats page's Active tab is the identified contact's
 name; without one, the client's username in the messenger, and without that,
-their phone (AC_02.06.02). The identified contact of a chat is the CRM contact
+their phone (AC_02.06.02; see Known gaps). The identified contact of a chat is
+the CRM contact
 an operator picked for its thread.
 
 The threads search (`ThreadManagement.Search`) returns that contact's id
@@ -61,3 +70,14 @@ are still listed.
 - Each page of the table waits for two requests in a row.
 - A CRM contact renamed while the table is open keeps its old name until the
   page is loaded again.
+
+## Known gaps
+
+Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md):
+
+- The Name falls back to the client's messenger name before their username,
+  where AC_02.06.02 says the contact, then the username, then the phone. The
+  code and this ADR keep the messenger name; it awaits the BA's answer
+  (KI-69).
+- KI-65: the search sorts and matches by the messenger name, so the order and
+  the matches do not follow the column for a row with a CRM contact.
