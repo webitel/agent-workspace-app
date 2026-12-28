@@ -1,4 +1,5 @@
 import { useTimeoutFn } from '@vueuse/core';
+import type { ContactModel } from '@webitel/chat-web-sdk';
 import {
 	createThreadPreviews,
 	type IThreadPreviews,
@@ -7,9 +8,9 @@ import {
 } from '@webitel/chat-web-sdk';
 import { acceptHMRUpdate, defineStore } from 'pinia';
 import { computed, onScopeDispose, shallowRef, watch } from 'vue';
-
 import { threadsService } from '../../../../../api/chatSdk';
 import { getChatsSocketClient } from '../../../../../composables/useChatsSocket';
+import { findClientContact } from '../../../../../scripts/findClientContact';
 import type { ChatHeader } from '../../../../../scripts/toChatHeader';
 import { toThreadHeader } from '../../../../../scripts/toThreadHeader';
 import { useChatAccountStore } from '../../../../../store/chat-account';
@@ -50,6 +51,22 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 
 	const snapshot = shallowRef<ThreadPreviewsSnapshot | null>(null);
 
+	// The rows of the previews built before the current ones. A thread's client and
+	// queue show from here until the new previews read it.
+	const earlierRows = shallowRef<ThreadPreviewsSnapshot['byThread']>({});
+
+	// The chats whose read is over, whether or not it brought the chat: one the
+	// server left out or failed to give is not awaited any longer. Kept when the
+	// previews are built again.
+	const loadFinishedIds = shallowRef<ReadonlySet<string>>(new Set());
+
+	function finishLoading(threadIds: string[]) {
+		loadFinishedIds.value = new Set([
+			...loadFinishedIds.value,
+			...threadIds,
+		]);
+	}
+
 	let previews: IThreadPreviews | null = null;
 	let stopFollowing: (() => void) | null = null;
 
@@ -71,6 +88,10 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 		previews?.dispose();
 		stopFollowing = null;
 		previews = null;
+		earlierRows.value = {
+			...earlierRows.value,
+			...snapshot.value?.byThread,
+		};
 		snapshot.value = null;
 	}
 
@@ -91,8 +112,11 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 				],
 			});
 			previews?.seed(items);
+			finishLoading(threadIds);
 		} catch {
-			if (retryOnFailure && !retry.isPending.value) retry.start();
+			// the chat is still awaited while a retry is ahead
+			if (!retryOnFailure) finishLoading(threadIds);
+			else if (!retry.isPending.value) retry.start();
 		}
 	}
 
@@ -156,9 +180,15 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 
 	onScopeDispose(stop);
 
+	/** The chat as last read from the server; `undefined` until it has been. */
+	const readThread = (threadId: string) =>
+		hasThreadData(threadId)
+			? snapshot.value?.byThread[threadId]
+			: earlierRows.value[threadId];
+
 	/** The client's name and the queue as the item shows them. */
 	function header(threadId: string): ChatHeader {
-		return toThreadHeader(snapshot.value?.byThread[threadId] ?? {});
+		return toThreadHeader(readThread(threadId) ?? {});
 	}
 
 	/** The thread's newest message as the item shows it. */
@@ -167,12 +197,26 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 		return newest && toLastMessage(newest);
 	}
 
+	/** The chat's members; `undefined` until the chat has been read from the server. */
+	const members = (threadId: string) => readThread(threadId)?.members;
+
+	/** The chat's client; `undefined` until the chat has been read from the server. */
+	function client(threadId: string): ContactModel | undefined {
+		return findClientContact(members(threadId));
+	}
+
 	/** `undefined` until the chat has been read from the server. */
 	function unreadCount(threadId: string): number | undefined {
 		return snapshot.value?.byThread[threadId]?.unreadCount;
 	}
 
 	const isUnread = (threadId: string) => (unreadCount(threadId) ?? 0) > 0;
+
+	/** Whether the chat's client may still come; never for a chat without a thread. */
+	const isLoading = (threadId: string) =>
+		Boolean(threadId) &&
+		!members(threadId) &&
+		!loadFinishedIds.value.has(threadId);
 
 	/** Whether any listed chat's unread count has been read. */
 	// KNOWN-ISSUE(KI-68, WS-218): an empty answer keeps the filter hidden
@@ -194,8 +238,10 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 		// actions
 		header,
 		lastMessage,
+		client,
 		unreadCount,
 		isUnread,
+		isLoading,
 		applyRead,
 	};
 });

@@ -48,13 +48,15 @@ Option 2.
 socket exists and built again only if who the agent is changes. It is told who
 the agent is, which tells their own messages apart: their chat account's
 contact, or before it answers the webitel contact whose subject is their user
-id, which is the same contact.
+id, which is the same contact. While the new instance reads the chats, an item
+keeps the client and the queue the earlier one held, so they do not blink.
 
 **The listed chats are read by id**, those the server has not returned yet,
 though the socket may have named them (its events bring no client), in
 `fetchThreads({ ids })` pages of 100 (the most the API answers), asking for the
 fields the previews need (`THREAD_PREVIEW_FIELDS`), whenever the list changes.
-That read gives each item its client, queue, last message and unread count. A page
+That read gives each item its client, queue, last message and unread count; so
+does the previews' own read of a chat they first hear of from the socket. A page
 that fails is read once more after 5 seconds. A chat the answer leaves out, or whose page
 failed again, is read on the next change of the list or the next reconnect. A
 chat that leaves the list and returns is not read again: the previews kept

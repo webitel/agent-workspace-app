@@ -9,6 +9,7 @@
         <client-identity-block
             size="sm"
             :name="preview.name"
+            :is-loading="previewsStore.isLoading(threadId)"
         >
             <template #aside>
                 <time
@@ -18,10 +19,11 @@
                     {{ time }}
                 </time>
                 <!-- the messages the agent has not seen (AC_02.03.03) -->
-                <wt-badge-new
+                <wt-badge
                     v-if="unreadCount > 0"
                     :value="unreadCount"
-                    severity="success"
+                    :color="BadgeColor.SUCCESS"
+                    :size="ComponentSize.MD"
                 />
             </template>
         </client-identity-block>
@@ -40,7 +42,8 @@
 </template>
 
 <script setup lang="ts">
-import { WtBadgeNew } from '@webitel/ui-sdk/components';
+import { WtBadge } from '@webitel/ui-sdk/components';
+import { BadgeColor, ComponentSize } from '@webitel/ui-sdk/enums';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -62,12 +65,13 @@ const previewsStore = useChatPreviewsStore();
 const accountStore = useChatAccountStore();
 const { locale } = useI18n();
 
+// KNOWN-ISSUE(KI-34): the preview has no username or phone of the client
 const preview = computed(() =>
-	toChatPreview(
-		previewsStore.header(props.threadId),
-		previewsStore.lastMessage(props.threadId),
-		accountStore.account,
-	),
+	toChatPreview({
+		header: previewsStore.header(props.threadId),
+		lastMessage: previewsStore.lastMessage(props.threadId),
+		account: accountStore.account,
+	}),
 );
 
 const unreadCount = computed(
