@@ -18,7 +18,6 @@
 		</template>
 		<div
 			v-else-if="identificationMode === ContactIdentificationMode.Single"
-			ref="cardScroller"
 			class="contact-identification__card wt-scrollbar"
 		>
 			<contact-card
@@ -40,7 +39,7 @@
 			/>
 			<!-- the found contacts come with every field the card shows: switching loads nothing (WS-186) -->
 			<div
-				ref="cardScroller"
+				:key="shownContact.id"
 				class="contact-identification__card wt-scrollbar"
 			>
 				<contact-card
@@ -74,7 +73,7 @@ import { WtButton } from '@webitel/ui-sdk/components';
 import { ButtonColor, ComponentSize } from '@webitel/ui-sdk/enums';
 import emptyFiltersDark from '@webitel/ui-sdk/src/modules/TableComponentModule/_internals/assets/empty-filters-dark.svg';
 import emptyFiltersLight from '@webitel/ui-sdk/src/modules/TableComponentModule/_internals/assets/empty-filters-light.svg';
-import { computed, ref, useTemplateRef, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useThemedImage } from '../../../../app/composables/useThemedImage';
 import ContactCard from './contact-card.vue';
@@ -202,20 +201,6 @@ watch(
 	() => props.contacts.map(({ id }) => id).join(),
 	() => {
 		shownIndex.value = 0;
-	},
-);
-
-const cardScroller = useTemplateRef<HTMLElement>('cardScroller');
-
-/**
- * The card scrolls on its own, and the same card shows the next contact, which
- * would otherwise open at the previous one's scroll position
- * [WS-249](https://webitel.atlassian.net/browse/WS-249)
- */
-watch(
-	() => shownContact.value?.id,
-	() => {
-		if (cardScroller.value) cardScroller.value.scrollTop = 0;
 	},
 );
 

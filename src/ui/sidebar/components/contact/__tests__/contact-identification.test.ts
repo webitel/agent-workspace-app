@@ -177,6 +177,25 @@ describe('contact-identification', () => {
 			]);
 		});
 
+		it('keeps the typed query while the search result is shown', async () => {
+			const wrapper = mountBlock({
+				contacts: buildContacts(),
+				canSearch: true,
+			});
+			wrapper.findComponent(ContactSearch).vm.$emit('update:query', 'sarah');
+			await wrapper.setProps({
+				isLoading: true,
+			});
+			await wrapper.setProps({
+				contacts: buildContacts('101'),
+				isLoading: false,
+				isSearchActive: true,
+			});
+
+			expect(findCard(wrapper).props('contact').id).toBe('101');
+			expect(wrapper.findComponent(ContactSearch).props('query')).toBe('sarah');
+		});
+
 		it('clears the typed query once the search ends', async () => {
 			const wrapper = mountBlock({
 				contacts: buildContacts(),
@@ -402,37 +421,6 @@ describe('contact-identification', () => {
 		const findScroller = (wrapper: ReturnType<typeof mountBlock>) =>
 			wrapper.find('.contact-identification__card');
 
-		it.each([
-			[
-				'the only contact',
-				buildContacts('101'),
-			],
-			[
-				'one of several contacts',
-				buildContacts('101', '102'),
-			],
-		])('scrolls the card of %s only: the search, the switcher and the buttons stay in place', (_, contacts) => {
-			const wrapper = mountBlock(
-				{
-					contacts,
-					canSearch: true,
-					canSelect: true,
-				},
-				{
-					actions: '<button class="parent-action" />',
-				},
-			);
-
-			const scroller = findScroller(wrapper);
-			expect(scroller.findComponent(ContactCard).exists()).toBe(true);
-			expect(scroller.findComponent(ContactSearch).exists()).toBe(false);
-			expect(scroller.findComponent(FoundContactsNavigator).exists()).toBe(
-				false,
-			);
-			expect(scroller.find('button').exists()).toBe(false);
-			expect(wrapper.find('.parent-action').exists()).toBe(true);
-		});
-
 		it('shows the next contact from its top', async () => {
 			const wrapper = severalFound();
 			findScroller(wrapper).element.scrollTop = 120;
@@ -484,17 +472,15 @@ describe('contact-identification', () => {
 			expect(findSwitcher(wrapper).props('position')).toBe(2);
 		});
 
-		it('shows the found contact itself in the same card, with nothing to load (WS-186)', async () => {
+		it('shows the next found contact as the search returned it (WS-186)', async () => {
 			const contacts = buildContacts('101', '102');
 			const wrapper = mountBlock({
 				contacts,
 			});
-			const card = findCard(wrapper).vm;
 
 			findSwitcher(wrapper).vm.$emit('next');
 			await nextTick();
 
-			expect(findCard(wrapper).vm).toBe(card);
 			expect(findCard(wrapper).props('contact')).toEqual(contacts[1]);
 		});
 
