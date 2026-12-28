@@ -48,7 +48,6 @@ vi.mock('@webitel/ui-chats/v2', () => ({
 		emits: [
 			'seen',
 			'bottom-change',
-			'unread-seen',
 			'compose',
 		],
 		// the history element is where the quick replies panel teleports to
@@ -338,15 +337,6 @@ describe('the-chat-thread', () => {
 				mode: 'active',
 			});
 			expect(store.setAtBottom).toHaveBeenLastCalledWith(true);
-		});
-
-		it('drops the divider once ui-chats reports it seen', async () => {
-			const wrapper = mountThread();
-			const store = await withThread(wrapper);
-
-			await chatThread(wrapper).vm.$emit('unread-seen');
-
-			expect(store.dismissUnread).toHaveBeenCalledOnce();
 		});
 
 		it('drops the divider once the operator starts typing', async () => {

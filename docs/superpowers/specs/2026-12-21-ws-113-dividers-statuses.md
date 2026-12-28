@@ -26,10 +26,9 @@ semantics, breaks past the loaded page).
 repeated read must answer 2xx. Until then there is no divider on opening a chat; the live case works. No FE
 workaround (`fetchThreads({ ids })` was rejected in #370).
 
-**D2 — divider disappears on the union of Confluence and Figma:** fully in view ≥ 1.5 s (IntersectionObserver),
-first composer input, chat switch, leaving the chat page. ui-chats only emits view facts; the app calls the SDK
-timeline's `dismissUnread()`. Returns only with a new unread batch. Confluence ↔ Figma mismatch goes to the PO
-in the Jira comment.
+**D2 — divider disappears on AC_30.08.03 only:** first composer input, chat switch, leaving the chat page.
+The BA dropped Figma's "fully in view ≥ 1.5 s" (WS-113 comment 816470, 2026-12-28). ui-chats only emits view facts; the app calls the SDK
+timeline's `dismissUnread()`. Returns only with a new unread batch.
 
 **D3 — opening position:** if the anchor would be above the viewport, open with the divider ~¼ from the top;
 otherwise bottom as today. Stick-to-bottom/settle logic changes live in the v2 layer; ui-chats v1 behaviour of

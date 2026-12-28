@@ -22,7 +22,6 @@
 			@retry="handleRetry"
 			@seen="handleSeen"
 			@bottom-change="handleBottomChange"
-			@unread-seen="chatSession.dismissUnread"
 			@compose="chatSession.dismissUnread"
 		>
 			<template
@@ -215,8 +214,8 @@ function handleSeen() {
 
 // US_30.08 "New messages" (ADR-0037). The timeline raises it for messages
 // that arrive while the operator does not see the newest ones; an offer is
-// only previewed, so nothing counts as seen there. It goes once seen, once
-// the operator types (`compose`) and when the chat is left.
+// only previewed, so nothing counts as seen there. It goes once the operator
+// types (`compose`) and when the chat is left (AC_30.08.03).
 let isViewAtBottom = false;
 
 function reportAtBottom() {

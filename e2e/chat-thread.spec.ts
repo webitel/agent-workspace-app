@@ -1052,7 +1052,7 @@ test.describe('chat thread', () => {
 			]);
 		});
 
-		test('opens at "New messages" with the unread below counted, then drops it once seen', async ({
+		test('opens at "New messages" with the unread below counted, and keeps it once read', async ({
 			page,
 			socket,
 		}) => {
@@ -1074,10 +1074,10 @@ test.describe('chat thread', () => {
 			).not.toBeInViewport();
 			await expect(badge(page)).toHaveText('10');
 
-			// fully in view for 1.5 s
-			await expect(divider).toHaveCount(0, {
-				timeout: 5_000,
-			});
+			// read at the bottom: the count goes, the divider stays (AC_30.08.03)
+			await page.locator('.scroll-to-bottom-btn').getByRole('button').click();
+			await expect(badge(page)).toHaveCount(0);
+			await expect(divider).toHaveText('New messages');
 		});
 
 		test('counts a burst from the client while scrolled up, and marks where it starts', async ({
