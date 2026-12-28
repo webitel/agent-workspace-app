@@ -61,9 +61,9 @@ describe('chat-previews-tabs', () => {
 			'.wt-badge',
 		);
 		expect(badgeValue(active)).toBe('9');
-		expect(active?.classes()).toContain('p-badge--secondary');
+		expect(active?.classes()).toContain('wt-badge--color-secondary');
 		expect(badgeValue(snoozed)).toBe('3');
-		expect(snoozed?.classes()).toContain('p-badge--secondary');
+		expect(snoozed?.classes()).toContain('wt-badge--color-secondary');
 	});
 
 	it('shows a zero count rather than none', async () => {
@@ -89,7 +89,7 @@ describe('chat-previews-tabs', () => {
 			'9',
 			'2',
 		]);
-		expect(badges?.[1].classes()).toContain('p-badge--success');
+		expect(badges?.[1].classes()).toContain('wt-badge--color-success');
 	});
 
 	it('hides the green count while nothing is unread', async () => {

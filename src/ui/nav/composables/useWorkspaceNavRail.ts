@@ -28,7 +28,7 @@ const toRailBadge = (
 	badge?.count
 		? {
 				value: badge.count,
-				severity: badge.variant,
+				color: badge.variant,
 			}
 		: undefined;
 
