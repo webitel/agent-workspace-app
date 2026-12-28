@@ -15,10 +15,10 @@ import type {
 import { getWebitelImApiGatewayV1Threadmanagement } from '@webitel/api-services/gen-wire';
 import { ThreadManagementSearchQScope } from '@webitel/api-services/gen-wire/models';
 
-import type { ChatChannelType } from '../../../../../../../features/chats/enums/ChatChannelType.enum';
 import { findClientContact } from '../../../../../../../features/chats/scripts/findClientContact';
-import { toChatChannelType } from '../../../../../../../features/chats/scripts/toChatChannelType';
+import { toChatSource } from '../../../../../../../features/chats/scripts/toChatSource';
 import { toReadableUsername } from '../../../../../../../features/chats/scripts/toReadableUsername';
+import type { ChatSource } from '../../../../../../../features/chats/types/ChatSource.types';
 
 const DEFAULT_SORT = '+joined_at';
 
@@ -57,10 +57,8 @@ export interface ActiveChatRow {
 	 */
 	name: string;
 	username: string;
-	/** The name of the gate or application the client reached the thread through. */
-	source: string;
-	/** The type of that channel, which picks its logo; absent when unknown. */
-	sourceType?: ChatChannelType;
+	/** The channel the client reached the thread through; absent for none. */
+	source?: ChatSource;
 	queue: string;
 	/**
 	 * The thread's last message, a system one ("Member added") included, as the
@@ -147,8 +145,7 @@ const toActiveChatRow =
 				client?.phone ||
 				'',
 			username: client?.username ?? '',
-			source: thread.channel?.name ?? '',
-			sourceType: toChatChannelType(thread.channel?.type),
+			source: toChatSource(thread.channel),
 			queue: thread.queue?.name ?? '',
 			message: thread.lastMsg?.body ?? '',
 			startedAt,

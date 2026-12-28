@@ -226,6 +226,35 @@ test.describe('closed chats', () => {
 			}
 		});
 
+		test('shows a channel that came with its id alone as a chat, and none as empty', async ({
+			page,
+		}) => {
+			await mockLeftThreads(page, {
+				threads: [
+					{
+						...leftThread('e2e-partial-channel'),
+						channel: {
+							id: 'app-1',
+						},
+					},
+					{
+						...leftThread('e2e-no-channel'),
+						channel: undefined,
+					},
+				],
+			});
+
+			await openClosedTab(page);
+
+			await expect(chatRows(page)).toHaveCount(2);
+			// the channel's icon, so only the first row has one
+			const sources = page.locator('.chat-source-table-cell');
+			await expect(sources).toHaveCount(1);
+			await expect(sources).toHaveText('Chat');
+			await expect(sources.locator('.wt-icon')).toBeVisible();
+			await expect(chatRows(page).first()).toContainText('Chat');
+		});
+
 		test('has no search field, as the left threads cannot be searched', async ({
 			page,
 		}) => {

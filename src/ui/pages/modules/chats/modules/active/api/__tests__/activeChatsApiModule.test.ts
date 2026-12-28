@@ -200,8 +200,10 @@ describe('activeChatsApiModule.getList', () => {
 						id: 'thread-1',
 						name: 'John Doe',
 						username: 'john',
-						source: 'Support bot',
-						sourceType: ChatChannelType.ThreadChannelTypeWhatsapp,
+						source: {
+							name: 'Support bot',
+							type: ChatChannelType.ThreadChannelTypeWhatsapp,
+						},
 						queue: 'Support',
 						message: 'Hello',
 						startedAt: JOINED_AT,
@@ -491,8 +493,7 @@ describe('activeChatsApiModule.getList', () => {
 
 			const { items } = await getList();
 
-			expect(items[0].source).toBe('');
-			expect(items[0].sourceType).toBeUndefined();
+			expect(items[0].source).toBeUndefined();
 		});
 
 		it('returns an empty list when the response has no items', async () => {

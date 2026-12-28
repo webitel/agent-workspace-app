@@ -8,6 +8,7 @@ vi.mock('../../../../../../../../features/chats/api/chatSdk', () => ({
 	},
 }));
 
+import { ChatChannelType } from '../../../../../../../../features/chats/enums/ChatChannelType.enum';
 import { closedChatsApiModule } from '../closedChatsApiModule';
 
 const member = (contact: Record<string, unknown>) => ({
@@ -117,7 +118,7 @@ describe('closedChatsApiModule.getList', () => {
 					channel: {
 						id: 'gate-1',
 						name: 'Support Telegram',
-						type: 'telegram',
+						type: 'THREAD_CHANNEL_TYPE_TELEGRAM_BOT',
 					},
 					queue: {
 						id: '12',
@@ -129,7 +130,10 @@ describe('closedChatsApiModule.getList', () => {
 
 		const { items } = await getList();
 
-		expect(items[0].source).toBe('Support Telegram');
+		expect(items[0].source).toEqual({
+			name: 'Support Telegram',
+			type: ChatChannelType.ThreadChannelTypeTelegramBot,
+		});
 		expect(items[0].queue).toBe('Sales');
 	});
 

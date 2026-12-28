@@ -8,6 +8,8 @@ import type { ILeftThread } from '@webitel/chat-web-sdk';
 
 import { threadsService } from '../../../../../../../features/chats/api/chatSdk';
 import { findClientContact } from '../../../../../../../features/chats/scripts/findClientContact';
+import { toChatSource } from '../../../../../../../features/chats/scripts/toChatSource';
+import type { ChatSource } from '../../../../../../../features/chats/types/ChatSource.types';
 
 /**
  * Columns the backend does not return for a left thread yet stay empty:
@@ -20,7 +22,7 @@ export interface ClosedChatRow {
 	id: string;
 	name: string;
 	username: string;
-	source?: string;
+	source?: ChatSource;
 	queue?: string;
 	// KNOWN-ISSUE(KI-19, WS-45): no membership period or last message
 	startedAt?: number;
@@ -37,7 +39,7 @@ const toClosedChatRow = (thread: ILeftThread): ClosedChatRow => {
 		id: thread.membershipId ?? thread.id ?? '',
 		name: client?.name || client?.username || '',
 		username: client?.username ?? '',
-		source: thread.channel?.name || undefined,
+		source: toChatSource(thread.channel),
 		queue: thread.queue?.name || undefined,
 		thread,
 	};
