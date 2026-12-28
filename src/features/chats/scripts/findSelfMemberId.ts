@@ -17,6 +17,24 @@ function isWebitelUser(
 }
 
 /**
+ * Whether a contact is the operator: the logged-in IM account, or, while that
+ * is unknown, the webitel contact with their user id.
+ */
+export function isOperatorContact({
+	contact,
+	account,
+	webitelUserId,
+}: {
+	contact: ContactIdentity | undefined;
+	account: AccountModel | null;
+	webitelUserId?: string | number | null;
+}): boolean {
+	return account?.contact?.sub
+		? isSelfContact(contact, account)
+		: isWebitelUser(contact, webitelUserId);
+}
+
+/**
  * The operator's member in this thread: the one whose contact is the
  * logged-in IM account (same issuer + subject). '' when not a member yet.
  *
@@ -35,10 +53,13 @@ export function findSelfMemberId({
 }): string {
 	if (!thread) return '';
 
-	const isSelf = (contact: ContactIdentity | undefined) =>
-		account?.contact?.sub
-			? isSelfContact(contact, account)
-			: isWebitelUser(contact, webitelUserId);
-
-	return thread.members?.find((member) => isSelf(member.contact))?.id ?? '';
+	return (
+		thread.members?.find(({ contact }) =>
+			isOperatorContact({
+				contact,
+				account,
+				webitelUserId,
+			}),
+		)?.id ?? ''
+	);
 }

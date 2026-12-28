@@ -250,6 +250,47 @@ describe('chat-session store', () => {
 			expect(store.selfMemberId).toBe('m-agent');
 		});
 
+		// a chat offered again: they wrote in it before, and are not a member yet
+		it('knows the operator by their earlier messages before they join', async () => {
+			useUserinfoStore().userId = '42';
+			const colleague = {
+				id: 'm-colleague',
+				contact: {
+					sub: '7',
+					iss: 'webitel',
+				},
+			};
+			fetchThreadMock.mockResolvedValue(
+				thread({
+					members: [
+						colleague,
+					],
+				}),
+			);
+			const store = await loadedStore([
+				{
+					...message('m2', 2),
+					sender: colleague,
+				},
+				{
+					...message('m1', 1),
+					sender: {
+						id: 'm-agent-before',
+						contact: {
+							sub: '42',
+							iss: 'webitel',
+						},
+					},
+				},
+			] as never);
+
+			expect(store.selfMemberId).toBe('m-agent-before');
+			expect(store.historyThread?.members?.map(({ id }) => id)).toEqual([
+				'm-colleague',
+				'm-agent-before',
+			]);
+		});
+
 		it('reports no more history when a short page has no next cursor', async () => {
 			const store = await loadedStore();
 
@@ -524,6 +565,31 @@ describe('chat-session store', () => {
 			await store.refreshThread();
 
 			expect(store.selfMemberId).toBe('m-agent');
+		});
+
+		// they left and were added again: a new membership has a new id
+		it('takes the operator’s new member after they join again', async () => {
+			useUserinfoStore().userId = '42';
+			const agentAs = (id: string) =>
+				thread({
+					members: [
+						{
+							id,
+							contact: {
+								sub: '42',
+								iss: 'webitel',
+							},
+						},
+					],
+				});
+			fetchThreadMock.mockResolvedValue(agentAs('m-first'));
+			const store = await loadedStore();
+			expect(store.selfMemberId).toBe('m-first');
+			fetchThreadMock.mockResolvedValue(agentAs('m-second'));
+
+			await store.refreshThread();
+
+			expect(store.selfMemberId).toBe('m-second');
 		});
 
 		it('does nothing before the first load', async () => {

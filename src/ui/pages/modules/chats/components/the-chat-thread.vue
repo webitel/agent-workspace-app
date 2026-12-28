@@ -104,7 +104,7 @@ const threadId = computed(() => route.params.threadId as string);
 // Resolve reactively so the window rebinds when threadId changes; a destructured
 // storeToRefs would stay pinned to the first chat's store.
 const chatSession = computed(() => useChatSessionStore(threadId.value));
-const thread = computed(() => chatSession.value.thread);
+const thread = computed(() => chatSession.value.historyThread);
 const messages = computed(() => chatSession.value.messages);
 const readStates = computed(() => chatSession.value.readStates);
 const hasMore = computed(() => chatSession.value.hasMore);

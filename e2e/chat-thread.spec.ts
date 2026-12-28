@@ -486,8 +486,8 @@ test.describe('chat thread', () => {
 			},
 		];
 
-		// accepted with its window open: the thread was read before they joined
-		test('puts the operator’s messages on their side once they join the open chat', async ({
+		// offered again and accepted with its window open: they wrote in it before
+		test('keeps the operator’s messages on their side before and after they join', async ({
 			page,
 			socket,
 		}) => {
@@ -503,12 +503,19 @@ test.describe('chat thread', () => {
 			await openChat(page, socket);
 			await expect(page.locator('.chat-message')).toHaveCount(3);
 			const own = page.locator('.chat-message--outgoing');
-			await expect(own).toHaveCount(0);
+			await expect(own).toHaveCount(1);
+			await expect(own).toContainText('Mine');
 
 			members.push(SIGNED_IN_AGENT);
+			const reread = page.waitForResponse(
+				(response) =>
+					new URL(response.url()).pathname.endsWith(`/threads/${THREAD_ID}`) &&
+					response.request().method() === 'GET',
+			);
 			socket.sendChatEvent('member_added_event', {
 				thread_id: THREAD_ID,
 			});
+			await reread;
 
 			await expect(own).toHaveCount(1);
 			await expect(own).toContainText('Mine');
