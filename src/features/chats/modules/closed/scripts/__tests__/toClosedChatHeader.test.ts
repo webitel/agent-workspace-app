@@ -51,6 +51,20 @@ describe('toClosedChatHeader', () => {
 		expect(toClosedChatHeader(thread).name).toBe('Client Name');
 	});
 
+	// WS-239: a Telegram account without a @username has its id as the username
+	it('falls back to the client name when the username is their id', () => {
+		const thread = threadWith([
+			{
+				sub: '592951161',
+				iss: 'telegram',
+				username: '592951161',
+				name: 'Client Name',
+			},
+		]);
+
+		expect(toClosedChatHeader(thread).name).toBe('Client Name');
+	});
+
 	it('has no name when the thread has no client', () => {
 		const thread = threadWith([
 			{

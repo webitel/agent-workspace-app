@@ -25,7 +25,6 @@
         <offer-source-line
             v-if="channel"
             :source="channel"
-            icon="chat"
         />
     </div>
 </template>

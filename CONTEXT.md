@@ -143,8 +143,8 @@ and `TECH_DEBT.md` (ours to fix).
   session wraps chat-web-sdk's thread timeline, which pages, follows the socket
   and catches up; the coordinator does not route messages to sessions.
 - [ADR-0038](docs/adr/0038-chat-list-rows-from-sdk-thread-previews.md) — a list
-  row's last message and unread count come from one read of the listed threads
-  by id, kept current by chat-web-sdk's thread previews.
+  row's client, last message and unread count come from one read of the listed
+  threads by id, kept current by chat-web-sdk's thread previews.
 - [ADR-0039](docs/adr/0039-reporting-for-calls.md) — a call from a queue with
   post-processing and no form schema shows Reporting on its Post-processing tab
   from the answer on (from the start for an auto-answered call), its values in a
@@ -237,7 +237,9 @@ run several gateways of one type, so neither the name nor the address is ever
 stood in for by the type. Viber BM is the gateway the spec calls Infobip. Not the task's
 `channel`, which is only the interaction kind (`im` for every chat). An internal
 chat has no chat channel. The chats tables call it Source and show its logo and
-name, the name alone for a type without a logo.
+name, the name alone for a type without a logo. A chat's **Offer card** calls it
+Channel and shows its logo and name, a generic chat icon for a type without a
+logo.
 
 **Bot** — an automated member of a thread: a chat flow writing to it, not a
 person. Its messages carry the bot avatar instead of initials. Not the Telegram
@@ -380,12 +382,12 @@ the top-right corner. Calls and chats share one design.
 
 **Chat list** — the left panel of the Chats section: the agent's call-center chats
 (their tasks), on an Active and a Snoozed tab, every one of them, which a search by
-the client's name or username narrows. It is not paged: the task feed arrives
-whole. Internal chats, which have a thread and
-no task, are not in it; they are reached from the chats table (ADR-0011).
+any of what a row can call the client (see **Client name**) narrows. It is not
+paged: the task feed arrives whole. Internal chats, which have a thread and no
+task, are not in it; they are reached from the chats table (ADR-0011).
 
 **Chat preview** — one row of the chat list: a chat the agent has
-accepted, summarised before they open it. It shows who the client is, the
+accepted, summarised before they open it. It shows the **Client name**, the
 channel and queue, the **Last message**, and how many messages the agent has not
 seen. Opening it brings the chat into the central panel, and the row of the chat
 currently open there is shown selected.
@@ -393,6 +395,17 @@ currently open there is shown selected.
 "Preview" on its own is ambiguous — say **Chat preview** for the list row and
 **Offer card** for the notification. The SDK's `ThreadPreview` is its own name
 for the summary carried on a task and is neither of these.
+
+**Client name** — what a chat's top bar and its Chat preview call the client
+(the spec's "ім'я абонента"): their username in the messenger, if a person can
+read it; else the name their messenger profile shows; else their phone. Never
+the client's id in the messenger, which a Telegram account without a @username
+has in place of a username. An active or closed chat names the client the same
+way. Until the chat's thread is read the client is not known yet and a loader
+stands in for them; a read thread with no name for the client, or a thread that
+could not be read, shows **Unknown contact**.
+The right panel's From and the Active chats table's Name are other orders of the
+same facts, each by its own spec.
 
 **Own message** — a message in a chat that the agent sent, as opposed to one from
 the client, a bot, a colleague or the system. The chat window shows it on the
@@ -418,7 +431,8 @@ what order, the backend decides. The agent cannot create or change them here —
 only edit the text once it is in the draft. A `${name}` placeholder in it is
 filled from the chat's variables as it is added (the thread's over the task's);
 one the chat has no variable for stays as written. The spec calls them
-"швидкі відповіді".
+"швидкі відповіді". Their list opens from its button in the composer, or by
+typing "/" into an empty draft, which is then not kept.
 
 **Unread chat** — a chat with messages the agent has not seen. The chat backend
 counts them per thread for the agent asking, leaving out their own and system
@@ -582,10 +596,18 @@ contact, or the automatic link or the number search fails; while the call is
 active, the card offers CREATE (ADR-0020, ADR-0032). Not a member's or a
 schema's name, which the panel never shows in a contact's place.
 
-**Hotkey** — an Alt key combination (Option on macOS) that does what a button
-on screen does, without the agent reaching for the mouse. It works whatever
-field has focus. Enter, Shift+Enter and "/" are not hotkeys: they belong to the
-field they are typed in (ADR-0033).
+The same words stand in for a name nobody has wherever a task's counterpart is
+named: a chat's top bar and Chat preview when the read thread has no **Client
+name**, and a call's top bar and the Offer card when the call has no name.
+There they say only that no name is known, not that no CRM contact exists.
+
+**Hotkey** — an Alt key combination (Option on macOS) that acts on what is on
+screen without the agent reaching for the mouse: it does what a button there
+does, clears the chat's draft, or puts focus on a button of the processing form
+or **Reporting** for Enter to press. It works whatever has focus, except
+clearing the draft, which happens only in the draft's own field and otherwise
+leaves the key to the browser. Enter, Shift+Enter and "/" are not hotkeys: they
+belong to the field they are typed in (ADR-0033).
 
 **Hotkey target** — the interaction a hotkey acts on, which the spec calls
 "активна взаємодія". It is not an **Active call**: it can be a chat, an
@@ -595,7 +617,9 @@ Call window, whatever the hotkey; the chat in the chat window, for ending and
 transferring only; otherwise the live call, or the only call on hold (with
 several on hold and none live, there is none). An Offer's window is
 declined rather than ended. A hotkey whose target cannot do it at that moment
-(a call already hung up, a closed chat) does nothing.
+(a call already hung up, a closed chat) does nothing. Clearing the draft and
+focusing a button of the processing form or Reporting act on the chat or form on
+screen, not on an interaction, and have no Hotkey target.
 
 ## Conventions
 
@@ -612,6 +636,9 @@ include covers both suffixes and would silently adopt a `.spec.ts` placed under
 `src/` — nothing fails, it just reads as a misplaced e2e.
 
 `cc-workspaces` names its unit tests `*.spec.js`. Rename when porting from it.
+
+What to test and how to word and check it:
+[docs/how-to/unit-tests](docs/how-to/unit-tests/README.md).
 
 ### API modules do not use stores
 

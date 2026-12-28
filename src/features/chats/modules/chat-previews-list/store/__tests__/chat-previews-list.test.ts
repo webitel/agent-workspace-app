@@ -52,6 +52,14 @@ vi.mock('../../modules/tabs/store/chat-snoozed', () => ({
 	}),
 }));
 
+// each chat's client as the read of the listed chats gave it, by thread id
+const clients = ref<Record<string, unknown>>({});
+vi.mock('../../modules/previews/store/chat-previews', () => ({
+	useChatPreviewsStore: () => ({
+		client: (threadId: string) => clients.value[threadId],
+	}),
+}));
+
 import { ChatPreviewsListTab } from '../../enums/ChatPreviewsListTab.enum';
 import { useChatPreviewsListStore } from '../chat-previews-list';
 
@@ -140,6 +148,39 @@ describe('chat-previews-list store', () => {
 					displayName: 'Janet Smith',
 				},
 			];
+		});
+
+		afterEach(() => {
+			clients.value = {};
+		});
+
+		// WS-239: the row shows the client's username, so it can be searched
+		it('finds a chat by its client’s username once the chat is read', () => {
+			activeTasks.value = [
+				{
+					id: 3,
+					displayName: 'Ira Kuhar',
+					displayNumber: '592951161',
+					thread: {
+						id: 't3',
+					},
+				},
+			];
+			clients.value = {
+				t3: {
+					sub: '592951161',
+					type: 'telegram',
+					username: 'irakuhar',
+					name: 'Ira Kuhar',
+				},
+			};
+			const store = useChatPreviewsListStore();
+
+			store.setQuery('irakuh');
+
+			expect(idsOf(store.currentTasks)).toEqual([
+				3,
+			]);
 		});
 
 		it('narrows the tab to the chats whose client matches', () => {
