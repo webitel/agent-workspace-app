@@ -237,6 +237,7 @@ function showNext() {
 	padding-right: var(--spacing-xs);
 	min-height: 0;
 	overflow-y: auto;
+	scrollbar-gutter: stable;
 }
 
 .contact-identification__actions {

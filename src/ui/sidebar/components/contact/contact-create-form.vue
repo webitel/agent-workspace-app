@@ -194,6 +194,7 @@ function submit() {
 	padding-right: var(--spacing-xs);
 	min-height: 0;
 	overflow-y: auto;
+	scrollbar-gutter: stable;
 }
 
 .contact-create-form__fields {
