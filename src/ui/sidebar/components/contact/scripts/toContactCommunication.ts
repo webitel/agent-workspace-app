@@ -4,6 +4,9 @@ import type {
 } from '@webitel/api-services/gen/models';
 import { ProviderIconType } from '@webitel/ui-sdk/enums';
 
+import { ChatChannelIcon } from '../../../../../features/chats/enums/ChatChannelIcon.enum';
+import { toChatChannelType } from '../../../../../features/chats/scripts/toChatChannelType';
+
 export interface ContactCommunicationItem {
 	id: string;
 	value: string;
@@ -20,9 +23,18 @@ export interface ContactCommunication {
 const PHONE_ICON = 'call--filled';
 const EMAIL_ICON = 'ws-navigation-email';
 
+/**
+ * The same messenger comes under different names: a Telegram bot is `telegram`
+ * in `ChatGatewayProvider` and `telegram_bot` among the chat channel types, so
+ * both are looked up.
+ */
 function toGatewayIcon(protocol?: string): string | undefined {
-	if (!protocol || !Object.hasOwn(ProviderIconType, protocol)) return undefined;
-	return ProviderIconType[protocol as keyof typeof ProviderIconType];
+	if (!protocol) return undefined;
+	if (Object.hasOwn(ProviderIconType, protocol)) {
+		return ProviderIconType[protocol as keyof typeof ProviderIconType];
+	}
+	const channelType = toChatChannelType(protocol);
+	return channelType && ChatChannelIcon[channelType];
 }
 
 /**

@@ -96,6 +96,25 @@ describe('toContactCommunication', () => {
 		]);
 	});
 
+	it("shows an IM-stack messenger with its channel's icon", () => {
+		const { messaging } = toContactCommunication({
+			imclients: {
+				data: [
+					{
+						id: '1372',
+						app: {
+							name: 'telegram_bot',
+						},
+						imContactId: 'f3b1c2d4-0000-0000-0000-000000000000',
+						protocol: 'telegram_bot',
+					},
+				],
+			},
+		});
+
+		expect(messaging[0]?.icon).toBe('telegram-bot');
+	});
+
 	it('leaves the icon out for an unknown gateway', () => {
 		const { messaging } = toContactCommunication({
 			imclients: {

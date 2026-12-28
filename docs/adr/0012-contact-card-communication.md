@@ -16,8 +16,9 @@ Date: 2026-11-10
 Accepted. Implemented in [WS-125](https://webitel.atlassian.net/browse/WS-125),
 [WS-170](https://webitel.atlassian.net/browse/WS-170),
 [WS-171](https://webitel.atlassian.net/browse/WS-171) (US_07.07),
-[WS-195](https://webitel.atlassian.net/browse/WS-195) and
-[WS-196](https://webitel.atlassian.net/browse/WS-196).
+[WS-195](https://webitel.atlassian.net/browse/WS-195),
+[WS-196](https://webitel.atlassian.net/browse/WS-196) and
+[WS-267](https://webitel.atlassian.net/browse/WS-267).
 
 ## Context
 
@@ -38,8 +39,9 @@ On the test stand `user.name` holds the client's name and their username as one
 string (`"Name Surname username"`); there is no username field of its own. The
 other fields on a record are not for the agent's eyes: `externalId` is the
 client's id inside the messenger, `app.name` is the name of our own bot, and
-`imContactId` is a UUID. The gateway comes as `protocol`, with the values of
-`ChatGatewayProvider` (`telegram`, `viber`, `infobip_whatsapp`, …).
+`imContactId` is a UUID. The gateway comes as `protocol`, named either as in
+`ChatGatewayProvider` (`telegram`, `viber`, `infobip_whatsapp`, …) or as a chat
+channel type in its short form (`telegram_bot`, seen on an IM-stack contact).
 
 ## Decision
 
@@ -47,8 +49,9 @@ client's id inside the messenger, `app.name` is the name of our own bot, and
 `{ id, value, icon? }`,** one per tab, in the order the API returns them. The
 section renders whichever list is active, without knowing which tab it is. Phones
 and emails get a fixed icon; a messenger gets its gateway's icon from ui-sdk's
-`ProviderIconType[protocol]`, and an unknown `protocol` gives no icon rather than
-an error.
+`ProviderIconType[protocol]`, or, for a `protocol` that is a chat channel type,
+from the same `ChatChannelIcon` the chats use. An unknown `protocol` gives no icon
+rather than an error.
 
 **A messenger shows `user.name` as it comes.** The username is not cut out of
 the string: there is no rule for where the name ends.
