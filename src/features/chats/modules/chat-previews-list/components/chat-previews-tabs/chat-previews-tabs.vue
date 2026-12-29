@@ -8,23 +8,26 @@
 		<template #[ChatPreviewsListTab.Active]="{ tab }">
 			<span class="chat-previews-tabs__tab">
 				{{ tab.text }}
-				<wt-badge-new
+				<wt-badge
 					:value="chatPreviewsListStore.activeCount"
-					severity="secondary"
+					:color="BadgeColor.SECONDARY"
+					:size="ComponentSize.MD"
 				/>
-				<wt-badge-new
+				<wt-badge
 					v-if="chatPreviewsListStore.unreadCount > 0"
 					:value="chatPreviewsListStore.unreadCount"
-					severity="success"
+					:color="BadgeColor.SUCCESS"
+					:size="ComponentSize.MD"
 				/>
 			</span>
 		</template>
 		<template #[ChatPreviewsListTab.Snoozed]="{ tab }">
 			<span class="chat-previews-tabs__tab">
 				{{ tab.text }}
-				<wt-badge-new
+				<wt-badge
 					:value="chatPreviewsListStore.snoozedCount"
-					severity="secondary"
+					:color="BadgeColor.SECONDARY"
+					:size="ComponentSize.MD"
 				/>
 			</span>
 		</template>
@@ -35,7 +38,8 @@
 	setup
 	lang="ts"
 >
-import { WtBadgeNew, WtTabs } from '@webitel/ui-sdk/components';
+import { WtBadge, WtTabs } from '@webitel/ui-sdk/components';
+import { BadgeColor, ComponentSize } from '@webitel/ui-sdk/enums';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 

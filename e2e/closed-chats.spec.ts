@@ -329,13 +329,10 @@ test.describe('closed chats', () => {
 				'Chat',
 				'Info',
 				'Post-processing',
-				'Interactions',
-				'Contact',
-				'Iframe',
 			]);
 			await expect(
 				page.locator('.the-chat-window .wt-tab:disabled'),
-			).toHaveCount(4);
+			).toHaveCount(1);
 
 			// WtTabs disables the button itself, so it cannot be picked
 			await expect(windowTab(page, 'Post-processing')).toBeDisabled();

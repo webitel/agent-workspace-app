@@ -3,7 +3,11 @@ import { onActivated, onDeactivated, onMounted, onUnmounted } from 'vue';
 import type { HotkeyAction } from '../enums/HotkeyAction.enum';
 import { getHotkeyAction } from '../scripts/getHotkeyAction';
 
-type HotkeyHandler = (event: KeyboardEvent) => void;
+/**
+ * Returns `false` to decline the press: the key then stays the browser's, and
+ * goes to no other subscriber either. Anything else, a promise included, takes it.
+ */
+type HotkeyHandler = (event: KeyboardEvent) => unknown;
 
 interface HotkeySubscription {
 	handler: HotkeyHandler;
@@ -14,7 +18,7 @@ interface UseHotkeyOptions {
 	/**
 	 * Fires only while no regular subscriber of the action is on screen. For a
 	 * component that is always mounted and stands in when nothing more specific
-	 * is open: the task dock's live call, the oldest Offer card.
+	 * is open: the task dock's call, the oldest Offer card.
 	 */
 	fallback?: boolean;
 }
@@ -48,8 +52,10 @@ function handleKeydown(event: KeyboardEvent) {
 	// nobody on screen takes it: the key stays the browser's
 	if (!subscription) return;
 
-	event.preventDefault();
-	subscription.handler(event);
+	// a declined press is not passed on: the next subscriber is what the agent
+	// does not have in front of them (a closed chat's Alt+E is not the live call's)
+	const isDeclined = subscription.handler(event) === false;
+	if (!isDeclined) event.preventDefault();
 }
 
 /** Listens from the first subscription on, for the page's lifetime. */
@@ -71,7 +77,8 @@ function listen() {
  * over what was there before, and a fallback only when no regular subscriber
  * is on screen. A component kept alive and hidden is not on screen: it
  * unsubscribes on deactivation and comes back on top when shown again, which
- * cc-workspaces missed, leaving its cached windows to answer
+ * cc-workspaces missed, leaving its cached windows to answer. A handler that
+ * returns `false` leaves the key to the browser, still to no other subscriber
  * [WS-164](https://webitel.atlassian.net/browse/WS-164) [NWS][FE] Додати Hotkey у Новий воркспейс
  */
 export function useHotkey(

@@ -16,6 +16,16 @@ export const hotkeyBindings: Record<HotkeyAction, string> = {
 	[HotkeyAction.ToggleMute]: 'KeyM',
 	[HotkeyAction.ToggleHold]: 'KeyH',
 	[HotkeyAction.ToggleTransfer]: 'KeyT',
+	[HotkeyAction.ClearDraft]: 'KeyD',
+	[HotkeyAction.FocusFormAction1]: 'Digit1',
+	[HotkeyAction.FocusFormAction2]: 'Digit2',
+	[HotkeyAction.FocusFormAction3]: 'Digit3',
+	[HotkeyAction.FocusFormAction4]: 'Digit4',
+	[HotkeyAction.FocusFormAction5]: 'Digit5',
+	[HotkeyAction.FocusFormAction6]: 'Digit6',
+	[HotkeyAction.FocusFormAction7]: 'Digit7',
+	[HotkeyAction.FocusFormAction8]: 'Digit8',
+	[HotkeyAction.FocusFormAction9]: 'Digit9',
 };
 
 /** The same bindings the other way round, to look a key press up by its code. */

@@ -3,10 +3,11 @@
         class="offer-source-line ws-typo-body-1"
         :title="source.value"
     >
+        <!-- global wt-icon on purpose: an imported one misses the app's icons -->
         <wt-icon
-            v-if="icon"
-            :icon="icon"
-            :size="ComponentSize.XS"
+            v-if="source.icon"
+            :icon="source.icon"
+            :size="ComponentSize.SM"
         />
         <span class="offer-source-line__label">
             {{ source.label }}:
@@ -19,7 +20,6 @@
     setup
     lang="ts"
 >
-import { WtIcon } from '@webitel/ui-sdk/components';
 import { ComponentSize } from '@webitel/ui-sdk/enums';
 
 import type { OfferSource } from '../../types/Offer.types';
@@ -30,7 +30,6 @@ import type { OfferSource } from '../../types/Offer.types';
  */
 defineProps<{
 	source: OfferSource;
-	icon?: string;
 }>();
 </script>
 
