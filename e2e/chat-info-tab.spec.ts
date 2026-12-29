@@ -416,7 +416,7 @@ test.describe('chat info tab', () => {
 		});
 	}
 
-	test('keeps Interactions, Contact and Iframe in the strip but not selectable', async ({
+	test('shows only the tabs that have content in the strip', async ({
 		page,
 		socket,
 	}) => {
@@ -427,20 +427,8 @@ test.describe('chat info tab', () => {
 		await expect(windowTabs.locator('.wt-tab')).toHaveText([
 			'Chat',
 			'Info',
-			'Interactions',
-			'Contact',
-			'Iframe',
 		]);
-		await expect(windowTabs.locator('.wt-tab:disabled')).toHaveCount(3);
-
-		for (const name of [
-			'Interactions',
-			'Contact',
-			'Iframe',
-		]) {
-			// WtTabs disables the button itself, so it cannot be picked
-			await expect(tab(page, name)).toBeDisabled();
-		}
+		await expect(windowTabs.locator('.wt-tab:disabled')).toHaveCount(0);
 		await expect(tab(page, 'Chat')).toHaveClass(/wt-tab--highlight/);
 	});
 });

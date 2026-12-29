@@ -74,6 +74,18 @@ Only `thread.subject` and `member_name` are available. Chats have no contact
 identification, so the card often shows "Unknown contact". **Resolved when**
 chat contact identification lands and the mapper reads it.
 
+### KI-76: a chat offer can show the client's messenger id
+
+The offer card story, [WS-19], [WS-35] · `toChatOfferContent.ts` (`resolveName`, `resolveIdentifier`) · [ADR-0001]\
+The line under the name, repeated in the OS notification, is
+`communication.destination`. In the backend's example event (a portal chat,
+[WS-35]) it is the client's id (`sub`), not a username, and `member_name` is the
+same id, so with no `thread.subject` the id stands as the name too. A Telegram
+event has not been seen, nor its card on a live instance; the same field gave
+the chat top bar a Telegram id. In [WS-35] product settled on the client's
+messenger `name` for the Username. **Resolved when:** the card and the
+notification take the client's name from the thread's members, and never the id.
+
 ### KI-9: webitel-sdk does not type a thread preview's `channel`
 
 Library `webitel-sdk` · `toChatOfferContent.ts` (`ThreadPreviewWithChannel` and its cast) · [ADR-0001]\
@@ -119,6 +131,16 @@ queue with post-processing and no form shows no tab, and its task is released at
 the deadline. The Reporting store and component already take any `Task`.
 **Resolved when:** product scopes Reporting for chats, and the chat window shows
 it under the rule calls use.
+
+### KI-70: PrimeVue is held at 4.5.4, so its fixes do not arrive
+
+PrimeVue / ui-sdk release, [WS-243] · `package.json` (`overrides`), `processing-form-datetimepicker.vue` · [ADR-0043]\
+**Updating PrimeVue to 4.5.5 breaks the date picker:** a date with a time typed
+by hand goes back to the old value on blur. The pin also holds back security
+fixes, and nothing announces them. When one is needed, follow "Changing the
+version" in [ADR-0043]. The pin covers this app only: `cc-workspaces` is on
+4.5.4 by its lock file alone. **Resolved when:** a 4.x release has the parser
+fixed, or ui-sdk works around it, and the override is removed.
 
 ## Chats
 
@@ -273,12 +295,15 @@ A gateway whose stored address is still the page id shows it on the Channel line
 until it is saved again. **Resolved when:** the backend migrates or re-saves
 those gateways.
 
-### KI-34: Channel and From are absent until the session reads the thread
+### KI-34: Channel, From and the Client name are absent until the thread is read
 
-Backend · `toChatInfoPanelContent.ts` · [ADR-0036]\
+Backend · `toChatInfoPanelContent.ts`, `chat-top-bar.vue`, `chat-previews.ts` · [ADR-0036]\
 The thread preview pushed with the task names its channel and the channel's
 type but not its address, and its members carry no contact username or phone.
-**Resolved when:** the preview carries them, or product accepts the gap.
+The info panel and the top bar wait for the chat session to read the thread; a
+Chat preview waits for the read of the listed chats. Until then the panel shows
+no Channel or From, and a loader covers the client in the top bar and the
+preview. **Resolved when:** the preview carries them, or product accepts the gap.
 
 ### KI-35: the chat icon box borrows the inbound call's colour token
 
@@ -558,6 +583,7 @@ one wording, and the allow-list entries go.
 [ADR-0038]: docs/adr/0038-chat-list-rows-from-sdk-thread-previews.md
 [ADR-0039]: docs/adr/0039-reporting-for-calls.md
 [ADR-0040]: docs/adr/0040-active-chats-name-from-the-crm-contact.md
+[ADR-0043]: docs/adr/0043-primevue-is-pinned-to-4-5-4.md
 
 [WS-16]: https://webitel.atlassian.net/browse/WS-16
 [WS-19]: https://webitel.atlassian.net/browse/WS-19
@@ -585,6 +611,7 @@ one wording, and the allow-list entries go.
 [WS-210]: https://webitel.atlassian.net/browse/WS-210
 [WS-218]: https://webitel.atlassian.net/browse/WS-218
 [WS-224]: https://webitel.atlassian.net/browse/WS-224
+[WS-243]: https://webitel.atlassian.net/browse/WS-243
 [WTEL-8323]: https://webitel.atlassian.net/browse/WTEL-8323
 [WTEL-8983]: https://webitel.atlassian.net/browse/WTEL-8983
 [WTEL-10464]: https://webitel.atlassian.net/browse/WTEL-10464

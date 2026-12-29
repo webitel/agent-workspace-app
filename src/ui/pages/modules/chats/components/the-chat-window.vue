@@ -87,9 +87,9 @@ import TheChatThread from './the-chat-thread.vue';
 type ChatWindowTab = 'chat' | 'info' | 'processing';
 
 interface ChatWindowTabItem {
-	value: string;
+	value: ChatWindowTab;
 	text: string;
-	/** the tab shows in the strip (DES-730) but has no content yet */
+	/** a closed chat's Post-processing: in the strip, not selectable (ADR-0010) */
 	disabled?: boolean;
 }
 
@@ -145,11 +145,10 @@ const defaultTab = (): ChatWindowTab =>
 
 const activeTab = ref<ChatWindowTab>(defaultTab());
 
-// The strip follows Figma (DES-730): Chat, Info, Post-processing, then the tabs
-// whose content is not built yet. Only Post-processing comes and goes with the
-// form, and a form arriving mid-chat does not pull the agent away from the chat.
-// A closed chat always shows it, disabled, until the backend returns the
-// submitted forms (ADR-0010).
+// The strip: Chat, Info, Post-processing. Only Post-processing comes and goes
+// with the form, and a form arriving mid-chat does not pull the agent away from
+// the chat. A closed chat always shows it, disabled, until the backend returns
+// the submitted forms (ADR-0010).
 const tabs = computed<ChatWindowTabItem[]>(() => [
 	{
 		value: 'chat',
@@ -164,7 +163,7 @@ const tabs = computed<ChatWindowTabItem[]>(() => [
 	...(mode.value === 'closed'
 		? [
 				{
-					value: 'processing',
+					value: 'processing' as const,
 					text: t('ui.processing.postProcessing.title'),
 					disabled: true,
 				},
@@ -172,31 +171,36 @@ const tabs = computed<ChatWindowTabItem[]>(() => [
 		: hasForm.value
 			? [
 					{
-						value: 'processing',
+						value: 'processing' as const,
 						text: t('ui.processing.postProcessing.title'),
 					},
 				]
 			: []),
-	{
-		value: 'interaction',
-		text: t('ui.reusable.interactions'),
-		disabled: true,
-	},
-	{
-		value: 'contact',
-		text: t('objects.contact'),
-		disabled: true,
-	},
-	{
-		value: 'iframe',
-		text: t('ui.pages.chats.tabs.iframe'),
-		disabled: true,
-	},
+	/**
+	 * @author Polina Sukhorukova
+	 * Not in the MVP: US_3.2 (WS-50) scopes the chat window to Chat, Info and
+	 * Post-processing only. Interactions and Contact are separate stories not
+	 * taken yet; Iframe is in the DES-730 mockup only. Shown disabled, they read
+	 * as broken. Restore a tab here, without `disabled`, once its content is built.
+	 * [WS-234](https://webitel.atlassian.net/browse/WS-234) [FE][NWS] Активний чат: відображаються вкладки Interactions, Contact та Iframe, які не входять у MVP
+	 */
+	// {
+	// 	value: 'interaction',
+	// 	text: t('ui.reusable.interactions'),
+	// },
+	// {
+	// 	value: 'contact',
+	// 	text: t('objects.contact'),
+	// },
+	// {
+	// 	value: 'iframe',
+	// 	text: t('ui.pages.chats.tabs.iframe'),
+	// },
 ]);
 
 function handleTabChange(tab: ChatWindowTabItem) {
 	if (tab.disabled) return;
-	activeTab.value = tab.value as ChatWindowTab;
+	activeTab.value = tab.value;
 }
 
 // keep-alive preserves each panel (chat scroll, form input) across switches.

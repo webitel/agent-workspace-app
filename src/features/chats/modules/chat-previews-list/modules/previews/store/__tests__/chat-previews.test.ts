@@ -281,6 +281,195 @@ describe('chat-previews store', () => {
 		});
 	});
 
+	describe('client', () => {
+		const threadWithClient = (id: string) => ({
+			...thread(id, restMessage('m1', 1)),
+			members: [
+				{
+					id: 'member-agent',
+					contact: {
+						sub: '42',
+						iss: 'webitel',
+						username: 'agent',
+					},
+				},
+				{
+					id: 'member-client',
+					contact: {
+						sub: '592951161',
+						iss: 'telegram',
+						type: 'telegram',
+						username: 'irakuhar',
+						name: 'Ira Kuhar',
+						phone: '+380501112233',
+					},
+				},
+			],
+		});
+
+		it('is unknown before the chat is loaded', () => {
+			const store = useChatPreviewsStore();
+
+			expect(store.isLoading('t1')).toBe(true);
+			expect(store.client('t1')).toBeUndefined();
+		});
+
+		it('is not awaited for a chat without a thread', () => {
+			expect(useChatPreviewsStore().isLoading('')).toBe(false);
+		});
+
+		// a read thread with no client is told apart from one not read yet
+		it('stops loading even when the chat has no client', async () => {
+			serveThreads({
+				...thread('t1', restMessage('m1', 1)),
+				members: [],
+			});
+			const store = useChatPreviewsStore();
+
+			list([
+				't1',
+			]);
+			expect(store.isLoading('t1')).toBe(true);
+			await flushPromises();
+
+			expect(store.isLoading('t1')).toBe(false);
+			expect(store.client('t1')).toBeUndefined();
+		});
+
+		it('stops loading a chat the server left out', async () => {
+			serveThreads();
+			const store = useChatPreviewsStore();
+
+			list([
+				't1',
+			]);
+			expect(store.isLoading('t1')).toBe(true);
+			await flushPromises();
+
+			expect(store.isLoading('t1')).toBe(false);
+		});
+
+		it('is the thread’s client from the read of the listed chats', async () => {
+			serveThreads(threadWithClient('t1'));
+			const store = useChatPreviewsStore();
+
+			list([
+				't1',
+			]);
+			await flushPromises();
+
+			expect(store.client('t1')).toEqual({
+				sub: '592951161',
+				iss: 'telegram',
+				type: 'telegram',
+				username: 'irakuhar',
+				name: 'Ira Kuhar',
+				phone: '+380501112233',
+			});
+		});
+
+		// the SDK reads a chat it heard of from the socket on its own, before the
+		// agent accepts it and it gets on the list
+		describe('of a chat the socket told of before it was listed', () => {
+			beforeEach(() => {
+				vi.useFakeTimers();
+			});
+
+			afterEach(() => {
+				vi.useRealTimers();
+			});
+
+			const createThread = () =>
+				socket.emit(ChatsSocketMessage.ThreadCreated, {
+					id: 't1',
+					createdAt: 1000,
+					members: [],
+				});
+
+			it.each([
+				{
+					event: 'a message',
+					emit: () =>
+						socket.emit(
+							ChatsSocketMessage.ThreadMessage,
+							socketMessage('m1', 1),
+						),
+				},
+				{
+					event: 'its creation',
+					emit: createThread,
+				},
+			])('is known when the SDK read it after $event', async ({ emit }) => {
+				serveThreads(threadWithClient('t1'));
+				const store = useChatPreviewsStore();
+				await flushPromises();
+				emit();
+				expect(store.isLoading('t1')).toBe(true);
+				await vi.advanceTimersByTimeAsync(1000);
+
+				list([
+					't1',
+				]);
+				await flushPromises();
+
+				expect(store.isLoading('t1')).toBe(false);
+				expect(store.client('t1')?.username).toBe('irakuhar');
+			});
+
+			it('is read with the list when the SDK failed to read it', async () => {
+				fetchThreadsMock.mockRejectedValueOnce(new Error('offline'));
+				const store = useChatPreviewsStore();
+				await flushPromises();
+				createThread();
+				await vi.advanceTimersByTimeAsync(1000);
+				expect(fetchThreadsMock).toHaveBeenCalledOnce();
+				expect(store.isLoading('t1')).toBe(true);
+
+				serveThreads(threadWithClient('t1'));
+				list([
+					't1',
+				]);
+				await flushPromises();
+
+				expect(store.isLoading('t1')).toBe(false);
+				expect(store.client('t1')?.username).toBe('irakuhar');
+			});
+		});
+
+		it('does not load again while the previews are built again', async () => {
+			useUserinfoStore().userId = '42';
+			serveThreads(threadWithClient('t1'));
+			const store = useChatPreviewsStore();
+			list([
+				't1',
+			]);
+			await flushPromises();
+
+			// another agent identity rebuilds the previews; their read is pending
+			fetchThreadsMock.mockReturnValueOnce(new Promise(() => {}));
+			useUserinfoStore().userId = '43';
+			await flushPromises();
+
+			expect(store.unreadCount('t1')).toBeUndefined();
+			expect(store.isLoading('t1')).toBe(false);
+			expect(store.client('t1')?.username).toBe('irakuhar');
+		});
+
+		it('keeps loading after a failed read, while a retry is ahead', async () => {
+			fetchThreadsMock.mockRejectedValueOnce(new Error('offline'));
+			const store = useChatPreviewsStore();
+
+			list([
+				't1',
+			]);
+			await flushPromises();
+
+			expect(fetchThreadsMock).toHaveBeenCalledOnce();
+			expect(store.isLoading('t1')).toBe(true);
+			expect(store.client('t1')).toBeUndefined();
+		});
+	});
+
 	describe('unread', () => {
 		it('holds no unread data before the chats are read', () => {
 			const store = useChatPreviewsStore();
@@ -423,6 +612,64 @@ describe('chat-previews store', () => {
 			expect(store.lastMessage('t1')?.body).toBeUndefined();
 		});
 
+		// the agent's own leave drops the thread from the previews, while its
+		// chat stays listed in post-processing
+		describe('after the agent leaves a listed chat', () => {
+			const listedChatOfKnownAgent = async () => {
+				vi.mocked(accountService.getAccount).mockResolvedValueOnce({
+					contact: {
+						id: 'agent-contact',
+						sub: '42',
+						iss: 'webitel',
+					},
+				} as never);
+				await useChatAccountStore().load();
+				return listedChat();
+			};
+
+			const leave = () =>
+				socket.emit(ChatsSocketMessage.MemberLeft, {
+					threadId: 't1',
+					contactId: 'agent-contact',
+				});
+
+			it('keeps its client and last message, but not its unread count', async () => {
+				const store = await listedChatOfKnownAgent();
+				socket.emit(ChatsSocketMessage.ThreadMessage, socketMessage('m2', 2));
+				expect(store.unreadCount('t1')).toBe(1);
+
+				leave();
+
+				expect(store.lastMessage('t1')?.id).toBe('m2');
+				expect(store.client('t1')).toEqual(CLIENT.contact);
+				expect(store.isUnread('t1')).toBe(false);
+			});
+
+			it('keeps them when a system notice comes after the leave', async () => {
+				const store = await listedChatOfKnownAgent();
+				leave();
+
+				// two: the second must not keep the empty row the first one made
+				for (const seq of [
+					2,
+					3,
+				]) {
+					socket.emit(
+						ChatsSocketMessage.ThreadMessage,
+						socketMessage(`notice-${seq}`, seq, {
+							type: 'system',
+							system: {
+								type: 'member_removed',
+							},
+						}),
+					);
+				}
+
+				expect(store.lastMessage('t1')?.id).toBe('m1');
+				expect(store.client('t1')).toEqual(CLIENT.contact);
+			});
+		});
+
 		it('keeps the last message when a system notice comes', async () => {
 			const store = await listedChat();
 
@@ -502,6 +749,21 @@ describe('chat-previews store', () => {
 			await vi.advanceTimersByTimeAsync(5000);
 
 			expect(fetchThreadsMock).toHaveBeenCalledTimes(2);
+		});
+
+		// otherwise the row would show a loader for good
+		it('stops the loading once the retry fails too', async () => {
+			fetchThreadsMock.mockRejectedValue(new Error('offline'));
+			const store = useChatPreviewsStore();
+			list([
+				't1',
+			]);
+			await flushPromises();
+			expect(store.isLoading('t1')).toBe(true);
+
+			await vi.advanceTimersByTimeAsync(5000);
+
+			expect(store.isLoading('t1')).toBe(false);
 		});
 
 		it('is read again after a reconnect', async () => {
