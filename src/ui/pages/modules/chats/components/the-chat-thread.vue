@@ -12,6 +12,7 @@
 			:messages="messages"
 			:read-states="readStates"
 			:self-member-id="selfMemberId"
+			:time-zone="timeZone"
 			:mode="props.mode"
 			:has-more="hasMore"
 			:actions="chatActions"
@@ -60,6 +61,7 @@
 	setup
 	lang="ts"
 >
+import { getUserTimeZone } from '@webitel/api-services/utils';
 import {
 	ChatComposerAction,
 	ChatThread,
@@ -109,6 +111,8 @@ const messages = computed(() => chatSession.value.messages);
 const readStates = computed(() => chatSession.value.readStates);
 const hasMore = computed(() => chatSession.value.hasMore);
 const selfMemberId = computed(() => chatSession.value.selfMemberId);
+// [Claude] the user's setting, as everywhere else; ui-chats falls back to the browser's zone
+const timeZone = getUserTimeZone();
 
 const snoozedStore = useChatSnoozedStore();
 // AC_03.02.01: an active chat offers Snooze after its newest message, unless
