@@ -143,8 +143,8 @@ and `TECH_DEBT.md` (ours to fix).
   session wraps chat-web-sdk's thread timeline, which pages, follows the socket
   and catches up; the coordinator does not route messages to sessions.
 - [ADR-0038](docs/adr/0038-chat-list-rows-from-sdk-thread-previews.md) — a list
-  row's client, last message and unread count come from one read of the listed
-  threads by id, kept current by chat-web-sdk's thread previews.
+  row's client, queue, last message and unread count come from one read of the
+  listed threads by id, kept current by chat-web-sdk's thread previews.
 - [ADR-0039](docs/adr/0039-reporting-for-calls.md) — a call from a queue with
   post-processing and no form schema shows Reporting on its Post-processing tab
   from the answer on (from the start for an auto-answered call), its values in a

@@ -9,7 +9,7 @@ import type { ChatPreview, LastMessage } from '../types/ChatPreview.types';
  *
  * The name and the queue are the chat header's, so a chat reads the same in the
  * list as it does once opened (AC_03.01.01). They come from the read of the
- * listed chats, so an item has no name until that read answers.
+ * listed chats, so an item has neither until that read answers.
  *
  * All of it is the thread as the server returned it, kept current by the chats
  * socket. The task is not read here: its own `thread` is a snapshot, taken when

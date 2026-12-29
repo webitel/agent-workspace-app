@@ -14,9 +14,10 @@ Date: 2026-12-09
 
 Accepted ([WS-218](https://webitel.atlassian.net/browse/WS-218)).
 Builds on [ADR-0011](./0011-chat-list-stays-the-task-feed.md), whose rows are
-the agent's tasks; this record says how what an item shows is read. The task
-only says which chats are listed: its own thread is a snapshot from when the
-chat was distributed, and two sources for one item could disagree.
+the agent's tasks; this record says how an item's client, queue, last message
+and unread count are read. The task only says which chats are listed: its own
+thread is a snapshot from when the chat was distributed, and two sources for one
+item could disagree.
 
 ## Context
 
