@@ -1,19 +1,19 @@
 <template>
     <p
-        class="chat-preview-footer ws-typo-caption"
+        class="chat-preview-footer ws-typo-overline"
         :title="queueName"
     >
         <span class="chat-preview-footer__text">
-            <span class="ws-typo-caption-bold">
+            <span class="ws-typo-body-1-bold">
                 {{ t('objects.queue.queue', 1) }}:
             </span>
             {{ queueName }}
         </span>
-        <!-- room for the expand control (more info, copy chat id): laid out, not built -->
+        <!-- room for the expand control (more info, copy chat id): laid out, not built (AC_02.03.01, item 8) -->
         <wt-icon
             class="chat-preview-footer__expand"
             icon="arrow-down"
-            :size="ComponentSize.XS"
+            :size="ComponentSize.SM"
             aria-hidden="true"
         />
     </p>

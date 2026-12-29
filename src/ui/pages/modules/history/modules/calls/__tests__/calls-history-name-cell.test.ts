@@ -3,6 +3,7 @@ import type { EngineHistoryCall } from '@webitel/api-services/gen/models';
 import { describe, expect, it } from 'vitest';
 import { CallDirection } from 'webitel-sdk';
 
+import unknownContactAvatar from '../../../../../../../app/assets/ws-unknown-user-avatar.svg';
 import CallsHistoryNameCell from '../calls-history-name-cell.vue';
 
 const stubs = {
@@ -156,9 +157,7 @@ describe('calls-history-name-cell', () => {
 			}).find('.avatar');
 
 			expect(avatar.text()).toBe('');
-			expect(avatar.attributes('data-src')).toContain(
-				'ws-unknown-contact-avatar',
-			);
+			expect(avatar.attributes('data-src')).toBe(unknownContactAvatar);
 		});
 
 		it.each([
@@ -189,8 +188,8 @@ describe('calls-history-name-cell', () => {
 				'0501112233',
 			);
 			expect(wrapper.find('.avatar').text()).toBe('');
-			expect(wrapper.find('.avatar').attributes('data-src')).toContain(
-				'ws-unknown-contact-avatar',
+			expect(wrapper.find('.avatar').attributes('data-src')).toBe(
+				unknownContactAvatar,
 			);
 		});
 

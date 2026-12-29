@@ -42,6 +42,7 @@ vi.mock('../../../../../../../store/chat-account', () => ({
 	useChatAccountStore: () => accountStore,
 }));
 
+import agentAvatar from '../../../../../../../../../app/assets/ws-unknown-user-avatar.svg';
 import ChatPreview from '../chat-preview.vue';
 
 const account = {
@@ -197,6 +198,7 @@ describe('chat-preview', () => {
 			);
 		});
 
+		// AC_02.03.01: the standard agent avatar and no colour
 		it("shows the agent's own message in the agent look", () => {
 			previewsStore.lastMessages = {
 				t1: {
@@ -214,6 +216,9 @@ describe('chat-preview', () => {
 			expect(wrapper.find('.last-message-text').classes()).toContain(
 				'last-message-text--agent',
 			);
+			expect(
+				wrapper.find('.chat-preview-body .wt-avatar__img').attributes('src'),
+			).toBe(agentAvatar);
 		});
 
 		// the agent's account has not loaded: no avatar rather than a wrong one

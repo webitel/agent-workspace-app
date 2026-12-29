@@ -7,14 +7,14 @@
         @click="openChat(threadId)"
     >
         <client-identity-block
-            size="sm"
+            :size="ComponentSize.SM"
             :name="preview.name"
             :is-loading="previewsStore.isLoading(threadId)"
         >
             <template #aside>
                 <time
                     v-if="time"
-                    class="chat-preview__time ws-typo-caption"
+                    class="chat-preview__time ws-typo-body-1"
                 >
                     {{ time }}
                 </time>
