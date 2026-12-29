@@ -1,4 +1,5 @@
 import { useTimeoutFn } from '@vueuse/core';
+import type { ContactModel } from '@webitel/chat-web-sdk';
 import {
 	createThreadPreviews,
 	type IThreadPreviews,
@@ -8,9 +9,9 @@ import {
 } from '@webitel/chat-web-sdk';
 import { acceptHMRUpdate, defineStore } from 'pinia';
 import { computed, onScopeDispose, shallowRef, watch } from 'vue';
-
 import { threadsService } from '../../../../../api/chatSdk';
 import { getChatsSocketClient } from '../../../../../composables/useChatsSocket';
+import { findClientContact } from '../../../../../scripts/findClientContact';
 import { useChatAccountStore } from '../../../../../store/chat-account';
 import { useChatsStore } from '../../../../../store/chats';
 import { toLastMessage } from '../scripts/toLastMessage';
@@ -32,9 +33,9 @@ const toPages = (threadIds: string[]) =>
 	);
 
 /**
- * Last message and unread count of every listed chat, via chat-web-sdk thread
- * previews (ADR-0038). Apart from chat sessions, which hold history and live
- * by their own rule (ADR-0007). Seeded by id, then kept by the socket.
+ * Client, last message and unread count of every listed chat, via chat-web-sdk
+ * thread previews (ADR-0038). Apart from chat sessions, which hold history and
+ * live by their own rule (ADR-0007). Seeded by id, then kept by the socket.
  */
 export const useChatPreviewsStore = defineStore('chat-previews', () => {
 	const chatsStore = useChatsStore();
@@ -50,6 +51,22 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 	// the previews drop a thread on the agent's own leave, while its chat can
 	// stay listed (post-processing): its row keeps what it last showed
 	const leftRows = shallowRef<Record<string, ThreadPreview>>({});
+
+	// The rows of the previews built before the current ones. A thread's client
+	// does not change, so it shows from here until the new previews read it.
+	const earlierRows = shallowRef<ThreadPreviewsSnapshot['byThread']>({});
+
+	// The chats whose read is over, whether or not it brought the chat: one the
+	// server left out or failed to give is not awaited any longer. Kept when the
+	// previews are built again.
+	const loadFinishedIds = shallowRef<ReadonlySet<string>>(new Set());
+
+	function finishLoading(threadIds: string[]) {
+		loadFinishedIds.value = new Set([
+			...loadFinishedIds.value,
+			...threadIds,
+		]);
+	}
 
 	let previews: IThreadPreviews | null = null;
 	let stopFollowing: (() => void) | null = null;
@@ -72,6 +89,11 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 		previews?.dispose();
 		stopFollowing = null;
 		previews = null;
+		earlierRows.value = {
+			...earlierRows.value,
+			...leftRows.value,
+			...snapshot.value?.byThread,
+		};
 		snapshot.value = null;
 		leftRows.value = {};
 	}
@@ -117,16 +139,19 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 				],
 			});
 			previews?.seed(items);
+			finishLoading(threadIds);
 		} catch {
-			if (retryOnFailure && !retry.isPending.value) retry.start();
+			// the chat is still awaited while a retry is ahead
+			if (!retryOnFailure) finishLoading(threadIds);
+			else if (!retry.isPending.value) retry.start();
 		}
 	}
 
-	/** Reads listed chats not held yet; socket-only ones have no unread count. */
+	/** Reads listed chats not read yet; ones known only from the socket have no members. */
 	function seed({ retryOnFailure = true } = {}) {
 		if (!previews) return;
 		const unheld = chatsStore.listedThreadIds.filter(
-			(threadId) => rowOf(threadId)?.unreadCount === undefined,
+			(threadId) => rowOf(threadId)?.members === undefined,
 		);
 		for (const page of toPages(unheld)) {
 			void seedPage({
@@ -188,12 +213,27 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 		return newest && toLastMessage(newest);
 	}
 
+	/** The chat's members; `undefined` until the chat has been read from the server. */
+	const members = (threadId: string) =>
+		rowOf(threadId)?.members ?? earlierRows.value[threadId]?.members;
+
+	/** The chat's client; `undefined` until the chat has been read from the server. */
+	function client(threadId: string): ContactModel | undefined {
+		return findClientContact(members(threadId));
+	}
+
 	/** `undefined` until the chat has been read from the server. */
 	function unreadCount(threadId: string): number | undefined {
 		return rowOf(threadId)?.unreadCount;
 	}
 
 	const isUnread = (threadId: string) => (unreadCount(threadId) ?? 0) > 0;
+
+	/** Whether the chat's client may still come; never for a chat without a thread. */
+	const isLoading = (threadId: string) =>
+		Boolean(threadId) &&
+		!members(threadId) &&
+		!loadFinishedIds.value.has(threadId);
 
 	/** Whether any listed chat's unread count has been read. */
 	// KNOWN-ISSUE(KI-68, WS-218): an empty answer keeps the filter hidden
@@ -214,8 +254,10 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 
 		// actions
 		lastMessage,
+		client,
 		unreadCount,
 		isUnread,
+		isLoading,
 		applyRead,
 	};
 });

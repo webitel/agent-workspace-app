@@ -1,5 +1,6 @@
 import { createTestingPinia } from '@pinia/testing';
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
+import { WtLoader } from '@webitel/ui-sdk/components';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick, reactive } from 'vue';
 
@@ -9,6 +10,17 @@ const endChatMock = vi.fn();
 vi.mock('../../../store/chats', () => ({
 	useChatsStore: () => ({
 		endChat: (...args: unknown[]) => endChatMock(...args),
+	}),
+}));
+
+// the thread each chat session has read over REST, by thread id
+const sessionThreads = new Map<string, unknown>();
+// the chats whose session could not read its thread
+const failedThreads = new Set<string>();
+vi.mock('../../../store/chat-session', () => ({
+	useChatSessionStore: (threadId: string) => ({
+		thread: sessionThreads.get(threadId) ?? null,
+		isLoadFailed: failedThreads.has(threadId),
 	}),
 }));
 
@@ -57,7 +69,8 @@ function makeTask(overrides = {}) {
 	return reactive({
 		id: nextId++,
 		state: 'bridged',
-		displayNumber: 'client_username',
+		// the client's id in the messenger, which the bar never shows (WS-239)
+		displayNumber: '592951161',
 		displayName: 'Client Name',
 		queue: {
 			id: 1,
@@ -70,6 +83,29 @@ function makeTask(overrides = {}) {
 		renewalSec: null,
 		_processing: null,
 		renew: vi.fn(() => Promise.resolve({})),
+		...overrides,
+	});
+}
+
+// a chat whose session has read its thread, with the Telegram client in it
+function makeReadTask(overrides = {}) {
+	sessionThreads.set('thread-1', {
+		members: [
+			{
+				contact: {
+					iss: 'telegram',
+					type: 'telegram',
+					sub: '592951161',
+					username: 'irakuhar',
+					name: 'Ira Kuhar',
+				},
+			},
+		],
+	});
+	return makeTask({
+		thread: {
+			id: 'thread-1',
+		},
 		...overrides,
 	});
 }
@@ -153,19 +189,66 @@ describe('chat-top-bar', () => {
 		vi.setSystemTime(NOW);
 		endChatMock.mockReset();
 		emitMock.mockClear();
+		sessionThreads.clear();
+		failedThreads.clear();
 	});
 
 	afterEach(() => {
 		vi.useRealTimers();
 	});
 
+	// WS-239: the client's messenger username, not the id the task carries
 	it('shows who the chat is with and the queue it came from', () => {
-		const wrapper = mountBar(makeTask());
+		const wrapper = mountBar(makeReadTask());
 
-		expect(wrapper.find('.avatar').text()).toBe('client_username');
-		expect(wrapper.text()).toContain('client_username');
+		expect(wrapper.find('.avatar').text()).toBe('irakuhar');
+		expect(wrapper.text()).toContain('irakuhar');
+		expect(wrapper.text()).not.toContain('592951161');
 		expect(wrapper.text()).toContain('Support');
 		expect(wrapper.text()).toContain('objects.queue.queue');
+	});
+
+	it('shows a loader for the client until the session has read the thread', () => {
+		const wrapper = mountBar(
+			makeTask({
+				thread: {
+					id: 'thread-1',
+				},
+			}),
+		);
+
+		expect(wrapper.findComponent(WtLoader).exists()).toBe(true);
+		expect(wrapper.text()).not.toContain('592951161');
+	});
+
+	// otherwise the bar would show a loader for good
+	it('calls the client unknown when the session could not read the thread', () => {
+		failedThreads.add('thread-1');
+		const wrapper = mountBar(
+			makeTask({
+				thread: {
+					id: 'thread-1',
+				},
+			}),
+		);
+
+		expect(wrapper.findComponent(WtLoader).exists()).toBe(false);
+		expect(wrapper.text()).toContain('ui.reusable.unknownContact');
+	});
+
+	it('calls the client unknown once the read thread has no client', () => {
+		sessionThreads.set('thread-1', {
+			members: [],
+		});
+		const wrapper = mountBar(
+			makeTask({
+				thread: {
+					id: 'thread-1',
+				},
+			}),
+		);
+
+		expect(wrapper.text()).toContain('ui.reusable.unknownContact');
 	});
 
 	it('offers to end a live chat and no timer', () => {
@@ -225,9 +308,9 @@ describe('chat-top-bar', () => {
 		});
 
 		it('still shows who the chat is with and its queue', async () => {
-			const wrapper = await mountOfferedBar();
+			const wrapper = await mountOfferedBar(makeReadTask());
 
-			expect(wrapper.text()).toContain('client_username');
+			expect(wrapper.text()).toContain('irakuhar');
 			expect(wrapper.text()).toContain('Support');
 		});
 
