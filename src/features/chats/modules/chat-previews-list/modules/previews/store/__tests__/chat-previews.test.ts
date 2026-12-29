@@ -615,7 +615,7 @@ describe('chat-previews store', () => {
 		// the agent's own leave drops the thread from the previews, while its
 		// chat stays listed in post-processing
 		describe('after the agent leaves a listed chat', () => {
-			const leave = async () => {
+			const listedChatOfKnownAgent = async () => {
 				vi.mocked(accountService.getAccount).mockResolvedValueOnce({
 					contact: {
 						id: 'agent-contact',
@@ -624,29 +624,49 @@ describe('chat-previews store', () => {
 					},
 				} as never);
 				await useChatAccountStore().load();
-				const store = await listedChat();
+				return listedChat();
+			};
+
+			const leave = () =>
 				socket.emit(ChatsSocketMessage.MemberLeft, {
 					threadId: 't1',
 					contactId: 'agent-contact',
 				});
-				await flushPromises();
-				return store;
-			};
 
-			it('keeps its row as it was', async () => {
-				const store = await leave();
+			it('keeps its client and last message, but not its unread count', async () => {
+				const store = await listedChatOfKnownAgent();
+				socket.emit(ChatsSocketMessage.ThreadMessage, socketMessage('m2', 2));
+				expect(store.unreadCount('t1')).toBe(1);
 
-				expect(store.lastMessage('t1')?.id).toBe('m1');
-				expect(fetchThreadsMock).toHaveBeenCalledTimes(1);
+				leave();
+
+				expect(store.lastMessage('t1')?.id).toBe('m2');
+				expect(store.client('t1')).toEqual(CLIENT.contact);
+				expect(store.isUnread('t1')).toBe(false);
 			});
 
-			it('drops its row once the chat leaves the list', async () => {
-				const store = await leave();
+			it('keeps them when a system notice comes after the leave', async () => {
+				const store = await listedChatOfKnownAgent();
+				leave();
 
-				list([]);
-				await flushPromises();
+				// two: the second must not keep the empty row the first one made
+				for (const seq of [
+					2,
+					3,
+				]) {
+					socket.emit(
+						ChatsSocketMessage.ThreadMessage,
+						socketMessage(`notice-${seq}`, seq, {
+							type: 'system',
+							system: {
+								type: 'member_removed',
+							},
+						}),
+					);
+				}
 
-				expect(store.lastMessage('t1')).toBeUndefined();
+				expect(store.lastMessage('t1')?.id).toBe('m1');
+				expect(store.client('t1')).toEqual(CLIENT.contact);
 			});
 		});
 

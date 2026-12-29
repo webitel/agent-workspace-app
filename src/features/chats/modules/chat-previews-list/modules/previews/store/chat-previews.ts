@@ -4,7 +4,6 @@ import {
 	createThreadPreviews,
 	type IThreadPreviews,
 	THREAD_PREVIEW_FIELDS,
-	type ThreadPreview,
 	type ThreadPreviewsSnapshot,
 } from '@webitel/chat-web-sdk';
 import { acceptHMRUpdate, defineStore } from 'pinia';
@@ -48,12 +47,11 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 	});
 
 	const snapshot = shallowRef<ThreadPreviewsSnapshot | null>(null);
-	// the previews drop a thread on the agent's own leave, while its chat can
-	// stay listed (post-processing): its row keeps what it last showed
-	const leftRows = shallowRef<Record<string, ThreadPreview>>({});
 
-	// The rows of the previews built before the current ones. A thread's client
-	// does not change, so it shows from here until the new previews read it.
+	// The rows as last read, for chats the previews do not hold: until new
+	// previews read them, or after the agent's own leave, while the chat stays
+	// listed (post-processing). The unread count is never taken from here: it
+	// would be out of date.
 	const earlierRows = shallowRef<ThreadPreviewsSnapshot['byThread']>({});
 
 	// The chats whose read is over, whether or not it brought the chat: one the
@@ -83,43 +81,25 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 		},
 	);
 
+	/** Keeps the rows read from the server before the previews change. */
+	function keepReadRows() {
+		const readRows = Object.entries(snapshot.value?.byThread ?? {}).filter(
+			([, { members }]) => members,
+		);
+		earlierRows.value = {
+			...earlierRows.value,
+			...Object.fromEntries(readRows),
+		};
+	}
+
 	function stop() {
 		retry.stop();
 		stopFollowing?.();
 		previews?.dispose();
 		stopFollowing = null;
 		previews = null;
-		earlierRows.value = {
-			...earlierRows.value,
-			...leftRows.value,
-			...snapshot.value?.byThread,
-		};
+		keepReadRows();
 		snapshot.value = null;
-		leftRows.value = {};
-	}
-
-	const rowOf = (threadId: string) =>
-		snapshot.value?.byThread[threadId] ?? leftRows.value[threadId];
-
-	/** Keeps the rows of listed chats the previews just dropped. */
-	function setSnapshot(next: ThreadPreviewsSnapshot) {
-		const dropped = Object.values(snapshot.value?.byThread ?? {}).filter(
-			({ threadId }) =>
-				!next.byThread[threadId] &&
-				chatsStore.listedThreadIds.includes(threadId),
-		);
-		if (dropped.length) {
-			leftRows.value = {
-				...leftRows.value,
-				...Object.fromEntries(
-					dropped.map((row) => [
-						row.threadId,
-						row,
-					]),
-				),
-			};
-		}
-		snapshot.value = next;
 	}
 
 	/** A chat left out or failed stays unheld, so a later seed asks again. */
@@ -149,9 +129,10 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 
 	/** Reads listed chats not read yet; ones known only from the socket have no members. */
 	function seed({ retryOnFailure = true } = {}) {
-		if (!previews) return;
+		const held = previews?.getSnapshot().byThread;
+		if (!held) return;
 		const unheld = chatsStore.listedThreadIds.filter(
-			(threadId) => rowOf(threadId)?.members === undefined,
+			(threadId) => held[threadId]?.members === undefined,
 		);
 		for (const page of toPages(unheld)) {
 			void seedPage({
@@ -178,7 +159,10 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 			});
 			previews = next;
 			snapshot.value = next.getSnapshot();
-			const unsubscribe = next.subscribe(() => setSnapshot(next.getSnapshot()));
+			const unsubscribe = next.subscribe(() => {
+				keepReadRows();
+				snapshot.value = next.getSnapshot();
+			});
 			// the SDK re-reads held chats on reconnect; failed ones are read here
 			const stopReadingOnReconnect = socket.onReconnected(() => seed());
 			stopFollowing = () => {
@@ -195,27 +179,23 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 	// every listed chat, whatever the search or unread filter shows
 	watch(
 		() => chatsStore.listedThreadIds,
-		(listed) => {
-			leftRows.value = Object.fromEntries(
-				Object.entries(leftRows.value).filter(([threadId]) =>
-					listed.includes(threadId),
-				),
-			);
-			seed();
-		},
+		() => seed(),
 	);
 
 	onScopeDispose(stop);
 
 	/** The thread's newest message as the row shows it. */
 	function lastMessage(threadId: string): LastMessage | undefined {
-		const newest = rowOf(threadId)?.lastMessage;
+		const newest =
+			snapshot.value?.byThread[threadId]?.lastMessage ??
+			earlierRows.value[threadId]?.lastMessage;
 		return newest && toLastMessage(newest);
 	}
 
 	/** The chat's members; `undefined` until the chat has been read from the server. */
 	const members = (threadId: string) =>
-		rowOf(threadId)?.members ?? earlierRows.value[threadId]?.members;
+		snapshot.value?.byThread[threadId]?.members ??
+		earlierRows.value[threadId]?.members;
 
 	/** The chat's client; `undefined` until the chat has been read from the server. */
 	function client(threadId: string): ContactModel | undefined {
@@ -224,7 +204,7 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 
 	/** `undefined` until the chat has been read from the server. */
 	function unreadCount(threadId: string): number | undefined {
-		return rowOf(threadId)?.unreadCount;
+		return snapshot.value?.byThread[threadId]?.unreadCount;
 	}
 
 	const isUnread = (threadId: string) => (unreadCount(threadId) ?? 0) > 0;
