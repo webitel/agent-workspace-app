@@ -92,6 +92,7 @@ loadFirstPage();
  * only the rows are cleared, not `$reset`, the same as on the Agents tab:
  * a reset would make the set-up store reload a list no longer shown (ADR-0029)
  * [WS-95](https://webitel.atlassian.net/browse/WS-95)
+ * [WS-273](https://webitel.atlassian.net/browse/WS-273)
  */
 onUnmounted(() => {
 	dataList.value = [];

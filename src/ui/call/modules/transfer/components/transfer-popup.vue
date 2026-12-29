@@ -183,6 +183,7 @@ const activeTabConfig = computed(
  * the popup holds only the selected row's id, so a Users row's extension is
  * read from the Users tab's store, which is alive while that tab is shown
  * [WS-95](https://webitel.atlassian.net/browse/WS-95)
+ * [WS-273](https://webitel.atlassian.net/browse/WS-273)
  */
 const selectedUserExtension = computed<string | undefined>(() => {
 	if (activeTab.value !== TransferTab.Users) return undefined;
@@ -196,6 +197,7 @@ const selectedUserExtension = computed<string | undefined>(() => {
  * a user without an extension has nothing to dial: BLIND is disabled for them
  * and the call stays with the agent (BA, AC_13.07.10, ADR-0028)
  * [WS-95](https://webitel.atlassian.net/browse/WS-95)
+ * [WS-273](https://webitel.atlassian.net/browse/WS-273)
  */
 const hasSelectionDestination = computed(
 	() => activeTab.value !== TransferTab.Users || !!selectedUserExtension.value,
@@ -289,6 +291,7 @@ async function blindTransferToNumber(destination: string): Promise<void> {
  * the original call stays in the list, so the popup is closed here on success
  * instead of waiting for the call to leave
  * [WS-95](https://webitel.atlassian.net/browse/WS-95)
+ * [WS-273](https://webitel.atlassian.net/browse/WS-273)
  */
 async function requestTransferToRow(mode: TransferMode): Promise<void> {
 	if (selectedRowId.value === null) return;
@@ -366,6 +369,7 @@ async function requestTransferToQueue(
  * a user is reached on their extension, dialled like a typed number, so the
  * call ends and the popup waits for it to leave the list
  * [WS-95](https://webitel.atlassian.net/browse/WS-95)
+ * [WS-273](https://webitel.atlassian.net/browse/WS-273)
  */
 async function blindTransferToUser(): Promise<void> {
 	const extension = selectedUserExtension.value;

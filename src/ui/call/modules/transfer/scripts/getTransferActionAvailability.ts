@@ -13,6 +13,7 @@ import type { TransferActionAvailability } from '../types/CallTransfer.types';
  * holds the buttons, only disabled: the call stays with the agent, as BA
  * answered for AC_13.07.10 (ADR-0028)
  * [WS-95](https://webitel.atlassian.net/browse/WS-95)
+ * [WS-273](https://webitel.atlassian.net/browse/WS-273)
  */
 export function getTransferActionAvailability({
 	phone,

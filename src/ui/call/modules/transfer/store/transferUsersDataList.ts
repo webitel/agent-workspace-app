@@ -10,6 +10,7 @@ import { transferUsersHeaders } from './_internals/transferUsersHeaders';
  * persistence is off: the list lives in a popup, and its search must not land
  * in the route query of the page beneath
  * [WS-95](https://webitel.atlassian.net/browse/WS-95)
+ * [WS-273](https://webitel.atlassian.net/browse/WS-273)
  */
 export const useTransferUsersDataListStore = createTableStore<TransferUserRow>(
 	'ui/calls/transfer/users/datalist',

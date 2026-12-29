@@ -98,6 +98,7 @@ loadFirstPage();
  * mount's addFilter puts in a new search filter, which the watcher reloads
  * page 1 on even when the search is the same (ADR-0029)
  * [WS-95](https://webitel.atlassian.net/browse/WS-95)
+ * [WS-273](https://webitel.atlassian.net/browse/WS-273)
  */
 onUnmounted(() => {
 	dataList.value = [];

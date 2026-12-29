@@ -11,6 +11,7 @@ import type { TransferUserRow } from '../types/CallTransfer.types';
  * the user's agent status (absent for a user who is not an agent), so such a
  * user gets no status unless they are in DnD
  * [WS-95](https://webitel.atlassian.net/browse/WS-95)
+ * [WS-273](https://webitel.atlassian.net/browse/WS-273)
  */
 export function toTransferUserRows(
 	users: EngineUserStatus[],

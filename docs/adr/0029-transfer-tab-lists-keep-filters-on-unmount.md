@@ -12,7 +12,8 @@ Date: 2026-11-25
 
 ## Status
 
-Accepted. Implemented by [WS-95](https://webitel.atlassian.net/browse/WS-95).
+Accepted. Implemented by [WS-273](https://webitel.atlassian.net/browse/WS-273),
+a subtask of [WS-95](https://webitel.atlassian.net/browse/WS-95).
 Supersedes the "resets it on unmount" part of [ADR-0016](0016-transfer-agents-list.md)
 and, through it, of [ADR-0027](0027-transfer-queues-list.md).
 

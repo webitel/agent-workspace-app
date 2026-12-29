@@ -28,6 +28,7 @@ function mapItemsToTransferUserRows(response: EngineListUserStatus): Omit<
  * user themself is not a transfer target and is left out by `notUserId`, which
  * the caller passes, as an api module does not read stores
  * [WS-95](https://webitel.atlassian.net/browse/WS-95)
+ * [WS-273](https://webitel.atlassian.net/browse/WS-273)
  */
 export const transferUsersApiModule = {
 	getList: async ({

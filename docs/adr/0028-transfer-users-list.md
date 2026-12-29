@@ -12,7 +12,8 @@ Date: 2026-11-23
 
 ## Status
 
-Accepted. Implemented by [WS-95](https://webitel.atlassian.net/browse/WS-95).
+Accepted. Implemented by [WS-273](https://webitel.atlassian.net/browse/WS-273),
+a subtask of [WS-95](https://webitel.atlassian.net/browse/WS-95).
 
 ## Context
 

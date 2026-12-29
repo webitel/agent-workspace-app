@@ -63,6 +63,7 @@ const { dataList, shownHeaders, next, isLoading } = storeToRefs(store);
  * page comes from the store's filter watcher once the search filter is added
  * after setupStore (ADR-0016)
  * [WS-95](https://webitel.atlassian.net/browse/WS-95)
+ * [WS-273](https://webitel.atlassian.net/browse/WS-273)
  */
 // KNOWN-ISSUE(KI-49, WS-95): a stale answer can replace a newer list
 function applySearch(search: string): void {
@@ -91,6 +92,7 @@ loadFirstPage();
  * only the rows are cleared, not `$reset`, the same as on the Agents tab:
  * a reset would make the set-up store reload a list no longer shown (ADR-0029)
  * [WS-95](https://webitel.atlassian.net/browse/WS-95)
+ * [WS-273](https://webitel.atlassian.net/browse/WS-273)
  */
 onUnmounted(() => {
 	dataList.value = [];
@@ -104,6 +106,7 @@ const selectedRow = computed(
  * @author Oleksandr Palonnyi
  * a second click on the selected row clears the selection (AC_13.07.10)
  * [WS-95](https://webitel.atlassian.net/browse/WS-95)
+ * [WS-273](https://webitel.atlassian.net/browse/WS-273)
  */
 function onRowClick({ data: row }: { data: TransferUserRow }): void {
 	selectedRowId.value = selectedRowId.value === row.id ? null : row.id;
@@ -122,6 +125,7 @@ function onRowClick({ data: row }: { data: TransferUserRow }): void {
  * the table theme aligns every cell to the top, so the status cell sat above
  * the name, which the avatar makes taller; same as on the Agents tab
  * [WS-95](https://webitel.atlassian.net/browse/WS-95)
+ * [WS-273](https://webitel.atlassian.net/browse/WS-273)
  */
 .transfer-users-table :deep(tbody td) {
 	vertical-align: middle;
