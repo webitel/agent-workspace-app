@@ -515,7 +515,7 @@ Offline tab, and after the agent calls a member, so a member added or called
 elsewhere changes it only then. Polling was
 rejected. **Resolved when:** the socket pushes changes to offline members.
 
-### KI-70: whether the Offline tab's count is capped is not known
+### KI-79: whether the Offline tab's count is capped is not known
 
 Backend, [WS-127] · `getOfflineMembersTotal.ts` · [ADR-0021]\
 The count is the backend's `total` for `cc_fetch_offline_members`. WAIP-158

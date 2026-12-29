@@ -10,7 +10,7 @@ Date: 2026-11-13
 - Копія або map над `dataList` для Self-assigned тихо заморозить таблицю.
 - Сірий індикатор біля вкладки рахує всі записи, пошук на нього не впливає. Self-assigned бере кількість із SDK, вона оновлюється з сокета.
 - Offline рахує бекенд (`total`) окремим запитом без пошуку. Читаємо його при відкритті розділу, при зміні сесії агента, при переході на вкладку Offline (разом зі списком) і після дзвінка учаснику. На Missed індикатора немає.
-- Відкрите: KI-60 (список і лічильник Offline застарівають), KI-70 (невідомо, чи бекенд обмежує `total`).
+- Відкрите: KI-60 (список і лічильник Offline застарівають), KI-79 (невідомо, чи бекенд обмежує `total`).
 
 ## Status
 
@@ -146,5 +146,5 @@ until a count is known, and shows 0 once it is.
 ## Known gaps
 
 Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-60
-(the Offline list and its count go stale), KI-70 (whether the backend caps the
+(the Offline list and its count go stale), KI-79 (whether the backend caps the
 Offline count is not known).

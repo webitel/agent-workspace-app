@@ -17,7 +17,7 @@ const COUNT_ONLY_PAGE_SIZE = 1;
  * @author Oleksandr Palonnyi
  * `undefined` rather than 0 when there is no agent session or the reply has no
  * `total`: nothing was counted, and 0 would read as an empty queue.
- * KNOWN-ISSUE(KI-70, WS-127): whether the backend caps the count is not known.
+ * KNOWN-ISSUE(KI-79, WS-127): whether the backend caps the count is not known.
  * [WS-127](https://webitel.atlassian.net/browse/WS-127) [NWS][FE] US_12.06. Дзвінки. Індикатори у вкладках
  */
 export async function getOfflineMembersTotal(): Promise<number | undefined> {

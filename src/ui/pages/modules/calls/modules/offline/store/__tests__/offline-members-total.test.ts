@@ -53,6 +53,7 @@ describe('useOfflineMembersTotalStore', () => {
 		const store = useOfflineMembersTotalStore();
 
 		await store.loadOfflineMembersTotal();
+		expect(store.offlineMembersTotal).toBe(7);
 		await store.loadOfflineMembersTotal();
 
 		expect(store.offlineMembersTotal).toBeUndefined();
@@ -67,8 +68,11 @@ describe('useOfflineMembersTotalStore', () => {
 		const store = useOfflineMembersTotalStore();
 
 		await store.loadOfflineMembersTotal();
+		expect(store.offlineMembersTotal).toBe(7);
 		await store.loadOfflineMembersTotal();
 
+		expect(getTotalMock).toHaveBeenCalledTimes(2);
+		expect(consoleError).toHaveBeenCalledOnce();
 		expect(store.offlineMembersTotal).toBe(7);
 		consoleError.mockRestore();
 	});
