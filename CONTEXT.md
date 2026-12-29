@@ -391,7 +391,7 @@ task, are not in it; they are reached from the chats table (ADR-0011).
 
 **Chat preview** — one row of the chat list: a chat the agent has
 accepted, summarised before they open it. It shows the **Client name**, the
-channel and queue, the **Last message**, and how many messages the agent has not
+queue, the **Last message**, and how many messages the agent has not
 seen. Opening it brings the chat into the central panel, and the row of the chat
 currently open there is shown selected.
 

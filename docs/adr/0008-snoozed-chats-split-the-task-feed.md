@@ -47,8 +47,8 @@ means not on the chat list, whatever the tag says.
 ## Considered options
 
 - **Snoozed tab from `GET /v1/threads?tags=snoozed`.** Its rows would be
-  threads, not tasks, so the Chat preview, opening a chat and ending it would
-  each need the task looked up again — and the two tabs would page, search and
+  threads, not tasks, so opening a chat and ending it would each need the task
+  looked up again — and the two tabs would page, search and
   refresh differently.
 - **Ask each listed thread for its tags.** One request per listed chat for what
   one list request answers.
