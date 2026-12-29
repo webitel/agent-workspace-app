@@ -9,6 +9,11 @@ export default {
 				tooltip: 'Siz faqat navbatlardan qo‘ng‘iroqlarni qabul qilasiz',
 			},
 		},
+		connectionLost: {
+			title: 'Nimadir notoʻgʻri ketdi!',
+			text: 'Aloqa uzildi.',
+			reload: 'Sahifani yangilang',
+		},
 		chatPreview: {
 			onlyUnread: 'Faqat o‘qilmagan chatlar',
 		},

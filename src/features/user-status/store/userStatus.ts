@@ -8,7 +8,6 @@ import { parseUserStatus } from '../scripts/parseUserStatus';
 export const useUserStatusStore = defineStore('user-status', () => {
 	const { getClient } = useWebSocketClient();
 
-	const initialized = ref(false);
 	const userStatus = ref<Record<UserStatus, boolean> | null>(null);
 	const isDnd = computed(() => !!userStatus.value?.[UserStatus.Dnd]);
 
@@ -30,13 +29,10 @@ export const useUserStatusStore = defineStore('user-status', () => {
 		await setUserStatus(status);
 	}
 
+	/** Runs after every connect: the subscription ends with its connection. */
 	async function initialize() {
-		if (initialized.value) return;
-
 		await subscribeUserStatus();
 		await getCurrentUserStatus();
-
-		initialized.value = true;
 	}
 
 	return {

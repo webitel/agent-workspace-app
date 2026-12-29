@@ -7,7 +7,7 @@ Date: 2026-09-24
 - Значення форми обробки (Processing form) пишемо прямо у форму на задачі SDK (`task.form`). Копій немає.
 - Решта стану (дія, що надсилається, помилка, таймер постобробки) живе в окремому сторі на кожну спробу, за ключем `task.id`.
 - Видаляє цей стор лише вотчер модуля обробки, коли задача зникає зі стрічки SDK. Компоненти його не видаляють.
-- Незбережене введення губиться після перезавантаження сторінки (TD-5).
+- Незбережене введення переживає обрив сокета, але губиться після перезавантаження сторінки (TD-5).
 
 ## Status
 
@@ -68,7 +68,8 @@ it current for calls, so a chat submit can send stale backend `fields` over
 what the agent typed. Autosave, when it comes, is a debounced `saveForm()` in the
 same store with nothing to reconcile.
 
-Values are only as durable as the SDK task: a page reload brings the task back
+Values are only as durable as the SDK task. A socket reconnect keeps the task's
+object, and the values with it (ADR-0044). A page reload brings the task back
 from the backend but not unsaved input, same as `cc-workspaces`, until autosave
 lands.
 

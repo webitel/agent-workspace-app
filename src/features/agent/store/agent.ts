@@ -19,7 +19,8 @@ export const useAgentStore = defineStore('agent', () => {
 	 * the websocket session — the server confirms every change with an
 	 * agent_status frame. That frame only arrives for subscribers: without
 	 * cc_agent_subscribe_status the status stays frozen at whatever the session
-	 * opened with, including after this app's own writes.
+	 * opened with, including after this app's own writes. The subscription ends
+	 * with its connection, so this runs after every connect, not only the first.
 	 *
 	 * The handler is empty on purpose. The SDK updates the reactive Agent from
 	 * the frame before fanning it out, and that object is what the UI reads.

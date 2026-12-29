@@ -107,6 +107,23 @@ Library `webitel-sdk` · `agent-status-select.vue` (the duration clock) · [ADR-
 runs its own clock from `lastStatusChange`. **Resolved when:** the SDK exposes a
 reactive duration. Low priority.
 
+### KI-77: the app builds the agent's tasks itself after a reconnect
+
+Library `webitel-sdk`, [WS-258] · `refreshAgentSession.ts` · [ADR-0044]\
+The SDK's `agentSession()` returns the agent it already has, so the app sends the
+same two requests and turns the reply into tasks the way the SDK does. A field
+the SDK starts reading there will be missing after a reconnect. **Resolved
+when:** the SDK can read the session again and keep the known tasks' objects.
+
+### KI-78: an unanswered ping can close the next connection
+
+Library `webitel-sdk`, [WS-258] · `webSocketClientManager.ts` (`stopPing`) · [ADR-0044]\
+The SDK's `pingServer` waits for the answer with a timer and does not stop it
+when the socket closes. If the socket drops while a ping is unanswered and the app
+is back before the timer ends, the timer closes the new socket, and the app
+reconnects once more. The app rules this out only for the ping sent at the start
+of an attempt. **Resolved when:** the SDK stops the timer with its connection.
+
 ## Processing and Reporting
 
 ### KI-12: whether `cc_reporting` releases the task at once is unknown
@@ -571,6 +588,7 @@ one wording, and the allow-list entries go.
 [ADR-0039]: docs/adr/0039-reporting-for-calls.md
 [ADR-0040]: docs/adr/0040-active-chats-name-from-the-crm-contact.md
 [ADR-0043]: docs/adr/0043-primevue-is-pinned-to-4-5-4.md
+[ADR-0044]: docs/adr/0044-session-setup-runs-on-every-connect.md
 
 [WS-16]: https://webitel.atlassian.net/browse/WS-16
 [WS-19]: https://webitel.atlassian.net/browse/WS-19
@@ -598,6 +616,7 @@ one wording, and the allow-list entries go.
 [WS-218]: https://webitel.atlassian.net/browse/WS-218
 [WS-224]: https://webitel.atlassian.net/browse/WS-224
 [WS-243]: https://webitel.atlassian.net/browse/WS-243
+[WS-258]: https://webitel.atlassian.net/browse/WS-258
 [WTEL-8323]: https://webitel.atlassian.net/browse/WTEL-8323
 [WTEL-8983]: https://webitel.atlassian.net/browse/WTEL-8983
 [WTEL-10464]: https://webitel.atlassian.net/browse/WTEL-10464

@@ -23,6 +23,8 @@ type Sound = {
 	/** Rejects when the browser refuses to start audio (no user gesture yet). */
 	play(): Promise<void>;
 	stop(): void;
+	/** Loads the sound ahead, for one that has to play without a network. */
+	preload(): Promise<unknown>;
 };
 
 const sounds = new Set<{

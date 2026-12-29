@@ -8,6 +8,7 @@ import {
 	getAgentSession,
 	getClient,
 	latency,
+	settleCalls,
 	state,
 	on as subscribeToEvent,
 } from '../webSocketClientManager';
@@ -64,6 +65,7 @@ export function useWebSocketClient() {
 		// imperative
 		getClient,
 		getAgentSession,
+		settleCalls,
 		connect,
 		destroyClient,
 		on,

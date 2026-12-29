@@ -9,6 +9,11 @@ export default {
 				tooltip: 'Będziesz otrzymywać połączenia tylko z kolejek',
 			},
 		},
+		connectionLost: {
+			title: 'Coś poszło nie tak!',
+			text: 'Połączenie zostało przerwane.',
+			reload: 'Odśwież stronę',
+		},
 		chatPreview: {
 			onlyUnread: 'Tylko nieprzeczytane czaty',
 		},

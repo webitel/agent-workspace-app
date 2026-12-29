@@ -9,6 +9,11 @@ export default {
 				tooltip: 'Recibirás llamadas solo de las colas',
 			},
 		},
+		connectionLost: {
+			title: '¡Oh.. Algo salió mal!',
+			text: 'La conexión se interrumpió accidentalmente.',
+			reload: 'Recargar página',
+		},
 		chatPreview: {
 			onlyUnread: 'Solo chats no leídos',
 		},

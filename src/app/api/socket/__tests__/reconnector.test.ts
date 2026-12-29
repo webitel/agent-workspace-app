@@ -8,7 +8,6 @@ describe('createReconnector', () => {
 	it('retries with exponential backoff, capped at maxDelay', async () => {
 		const reconnect = vi.fn().mockRejectedValue(new Error('fail'));
 		const r = createReconnector(reconnect, {
-			maxAttempts: 5,
 			maxDelay: 5000,
 			baseDelay: 1000,
 		});
@@ -28,27 +27,24 @@ describe('createReconnector', () => {
 		expect(reconnect).toHaveBeenCalledTimes(5);
 	});
 
-	it('gives up after maxAttempts', async () => {
+	it('keeps retrying however long the outage lasts', async () => {
 		const reconnect = vi.fn().mockRejectedValue(new Error('fail'));
 		const r = createReconnector(reconnect, {
-			maxAttempts: 2,
 			maxDelay: 10000,
 			baseDelay: 1000,
 		});
 
 		r.schedule();
+		await vi.advanceTimersByTimeAsync(3_600_000);
+		const attempts = reconnect.mock.calls.length;
+		await vi.advanceTimersByTimeAsync(10000);
 
-		await vi.advanceTimersByTimeAsync(1000); // attempt 1
-		await vi.advanceTimersByTimeAsync(2000); // attempt 2
-		await vi.advanceTimersByTimeAsync(60000); // nothing more scheduled
-
-		expect(reconnect).toHaveBeenCalledTimes(2);
+		expect(reconnect).toHaveBeenCalledTimes(attempts + 1);
 	});
 
 	it('does not schedule overlapping retries', async () => {
 		const reconnect = vi.fn().mockRejectedValue(new Error('fail'));
 		const r = createReconnector(reconnect, {
-			maxAttempts: 5,
 			maxDelay: 10000,
 			baseDelay: 1000,
 		});
@@ -66,7 +62,6 @@ describe('createReconnector', () => {
 			.mockRejectedValueOnce(new Error('fail'))
 			.mockResolvedValueOnce(undefined);
 		const r = createReconnector(reconnect, {
-			maxAttempts: 5,
 			maxDelay: 10000,
 			baseDelay: 1000,
 		});
@@ -87,7 +82,6 @@ describe('createReconnector', () => {
 	it('cancel() clears a pending retry', async () => {
 		const reconnect = vi.fn().mockRejectedValue(new Error('fail'));
 		const r = createReconnector(reconnect, {
-			maxAttempts: 5,
 			maxDelay: 10000,
 			baseDelay: 1000,
 		});

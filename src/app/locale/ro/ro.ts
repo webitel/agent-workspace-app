@@ -9,6 +9,11 @@ export default {
 				tooltip: 'Vei primi apeluri doar din cozi',
 			},
 		},
+		connectionLost: {
+			title: 'Oh.. Ceva nu a mers bine!',
+			text: 'Conexiunea a fost întreruptă accidental.',
+			reload: 'Reîncarcă pagina',
+		},
 		chatPreview: {
 			onlyUnread: 'Doar conversațiile necitite',
 		},

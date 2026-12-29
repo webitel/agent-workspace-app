@@ -16,6 +16,7 @@
             </section>
             <the-notifications-layer />
         </wt-page>
+        <the-connection-lost-popup />
     </main>
 </template>
 
@@ -25,6 +26,7 @@
 >
 import { WtPage } from '@webitel/ui-sdk/components';
 
+import TheConnectionLostPopup from '../../ui/connection-lost/components/the-connection-lost-popup.vue';
 import TheWorkspaceHeader from '../../ui/header/components/the-workspace-header.vue';
 import { useHotkey } from '../../ui/hotkeys/composables/useHotkey';
 import { HotkeyAction } from '../../ui/hotkeys/enums/HotkeyAction.enum';

@@ -1,11 +1,11 @@
 /**
  * Exponential-backoff reconnect policy: owns the backoff math, retry timer and
- * attempt counter — nothing else. Dependency-free (the manager injects
+ * attempt counter — nothing else. There is no limit of attempts: a page left
+ * without a socket has to come back by itself. Dependency-free (the manager injects
  * `reconnect`) so there's no import cycle and it's testable with fake timers.
  */
 
 type ReconnectorOptions = {
-	maxAttempts: number;
 	maxDelay: number;
 	/** First-retry delay (ms); doubles each attempt. */
 	baseDelay?: number;
@@ -22,7 +22,7 @@ export type Reconnector = {
 
 export function createReconnector(
 	reconnect: () => Promise<void>,
-	{ maxAttempts, maxDelay, baseDelay = 1000 }: ReconnectorOptions,
+	{ maxDelay, baseDelay = 1000 }: ReconnectorOptions,
 ): Reconnector {
 	let attempts = 0;
 	let timerId: number | null = null;
@@ -40,7 +40,7 @@ export function createReconnector(
 	}
 
 	function schedule() {
-		if (timerId !== null || attempts >= maxAttempts) return;
+		if (timerId !== null) return;
 
 		const delay = Math.min(baseDelay * 2 ** attempts, maxDelay);
 		attempts++;

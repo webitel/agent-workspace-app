@@ -1,10 +1,18 @@
 import { eventBus } from '@webitel/ui-sdk/scripts';
 import { markRaw, reactive, ref, shallowReactive, shallowRef } from 'vue';
-import type { ClientEvents, RtpMetrics, SipPhone } from 'webitel-sdk';
+import type { Call, ClientEvents, RtpMetrics, SipPhone } from 'webitel-sdk';
 import { Client } from 'webitel-sdk';
+import i18n from '../../locale/i18n';
+import { redirectToLogin } from '../../scripts/redirectToLogin';
 import { WebSocketClientEvent } from './enums/WebSocketClientEvent.enum';
 import { WebSocketConnectionState } from './enums/WebSocketConnectionState.enum';
+import {
+	ConnectionLostError,
+	isUnauthorizedError,
+} from './utils/connectionErrors';
+import { reconcileCalls } from './utils/reconcileCalls';
 import { createReconnector } from './utils/reconnector';
+import { refreshAgentSession } from './utils/refreshAgentSession';
 
 /**
  * Socket client manager: owns the singleton webitel-sdk `Client`, its lifecycle
@@ -13,8 +21,9 @@ import { createReconnector } from './utils/reconnector';
  * public API on top.
  */
 
-const MAX_RECONNECT_ATTEMPTS = 10;
 const MAX_RECONNECT_DELAY = 15000;
+/** A reconnect attempt the server leaves unanswered gives way to the next one. */
+const RECONNECT_ATTEMPT_TIMEOUT = 10000;
 
 type EventCallback<T = unknown> = (payload: T) => void;
 
@@ -23,6 +32,7 @@ export type EventMap = {
 	[WebSocketClientEvent.Error]: ClientEvents['error'];
 	[WebSocketClientEvent.CallMediaMetric]: ClientEvents['call_media_metric'];
 	[WebSocketClientEvent.Disconnected]: ClientEvents['disconnected'];
+	[WebSocketClientEvent.ReconnectFailed]: () => void;
 	[WebSocketClientEvent.PhoneRegistered]: EventCallback<boolean>;
 	[WebSocketClientEvent.SystemSettingsChanged]: ClientEvents['system_settings_changed'];
 };
@@ -37,6 +47,12 @@ export const state = ref<WebSocketConnectionState>(
 
 let connectPromise: Promise<void> | null = null;
 
+/** The agent on the client was read over a connection that is gone. */
+let isAgentSessionStale = false;
+
+/** What the SDK reported during the reconnect attempt in progress. */
+let attemptErrors: Parameters<ClientEvents['error']>[0][] = [];
+
 const listeners: { [T in WebSocketClientEvent]: EventMap[T][] } = {
 	[WebSocketClientEvent.AfterAuth]: [],
 	[WebSocketClientEvent.Error]: [],
@@ -44,6 +60,7 @@ const listeners: { [T in WebSocketClientEvent]: EventMap[T][] } = {
 	[WebSocketClientEvent.Disconnected]: [
 		handleDisconnect,
 	],
+	[WebSocketClientEvent.ReconnectFailed]: [],
 	[WebSocketClientEvent.PhoneRegistered]: [],
 	[WebSocketClientEvent.SystemSettingsChanged]: [],
 };
@@ -106,6 +123,14 @@ function getCliConfig(): CliConfig {
 
 function attachCoreHandlers(cli: Client) {
 	cli.on('error', (e) => {
+		// the SDK reports its own requests here; the lost connection has its popup
+		if (e instanceof ConnectionLostError) return;
+		// a failed attempt is followed by the next one, so its errors would repeat
+		// for as long as the outage lasts; they are shown only if it succeeds
+		if (state.value === WebSocketConnectionState.Reconnecting) {
+			attemptErrors.push(e);
+			return;
+		}
 		emit(WebSocketClientEvent.Error, e);
 	});
 
@@ -216,15 +241,133 @@ function setWindowCli(cli: Client | null) {
 	).cli = cli;
 }
 
+type ClientInternals = {
+	_config: {
+		token?: string;
+	};
+	pingTimer: ReturnType<typeof setTimeout> | null;
+	queueRequest?: Map<
+		number,
+		{
+			reject(err: Error): void;
+		}
+	>;
+};
+
 /**
- * Close the socket before a reconnect. The SDK client empties its own stores
- * on disconnect, so we don't clear them here.
+ * The SDK never settles the requests of a closed socket. Left hanging they hold
+ * back whoever awaits them: a connect attempt, a processing form being sent.
  */
-async function resetSession(cli: Client) {
+function rejectPendingRequests(cli: Client) {
+	const { queueRequest } = cli as unknown as ClientInternals;
+	if (!queueRequest?.size) return;
+
+	const pending = [
+		...queueRequest.values(),
+	];
+	queueRequest.clear();
+	const error = new ConnectionLostError(
+		i18n.global.t('ui.connectionLost.text'),
+	);
+	for (const { reject } of pending) reject(error);
+}
+
+async function closeConnection(cli: Client) {
 	try {
 		await cli.disconnect();
 	} catch (e) {
 		console.warn('[WS] disconnect error', e);
+	}
+	rejectPendingRequests(cli);
+}
+
+/**
+ * The SDK creates a new phone on every connect and leaves the previous one
+ * registered. It is removed from the client too: the SDK would take the
+ * microphone and dial through it, and hide the failure. Without a phone the dial
+ * goes to the closed socket and fails at once.
+ */
+async function disconnectPhone(cli: Client) {
+	if (!cli.phone) return;
+	try {
+		await cli.phone.unregister();
+		delete cli.phone;
+	} catch (e) {
+		console.warn('[WS] phone unregister error', e);
+	}
+	// the SDK takes the phone's listeners off before it could report this
+	emit(WebSocketClientEvent.PhoneRegistered, false);
+}
+
+/** Leaves nothing of the previous connection behind before a reconnect. */
+async function resetSession(cli: Client) {
+	isAgentSessionStale = Boolean(cli.agent);
+	attemptErrors = [];
+	await closeConnection(cli);
+	stopPing(cli);
+	await disconnectPhone(cli);
+	refreshToken(cli);
+}
+
+/**
+ * With the timer of the previous connection in place the SDK pings as soon as
+ * the server says hello. Its deadline for the answer outlives an attempt that is
+ * given up, and closes whatever socket the client has by then (KI-78).
+ */
+function stopPing(cli: Client) {
+	const internals = cli as unknown as ClientInternals;
+	if (internals.pingTimer) clearTimeout(internals.pingTimer);
+	internals.pingTimer = null;
+}
+
+/** The user may have logged in again in another tab since the page was opened. */
+function refreshToken(cli: Client) {
+	const token = localStorage.getItem('access-token');
+	if (token) (cli as unknown as ClientInternals)._config.token = token;
+}
+
+async function authenticate(cli: Client) {
+	await cli.connect();
+	await cli.auth();
+}
+
+async function authenticateInTime(cli: Client) {
+	let timerId: number | undefined;
+	const timeout = new Promise<never>((_, reject) => {
+		timerId = window.setTimeout(
+			() => reject(new Error('reconnect attempt timed out')),
+			RECONNECT_ATTEMPT_TIMEOUT,
+		);
+	});
+	try {
+		await Promise.race([
+			authenticate(cli),
+			timeout,
+		]);
+	} catch (err) {
+		await closeConnection(cli);
+		throw err;
+	} finally {
+		clearTimeout(timerId);
+	}
+}
+
+async function openConnection({ cli, force }: { cli: Client; force: boolean }) {
+	if (force) {
+		await resetSession(cli);
+		await authenticateInTime(cli);
+	} else {
+		await authenticate(cli);
+	}
+
+	state.value = WebSocketConnectionState.Connected;
+	// cancel (not just reset) so a backoff timer pending from a prior
+	// disconnect can't later force-reconnect this healthy socket
+	reconnector.cancel();
+
+	emit(WebSocketClientEvent.AfterAuth, cli);
+	for (const err of attemptErrors.splice(0)) {
+		emit(WebSocketClientEvent.Error, err);
 	}
 }
 
@@ -252,28 +395,18 @@ export async function connect({
 		? WebSocketConnectionState.Reconnecting
 		: WebSocketConnectionState.Connecting;
 
-	connectPromise = (async () => {
-		try {
-			if (force) await resetSession(cli);
+	connectPromise = openConnection({
+		cli,
+		force,
+	}).finally(() => {
+		connectPromise = null;
+	});
+	await connectPromise;
 
-			await cli.connect();
-			await cli.auth();
-
-			state.value = WebSocketConnectionState.Connected;
-			// cancel (not just reset) so a backoff timer pending from a prior
-			// disconnect can't later force-reconnect this healthy socket
-			reconnector.cancel();
-
-			emit(WebSocketClientEvent.AfterAuth, cli);
-			await markAsyncPhoneRaw(cli);
-
-			setWindowCli(cli);
-		} finally {
-			connectPromise = null;
-		}
-	})();
-
-	return connectPromise;
+	// outside the shared promise: a drop while the phone is still coming up has
+	// to start a new attempt, not join this one
+	await markAsyncPhoneRaw(cli);
+	setWindowCli(cli);
 }
 
 export async function destroyClient() {
@@ -286,24 +419,42 @@ export async function destroyClient() {
 	} finally {
 		reconnector.cancel();
 		client.value = null;
+		isAgentSessionStale = false;
 		state.value = WebSocketConnectionState.Disconnected;
 		setWindowCli(null);
 	}
 }
 
-const reconnector = createReconnector(
-	() =>
-		connect({
+async function reconnect() {
+	try {
+		await connect({
 			force: true,
-		}),
-	{
-		maxAttempts: MAX_RECONNECT_ATTEMPTS,
-		maxDelay: MAX_RECONNECT_DELAY,
-	},
-);
+		});
+	} catch (err) {
+		if (!isUnauthorizedError(err)) {
+			emit(WebSocketClientEvent.ReconnectFailed);
+			throw err;
+		}
+		// resolves, so there are no more attempts: the answer would be the same
+		state.value = WebSocketConnectionState.Disconnected;
+		redirectToLogin();
+	}
+}
 
-async function handleDisconnect() {
-	if (state.value === WebSocketConnectionState.Reconnecting) return;
+const reconnector = createReconnector(reconnect, {
+	maxDelay: MAX_RECONNECT_DELAY,
+});
+
+function handleDisconnect() {
+	if (client.value) rejectPendingRequests(client.value);
+
+	// an attempt in progress fails by itself and is followed by the next one
+	if (
+		state.value === WebSocketConnectionState.Reconnecting ||
+		state.value === WebSocketConnectionState.Disconnected
+	) {
+		return;
+	}
 
 	state.value = WebSocketConnectionState.Reconnecting;
 	reconnector.schedule();
@@ -324,11 +475,29 @@ export async function latency(): Promise<number> {
 	return (getClient() as unknown as WithLatency).latency();
 }
 
-/** Resolve the agent session (network) and wrap `agent` reactively (idempotent). */
+/**
+ * Resolve the agent session (network) and wrap `agent` reactively (idempotent).
+ * After a reconnect the session is read again: the status and the tasks may
+ * have changed while the socket was down.
+ */
 export async function getAgentSession() {
 	const cli = getClient();
+	if (isAgentSessionStale) {
+		await refreshAgentSession(cli);
+		isAgentSessionStale = false;
+		return cli.agent;
+	}
+
 	await cli.agentSession(); // populates cli.agent
 	// Cast: reactive()'s UnwrapNestedRefs return type drops some Agent members.
 	cli.agent = reactive(cli.agent) as typeof cli.agent;
 	return cli.agent;
+}
+
+/** Settle the calls known before a reconnect with the ones just read. */
+export function settleCalls(knownCalls: Call[]) {
+	reconcileCalls({
+		client: getClient(),
+		knownCalls,
+	});
 }

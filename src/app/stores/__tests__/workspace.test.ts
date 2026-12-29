@@ -1,9 +1,11 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { WebSocketClientEvent } from '../../api/socket/enums/WebSocketClientEvent.enum';
 import { useWorkspaceStore } from '../workspace';
 
 const connect = vi.fn(async () => {});
+const onWebSocketEvent = vi.fn();
 const initializeAgent = vi.fn(async () => {});
 const watchProcessingDisposal = vi.fn(() => {});
 const initializeChats = vi.fn(() => {});
@@ -14,6 +16,7 @@ const initializeUserStatus = vi.fn(async () => {});
 vi.mock('../../api/socket/composables/useWebSocketClient', () => ({
 	useWebSocketClient: () => ({
 		connect: () => connect(),
+		on: (...args: unknown[]) => onWebSocketEvent(...args),
 	}),
 }));
 vi.mock('../../../features/agent/store/agent', () => ({
@@ -108,6 +111,27 @@ describe('useWorkspaceStore', () => {
 		await useWorkspaceStore().initialize();
 
 		expect(watchProcessingDisposal).toHaveBeenCalledTimes(1);
+	});
+
+	/**
+	 * Subscriptions end with their connection, while a watcher started twice
+	 * would handle every event twice.
+	 */
+	it('sets the session up again after a reconnect, without starting the coordinators twice', async () => {
+		await useWorkspaceStore().initialize();
+		const [event, onReconnect] = onWebSocketEvent.mock.calls[0];
+		expect(event).toBe(WebSocketClientEvent.AfterAuth);
+
+		onReconnect();
+		await vi.waitFor(() =>
+			expect(initializeUserStatus).toHaveBeenCalledTimes(2),
+		);
+
+		expect(initializeAgent).toHaveBeenCalledTimes(2);
+		expect(initializeCalls).toHaveBeenCalledTimes(2);
+		expect(watchProcessingDisposal).toHaveBeenCalledTimes(1);
+		expect(initializeChats).toHaveBeenCalledTimes(1);
+		expect(initializeGlobalHandlers).toHaveBeenCalledTimes(1);
 	});
 
 	it('does not resolve the agent session before the socket is connected', async () => {

@@ -9,6 +9,11 @@ export default {
 				tooltip: 'Сіз тек кезектерден қоңыраулар аласыз',
 			},
 		},
+		connectionLost: {
+			title: 'Ой... Бірдеңе дұрыс болмады!',
+			text: 'Байланыс жоғалды.',
+			reload: 'Бетті жаңартыңыз',
+		},
 		chatPreview: {
 			onlyUnread: 'Тек оқылмаған чаттар',
 		},
