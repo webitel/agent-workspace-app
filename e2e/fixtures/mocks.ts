@@ -118,10 +118,11 @@ export async function mockAppApis(page: Page) {
 			body: '{}',
 		});
 	});
-	// the chats page's Active table lists threads; unmocked, the request reaches
+	// the chats page's Active table lists threads at `/im/v1/threads`, and
+	// chat-web-sdk reads them at `/v1/threads`; unmocked, the request reaches
 	// the real instance, which answers 401, and the app redirects to its login
 	await page.route(
-		(url) => url.pathname.endsWith('/api/v1/threads'),
+		(url) => /\/api(\/im)?\/v1\/threads$/.test(url.pathname),
 		async (route) => {
 			await route.fulfill({
 				status: 200,
@@ -420,6 +421,21 @@ export function callHangupFrame({ id = 'e2e-call-1' }: { id?: string } = {}) {
 }
 
 /**
+ * The client of the mocked chats. The chat task names them by their messenger
+ * id only (`sub`); the username comes with the thread's members.
+ */
+const CHAT_CLIENT = {
+	id: 'm-client',
+	contact: {
+		name: 'Jane Doe',
+		username: 'jane_doe',
+		type: 'telegram',
+		sub: 'client-1',
+		iss: 'telegram',
+	},
+};
+
+/**
  * Stubs chat-web-sdk's REST reads for one thread — the window loads the thread
  * and its first history page when a chat is opened.
  */
@@ -443,6 +459,9 @@ export async function mockChatThread(
 			body: JSON.stringify({
 				id,
 				subject,
+				members: [
+					CHAT_CLIENT,
+				],
 			}),
 		});
 	});
@@ -455,6 +474,58 @@ export async function mockChatThread(
 			}),
 		});
 	});
+	await serveListedThread(page, {
+		id,
+		subject,
+		members: [
+			CHAT_CLIENT,
+		],
+		last_msg: messages[0],
+		unread_count: 0,
+	});
+}
+
+/** Threads the chat list reads by id, per page, as `fetchThreads` returns them. */
+const listedThreads = new WeakMap<Page, Map<string, Record<string, unknown>>>();
+
+/**
+ * Serves a thread to the chat list's previews, which read every listed chat
+ * by id in `GET /v1/threads?ids=…` pages: its newest message (`last_msg`) and
+ * unread count (`unread_count`), snake_case on the wire.
+ */
+export async function serveListedThread(
+	page: Page,
+	thread: Record<string, unknown> & {
+		id: string;
+	},
+) {
+	let threads = listedThreads.get(page);
+	if (!threads) {
+		const served = new Map<string, Record<string, unknown>>();
+		threads = served;
+		listedThreads.set(page, served);
+		await page.route(
+			(url) =>
+				url.pathname.endsWith('/api/v1/threads') &&
+				(url.searchParams.has('ids') || url.searchParams.has('ids[]')),
+			async (route) => {
+				const url = new URL(route.request().url());
+				const ids = [
+					...url.searchParams.getAll('ids'),
+					...url.searchParams.getAll('ids[]'),
+				].flatMap((value) => value.split(','));
+				await route.fulfill({
+					status: 200,
+					contentType: 'application/json',
+					body: JSON.stringify({
+						items: ids.flatMap((threadId) => served.get(threadId) ?? []),
+						next: false,
+					}),
+				});
+			},
+		);
+	}
+	threads.set(thread.id, thread);
 }
 
 /**
@@ -562,7 +633,7 @@ export function chatDistribute({
 		has_reporting: false,
 		variables,
 		communication: {
-			destination: '@jane',
+			destination: CHAT_CLIENT.contact.sub,
 			thread: {
 				id: threadId,
 				subject,

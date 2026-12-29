@@ -12,9 +12,9 @@
  * styleguide) stays as the per-glyph fallback.
  * Remove this file, `fonts.css` and `assets/fonts/work-sans` once the styleguide
  * carries the same tokens.
- * [WTEL-WS-95](https://webitel.atlassian.net/browse/WTEL-WS-95)
  * [WS-82](https://webitel.atlassian.net/browse/WS-82) [NWS][FE] US_07.06. Картка Контакту. Створити контакт
  */
+/* KNOWN-ISSUE(KI-61, WS-82): local until the styleguide ships Work Sans */
 @layer wt-typography {
 	/**
 	 * @author Oleksandr Palonnyi
@@ -41,9 +41,11 @@
 		.typo-caption-bold,
 		.typo-overline
 	) {
+		/* KNOWN-ISSUE(KI-63): Work Sans has no Cyrillic */
 		font-family: "Work Sans", "Montserrat", sans-serif;
 	}
 
+	/* KNOWN-ISSUE(KI-62, WS-210): ui-sdk sets Montserrat outside the layers */
 	/**
 	 * @author Oleksandr Palonnyi
 	 * Text without a `typo-*` class inherits its font from `body`, which ui-sdk sets

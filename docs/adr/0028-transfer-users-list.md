@@ -2,6 +2,14 @@
 
 Date: 2026-11-23
 
+## Коротко
+
+- Список користувачів у попапі переведення бере дані з `AgentsAPI.getUsersStatus`. Лише цей запит повертає статус агента, присутність і внутрішній номер в одному рядку. Самого агента в списку немає.
+- Статус рахуємо за правилом вкладки Agents: спершу DnD, потім статус агента. Користувач, який не є агентом і не в DnD, статусу не має.
+- Blind на користувача набирає його внутрішній номер. Без номера рядок можна вибрати, але BLIND неактивна.
+- Вкладка є лише в попапі дзвінка. Завантаження, пошук і вибір рядка — як в Agents і Queues.
+- Відкрите: KI-49, KI-50, KI-51.
+
 ## Status
 
 Accepted. Implemented by [WS-95](https://webitel.atlassian.net/browse/WS-95).
@@ -78,3 +86,9 @@ the shared `src/ui/transfer/`, apart from the status rule and cell it reuses.
   is the change to make.
 - A slow answer to an older search can replace a newer one, as on the other
   tabs (ADR-0016).
+
+## Known gaps
+
+Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-49
+(a transfer list shows the last answer to arrive, not the latest), KI-50 (no
+channel states) and KI-51 (the status label beside `wt-badge`).

@@ -55,6 +55,7 @@ type BlockProps = {
 	canSearch?: boolean;
 	canAddCommunication?: boolean;
 	isSearchActive?: boolean;
+	canSelectLoneContact?: boolean;
 };
 
 const mountBlock = (props: BlockProps, slots: Record<string, string> = {}) =>
@@ -176,6 +177,25 @@ describe('contact-identification', () => {
 			]);
 		});
 
+		it('keeps the typed query while the search result is shown', async () => {
+			const wrapper = mountBlock({
+				contacts: buildContacts(),
+				canSearch: true,
+			});
+			wrapper.findComponent(ContactSearch).vm.$emit('update:query', 'sarah');
+			await wrapper.setProps({
+				isLoading: true,
+			});
+			await wrapper.setProps({
+				contacts: buildContacts('101'),
+				isLoading: false,
+				isSearchActive: true,
+			});
+
+			expect(findCard(wrapper).props('contact').id).toBe('101');
+			expect(wrapper.findComponent(ContactSearch).props('query')).toBe('sarah');
+		});
+
 		it('clears the typed query once the search ends', async () => {
 			const wrapper = mountBlock({
 				contacts: buildContacts(),
@@ -291,6 +311,33 @@ describe('contact-identification', () => {
 		expect(findSelectButton(wrapper).exists()).toBe(false);
 	});
 
+	it('offers select for the only match when the parent allows it for a lone contact', async () => {
+		const wrapper = mountBlock({
+			contacts: buildContacts('101'),
+			canSelect: true,
+			canSelectLoneContact: true,
+		});
+
+		await findSelectButton(wrapper).trigger('click');
+
+		expect(wrapper.emitted('select')).toEqual([
+			[
+				expect.objectContaining({
+					id: '101',
+				}),
+			],
+		]);
+	});
+
+	it('offers no select for a lone contact without canSelect', () => {
+		const wrapper = mountBlock({
+			contacts: buildContacts('101'),
+			canSelectLoneContact: true,
+		});
+
+		expect(findSelectButton(wrapper).exists()).toBe(false);
+	});
+
 	it.each([
 		true,
 		false,
@@ -370,6 +417,32 @@ describe('contact-identification', () => {
 		}
 	});
 
+	describe('scrolling (WS-249)', () => {
+		const findScroller = (wrapper: ReturnType<typeof mountBlock>) =>
+			wrapper.find('.contact-identification__card');
+
+		it('shows the next contact from its top', async () => {
+			const wrapper = severalFound();
+			findScroller(wrapper).element.scrollTop = 120;
+
+			findSwitcher(wrapper).vm.$emit('next');
+			await nextTick();
+
+			expect(findScroller(wrapper).element.scrollTop).toBe(0);
+		});
+
+		it('keeps the scroll position when the shown contact is reloaded in place', async () => {
+			const wrapper = severalFound();
+			findScroller(wrapper).element.scrollTop = 120;
+
+			await wrapper.setProps({
+				contacts: buildContacts('101', '102', '103'),
+			});
+
+			expect(findScroller(wrapper).element.scrollTop).toBe(120);
+		});
+	});
+
 	describe('several matches', () => {
 		it('shows the first contact by default', () => {
 			const wrapper = severalFound();
@@ -399,17 +472,15 @@ describe('contact-identification', () => {
 			expect(findSwitcher(wrapper).props('position')).toBe(2);
 		});
 
-		it('shows the found contact itself in the same card, with nothing to load (WS-186)', async () => {
+		it('shows the next found contact as the search returned it (WS-186)', async () => {
 			const contacts = buildContacts('101', '102');
 			const wrapper = mountBlock({
 				contacts,
 			});
-			const card = findCard(wrapper).vm;
 
 			findSwitcher(wrapper).vm.$emit('next');
 			await nextTick();
 
-			expect(findCard(wrapper).vm).toBe(card);
 			expect(findCard(wrapper).props('contact')).toEqual(contacts[1]);
 		});
 

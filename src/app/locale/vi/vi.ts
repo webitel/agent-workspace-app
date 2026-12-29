@@ -29,7 +29,6 @@ export default {
 					chat: 'Yêu cầu trò chuyện đến',
 				},
 				channel: 'Kênh',
-				timeToAccept: 'Thời gian để chấp nhận',
 				accept: 'Chấp nhận',
 				decline: 'Từ chối',
 			},
@@ -66,6 +65,11 @@ export default {
 				title: 'Xử lý sau',
 				extend: 'Gia hạn xử lý sau',
 				extensionsLeft: 'Số lần gia hạn còn lại: {count}',
+			},
+			reporting: {
+				isSuccess: 'Nhiệm vụ này có thành công không?',
+				nextDistributeAtTitle: 'Lên lịch nhiệm vụ tiếp theo?',
+				nextDistributeAt: 'Thời gian nhiệm vụ tiếp theo',
 			},
 		},
 		variables: {

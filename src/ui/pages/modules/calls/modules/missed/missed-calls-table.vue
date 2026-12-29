@@ -36,6 +36,7 @@
 			</template>
 
 			<template #phone="{ item }">
+				<!-- TECH-DEBT(TD-24): reads `from` whatever the direction -->
 				<phone-call-table-cell :phone-number="item.from?.number" />
 			</template>
 		</wt-table>
@@ -76,6 +77,7 @@ const onLoading = async () => {
 	await appendToDataList();
 };
 
+// TECH-DEBT(TD-24): reads `from` whatever the direction
 const getName = ({ contact, from }: EngineHistoryCall) =>
 	contact?.name || from?.name || from?.number;
 

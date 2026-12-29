@@ -40,6 +40,7 @@ export function linkAttemptsToCalls({
 	for (const attempt of attempts) {
 		if (attempt.placedCall) continue;
 
+		// TECH-DEBT(TD-11): can adopt a ringing Consult call
 		const newOutboundCall = callList.find(
 			(existingCall) =>
 				existingCall.direction === CallDirection.Outbound &&

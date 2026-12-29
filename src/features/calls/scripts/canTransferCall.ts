@@ -11,5 +11,6 @@ import { isActiveCall } from './isActiveCall';
  * [WS-95](https://webitel.atlassian.net/browse/WS-95)
  */
 export function canTransferCall(call: Call | null | undefined): boolean {
+	// KNOWN-ISSUE(KI-58, WS-95): seen on one queue call only
 	return isActiveCall(call) && Boolean(call?.allowTransfer);
 }

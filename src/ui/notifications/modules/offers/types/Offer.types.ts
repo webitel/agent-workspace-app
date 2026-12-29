@@ -21,6 +21,8 @@ export type OfferAction = 'accept' | 'decline';
 export interface OfferSource {
 	label: string;
 	value: string;
+	/** The wt-icon drawn before the label; a chat's gateway carries its logo. */
+	icon?: string;
 }
 
 export interface OfferCardContent {
@@ -35,6 +37,7 @@ export interface OfferCardContent {
 	 * Optional because nothing on the wire carries the count yet — asked for on
 	 * WS-16. Absent renders no chip, which reads the same as "exactly one match".
 	 */
+	// KNOWN-ISSUE(KI-3, WS-16): no payload carries the `+N` count
 	additionalContacts?: number;
 	/** Masked phone number (calls) or username (chats). */
 	identifier?: string;

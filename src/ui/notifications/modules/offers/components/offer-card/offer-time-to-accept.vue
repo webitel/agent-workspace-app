@@ -5,8 +5,8 @@
         class="offer-time-to-accept"
     >
         <div class="offer-time-to-accept__row">
-            <span class="ws-typo-caption-bold">{{ t('ui.notifications.offer.timeToAccept') }}</span>
-            <span class="ws-typo-caption">{{ formatted }}</span>
+            <span class="ws-typo-body-1-bold">{{ t('ui.reusable.waitTime') }}</span>
+            <span class="ws-typo-body-1">{{ formatted }}</span>
         </div>
         <div class="offer-time-to-accept__track">
             <span
@@ -37,6 +37,7 @@ const { offeredAt, acceptTimeoutSec } = defineProps<{
 	acceptTimeoutSec?: number;
 }>();
 
+// KNOWN-ISSUE(KI-70, WS-224): the label reads "Wait time" over a countdown
 const { t } = useI18n();
 
 const { hasTimeToAccept, formatted, progress, level } = useTimeToAccept(

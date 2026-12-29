@@ -29,7 +29,6 @@ export default {
 					chat: 'Incoming Chat Request',
 				},
 				channel: 'Channel',
-				timeToAccept: 'Time to accept',
 				accept: 'Accept',
 				decline: 'Decline',
 			},
@@ -66,6 +65,11 @@ export default {
 				title: 'Post-processing',
 				extend: 'Extend post-processing',
 				extensionsLeft: 'Extensions left: {count}',
+			},
+			reporting: {
+				isSuccess: 'Was this task successful?',
+				nextDistributeAtTitle: 'Schedule next task?',
+				nextDistributeAt: 'Next task time',
 			},
 		},
 		variables: {

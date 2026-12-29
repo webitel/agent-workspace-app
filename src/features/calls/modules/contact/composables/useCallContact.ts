@@ -1,32 +1,18 @@
 import {
-	ContactsAPI,
-	type ContactsSearchMode,
-} from '@webitel/api-services/api';
-import {
 	EngineSystemSettingName,
 	type WebitelContactsContact,
 } from '@webitel/api-services/gen/models';
 import { computed, type MaybeRefOrGetter, ref, toValue, watch } from 'vue';
 import type { Call } from 'webitel-sdk';
-
-import { useSystemSettingsStore } from '../../../../system-settings/store/systemSettings';
-import { useCallsStore } from '../../../store/calls';
-import { CONTACT_FIELDS } from '../constants/contactFields';
+import { useContactSearch } from '../../../../../ui/sidebar/components/contact/composables/useContactSearch';
 import {
 	createContactReloader,
 	replaceContact,
-} from '../scripts/createContactReloader';
+} from '../../../../../ui/sidebar/components/contact/scripts/createContactReloader';
+import { useSystemSettingsStore } from '../../../../system-settings/store/systemSettings';
+import { useCallsStore } from '../../../store/calls';
 import { getCallContactId } from '../scripts/getCallContactId';
 import { identifyCallContact } from '../scripts/identifyCallContact';
-
-type SearchMode = (typeof ContactsSearchMode)[keyof typeof ContactsSearchMode];
-
-/**
- * @author Oleksandr Palonnyi
- * 100 is enough, as in cc-workspaces (WTEL-7906); the same cap identification by number uses
- * [WS-76](https://webitel.atlassian.net/browse/WS-76)
- */
-const FOUND_CONTACTS_MAX_COUNT = 100;
 
 export function useCallContact(call: MaybeRefOrGetter<Call>) {
 	const callsStore = useCallsStore();
@@ -43,15 +29,8 @@ export function useCallContact(call: MaybeRefOrGetter<Call>) {
 	 */
 	const hasLinkedContactFailed = ref(false);
 
-	/**
-	 * @author Oleksandr Palonnyi
-	 * null until the agent searches; an empty list is a search that found nothing
-	 * [WS-76](https://webitel.atlassian.net/browse/WS-76)
-	 */
-	const searchedContacts = ref<WebitelContactsContact[] | null>(null);
-	const isSearching = ref(false);
-
-	const isSearchActive = computed(() => searchedContacts.value !== null);
+	const { searchedContacts, isSearching, isSearchActive, resetSearch, search } =
+		useContactSearch();
 
 	/**
 	 * @author Oleksandr Palonnyi
@@ -73,6 +52,7 @@ export function useCallContact(call: MaybeRefOrGetter<Call>) {
 	);
 
 	// as in cc-workspaces: a hidden contact is neither shown nor searched for
+	// TECH-DEBT(TD-14): search by number written twice
 	const isContactHidden = computed(
 		() =>
 			toValue(call).hideContact ||
@@ -90,14 +70,6 @@ export function useCallContact(call: MaybeRefOrGetter<Call>) {
 		getCallContactId(toValue(call), callsStore.getCallById),
 	);
 
-	let lastSearchRequestId = 0;
-
-	const resetSearch = () => {
-		lastSearchRequestId += 1;
-		searchedContacts.value = null;
-		isSearching.value = false;
-	};
-
 	/**
 	 * @author Oleksandr Palonnyi
 	 * a new identification result (another call, a contact linked meanwhile) ends the search of the previous one
@@ -105,14 +77,15 @@ export function useCallContact(call: MaybeRefOrGetter<Call>) {
 	 */
 	/**
 	 * What the number search found while the identification still runs (the
-	 * only match is being linked). Not shown: a failed link shows nothing.
+	 * only match is being linked). Not shown: a failed link counts as no contact
+	 * found, and the panel shows the Unknown contact.
 	 * [WS-186](https://webitel.atlassian.net/browse/WS-186)
 	 */
 	let pendingContacts: WebitelContactsContact[] = [];
 
 	/**
 	 * @author Oleksandr Palonnyi
-	 * The contact being linked, per call whose link is in flight. Kept per call:
+	 * The contacts being linked, per link in flight. Kept per link:
 	 * the panel outlives a call, and the SDK's socket requests have no timeout,
 	 * so a hung link must block SELECT only on its own call. The contact is kept
 	 * because one created in the panel is in no list yet: a socket event that
@@ -120,7 +93,14 @@ export function useCallContact(call: MaybeRefOrGetter<Call>) {
 	 * [WS-78](https://webitel.atlassian.net/browse/WS-78) [NWS][FE] US_07.04. Картка Контакту. Знайдено кілька контактів
 	 * [WS-82](https://webitel.atlassian.net/browse/WS-82) [NWS][FE] US_07.06. Картка Контакту. Створити контакт
 	 */
-	const linkingContacts = new Map<string, WebitelContactsContact>();
+	const linkingContacts = new Map<number, WebitelContactsContact>();
+
+	// the calls with a SELECT in flight: a second press is ignored
+	const selectingCallIds = new Set<string>();
+
+	// the newest link sent, per call: only its answer is shown
+	let lastLinkId = 0;
+	const newestLinkIds = new Map<string, number>();
 
 	/**
 	 * A contact the panel already holds: shown, searched, or found and being
@@ -156,6 +136,7 @@ export function useCallContact(call: MaybeRefOrGetter<Call>) {
 	 * away from it and back keeps what was added
 	 * [WS-186](https://webitel.atlassian.net/browse/WS-186)
 	 */
+	// TECH-DEBT(TD-27): misses the contact being linked
 	const reloadContact = createContactReloader((contact) => {
 		identifiedContacts.value = replaceContact(
 			identifiedContacts.value,
@@ -220,73 +201,55 @@ export function useCallContact(call: MaybeRefOrGetter<Call>) {
 	 * panel. Shown at once, as
 	 * the only found contact is, without waiting for the socket event.
 	 */
-	const selectContact = async (contact: WebitelContactsContact) => {
-		const currentCall = toValue(call);
-		if (linkingContacts.has(currentCall.id)) return;
-		linkingContacts.set(currentCall.id, contact);
+	const linkContact = async (
+		currentCall: Call,
+		contact: WebitelContactsContact,
+	) => {
+		const linkId = ++lastLinkId;
+		linkingContacts.set(linkId, contact);
+		newestLinkIds.set(currentCall.id, linkId);
 		// a search started meanwhile (another call opened) owns the result
 		const requestId = lastRequestId;
 
 		try {
+			// KNOWN-ISSUE(KI-46, WTEL-10527): not sent to the post-processing flow
 			await currentCall.setContact(Number(contact.id));
-			if (requestId === lastRequestId)
+			if (
+				requestId === lastRequestId &&
+				newestLinkIds.get(currentCall.id) === linkId
+			)
 				showResult([
 					contact,
 				]);
 		} catch (err) {
+			// KNOWN-ISSUE(KI-42): a failed link is not shown
 			// as in cc-workspaces, the agent is not notified; the list stays to try again
 			console.warn('[calls] linking the selected contact failed', err);
 		} finally {
-			linkingContacts.delete(currentCall.id);
+			linkingContacts.delete(linkId);
+			if (newestLinkIds.get(currentCall.id) === linkId)
+				newestLinkIds.delete(currentCall.id);
+		}
+	};
+
+	const selectContact = async (contact: WebitelContactsContact) => {
+		const currentCall = toValue(call);
+		if (selectingCallIds.has(currentCall.id)) return;
+		selectingCallIds.add(currentCall.id);
+		try {
+			await linkContact(currentCall, contact);
+		} finally {
+			selectingCallIds.delete(currentCall.id);
 		}
 	};
 
 	/**
-	 * @author Oleksandr Palonnyi
-	 * a search only shows contacts and links nothing, the agent links one with SELECT; an empty query is no search
-	 * [WS-76](https://webitel.atlassian.net/browse/WS-76)
+	 * A contact created in the panel is linked at once, even while a SELECT is
+	 * still linking: being sent later, it is the link shown, so it replaces the
+	 * selected one, and a SELECT that hangs does not hold it up.
 	 */
-	const search = async ({
-		query,
-		searchMode,
-	}: {
-		query: string;
-		searchMode: SearchMode;
-	}): Promise<void> => {
-		const trimmedQuery = query.trim();
-		if (!trimmedQuery) {
-			resetSearch();
-			return;
-		}
-
-		const requestId = ++lastSearchRequestId;
-		const isStale = () => requestId !== lastSearchRequestId;
-		isSearching.value = true;
-
-		try {
-			const {
-				items,
-			}: {
-				items: WebitelContactsContact[];
-			} = await ContactsAPI.getList({
-				[searchMode]: trimmedQuery,
-				size: FOUND_CONTACTS_MAX_COUNT,
-				// shown from the search's answer, as the identified contacts are
-				fields: CONTACT_FIELDS,
-			});
-			const foundContacts = items.filter(({ id }) => Boolean(id));
-			if (!isStale()) searchedContacts.value = foundContacts;
-		} catch {
-			/**
-			 * @author Oleksandr Palonnyi
-			 * a failed search is not "nothing found": it ends the search, so the panel goes back to the identified contacts, and api-services notifies the agent
-			 * [WS-76](https://webitel.atlassian.net/browse/WS-76)
-			 */
-			if (!isStale()) resetSearch();
-		} finally {
-			if (!isStale()) isSearching.value = false;
-		}
-	};
+	const linkCreatedContact = (contact: WebitelContactsContact) =>
+		linkContact(toValue(call), contact);
 
 	watch(
 		[
@@ -307,6 +270,7 @@ export function useCallContact(call: MaybeRefOrGetter<Call>) {
 		isLinkedContactUnavailable,
 		isSearchActive,
 		selectContact,
+		linkCreatedContact,
 		reloadContact,
 		search,
 	};

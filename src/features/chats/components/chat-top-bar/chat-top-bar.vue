@@ -2,6 +2,7 @@
 	<task-top-bar
 		class="chat-top-bar"
 		:name="header.name"
+		:is-loading="isLoading"
 		:subtitle="header.queueName"
 		:subtitle-label="t('objects.queue.queue')"
 	>
@@ -67,21 +68,16 @@
 					:disabled="!threadId || isPostProcessing"
 					@click="isTransferPopupOpen = true"
 				/>
-				<wt-tooltip v-if="!isPostProcessing">
-					<template #activator>
-						<div>
-							<wt-button
-								:loading="isEnding"
-								:aria-label="t('ui.pages.chats.topBar.end')"
-								color="error"
-								icon="chat-end--filled"
-								size="sm"
-								@click="end"
-							/>
-						</div>
-					</template>
-					{{ t('ui.pages.chats.topBar.end') }}
-				</wt-tooltip>
+				<wt-button
+					v-if="!isPostProcessing"
+					v-tooltip="{ value: t('ui.pages.chats.topBar.end'), disabled: isEnding }"
+					:loading="isEnding"
+					:aria-label="t('ui.pages.chats.topBar.end')"
+					color="error"
+					icon="chat-end--filled"
+					size="sm"
+					@click="end"
+				/>
 
 				<chat-transfer-popup
 					v-if="isTransferPopupOpen && threadId"
@@ -99,13 +95,17 @@ import { eventBus } from '@webitel/ui-sdk/scripts';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { Task } from 'webitel-sdk';
+import { useHotkey } from '../../../../ui/hotkeys/composables/useHotkey';
+import { HotkeyAction } from '../../../../ui/hotkeys/enums/HotkeyAction.enum';
 import { useOffersStore } from '../../../../ui/notifications/modules/offers/store/offers';
 import TaskTopBar from '../../../../ui/task-top-bar/task-top-bar.vue';
 import TaskTopBarOfferActions from '../../../../ui/task-top-bar/task-top-bar-offer-actions.vue';
 import PostProcessingTimer from '../../../processing/components/post-processing-timer.vue';
 import { useProcessingStore } from '../../../processing/store/processing';
 import ChatTransferPopup from '../../modules/transfer/components/chat-transfer-popup.vue';
+import { findClientContact } from '../../scripts/findClientContact';
 import { toChatHeader } from '../../scripts/toChatHeader';
+import { useChatSessionStore } from '../../store/chat-session';
 import { useChatsStore } from '../../store/chats';
 
 const props = defineProps<{
@@ -115,8 +115,6 @@ const props = defineProps<{
 const { t } = useI18n();
 const chatsStore = useChatsStore();
 const offersStore = useOffersStore();
-
-const header = computed(() => toChatHeader(props.task));
 
 // The offer card and this bar are one offer: it is keyed by the task, and it
 // lives only while the chat is still being offered to the agent.
@@ -129,6 +127,26 @@ const isPostProcessing = computed(
 // the thread is what is transferred; the task only carries its id
 const threadId = computed(() => props.task.thread?.id);
 const isTransferPopupOpen = ref(false);
+
+// The thread the task carries has no member contacts; the session's, read over
+// REST, has the client's. A loader stands in until the session has read it; when
+// the read failed, the client is unknown.
+// KNOWN-ISSUE(KI-34): the preview has no username or phone of the client
+const session = computed(() =>
+	threadId.value ? useChatSessionStore(threadId.value) : null,
+);
+const isLoading = computed(
+	() =>
+		session.value !== null &&
+		!session.value.thread &&
+		!session.value.isLoadFailed,
+);
+const header = computed(() =>
+	toChatHeader({
+		client: findClientContact(session.value?.thread?.members),
+		queueName: props.task.queue?.name,
+	}),
+);
 
 // Stays on after the request resolves: the backend flips the task's state only
 // later, and a second click in between would fire against a chat already ending.
@@ -162,6 +180,28 @@ async function end() {
 		});
 	}
 }
+
+const canTransfer = computed(
+	() => !isOffered.value && Boolean(threadId.value) && !isPostProcessing.value,
+);
+
+/**
+ * @author Polina Sukhorukova
+ * The chat window's chat is the hotkey target for ending and transferring, and
+ * the bar does what its buttons do: Alt+E declines an offered chat and ends an
+ * accepted one, Alt+T opens or closes the transfer popup. Whatever the bar cannot
+ * do at the moment, the press stops here rather than reaching the live call.
+ * Mute and hold are not a chat's, so those go on to the live call
+ * [WS-164](https://webitel.atlassian.net/browse/WS-164) [NWS][FE] Додати Hotkey у Новий воркспейс
+ */
+useHotkey(HotkeyAction.End, () => {
+	if (isOffered.value) offersStore.decline(offerId.value);
+	else if (!isPostProcessing.value && !isEnding.value) end();
+});
+useHotkey(HotkeyAction.ToggleTransfer, () => {
+	if (isTransferPopupOpen.value) isTransferPopupOpen.value = false;
+	else if (canTransfer.value) isTransferPopupOpen.value = true;
+});
 </script>
 
 <style scoped>

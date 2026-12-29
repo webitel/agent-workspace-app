@@ -29,7 +29,6 @@ export default {
 					chat: 'Solicitud de chat entrante',
 				},
 				channel: 'Canal',
-				timeToAccept: 'Tiempo para aceptar',
 				accept: 'Aceptar',
 				decline: 'Rechazar',
 			},
@@ -66,6 +65,11 @@ export default {
 				title: 'Posprocesamiento',
 				extend: 'Ampliar el posprocesamiento',
 				extensionsLeft: 'Ampliaciones restantes: {count}',
+			},
+			reporting: {
+				isSuccess: '¿Fue exitosa esta tarea?',
+				nextDistributeAtTitle: '¿Programar próxima tarea?',
+				nextDistributeAt: 'Hora de la próxima tarea',
 			},
 		},
 		variables: {

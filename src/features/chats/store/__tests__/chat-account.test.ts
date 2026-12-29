@@ -10,6 +10,7 @@ vi.mock('../../api/chatSdk', () => ({
 	},
 }));
 
+import { useUserinfoStore } from '../../../userinfo/stores/userinfoStore';
 import { useChatAccountStore } from '../chat-account';
 
 const AGENT_ACCOUNT = {
@@ -99,6 +100,33 @@ describe('chat-account store', () => {
 			await store.load();
 
 			expect(store.account).toEqual(AGENT_ACCOUNT);
+		});
+	});
+
+	describe('selfContact', () => {
+		it('is the account’s contact once it loaded', async () => {
+			getAccountMock.mockResolvedValue(AGENT_ACCOUNT);
+			useUserinfoStore().userId = '7';
+			const store = useChatAccountStore();
+
+			await store.load();
+
+			expect(store.selfContact).toEqual(AGENT_ACCOUNT.contact);
+		});
+
+		it('is the webitel contact of the user id while the account is unknown', () => {
+			useUserinfoStore().userId = '42';
+
+			expect(useChatAccountStore().selfContact).toEqual({
+				iss: 'webitel',
+				sub: '42',
+			});
+		});
+
+		it('is unknown when neither is', () => {
+			useUserinfoStore().userId = '';
+
+			expect(useChatAccountStore().selfContact).toBeUndefined();
 		});
 	});
 });

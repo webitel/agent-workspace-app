@@ -53,8 +53,8 @@ const buildThread = (overrides: Record<string, unknown> = {}): IThread =>
 		...overrides,
 	}) as unknown as IThread;
 
-// The task carries the queue and the times. Its thread preview has no channel
-// and its members no contacts, as the call-center pushes it.
+// The task carries the queue and the times. Its thread preview's channel has no
+// address and its members no contacts, as the call-center pushes it.
 const buildTask = (overrides: Record<string, unknown> = {}): Task =>
 	({
 		queue: {

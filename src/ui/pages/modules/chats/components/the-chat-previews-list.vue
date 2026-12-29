@@ -1,13 +1,14 @@
 <template>
     <div class="the-chat-previews-list">
         <header class="the-chat-previews-list__toolbar">
-            <chat-list-tabs />
-            <chat-unread-filter v-if="chatActiveStore.isUnreadFilterAvailable" />
+            <chat-previews-tabs />
+            <!-- offered once the listed chats' unread counts are there -->
+            <chat-unread-filter v-if="chatPreviewsStore.hasUnreadData" />
         </header>
-        <chat-list-search class="the-chat-previews-list__search" />
+        <chat-previews-search class="the-chat-previews-list__search" />
         <ul>
             <li
-                v-for="chat in chatListStore.currentTasks"
+                v-for="chat in chatPreviewsListStore.currentTasks"
                 :key="chat.id"
             >
                 <chat-preview :task="(chat as Task)" />
@@ -23,15 +24,15 @@
 >
 import { WtDivider } from '@webitel/ui-sdk/components';
 import { type Task } from 'webitel-sdk';
-import ChatListSearch from '../../../../../features/chats/modules/previews/components/chat-list-search/chat-list-search.vue';
-import ChatListTabs from '../../../../../features/chats/modules/previews/components/chat-list-tabs/chat-list-tabs.vue';
-import ChatPreview from '../../../../../features/chats/modules/previews/components/chat-preview/chat-preview.vue';
-import ChatUnreadFilter from '../../../../../features/chats/modules/previews/components/chat-unread-filter/chat-unread-filter.vue';
-import { useChatActiveStore } from '../../../../../features/chats/modules/previews/store/chat-active';
-import { useChatListStore } from '../../../../../features/chats/modules/previews/store/chat-list';
+import ChatPreviewsSearch from '../../../../../features/chats/modules/chat-previews-list/components/chat-previews-search/chat-previews-search.vue';
+import ChatPreviewsTabs from '../../../../../features/chats/modules/chat-previews-list/components/chat-previews-tabs/chat-previews-tabs.vue';
+import ChatUnreadFilter from '../../../../../features/chats/modules/chat-previews-list/components/chat-unread-filter/chat-unread-filter.vue';
+import ChatPreview from '../../../../../features/chats/modules/chat-previews-list/modules/previews/components/chat-preview/chat-preview.vue';
+import { useChatPreviewsStore } from '../../../../../features/chats/modules/chat-previews-list/modules/previews/store/chat-previews';
+import { useChatPreviewsListStore } from '../../../../../features/chats/modules/chat-previews-list/store/chat-previews-list';
 
-const chatListStore = useChatListStore();
-const chatActiveStore = useChatActiveStore();
+const chatPreviewsListStore = useChatPreviewsListStore();
+const chatPreviewsStore = useChatPreviewsStore();
 </script>
 
 <style scoped>

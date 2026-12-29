@@ -29,7 +29,6 @@ export default {
 					chat: 'Кіріс чат сұрауы',
 				},
 				channel: 'Арна',
-				timeToAccept: 'Қабылдауға уақыт',
 				accept: 'Қабылдау',
 				decline: 'Бас тарту',
 			},
@@ -66,6 +65,11 @@ export default {
 				title: 'Кейінгі өңдеу',
 				extend: 'Кейінгі өңдеуді ұзарту',
 				extensionsLeft: 'Қалған ұзартулар: {count}',
+			},
+			reporting: {
+				isSuccess: 'Тапсырма сәтті болды ма?',
+				nextDistributeAtTitle: 'Келесі тапсырманы жоспарлайсыз ба?',
+				nextDistributeAt: 'Келесі тапсырманың уақыты',
 			},
 		},
 		variables: {

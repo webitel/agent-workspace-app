@@ -15,10 +15,6 @@
 				@click="call(primaryPhoneNumber)"
 			/>
 		</template>
-
-		<template #more-tooltip="{ count }">
-			{{ t('ui.reusable.moreCount',{ count }) }}
-		</template>
 	</communication-cell-list>
 
 	<communication-cell-empty

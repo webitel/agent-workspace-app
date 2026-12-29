@@ -2,6 +2,14 @@
 
 Date: 2026-11-25
 
+## Коротко
+
+- Коли вкладка попапа переведення закривається, вона очищає лише рядки свого списку. Фільтри й пагінація у сторі лишаються.
+- `$reset` тут не підходить: він очищає фільтри, а стор на це надсилає зайвий запит для списку, якого вже не видно.
+- Наступне відкриття знову додає фільтр пошуку, і стор один раз завантажує першу сторінку.
+- Правило спільне для вкладок Agents, Queues і Users. Воно замінює скидання стору з ADR-0016.
+- Відкрите: KI-49.
+
 ## Status
 
 Accepted. Implemented by [WS-95](https://webitel.atlassian.net/browse/WS-95).
@@ -57,3 +65,8 @@ remount from showing the last list while that load runs.
 - A request still in flight when the list unmounts lands in the cleared rows.
   The next mount's load replaces it unless it is the slower one, the same
   last-answer-wins gap ADR-0016 leaves open.
+
+## Known gaps
+
+Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-49
+(a transfer list shows the last answer to arrive, not the latest).

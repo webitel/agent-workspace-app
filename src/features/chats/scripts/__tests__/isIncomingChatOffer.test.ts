@@ -32,7 +32,6 @@ describe('isIncomingChatOffer', () => {
 		).toBe(false);
 	});
 
-	// `setBridged` records the timestamp and leaves `state` alone
 	it('does not offer a chat the agent already took', () => {
 		expect(
 			isIncomingChatOffer(
@@ -54,9 +53,11 @@ describe('isIncomingChatOffer', () => {
 	});
 
 	/**
-	 * Regression: the SDK never sets `state` to `offering` for a chat. It is
-	 * assigned in the constructor and immediately overwritten by the event
-	 * status, so a live chat task reads `distribute` throughout.
+	 * @author Oleksandr Palonnyi
+	 * Regression (WS-19): the offer must not depend on `state`. An offered task
+	 * can still read `distribute`, as in the e2e, where the `offering` frame
+	 * stops the SDK's handler before it sets the state (ADR-0001, TD-28)
+	 * [WS-242](https://webitel.atlassian.net/browse/WS-242) Рефакторинг ADR і CONTEXT.md у новому воркспейсі
 	 */
 	it('does not depend on the task state', () => {
 		expect(

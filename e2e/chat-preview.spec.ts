@@ -140,7 +140,7 @@ test.describe('chat preview', () => {
 		const preview = page.locator('.chat-preview');
 		await expect(preview).toBeVisible();
 		await expect(preview.locator('.client-identity-block__name')).toHaveText(
-			'@jane',
+			'jane_doe',
 		);
 		await expect(lastMessageText(page)).toHaveText('Can you help me?');
 		// the label is ui-sdk's shared key: a wrong path would render the path
@@ -155,7 +155,11 @@ test.describe('chat preview', () => {
 		page,
 		socket,
 	}) => {
-		const history = page.waitForResponse('**/api/v1/e2e-thread-1/messages**');
+		const history = page.waitForResponse(
+			(response) =>
+				new URL(response.url()).pathname.endsWith('/api/v1/threads') &&
+				response.url().includes('e2e-thread-1'),
+		);
 
 		await acceptChat(page, socket);
 		await expect(page.locator('.chat-preview')).toBeVisible();
