@@ -48,8 +48,10 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 
 	const snapshot = shallowRef<ThreadPreviewsSnapshot | null>(null);
 
-	// The rows of the previews built before the current ones. A thread's client
-	// does not change, so it shows from here until the new previews read it.
+	// The rows as last read, for chats the previews do not hold: until new
+	// previews read them, or after the agent's own leave, while the chat stays
+	// listed (post-processing). The unread count is never taken from here: it
+	// would be out of date.
 	const earlierRows = shallowRef<ThreadPreviewsSnapshot['byThread']>({});
 
 	// The chats whose read is over, whether or not it brought the chat: one the
@@ -79,16 +81,24 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 		},
 	);
 
+	/** Keeps the rows read from the server before the previews change. */
+	function keepReadRows() {
+		const readRows = Object.entries(snapshot.value?.byThread ?? {}).filter(
+			([, { members }]) => members,
+		);
+		earlierRows.value = {
+			...earlierRows.value,
+			...Object.fromEntries(readRows),
+		};
+	}
+
 	function stop() {
 		retry.stop();
 		stopFollowing?.();
 		previews?.dispose();
 		stopFollowing = null;
 		previews = null;
-		earlierRows.value = {
-			...earlierRows.value,
-			...snapshot.value?.byThread,
-		};
+		keepReadRows();
 		snapshot.value = null;
 	}
 
@@ -150,6 +160,7 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 			previews = next;
 			snapshot.value = next.getSnapshot();
 			const unsubscribe = next.subscribe(() => {
+				keepReadRows();
 				snapshot.value = next.getSnapshot();
 			});
 			// the SDK re-reads held chats on reconnect; failed ones are read here
@@ -175,7 +186,9 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 
 	/** The thread's newest message as the row shows it. */
 	function lastMessage(threadId: string): LastMessage | undefined {
-		const newest = snapshot.value?.byThread[threadId]?.lastMessage;
+		const newest =
+			snapshot.value?.byThread[threadId]?.lastMessage ??
+			earlierRows.value[threadId]?.lastMessage;
 		return newest && toLastMessage(newest);
 	}
 

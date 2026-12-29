@@ -7,6 +7,7 @@ Date: 2026-12-09
 - Клієнта, останнє повідомлення й кількість непрочитаних у рядку списку чатів дає один запит тредів за `ids`, сторінками по 100. Далі їх оновлюють thread previews з chat-web-sdk.
 - Previews слухають сокет: нове повідомлення збільшує лічильник, якщо його написав не агент. Прочитання зменшує лічильник, зокрема з інших пристроїв.
 - Прочитання в сесії чату одразу скидає лічильник.
+- Коли агент вийшов із чату, а той ще в списку (постобробка), рядок зберігає клієнта й останнє повідомлення, без лічильника непрочитаних.
 - Фільтр і лічильники непрочитаних сховані, доки не прочитано лічильник хоча б одного чату зі списку. Бейдж чатів у навігації рахує лише активні чати з непрочитаними.
 - Відкрите: KI-68.
 
@@ -47,8 +48,15 @@ Option 2.
 socket exists and built again only if who the agent is changes. It is told who
 the agent is, which tells their own messages apart: their chat account's
 contact, or before it answers the webitel contact whose subject is their user
-id, which is the same contact. While the new instance reads the chats, a row
-keeps the client the earlier one held, as a thread's client does not change.
+id, which is the same contact.
+
+**A row the previews do not hold shows its client and last message as last
+read.** This covers new previews that are still reading the chats, and a chat
+the agent has left: the previews drop its thread, while it stays listed through
+post-processing, and the agent has to see whose chat they are finishing. The
+store keeps these rows, not chat-web-sdk: for the SDK the thread is gone, and
+only the app knows its chat is still listed. The unread count is not kept: a
+read no longer reaches the previews, so it would never go down.
 
 **The listed chats are read by id**, those the previews have no members of yet, in
 `fetchThreads({ ids })` pages of 100 (the most the API answers), asking for the
