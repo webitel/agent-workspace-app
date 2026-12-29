@@ -304,8 +304,10 @@ test.describe('closed chats', () => {
 			expect(historyRequests).toHaveLength(1);
 		});
 
-		test('opens again from its URL after a reload', async ({ page }) => {
-			await mockLeftThreads(page);
+		test('opens again from its URL after a reload, reading its history once', async ({
+			page,
+		}) => {
+			const { historyRequests } = await mockLeftThreads(page);
 			await openClosedChat(page);
 
 			await page.reload();
@@ -316,6 +318,8 @@ test.describe('closed chats', () => {
 			await expect(page.locator('.chat-history')).toContainText(
 				'I cannot log in to my account',
 			);
+			// one read before the reload, one after it
+			expect(historyRequests).toHaveLength(2);
 		});
 
 		test('keeps Post-processing in the strip but not selectable', async ({

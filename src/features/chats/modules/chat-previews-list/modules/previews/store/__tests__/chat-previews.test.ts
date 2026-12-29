@@ -654,6 +654,64 @@ describe('chat-previews store', () => {
 			expect(store.lastMessage('t1')?.body).toBeUndefined();
 		});
 
+		// the agent's own leave drops the thread from the previews, while its
+		// chat stays listed in post-processing
+		describe('after the agent leaves a listed chat', () => {
+			const listedChatOfKnownAgent = async () => {
+				vi.mocked(accountService.getAccount).mockResolvedValueOnce({
+					contact: {
+						id: 'agent-contact',
+						sub: '42',
+						iss: 'webitel',
+					},
+				} as never);
+				await useChatAccountStore().load();
+				return listedChat();
+			};
+
+			const leave = () =>
+				socket.emit(ChatsSocketMessage.MemberLeft, {
+					threadId: 't1',
+					contactId: 'agent-contact',
+				});
+
+			it('keeps its client and last message, but not its unread count', async () => {
+				const store = await listedChatOfKnownAgent();
+				socket.emit(ChatsSocketMessage.ThreadMessage, socketMessage('m2', 2));
+				expect(store.unreadCount('t1')).toBe(1);
+
+				leave();
+
+				expect(store.lastMessage('t1')?.id).toBe('m2');
+				expect(store.client('t1')).toEqual(CLIENT.contact);
+				expect(store.isUnread('t1')).toBe(false);
+			});
+
+			it('keeps them when a system notice comes after the leave', async () => {
+				const store = await listedChatOfKnownAgent();
+				leave();
+
+				// two: the second must not keep the empty row the first one made
+				for (const seq of [
+					2,
+					3,
+				]) {
+					socket.emit(
+						ChatsSocketMessage.ThreadMessage,
+						socketMessage(`notice-${seq}`, seq, {
+							type: 'system',
+							system: {
+								type: 'member_removed',
+							},
+						}),
+					);
+				}
+
+				expect(store.lastMessage('t1')?.id).toBe('m1');
+				expect(store.client('t1')).toEqual(CLIENT.contact);
+			});
+		});
+
 		it('keeps the last message when a system notice comes', async () => {
 			const store = await listedChat();
 
