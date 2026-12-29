@@ -5,7 +5,7 @@ Date: 2026-10-22
 ## Коротко
 
 - Вкладка Info дзвінка показує лише змінні самого дзвінка (`call.variables`). Змінні задачі не додаємо.
-- Для дзвінка з черги ці два набори значною мірою перетинаються, тож після злиття більшість ключів показувалася б двічі. До того ж змінні дзвінка має кожен дзвінок, а задачу — лише дзвінок з черги.
+- Для дзвінка з черги ці два набори значною мірою перетинаються, тож злиття майже нічого не додало б. До того ж змінні дзвінка має кожен дзвінок, а задачу — лише дзвінок з черги.
 - Чати й дзвінки різняться навмисно (див. ADR-0006). Картка офера дзвінка показує той самий набір.
 - Відкрите: TD-4 (ключі `cc_*` не фільтруються).
 
@@ -38,11 +38,10 @@ the shared variables table, with nothing to load, retry or fail.
 
 ## Alternatives considered
 
-**Merge in the task's variables, as ADR-0006 does for chats.** Cheap — the rows
-are already source-qualified — but for a queue call the two sets largely
-overlap, so most keys would show twice, and the spec's "passed from the flow"
-names the call's payload. It would also give queue calls and other calls
-different tables for no reason the agent can see.
+**Merge in the task's variables, as ADR-0006 does for chats.** Cheap, but for a
+queue call the two sets largely overlap, so the merge would add little, and the
+spec's "passed from the flow" names the call's payload. It would also give queue
+calls and other calls different tables for no reason the agent can see.
 
 `cc-workspaces` showed the call object's variables in its call info section, so
 this is also what agents are used to.
@@ -51,7 +50,7 @@ this is also what agents are used to.
 
 A variable the queue distributes but the flow never exports onto the call is
 not shown. If agents need one, the fix is to export it in the flow, or to revisit
-this decision and merge — the table already supports several sources.
+this decision and merge.
 
 Chats and calls differ on purpose: a reader comparing the two Info tabs should
 land here and on ADR-0006, not "fix" one to match the other.

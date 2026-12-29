@@ -127,7 +127,7 @@ test.describe('chat info tab', () => {
 			]);
 	});
 
-	test('shows both rows when a key comes from both sources', async ({
+	test('shows a key that comes from both sources once, with the thread value', async ({
 		page,
 		socket,
 	}) => {
@@ -145,7 +145,6 @@ test.describe('chat info tab', () => {
 		await expect
 			.poll(() => rowTexts(page))
 			.toEqual([
-				'Language=EN',
 				'Language=UK',
 			]);
 	});

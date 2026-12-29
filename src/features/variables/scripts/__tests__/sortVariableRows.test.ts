@@ -86,10 +86,10 @@ describe('sortVariableRows', () => {
 		]);
 	});
 
-	it('keeps the task row ahead of the thread row when their keys tie', () => {
+	it('keeps the incoming order of rows that tie, in both directions', () => {
 		const rows = [
-			row('task:Language', 'Language', 'EN'),
-			row('thread:Language', 'Language', 'UK'),
+			row('chat:b', 'b', 'same'),
+			row('chat:a', 'a', 'same'),
 		];
 
 		for (const order of [
@@ -97,13 +97,13 @@ describe('sortVariableRows', () => {
 			SortSymbols.DESC,
 		]) {
 			const sorted = sortVariableRows(rows, {
-				field: 'key',
+				field: 'value',
 				order,
 			});
 
 			expect(sorted.map((item) => item.id)).toEqual([
-				'task:Language',
-				'thread:Language',
+				'chat:b',
+				'chat:a',
 			]);
 		}
 	});
