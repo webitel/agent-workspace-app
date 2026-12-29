@@ -502,10 +502,11 @@ chat model, which this app does not use.
 
 **IM client** — a contact's link to a messenger (`imclients` on the contact),
 shown on the contact card's Messaging tab. It is one of two kinds, never both: a
-legacy chat client, which carries the client's `user` from the external service,
-or an **IM-stack** contact, which carries only an `imContactId` (a UUID from the
-backend's im-contact-service) and no name. IM is instant messaging; the gateway
-it comes through is its `protocol` (ADR-0012).
+legacy chat client, whose `user` has an id and a name from the external service,
+or an **IM-stack** contact, which carries an `imContactId` (a UUID from the
+backend's im-contact-service) and whose `user` has a name only. Either can come
+without a name. IM is instant messaging; the gateway it comes through is its
+`protocol` (ADR-0012).
 
 **No phone / No chat / No email** — what the Phone number, Chat and Email
 columns of the Contacts and Users tabs show for a contact that cannot be reached

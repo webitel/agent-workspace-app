@@ -38,10 +38,10 @@ function toGatewayIcon(protocol?: string): string | undefined {
 }
 
 /**
- * A messenger record has either a legacy chat client (`user`) or an IM-stack
- * contact (`imContactId`), never both; the latter comes without a name, so it
- * shows as the gateway icon alone. Every record is kept, even one with neither
- * a name nor a known gateway.
+ * A messenger record is either a legacy chat client or an IM-stack contact
+ * (`imContactId`), never both; each has its name in `user.name`. One without a
+ * name shows as the gateway icon alone. Every record is kept, even one with
+ * neither a name nor a known gateway.
  */
 function toMessagingItem({
 	id,
@@ -50,8 +50,7 @@ function toMessagingItem({
 }: ContactsIMClient): ContactCommunicationItem {
 	return {
 		id: id ?? '',
-		// KNOWN-ISSUE(KI-36): IM-stack records carry no name
-		// KNOWN-ISSUE(KI-37): `user.name` holds name and username
+		// KNOWN-ISSUE(KI-37): a legacy `user.name` holds name and username
 		value: user?.name ?? '',
 		icon: toGatewayIcon(protocol),
 	};

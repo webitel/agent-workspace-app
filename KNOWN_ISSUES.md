@@ -288,19 +288,13 @@ styleguide adds one and the header uses it.
 
 ## Contacts
 
-### KI-36: an IM-stack messenger shows as a bare gateway icon
+### KI-37: a legacy messenger's `user.name` holds the name and the username together
 
 Backend · `toContactCommunication.ts` (`toMessagingItem`) · [ADR-0012]\
-An `imContactId` record has no `user`, and nothing else on it (`externalId`,
-`app.name`) names the client. **Resolved when:** the backend returns a name for
-IM-stack contacts.
-
-### KI-37: a messenger's `user.name` holds the name and the username together
-
-Backend · `toContactCommunication.ts` (`toMessagingItem`) · [ADR-0012]\
-The backend returns "Name Surname username" in one string with no separate
-username, and there is no rule to split it, so it is shown as it comes.
-**Resolved when:** the backend returns the name and the username apart.
+For a legacy chat client the backend returns "Name Surname username" in one
+string with no separate username, and there is no rule to split it, so it is
+shown as it comes. An IM-stack contact has the two apart. **Resolved when:** the
+backend returns them apart for legacy clients too.
 
 ### KI-38: an empty Communication tab shows an empty list
 
