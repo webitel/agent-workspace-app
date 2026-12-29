@@ -603,8 +603,11 @@ describe('chat-previews store', () => {
 	});
 
 	describe('socket', () => {
-		const listedChat = async () => {
-			serveThreads(thread('t1', restMessage('m1', 1)));
+		const listedChat = async (overrides: object = {}) => {
+			serveThreads({
+				...thread('t1', restMessage('m1', 1)),
+				...overrides,
+			});
 			const store = useChatPreviewsStore();
 			list([
 				't1',
@@ -666,7 +669,12 @@ describe('chat-previews store', () => {
 					},
 				} as never);
 				await useChatAccountStore().load();
-				return listedChat();
+				return listedChat({
+					queue: {
+						id: '7',
+						name: 'Support',
+					},
+				});
 			};
 
 			const leave = () =>
@@ -675,7 +683,7 @@ describe('chat-previews store', () => {
 					contactId: 'agent-contact',
 				});
 
-			it('keeps its client and last message, but not its unread count', async () => {
+			it('keeps its client, queue and last message, but not its unread count', async () => {
 				const store = await listedChatOfKnownAgent();
 				socket.emit(ChatsSocketMessage.ThreadMessage, socketMessage('m2', 2));
 				expect(store.unreadCount('t1')).toBe(1);
@@ -684,6 +692,7 @@ describe('chat-previews store', () => {
 
 				expect(store.lastMessage('t1')?.id).toBe('m2');
 				expect(store.client('t1')).toEqual(CLIENT.contact);
+				expect(store.header('t1').queueName).toBe('Support');
 				expect(store.isUnread('t1')).toBe(false);
 			});
 
@@ -709,6 +718,7 @@ describe('chat-previews store', () => {
 
 				expect(store.lastMessage('t1')?.id).toBe('m1');
 				expect(store.client('t1')).toEqual(CLIENT.contact);
+				expect(store.header('t1').queueName).toBe('Support');
 			});
 		});
 
