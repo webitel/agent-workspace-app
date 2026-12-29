@@ -34,13 +34,13 @@ const SORT_ALIASES: Record<string, string> = {
 /**
  * Columns are built from several thread fields, so the request always
  * asks for the full set instead of the table's column fields.
- * `joined_at` comes only when asked for.
+ * `joined_at` and `last_content_msg` come only when asked for.
  */
 const API_FIELDS = [
 	'id',
 	'joined_at',
 	'members',
-	'last_msg',
+	'last_content_msg',
 	'channel',
 	'queue',
 	'crm_contact_id',
@@ -63,8 +63,8 @@ export interface ActiveChatRow {
 	sourceType?: ChatChannelType;
 	queue: string;
 	/**
-	 * The thread's last message, a system one ("Member added") included, as the
-	 * backend sends it: the agent sees who joined or left the chat.
+	 * The last message of the conversation: a system one ("Member added") is
+	 * passed over. Empty when the thread has only system messages.
 	 */
 	message: string;
 	/**
@@ -150,7 +150,7 @@ const toActiveChatRow =
 			source: thread.channel?.name ?? '',
 			sourceType: toChatChannelType(thread.channel?.type),
 			queue: thread.queue?.name ?? '',
-			message: thread.lastMsg?.body ?? '',
+			message: thread.lastContentMsg?.body ?? '',
 			startedAt,
 			duration:
 				startedAt === undefined

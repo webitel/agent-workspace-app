@@ -51,7 +51,7 @@ const thread = (overrides: Record<string, unknown> = {}) => ({
 		}),
 		client,
 	],
-	last_msg: {
+	last_content_msg: {
 		body: 'Hello',
 	},
 	channel: {
@@ -116,7 +116,7 @@ describe('activeChatsApiModule.getList', () => {
 					'id',
 					'joined_at',
 					'members',
-					'last_msg',
+					'last_content_msg',
 					'channel',
 					'queue',
 					'crm_contact_id',
@@ -175,6 +175,10 @@ describe('activeChatsApiModule.getList', () => {
 			[
 				'-queue_name',
 				'-queue_name',
+			],
+			[
+				'-name',
+				'-name',
 			],
 		])('maps sort %s to %s', async (sort, apiSort) => {
 			await getList({
@@ -332,8 +336,9 @@ describe('activeChatsApiModule.getList', () => {
 					],
 				});
 
-				await getList();
+				const { items } = await getList();
 
+				expect(items).toHaveLength(1);
 				expect(mockContactsGetList).not.toHaveBeenCalled();
 			});
 
@@ -433,7 +438,6 @@ describe('activeChatsApiModule.getList', () => {
 								name: 'Agent',
 							}),
 						],
-						last_msg: undefined,
 					}),
 				],
 			});
@@ -443,7 +447,6 @@ describe('activeChatsApiModule.getList', () => {
 			expect(items[0]).toMatchObject({
 				name: '',
 				username: '',
-				message: '',
 			});
 		});
 
@@ -462,8 +465,7 @@ describe('activeChatsApiModule.getList', () => {
 			expect(items[0].duration).toBeUndefined();
 		});
 
-		// the agent sees who joined or left the chat
-		it('shows a system message as the backend sends it', async () => {
+		it('shows the last message of the conversation when a system one came after it', async () => {
 			respond({
 				items: [
 					thread({
@@ -476,7 +478,24 @@ describe('activeChatsApiModule.getList', () => {
 
 			const { items } = await getList();
 
-			expect(items[0].message).toBe('Member added');
+			expect(items[0].message).toBe('Hello');
+		});
+
+		it('leaves the message empty when the thread has only system messages', async () => {
+			respond({
+				items: [
+					thread({
+						last_msg: {
+							body: 'Member added',
+						},
+						last_content_msg: undefined,
+					}),
+				],
+			});
+
+			const { items } = await getList();
+
+			expect(items[0].message).toBe('');
 		});
 
 		// an internal thread has no channel to come in through
