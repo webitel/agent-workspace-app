@@ -91,7 +91,9 @@ and `TECH_DEBT.md` (ours to fix).
 - [ADR-0021](docs/adr/0021-calls-tabs-over-socket-lists.md) — the Offline and
   Self-assigned tabs are datalist tables over socket lists: offline members are
   read a page at a time through an adapter and not polled, self-assigned calls
-  are the SDK's own live array, never copied.
+  are the SDK's own live array, never copied; each tab's count is every record,
+  the SDK's for Self-assigned and the backend's `total` for Offline, read on
+  its own.
 - [ADR-0022](docs/adr/0022-call-history-and-missed.md) — call history and
   Missed share one API module that reads through `getListPost` to keep variable
   keys, default to all time worked out per request rather than seeded into the
@@ -147,8 +149,8 @@ and `TECH_DEBT.md` (ours to fix).
   session wraps chat-web-sdk's thread timeline, which pages, follows the socket
   and catches up; the coordinator does not route messages to sessions.
 - [ADR-0038](docs/adr/0038-chat-list-rows-from-sdk-thread-previews.md) — a list
-  row's last message and unread count come from one read of the listed threads
-  by id, kept current by chat-web-sdk's thread previews.
+  row's client, queue, last message and unread count come from one read of the
+  listed threads by id, kept current by chat-web-sdk's thread previews.
 - [ADR-0039](docs/adr/0039-reporting-for-calls.md) — a call from a queue with
   post-processing and no form schema shows Reporting on its Post-processing tab
   from the answer on (from the start for an auto-answered call), its values in a
@@ -165,6 +167,9 @@ and `TECH_DEBT.md` (ours to fix).
   is the one bound to its thread, else the candidates the backend identified;
   the agent binds one with SELECT, search or CREATE, only in an accepted chat
   that has not ended.
+- [ADR-0043](docs/adr/0043-primevue-is-pinned-to-4-5-4.md) — PrimeVue is pinned
+  to 4.5.4 in `overrides`, because 4.5.5 drops a date with a time typed by hand;
+  what to check before changing the version, a security fix included.
 
 Each ADR opens with `## Коротко`: a short summary in Ukrainian, with less
 detail, for a quick read. The English text below it is the record. A change
@@ -266,6 +271,10 @@ when the queue has no post-processing.
 
 **Close window** — dropping a chat from the workspace's open windows. Purely a
 view concern: the thread and task carry on. Never a substitute for **End chat**.
+An active or offered chat's window on screen also closes by itself when its task
+is released, and the agent lands on the active chats; a **Closed chat** stays
+open until they leave it, even if it is offered to them again meanwhile and they
+do not accept.
 
 **Outbound attempt** — one manual dial by the agent, from the request until the
 callee answers or the agent closes it. Ringing and No answer are states of an
@@ -386,19 +395,30 @@ the top-right corner. Calls and chats share one design.
 
 **Chat list** — the left panel of the Chats section: the agent's call-center chats
 (their tasks), on an Active and a Snoozed tab, every one of them, which a search by
-the client's name or username narrows. It is not paged: the task feed arrives
-whole. Internal chats, which have a thread and
-no task, are not in it; they are reached from the chats table (ADR-0011).
+any of what a row can call the client (see **Client name**) narrows. It is not
+paged: the task feed arrives whole. Internal chats, which have a thread and no
+task, are not in it; they are reached from the chats table (ADR-0011).
 
 **Chat preview** — one row of the chat list: a chat the agent has
-accepted, summarised before they open it. It shows who the client is, the
-channel and queue, the **Last message**, and how many messages the agent has not
+accepted, summarised before they open it. It shows the **Client name**, the
+queue, the **Last message**, and how many messages the agent has not
 seen. Opening it brings the chat into the central panel, and the row of the chat
 currently open there is shown selected.
 
 "Preview" on its own is ambiguous — say **Chat preview** for the list row and
 **Offer card** for the notification. The SDK's `ThreadPreview` is its own name
 for the summary carried on a task and is neither of these.
+
+**Client name** — what a chat's top bar and its Chat preview call the client
+(the spec's "ім'я абонента"): their username in the messenger, if a person can
+read it; else the name their messenger profile shows; else their phone. Never
+the client's id in the messenger, which a Telegram account without a @username
+has in place of a username. An active or closed chat names the client the same
+way. Until the chat's thread is read the client is not known yet and a loader
+stands in for them; a read thread with no name for the client, or a thread that
+could not be read, shows **Unknown contact**.
+The right panel's From and the Active chats table's Name are other orders of the
+same facts, each by its own spec.
 
 **Own message** — a message in a chat that the agent sent, as opposed to one from
 the client, a bot, a colleague or the system. The chat window shows it on the
@@ -494,12 +514,19 @@ before), ended when they last left, and its duration is the sum of its periods �
 the time the agent had it, without the stretches it spent with someone else.
 Its last message is the last one inside those periods.
 
-**Tab indicator** — the badge beside a chat list tab's name. The grey one is the
+**Tab indicator** — the badge beside a tab's name, in the chat list and in the
+Calls section. In the chat list, the grey one is the
 number of chats on that tab, whatever the search or the unread filter leaves
 showing. The green one, on Active only, is the number of
 **Unread chats**, so it is hidden whenever the unread count is (AC_02.12.02). The
 spec also has it vanish when the agent returns to the Active tab (AC_02.12.03);
 that would be "new activity", not unread, and is deliberately not built.
+
+In the Calls section only the grey one exists (AC_12.06.01): on Self-assigned
+the number of **Self-assigned calls**, on Offline the number of **Offline
+members**, each whatever the search leaves showing, and none on Missed. It
+shows once the count is known, 0 included. The Offline one is as current as
+the last read of it (ADR-0021).
 
 _Avoid_ "conversation" for either: webitel-sdk uses `Conversation` for the older
 chat model, which this app does not use.
@@ -588,6 +615,11 @@ number finds none or the contacts are hidden. For a call: its number finds no
 contact, or the automatic link or the number search fails; while the call is
 active, the card offers CREATE (ADR-0020, ADR-0032). Not a member's or a
 schema's name, which the panel never shows in a contact's place.
+
+The same words stand in for a name nobody has wherever a task's counterpart is
+named: a chat's top bar and Chat preview when the read thread has no **Client
+name**, and a call's top bar and the Offer card when the call has no name.
+There they say only that no name is known, not that no CRM contact exists.
 
 **Hotkey** — an Alt key combination (Option on macOS) that acts on what is on
 screen without the agent reaching for the mouse: it does what a button there

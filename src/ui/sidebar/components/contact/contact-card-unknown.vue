@@ -13,7 +13,7 @@
 <script setup lang="ts">
 import { ComponentSize } from '@webitel/ui-sdk/enums';
 import { useI18n } from 'vue-i18n';
-import unknownContactAvatar from '../../../../app/assets/ws-unknown-contact-avatar.svg';
+import unknownContactAvatar from '../../../../app/assets/ws-unknown-user-avatar.svg';
 
 const { t } = useI18n();
 </script>
