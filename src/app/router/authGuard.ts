@@ -1,5 +1,7 @@
 import type { NavigationGuardNext, RouteLocationNormalized } from 'vue-router';
 
+import { redirectToLogin } from '../scripts/redirectToLogin';
+
 export const createAuthGuard =
 	({ onUnauthorized = () => {} } = {}) =>
 	(
@@ -13,9 +15,7 @@ export const createAuthGuard =
 			// @author @Lear24
 			// remove flag about shown notifications from localStorage
 			onUnauthorized();
-			const desiredUrl = encodeURIComponent(window.location.href);
-			const authUrl = import.meta.env.VITE_AUTH_URL;
-			window.location.href = `${authUrl}?redirectTo=${desiredUrl}`;
+			redirectToLogin();
 			return;
 		}
 		if (to.query.accessToken) {

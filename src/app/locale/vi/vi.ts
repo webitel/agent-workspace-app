@@ -9,6 +9,11 @@ export default {
 				tooltip: 'Bạn sẽ chỉ nhận cuộc gọi từ hàng đợi',
 			},
 		},
+		connectionLost: {
+			title: 'Ôi... Có gì đó sai!',
+			text: 'Kết nối đã bị gián đoạn.',
+			reload: 'Tải lại trang',
+		},
 		chatPreview: {
 			onlyUnread: 'Chỉ hiện cuộc trò chuyện chưa đọc',
 		},

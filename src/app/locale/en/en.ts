@@ -9,6 +9,11 @@ export default {
 				tooltip: 'You will receive calls from queues only',
 			},
 		},
+		connectionLost: {
+			title: 'Ohh.. Something went wrong!',
+			text: 'Connection was accidentally interrupted.',
+			reload: 'Reload page',
+		},
 		chatPreview: {
 			onlyUnread: 'Show only unread chats',
 		},

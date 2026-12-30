@@ -3,6 +3,7 @@ export const WebSocketClientEvent = {
 	Error: 'error',
 	CallMediaMetric: 'call_media_metric',
 	Disconnected: 'disconnected',
+	ReconnectFailed: 'reconnect_failed',
 	PhoneRegistered: 'phone_registered',
 	SystemSettingsChanged: 'system_settings_changed',
 } as const;

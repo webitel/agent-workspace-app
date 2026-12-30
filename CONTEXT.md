@@ -166,6 +166,10 @@ and `TECH_DEBT.md` (ours to fix).
 - [ADR-0043](docs/adr/0043-primevue-is-pinned-to-4-5-4.md) — PrimeVue is pinned
   to 4.5.4 in `overrides`, because 4.5.5 drops a date with a time typed by hand;
   what to check before changing the version, a security fix included.
+- [ADR-0044](docs/adr/0044-session-setup-runs-on-every-connect.md) — everything
+  asked of the socket is asked again after every reconnect, in one step; attempts
+  are not limited, and tasks, calls and unsent forms are settled with the
+  server's lists instead of being cleared.
 
 Each ADR opens with `## Коротко`: a short summary in Ukrainian, with less
 detail, for a quick read. The English text below it is the record. A change

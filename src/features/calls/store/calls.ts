@@ -40,7 +40,7 @@ export const useCallsStore = defineStore('calls', () => {
 	// store and stops with `$dispose()`
 	const storeScope = getCurrentScope();
 
-	const { getClient, calls } = useWebSocketClient();
+	const { getClient, calls, settleCalls } = useWebSocketClient();
 	const offersStore = useOffersStore();
 
 	const { playRemoteAudio, stopRemoteAudio } = useCallAudio();
@@ -48,6 +48,8 @@ export const useCallsStore = defineStore('calls', () => {
 	const isOutboundCallRequestPending = ref(false);
 
 	const callIdsWithHoldRequestPending = new Set<string>();
+
+	let isInitialized = false;
 
 	// Return targets by call id: where the agent was when they accepted each
 	// call here. Not reactive — only the call's workspace reads one, once, when
@@ -464,14 +466,37 @@ export const useCallsStore = defineStore('calls', () => {
 		}
 	}
 
-	function initialize() {
-		const client = getClient();
-		client.subscribeCall(onCallEvent, null);
+	/**
+	 * Reads the calls and subscribes to their events. Both belong to one
+	 * connection, so after a reconnect this runs again, and the calls known
+	 * before the drop are settled with the ones the server has now.
+	 */
+	async function loadCalls({ isReconnect }: { isReconnect: boolean }) {
+		const knownCalls = [
+			...callList.value,
+		];
+		await getClient().subscribeCall(onCallEvent, null);
+		if (isReconnect) settleCalls(knownCalls);
+	}
+
+	/**
+	 * Runs after every connect; the watchers start only once, without waiting for
+	 * the calls. Rejects when the calls could not be read.
+	 */
+	function initialize(): Promise<void> {
+		const loading = loadCalls({
+			isReconnect: isInitialized,
+		});
+		if (isInitialized) return loading;
+		isInitialized = true;
+
 		subscribeToRemoteAudio();
 
 		offersStore.initialize();
 		subscribeToCallInProgress();
 		subscribeToOffers();
+
+		return loading;
 	}
 
 	return {

@@ -9,6 +9,11 @@ export default {
 				tooltip: 'Ви будете отримувати дзвінки тільки з черг',
 			},
 		},
+		connectionLost: {
+			title: 'Охх... Щось пішло не так!',
+			text: "Зв'язок було втрачено.",
+			reload: 'Оновити сторінку',
+		},
 		chatPreview: {
 			onlyUnread: 'Лише непрочитані чати',
 		},

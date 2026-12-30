@@ -5,7 +5,7 @@ Date: 2026-09-21
 ## Коротко
 
 - Статус агента (Agent status) змінює компонент ui-sdk `wt-cc-agent-status-select`. Він пише статус через REST.
-- Показуємо статус із websocket-сесії. Без підписки `cc_agent_subscribe_status` статус застигає.
+- Показуємо статус із websocket-сесії. Без підписки `cc_agent_subscribe_status` статус застигає. Підписка живе разом із з'єднанням, тому її надсилаємо після кожного підключення.
 - UI не змінює статус наперед. Новий статус з'являється, коли сервер надішле кадр `agent_status`.
 - Відкрите: KI-11.
 
@@ -41,7 +41,9 @@ session reply carries the status once. Keeping it current requires
 `agent_status` frames, the SDK never calls `Agent.setStatus`, and the status
 freezes at whatever the session opened with — including after this app's own
 writes, since the REST call and the websocket ack both return without echoing
-the new status. `initializeAgent` sends that subscription.
+the new status. `initializeAgent` sends that subscription. It ends with its
+connection, so `initializeAgent` runs after every connect, reconnects included
+(ADR-0044).
 
 ## Alternatives considered
 
