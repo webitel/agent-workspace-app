@@ -9,18 +9,13 @@
             </span>
             {{ queueName }}
         </span>
-        <!--
-            expand control (more info, copy chat id): not MVP, hidden until it is built
-            task: https://webitel.atlassian.net/browse/WS-63
-            story: US_02.03, АС_02.03.01, item 8
-            https://webitel.atlassian.net/wiki/spaces/WPR/pages/1688010753/
-        -->
-        <!-- <wt-icon
+        <!-- room for the expand control (more info, copy chat id): laid out, not built (AC_02.03.01, item 8) -->
+        <wt-icon
             class="chat-preview-footer__expand"
             icon="arrow-down"
             :size="ComponentSize.SM"
             aria-hidden="true"
-        /> -->
+        />
     </p>
 </template>
 
@@ -28,6 +23,8 @@
     lang="ts"
     setup
 >
+import { WtIcon } from '@webitel/ui-sdk/components';
+import { ComponentSize } from '@webitel/ui-sdk/enums';
 import { useI18n } from 'vue-i18n';
 
 defineProps<{

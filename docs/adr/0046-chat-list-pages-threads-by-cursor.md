@@ -1,4 +1,4 @@
-# 43. The chat list shows the threads the server returned, paged by cursor
+# 46. The chat list shows the threads the server returned, paged by cursor
 
 Date: 2026-12-14
 
@@ -118,7 +118,7 @@ is watched inside the area that scrolls.
   the backend counts system notices in `last_msg_at` (not confirmed), a thread of
   the next page can land among the items already shown instead of below them.
 - An error in the server's filter shows in the panel at once, while the Active
-  indicator, which counts tasks, does not change (KI-70).
+  indicator, which counts tasks, does not change (KI-80).
 - A failed page keeps the items shown and reads no more until the next reload; a
   failed reload keeps the items it would have replaced.
 - A thread that moved up can come again on a later page and is kept once; only

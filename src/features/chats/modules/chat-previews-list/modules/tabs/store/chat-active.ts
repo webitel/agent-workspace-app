@@ -11,7 +11,7 @@ import { useChatSnoozedStore } from './chat-snoozed';
  * the unread ones when the filter is on (AC_02.01.04). The chats themselves
  * belong to the task feed, which `chats` owns; this store is what the Active
  * tab makes of them. Which of them are on screen is `chat-previews-list`'s: the
- * pages it has read and the socket events since (ADR-0043).
+ * pages it has read and the socket events since (ADR-0046).
  */
 export const useChatActiveStore = defineStore('chat-active', () => {
 	const chatsStore = useChatsStore();

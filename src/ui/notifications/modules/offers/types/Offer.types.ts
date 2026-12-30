@@ -21,6 +21,8 @@ export type OfferAction = 'accept' | 'decline';
 export interface OfferSource {
 	label: string;
 	value: string;
+	/** The wt-icon drawn before the label; a chat's gateway carries its logo. */
+	icon?: string;
 }
 
 export interface OfferCardContent {

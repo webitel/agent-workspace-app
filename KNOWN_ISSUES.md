@@ -26,14 +26,6 @@ a `+N` chip. Nothing on the call or chat payload carries the count, so
 `additionalContacts` stays absent and the card reads as exactly one match.
 **Resolved when:** the backend sends the count, and both offer mappers fill it.
 
-### KI-4: a chat offer's Channel line is not checked on a live instance
-
-Backend, [WS-35] · `toChatOfferContent.ts` (`resolveSource`) · [ADR-0001]\
-The gateway is read from `distribute.communication.thread.channel.name`. Nobody
-has seen that field on a live instance; if it does not arrive, the Channel line
-stays hidden. **Resolved when:** it is seen on a live chat offer, or the backend
-adds it.
-
 ### KI-5: the accept timeout is assumed to follow the channel
 
 Backend, [WS-32], [WS-19] · `toCallOfferContent.ts`, `toChatOfferContent.ts` (`acceptTimeoutSec`) · [ADR-0001]\
@@ -59,6 +51,15 @@ AC_06.01.02 for the same Accept rule. The spec is not in the repo, so which
 number is right is not checked. **Resolved when:** the BA confirms the numbers,
 and the ADR, the code and KI-6 cite them.
 
+### KI-70: the offer card labels the accept countdown "Wait time"
+
+Product, [WS-224] (AC_14.01.01, AC_14.01.04, AC_06.01.05) · `offer-time-to-accept.vue` (the label) · [ADR-0001]\
+DES-727 and AC_14.01.01 say "Waiting time"; AC_14.01.04 (calls) and AC_06.01.05
+(chats) say "Time to accept". The card shows the app's one wording, "Wait time"
+([ADR-0030]), while its value counts down the agent's accept timeout, not the
+client's wait. **Resolved when:** the BA settles one label, and the spec, the
+design and the locales agree.
+
 ### KI-7: every variable reaches the offer card
 
 Product, [WS-66] (US_06.02) · `toChatOfferContent.ts`, `toCallOfferContent.ts` (variables) · [ADR-0001]\
@@ -72,6 +73,18 @@ Backend (contact identification for chats), [WS-35] · `toChatOfferContent.ts` (
 Only `thread.subject` and `member_name` are available. Chats have no contact
 identification, so the card often shows "Unknown contact". **Resolved when**
 chat contact identification lands and the mapper reads it.
+
+### KI-76: a chat offer can show the client's messenger id
+
+The offer card story, [WS-19], [WS-35] · `toChatOfferContent.ts` (`resolveName`, `resolveIdentifier`) · [ADR-0001]\
+The line under the name, repeated in the OS notification, is
+`communication.destination`. In the backend's example event (a portal chat,
+[WS-35]) it is the client's id (`sub`), not a username, and `member_name` is the
+same id, so with no `thread.subject` the id stands as the name too. A Telegram
+event has not been seen, nor its card on a live instance; the same field gave
+the chat top bar a Telegram id. In [WS-35] product settled on the client's
+messenger `name` for the Username. **Resolved when:** the card and the
+notification take the client's name from the thread's members, and never the id.
 
 ### KI-9: webitel-sdk does not type a thread preview's `channel`
 
@@ -119,6 +132,16 @@ the deadline. The Reporting store and component already take any `Task`.
 **Resolved when:** product scopes Reporting for chats, and the chat window shows
 it under the rule calls use.
 
+### KI-70: PrimeVue is held at 4.5.4, so its fixes do not arrive
+
+PrimeVue / ui-sdk release, [WS-243] · `package.json` (`overrides`), `processing-form-datetimepicker.vue` · [ADR-0043]\
+**Updating PrimeVue to 4.5.5 breaks the date picker:** a date with a time typed
+by hand goes back to the old value on blur. The pin also holds back security
+fixes, and nothing announces them. When one is needed, follow "Changing the
+version" in [ADR-0043]. The pin covers this app only: `cc-workspaces` is on
+4.5.4 by its lock file alone. **Resolved when:** a 4.x release has the parser
+fixed, or ui-sdk works around it, and the override is removed.
+
 ## Chats
 
 ### KI-65: Active chats sort and search by a name the row may not show
@@ -146,9 +169,9 @@ AC_02.06.02 reads the contact, then the username, then the phone. A row without
 a CRM contact shows the client's messenger name before the username. **Resolved
 when:** the BA confirms the order, and the code or the AC follows.
 
-### KI-70: the Active tab's pages come back empty
+### KI-80: the Active tab's pages come back empty
 
-Backend, [WMSG-515] · `fetchChatPreviewsList.ts` (`queued`) · [ADR-0043]\
+Backend, [WMSG-515] · `fetchChatPreviewsList.ts` (`queued`) · [ADR-0046]\
 `GET /im/v1/threads?queued=true` answers with no threads for an agent with active
 chats from a call-center queue (seen 2026-12-22). The list then stays empty under a
 correct count on the tab, until a new message or a newly accepted chat adds an item,
@@ -195,14 +218,6 @@ field. **Resolved when:** SearchLeft accepts a query (`q`).
 Backend, [WS-100], [WS-96] · `the-chat-window.vue` (the Closed chat's tabs) · [ADR-0010]\
 The backend does not return the forms submitted on a left thread. **Resolved
 when** it returns them, and the tab shows them read-only.
-
-### KI-24: a chat that turns closed in place can need a manual Retry
-
-Backend, [WS-100] · `the-chat-window.vue` (`retryClosedChat`) · [ADR-0010]\
-`/threads/left` can be read before the backend records the leave. The window
-then shows "not found" until the agent presses Retry. **Resolved when:** the
-backend records the leave before (or with) the task's release, or sends an event
-the app can wait for.
 
 ### KI-25: a Closed chat shows only the agent's own periods, with no mark between them
 
@@ -274,12 +289,15 @@ A gateway whose stored address is still the page id shows it on the Channel line
 until it is saved again. **Resolved when:** the backend migrates or re-saves
 those gateways.
 
-### KI-34: Channel and From are absent until the session reads the thread
+### KI-34: Channel, From and the Client name are absent until the thread is read
 
-Backend · `toChatInfoPanelContent.ts` · [ADR-0001], [ADR-0036]\
-The thread preview pushed with the task has no `channel`, and its members carry
-no contact username or phone. **Resolved when:** the preview carries them, or
-product accepts the gap.
+Backend · `toChatInfoPanelContent.ts`, `chat-top-bar.vue`, `chat-previews.ts` · [ADR-0036]\
+The thread preview pushed with the task names its channel and the channel's
+type but not its address, and its members carry no contact username or phone.
+The info panel and the top bar wait for the chat session to read the thread; a
+Chat preview waits for the read of the listed chats. Until then the panel shows
+no Channel or From, and a loader covers the client in the top bar and the
+preview. **Resolved when:** the preview carries them, or product accepts the gap.
 
 ### KI-35: the chat icon box borrows the inbound call's colour token
 
@@ -480,13 +498,26 @@ Offer. Without `autoAnswer` the call rings with no card and no way to answer it
 from the app. **Resolved when:** the backend guarantees `autoAnswer`, or the app
 answers as a fallback.
 
-### KI-60: the Offline list goes stale
+### KI-60: the Offline list and its tab indicator go stale
 
-Backend, [WS-34] · `offline-calls-table.vue` · [ADR-0021]\
+Backend, [WS-34], [WS-127] · `offline-calls-table.vue`, `offline-members-total.ts`, `useOfflineMembersTotalRefresh.ts` · [ADR-0021]\
 Nothing pushes changes to offline members, so the list is read only on open,
 scroll, sort or search, and after the agent calls a member. A member another
-agent called stays listed. Polling was rejected. **Resolved when:** the socket
-pushes changes to offline members.
+agent called stays listed. The Offline tab's count is read only when the Calls
+section opens, when the agent session changes, when the agent moves to the
+Offline tab, and after the agent calls a member, so a member added or called
+elsewhere changes it only then. Polling was
+rejected. **Resolved when:** the socket pushes changes to offline members.
+
+### KI-79: whether the Offline tab's count is capped is not known
+
+Backend, [WS-127] · `getOfflineMembersTotal.ts` · [ADR-0021]\
+The count is the backend's `total` for `cc_fetch_offline_members`. WAIP-158
+lets a list that grows without bound cap `total` (shown as "10000+"), and the
+offline members are such a list, but nothing says whether this one is capped
+or at what value. The indicator shows the number as it comes. **Resolved
+when:** the backend says whether `total` is exact; if it is capped, the
+indicator shows the cap with a "+".
 
 ## Typography and locale
 
@@ -546,7 +577,8 @@ one wording, and the allow-list entries go.
 [ADR-0038]: docs/adr/0038-chat-list-rows-from-sdk-thread-previews.md
 [ADR-0039]: docs/adr/0039-reporting-for-calls.md
 [ADR-0040]: docs/adr/0040-active-chats-name-from-the-crm-contact.md
-[ADR-0043]: docs/adr/0043-chat-list-pages-threads-by-cursor.md
+[ADR-0043]: docs/adr/0043-primevue-is-pinned-to-4-5-4.md
+[ADR-0046]: docs/adr/0046-chat-list-pages-threads-by-cursor.md
 
 [WS-16]: https://webitel.atlassian.net/browse/WS-16
 [WS-19]: https://webitel.atlassian.net/browse/WS-19
@@ -567,12 +599,15 @@ one wording, and the allow-list entries go.
 [WS-95]: https://webitel.atlassian.net/browse/WS-95
 [WS-96]: https://webitel.atlassian.net/browse/WS-96
 [WS-100]: https://webitel.atlassian.net/browse/WS-100
+[WS-127]: https://webitel.atlassian.net/browse/WS-127
 [WS-188]: https://webitel.atlassian.net/browse/WS-188
 [WS-195]: https://webitel.atlassian.net/browse/WS-195
 [WS-205]: https://webitel.atlassian.net/browse/WS-205
 [WS-210]: https://webitel.atlassian.net/browse/WS-210
 [WS-218]: https://webitel.atlassian.net/browse/WS-218
 [WMSG-515]: https://webitel.atlassian.net/browse/WMSG-515
+[WS-224]: https://webitel.atlassian.net/browse/WS-224
+[WS-243]: https://webitel.atlassian.net/browse/WS-243
 [WTEL-8323]: https://webitel.atlassian.net/browse/WTEL-8323
 [WTEL-8983]: https://webitel.atlassian.net/browse/WTEL-8983
 [WTEL-10464]: https://webitel.atlassian.net/browse/WTEL-10464

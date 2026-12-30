@@ -7,9 +7,13 @@ import type { ChatPreview, LastMessage } from '../types/ChatPreview.types';
  * Maps a thread's client and queue, and the last message held for it, onto what
  * its item in the chat list shows.
  *
+ * The name and the queue are the chat header's, so a chat reads the same in the
+ * list as it does once opened (AC_03.01.01). They come from the read of the
+ * listed chats, so an item has neither until that read answers.
+ *
  * All of it is the thread as the server returned it, kept current by the chats
  * socket. The task is not read here: its own `thread` is a snapshot, taken when
- * the chat was distributed and never refreshed (ADR-0043).
+ * the chat was distributed and never refreshed (ADR-0038).
  *
  * Who wrote the message is "the agent" or "not the agent": a thread can hold
  * bots and other operators, and the item distinguishes only the agent's own
@@ -18,11 +22,15 @@ import type { ChatPreview, LastMessage } from '../types/ChatPreview.types';
  * agent. It stays unknown until the agent's account loads, so an item never calls
  * the agent's message the client's.
  */
-export function toChatPreview(
-	{ name, queueName }: ChatHeader,
-	lastMessage: LastMessage | undefined,
-	account: AccountModel | null,
-): ChatPreview {
+export function toChatPreview({
+	header: { name, queueName },
+	lastMessage,
+	account,
+}: {
+	header: ChatHeader;
+	lastMessage?: LastMessage;
+	account: AccountModel | null;
+}): ChatPreview {
 	const body = lastMessage?.body;
 	const at = lastMessage?.at;
 

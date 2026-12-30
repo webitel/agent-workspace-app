@@ -22,12 +22,15 @@ type FakeTask = {
 // message first
 const order = ref<string[]>([]);
 const seedThreadsMock = vi.fn();
+// each chat's client as the read of the listed chats gave it, by thread id
+const clients = ref<Record<string, unknown>>({});
 vi.mock('../../modules/previews/store/chat-previews', () => ({
 	useChatPreviewsStore: () => ({
 		get order() {
 			return order.value;
 		},
 		seedThreads: seedThreadsMock,
+		client: (threadId: string) => clients.value[threadId],
 	}),
 }));
 
@@ -154,6 +157,7 @@ describe('chat-previews-list store', () => {
 		toggleOnlyUnreadMock.mockClear();
 		seedThreadsMock.mockClear();
 		order.value = [];
+		clients.value = {};
 		snoozedTasks.value = [];
 		activeThreadIds.value = [];
 		activeUnreadCount.value = 0;
@@ -580,6 +584,26 @@ describe('chat-previews-list store', () => {
 
 			expect(store.currentThreadIds).toEqual([
 				't9',
+			]);
+		});
+
+		// WS-239: the item shows the client's username, so it can be searched
+		it('finds a snoozed chat by its client’s username once the chat is read', () => {
+			clients.value = {
+				t10: {
+					sub: '592951161',
+					type: 'telegram',
+					username: 'irakuhar',
+					name: 'Ira Kuhar',
+				},
+			};
+			const store = useChatPreviewsListStore();
+			store.setTab(ChatPreviewsListTab.Snoozed);
+
+			store.setQuery('irakuh');
+
+			expect(store.currentThreadIds).toEqual([
+				't10',
 			]);
 		});
 

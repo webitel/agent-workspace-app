@@ -23,8 +23,7 @@
 			<div class="transfer-agents-table__cell">
 				<wt-badge
 					:hidden="!item.status"
-					:icon-badge="item.status"
-					:color-variable="getBadgeColorVariable(item.status)"
+					:color="getBadgeColor(item.status)"
 				/>
 				<!-- KNOWN-ISSUE(KI-51, WS-95): `wt-badge` takes no label -->
 				{{ getStatusLabel(item.status) }}
@@ -41,13 +40,14 @@
 	setup
 	lang="ts"
 >
+import type { BadgeColor } from '@webitel/ui-sdk/enums';
 import { storeToRefs } from 'pinia';
 import { computed, onUnmounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import UsernameTableCell from '../../pages/components/username-table-cell.vue';
 import type { TransferAgentStatus } from '../enums/TransferAgentStatus.enum';
 import { TransferFilterName } from '../enums/TransferFilterName.enum';
-import { TRANSFER_AGENT_BADGE_COLOR_VARIABLES } from '../mappings/transferAgentStatusColors';
+import { TRANSFER_AGENT_BADGE_COLORS } from '../mappings/transferAgentStatusColors';
 import { TRANSFER_AGENT_STATUS_LABEL_KEYS } from '../mappings/transferAgentStatusLabelKeys';
 import { useTransferAgentsDataListStore } from '../store/transferAgentsDataList';
 import type { TransferAgentRow } from '../types/TransferAgent.types';
@@ -102,10 +102,8 @@ loadFirstPage();
 
 onUnmounted($reset);
 
-function getBadgeColorVariable(
-	status?: TransferAgentStatus,
-): string | undefined {
-	return status && TRANSFER_AGENT_BADGE_COLOR_VARIABLES[status];
+function getBadgeColor(status?: TransferAgentStatus): BadgeColor | undefined {
+	return status ? TRANSFER_AGENT_BADGE_COLORS[status] : undefined;
 }
 
 /**
@@ -154,12 +152,5 @@ function onRowClick({ data: row }: { data: TransferAgentRow }): void {
    name, which the avatar makes taller */
 .transfer-agents-table :deep(tbody td) {
 	vertical-align: middle;
-}
-
-/* without a slot wt-badge is a 0×0 box and its dot hangs below the text line */
-.wt-badge {
-	flex-shrink: 0;
-	width: var(--wt-badge-size);
-	height: var(--wt-badge-size);
 }
 </style>

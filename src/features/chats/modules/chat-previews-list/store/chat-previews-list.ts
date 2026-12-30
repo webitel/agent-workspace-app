@@ -18,7 +18,7 @@ import type {
  * Which tab of the chat list is open and what it shows, with each tab's count
  * for its indicator (US_02.12). The Active tab is the threads the server returned,
  * read a page at a time by cursor, and those a socket event added since
- * (ADR-0043), in the order chat-web-sdk's thread previews keep (ADR-0038).
+ * (ADR-0046), in the order chat-web-sdk's thread previews keep (ADR-0038).
  *
  * The list is built from two levels below it:
  * - `modules/tabs`: which chats each tab holds (`chat-active`, `chat-snoozed`),
@@ -76,7 +76,13 @@ export const useChatPreviewsListStore = defineStore(
 		const currentThreadIds = computed(() =>
 			currentTab.value === ChatPreviewsListTab.Snoozed
 				? snoozedStore.tasks
-						.filter((task) => matchesChatSearch(task, query.value))
+						.filter((task) =>
+							matchesChatSearch({
+								task,
+								client: previewsStore.client(task.thread?.id ?? ''),
+								query: query.value,
+							}),
+						)
 						.flatMap((task) => task.thread?.id ?? [])
 				: shownThreadIds.value.filter(activeStore.matchesUnreadFilter),
 		);

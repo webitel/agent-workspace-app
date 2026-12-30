@@ -5,14 +5,14 @@ Date: 2026-10-29
 ## Коротко
 
 - Вкладка Snoozed це задачі агента зі стрічки call-center, а не треди з чат-бекенду: без пагінації, пошук на клієнті.
-- Вкладку Active замінив ADR-0043: її список віддає сервер.
+- Вкладку Active замінив ADR-0046: її список віддає сервер.
 - Кількість непрочитаних беремо з бекенду (ADR-0038). Лічильники вкладок точні.
 
 ## Status
 
 Accepted. Implemented by [WS-55](https://webitel.atlassian.net/browse/WS-55); the
 backend side is [WS-54](https://webitel.atlassian.net/browse/WS-54). Superseded for
-the Active tab by [ADR-0043](0043-chat-list-pages-threads-by-cursor.md), whose list
+the Active tab by [ADR-0046](0046-chat-list-pages-threads-by-cursor.md), whose list
 is the threads the server returned. What stands: the Snoozed tab, the unread count
 and the tab indicators. Builds on
 [ADR-0008](0008-snoozed-chats-split-the-task-feed.md), which it leaves standing.
@@ -49,7 +49,7 @@ on (AC_02.02.04).
 
 **Search is over the tasks, on the client, and there is no paging.** The task feed
 arrives whole from the call-center socket, so the list shows every chat in it and
-narrows by a search on the client's name or username. Paging belongs to the chats
+narrows by a search on the client's username, name or phone. Paging belongs to the chats
 table in the central panel, whose rows are read from REST a page at a time.
 
 **The previews follow every chat the agent has**, whether or not the search or

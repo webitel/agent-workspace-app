@@ -12,7 +12,7 @@ const PAGE_SIZE = 2;
 /**
  * One page of the Active tab: the agent's call-center threads, newest last
  * message first, snoozed ones left to their own tab, with what the previews
- * need to draw their items (ADR-0043).
+ * need to draw their items (ADR-0046).
  */
 export async function fetchChatPreviewsList({
 	query,
@@ -26,7 +26,7 @@ export async function fetchChatPreviewsList({
 	const result = await threadsService.fetchThreads({
 		sort: '-last_msg_at',
 		size: PAGE_SIZE,
-		// KNOWN-ISSUE(KI-70, WMSG-515): the server answers with no threads
+		// KNOWN-ISSUE(KI-80, WMSG-515): the server answers with no threads
 		queued: true,
 		excludeTags: [
 			ThreadTag.Snoozed,
