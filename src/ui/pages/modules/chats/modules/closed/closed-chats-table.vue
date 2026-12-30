@@ -106,6 +106,6 @@ initialize().finally(() => {
 
 <style scoped>
 .wt-icon-btn {
-	padding: var(--spacing-xs);
+	margin: var(--spacing-xs);
 }
 </style>

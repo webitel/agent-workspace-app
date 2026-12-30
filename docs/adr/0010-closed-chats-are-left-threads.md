@@ -8,7 +8,8 @@ Date: 2026-10-23
 - Вікно чату показує закритий чат на тому самому маршруті `/chats/:threadId`, коли за тредом немає задачі. Якщо задача чату зникає, поки агент дивиться на нього, вікно закривається і агент переходить до активних чатів (`/chats`). Виняток: закритий чат, який агенту знову запропонували і який він не прийняв, лишається на екрані закритим.
 - Закритий чат має власний невеликий стор без сокета: колишній учасник не отримує подій.
 - Початок, кінець, тривалість, черга й останнє повідомлення в рядку стосуються саме цього заходу. Чого бекенд не повертає, не показуємо і не вигадуємо. Reopen немає.
-- Відкрите: TD-9, KI-20, KI-22, KI-25, KI-26.
+- Колонка Name показує ім'я CRM-контакту треду, як і на вкладці Active (ADR-0040). Без нього — ім'я в месенджері, далі читабельний username, далі телефон. Сортування й пошук ідуть за іменем у месенджері.
+- Відкрите: TD-9, KI-22, KI-25, KI-26, KI-65, KI-69.
 
 ## Status
 
@@ -46,7 +47,8 @@ as the backend returns them, one row each, so a chat transferred back to the
 agent is a row per period, each with the queue it came through that time. Rows
 are not grouped by thread on the client: with paging by scroll, a thread's
 periods can land on different pages, and the sort and the next page would no
-longer agree. A row opens its thread, and the card is one per thread.
+longer agree. A row opens its thread, and the card is one per thread; its top bar
+shows the queue of the row opened last.
 
 **A thread the agent is a member of again is not filtered out.** Its earlier
 periods stay on the tab as the backend returns them. Opening one opens the
@@ -87,16 +89,20 @@ ADR-0001):
   endpoint's `duration` key.
 - Source is the period's channel: its logo by type and its name, in the same
   cell as on the Active tab. Queue is the period's queue.
-- Message is the period's `last_msg` as the endpoint returns it: the last
-  ordinary message of the period, or a system one ("Member removed") when nobody
-  wrote during it.
-- Name is the client's name, else their username where a person can read it,
-  else their phone (AC_02.07.02). The client is the member whose contact was
+- Message is the last ordinary message of the period. When nobody wrote during
+  it, the endpoint's `last_msg` is a system one ("Member removed") and the cell
+  stays empty.
+- Name is the name of the CRM contact picked for the thread, loaded for the
+  whole page in one request before it is shown, as on the Active tab
+  (ADR-0040). Without one, or when it does not come back, it is the client's
+  messenger name, else their username where a person can read it, else their
+  phone. The client is the member whose contact was
   issued as neither `webitel` (agents) nor `bot`, so a transfer that leaves
   other agents among the members does not confuse it.
 - Name, Source, Queue, Started at (the default, oldest first), Ended at and
-  Duration sort, by the keys the endpoint takes. The tab's search field is shown
-  but its text is not sent (KI-20).
+  Duration sort, by the keys the endpoint takes. The search and the Name sort
+  go by the client's name in the messenger, which the endpoint works out; it
+  has no CRM names.
 
 **No Reopen.** The backend has no reopen; a "via" send is a different feature
 and is not offered under that name. The Post-processing tab is shown disabled
@@ -154,7 +160,8 @@ says the task's are not available.
 
 Ours to fix, in [TECH_DEBT.md](../../TECH_DEBT.md): TD-9 (without an agent
 session a chat window loads forever). Open around this decision, in
-[KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-20 (the Closed tab's search
-filters nothing), KI-22 (the Post-processing tab is always
-disabled), KI-25 (only the agent's own periods, with no mark between them) and
-KI-26 (a Closed chat cannot be reopened).
+[KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-22 (the Post-processing tab is always
+disabled), KI-25 (only the agent's own periods, with no mark between them),
+KI-26 (a Closed chat cannot be reopened), KI-65 (the search and the Name sort go
+by the messenger name, not the CRM one) and KI-69 (the messenger name comes
+before the username, where AC_02.07.02 has the username).

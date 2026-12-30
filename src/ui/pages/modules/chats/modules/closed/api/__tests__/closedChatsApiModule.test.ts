@@ -8,6 +8,14 @@ vi.mock('../../../../../../../../features/chats/api/chatSdk', () => ({
 	},
 }));
 
+const mockContactsGetList = vi.fn();
+
+vi.mock('@webitel/api-services/api', () => ({
+	ContactsAPI: {
+		getList: (...args: unknown[]) => mockContactsGetList(...args),
+	},
+}));
+
 import { ChatChannelType } from '../../../../../../../../features/chats/enums/ChatChannelType.enum';
 import { closedChatsApiModule } from '../closedChatsApiModule';
 
@@ -37,7 +45,7 @@ const period = (overrides: Record<string, unknown> = {}) => ({
 			sub: 'bot',
 			iss: 'bot',
 			name: 'Bot',
-			is_bot: true,
+			isBot: true,
 		}),
 		member({
 			sub: 'agent',
@@ -74,6 +82,13 @@ const respond = ({
 		next,
 	});
 
+// the CRM contacts the agent may see, as ContactsAPI returns them
+const respondContacts = (items: Record<string, unknown>[]) =>
+	mockContactsGetList.mockResolvedValue({
+		items,
+		next: false,
+	});
+
 const getList = (params: Record<string, unknown> = {}) =>
 	closedChatsApiModule.getList(params);
 
@@ -82,24 +97,46 @@ const requestParams = () => mockSearchLeft.mock.calls[0][0];
 describe('closedChatsApiModule.getList', () => {
 	beforeEach(() => {
 		mockSearchLeft.mockReset();
+		mockContactsGetList.mockReset();
 		respond({
 			items: [],
 		});
+		respondContacts([]);
 	});
 
-	it('passes page and size, but no search text', async () => {
+	it('passes page and size, oldest first by default', async () => {
 		await getList({
 			page: 2,
 			size: 20,
-			search: 'john',
-			q: 'john',
 		});
 
 		expect(requestParams()).toEqual({
 			page: 2,
 			size: 20,
+			q: undefined,
+			qScope: 'THREAD_SEARCH_QUERY_SCOPE_COUNTERPARTS',
 			sort: '+created_at',
 		});
+	});
+
+	// by Name only: not the thread's subject or the agent's own name
+	it('searches among the counterparts only', async () => {
+		await getList({
+			search: 'john',
+		});
+
+		expect(requestParams()).toMatchObject({
+			q: 'john',
+			qScope: 'THREAD_SEARCH_QUERY_SCOPE_COUNTERPARTS',
+		});
+	});
+
+	it('sends no search text for an empty search', async () => {
+		await getList({
+			search: '',
+		});
+
+		expect(requestParams().q).toBeUndefined();
 	});
 
 	it.each([
@@ -196,6 +233,64 @@ describe('closedChatsApiModule.getList', () => {
 		expect((await getList()).items[0]?.thread).toBe(leftThread);
 	});
 
+	it('names the row after the CRM contact picked for the thread', async () => {
+		respond({
+			items: [
+				period({
+					crmContactId: 'contact-7',
+				}),
+			],
+		});
+		respondContacts([
+			{
+				id: 'contact-7',
+				name: {
+					commonName: 'John Smith',
+				},
+			},
+		]);
+
+		const { items } = await getList();
+
+		expect(items[0].name).toBe('John Smith');
+	});
+
+	// the contacts request leaves out a contact the agent may not see
+	it('keeps the messenger name when the CRM contact did not come back', async () => {
+		respond({
+			items: [
+				period({
+					crmContactId: 'contact-7',
+				}),
+			],
+		});
+
+		const { items } = await getList();
+
+		expect(mockContactsGetList).toHaveBeenCalledOnce();
+		expect(items[0].name).toBe('John Doe');
+	});
+
+	// api-services notifies the failure itself
+	it('still lists the chats when the contacts request fails', async () => {
+		respond({
+			items: [
+				period({
+					crmContactId: 'contact-7',
+				}),
+			],
+		});
+		mockContactsGetList.mockRejectedValue(new Error('Network Error'));
+
+		const { items } = await getList();
+
+		expect(mockContactsGetList).toHaveBeenCalledOnce();
+		expect(items[0]).toMatchObject({
+			id: 'period-1',
+			name: 'John Doe',
+		});
+	});
+
 	it('falls back to the username when the client has no name', async () => {
 		respond({
 			items: [
@@ -260,7 +355,7 @@ describe('closedChatsApiModule.getList', () => {
 		});
 	});
 
-	// the backend lists only the members who wrote during the period
+	// an internal thread, without a channel, has no client
 	it('leaves the name empty when the period has no client among its members', async () => {
 		respond({
 			items: [
@@ -284,7 +379,7 @@ describe('closedChatsApiModule.getList', () => {
 		});
 	});
 
-	it('shows a system last message as it is', async () => {
+	it('leaves the message empty when the period has only system messages', async () => {
 		respond({
 			items: [
 				period({
@@ -298,7 +393,7 @@ describe('closedChatsApiModule.getList', () => {
 
 		const { items } = await getList();
 
-		expect(items[0].message).toBe('Member removed');
+		expect(items[0].message).toBe('');
 	});
 
 	it('leaves the times empty when the period has no bounds', async () => {

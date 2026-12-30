@@ -144,14 +144,15 @@ fixed, or ui-sdk works around it, and the override is removed.
 
 ## Chats
 
-### KI-65: Active chats sort and search by a name the row may not show
+### KI-65: Active and Closed chats sort and search by a name the row may not show
 
-Backend, [WS-44] · The Active chats `headers.ts` (Name), `activeChatsApiModule.ts` (the threads search) · [ADR-0040]\
+Backend, [WS-44], [WS-46] · `headers.ts` of the Active and Closed chats (Name), `activeChatsApiModule.ts` and `closedChatsApiModule.ts` (the threads search) · [ADR-0040], [ADR-0010]\
 A row with a CRM contact shows the contact's name, which the app loads from CRM
 after the threads search. The search sorts by Name and matches the query against
 the client's messenger name, so the order and the matches do not follow the
 column for those rows. The IM backend declines to carry CRM names in the thread.
-**Resolved when:** the threads search can sort and search by the CRM name.
+**Resolved when:** both threads searches (`/threads` and `/threads/left`) can sort
+and search by the CRM name.
 
 ### KI-68: an empty unread answer keeps the unread filter hidden
 
@@ -162,12 +163,13 @@ them leaves both hidden, as if nothing had been read. `chat-list.spec.ts` pins
 it. **Resolved when:** the team decides whether such an answer means "nothing
 is unread", and the code or the e2e follows.
 
-### KI-69: the Active chats Name falls back in another order than AC_02.06.02
+### KI-69: the Active and Closed chats Name falls back in another order than the AC
 
-Product, [WS-44] · `activeChatsApiModule.ts` (the row's name) · [ADR-0040]\
-AC_02.06.02 reads the contact, then the username, then the phone. A row without
-a CRM contact shows the client's messenger name before the username. **Resolved
-when:** the BA confirms the order, and the code or the AC follows.
+Product, [WS-44], [WS-46] · `activeChatsApiModule.ts`, `closedChatsApiModule.ts` (the row's name) · [ADR-0040], [ADR-0010]\
+AC_02.06.02 and AC_02.07.02 read the contact, then the username, then the
+phone. A row without a CRM contact shows the client's messenger name before the
+username. **Resolved when:** the BA confirms the order, and the code or the AC
+follows.
 
 ### KI-2: a read chat is read again after a reload, and the server answers 500
 
@@ -196,14 +198,6 @@ chat get no panel and no toggle. **Resolved when:** a panel is specified for
 chats without a task, and built.
 
 ## Closed chats
-
-### KI-20: the Closed tab's search filters nothing
-
-Library release, [WS-45] · `closedChatsApiModule.ts` · [ADR-0010]\
-The search field is shown, but its text is not sent. `/threads/left` searches by
-the client's name with `q_scope`, which `searchLeft` in `@webitel/chat-web-sdk`
-does not take yet; without it `q` matches the thread's subject. **Resolved when:**
-`searchLeft` takes `qScope`, and the tab sends the text with it.
 
 ### KI-22: a Closed chat's Post-processing tab is always disabled
 
@@ -581,6 +575,7 @@ one wording, and the allow-list entries go.
 [WS-39]: https://webitel.atlassian.net/browse/WS-39
 [WS-44]: https://webitel.atlassian.net/browse/WS-44
 [WS-45]: https://webitel.atlassian.net/browse/WS-45
+[WS-46]: https://webitel.atlassian.net/browse/WS-46
 [WS-47]: https://webitel.atlassian.net/browse/WS-47
 [WS-48]: https://webitel.atlassian.net/browse/WS-48
 [WS-55]: https://webitel.atlassian.net/browse/WS-55

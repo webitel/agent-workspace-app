@@ -63,7 +63,8 @@ const closedChats = defineKeyedStore('closed-chat', (threadId: string) => {
 				size: PAGE_SIZE,
 			});
 			if (request !== latestRequest) return;
-			thread.value = leftThread;
+			// a row opened while this one was read is the one to show
+			thread.value = seed ?? seededThread.value ?? leftThread;
 			// API returns newest->oldest (DESC); the UI renders top->bottom with
 			// newest at the bottom, so store oldest->newest (ASC)
 			messages.value = [
@@ -79,8 +80,14 @@ const closedChats = defineKeyedStore('closed-chat', (threadId: string) => {
 		}
 	}
 
+	/**
+	 * The table's rows are the thread's membership periods, each with its own
+	 * queue, so a loaded card takes the row opened last. Its history stays: it is
+	 * the thread's, the same for every period.
+	 */
 	function holdSeed(leftThread: ILeftThread) {
 		seededThread.value = leftThread;
+		if (initialized.value) thread.value = leftThread;
 	}
 
 	async function loadMore() {
@@ -132,7 +139,8 @@ export function useClosedChatStore(threadId: string) {
 
 /**
  * Hands the table's thread to the closed chat's store, so the card, which
- * calls load() with no thread of its own, skips the lookup.
+ * calls load() with no thread of its own, skips the lookup and shows the row
+ * opened last.
  */
 export function seedClosedChat(thread: ILeftThread) {
 	useClosedChatStore(thread.id).holdSeed(thread);

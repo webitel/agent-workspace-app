@@ -3,6 +3,7 @@ import { SortSymbols } from '@webitel/ui-sdk/scripts/sortQueryAdapters';
 
 // Name sorts by the counterpart's name as the agent sees it, worked out by the
 // left threads endpoint itself.
+// KNOWN-ISSUE(KI-65, WS-46): sorts and searches by the messenger name
 export const headers: DatalistTableHeader[] = [
 	{
 		value: 'name',

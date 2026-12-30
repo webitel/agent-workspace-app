@@ -1,4 +1,3 @@
-import { ContactsAPI } from '@webitel/api-services/api';
 import { getDefaultGetListResponse } from '@webitel/api-services/api/defaults';
 import {
 	applyTransform,
@@ -8,14 +7,12 @@ import {
 	translateError,
 } from '@webitel/api-services/api/transformers';
 import type { ApiModule } from '@webitel/api-services/api/types';
-import type {
-	WebitelContactsContact,
-	WebitelImApiGatewayV1Thread,
-} from '@webitel/api-services/gen/models';
+import type { WebitelImApiGatewayV1Thread } from '@webitel/api-services/gen/models';
 import { getWebitelImApiGatewayV1Threadmanagement } from '@webitel/api-services/gen-wire';
 import { ThreadManagementSearchQScope } from '@webitel/api-services/gen-wire/models';
 
 import type { ChatChannelType } from '../../../../../../../features/chats/enums/ChatChannelType.enum';
+import { loadCrmContactNames } from '../../../../../../../features/chats/modules/contact/api/loadCrmContactNames';
 import { findClientContact } from '../../../../../../../features/chats/scripts/findClientContact';
 import { toChatChannelType } from '../../../../../../../features/chats/scripts/toChatChannelType';
 import { toReadableUsername } from '../../../../../../../features/chats/scripts/toReadableUsername';
@@ -80,45 +77,6 @@ export interface ActiveChatRow {
 	 */
 	crmContactId?: string;
 }
-
-/**
- * The names of the CRM contacts picked for the page's threads, by id, from one
- * request. The thread carries only the id: the IM backend keeps no copy of a
- * contact's name, which would go stale and skip the contact's access rights.
- * A contact the agent may not see is not returned, so it is not in the map; a
- * failed request (notified by api-services) leaves the map empty.
- */
-const loadCrmContactNames = async (
-	ids: string[],
-): Promise<Map<string, string>> => {
-	if (!ids.length) return new Map();
-
-	try {
-		const {
-			items,
-		}: {
-			items: WebitelContactsContact[];
-		} = await ContactsAPI.getList({
-			id: ids,
-			size: ids.length,
-			fields: [
-				'id',
-				'name',
-			],
-		});
-
-		return new Map(
-			items
-				.filter(({ id }) => Boolean(id))
-				.map(({ id, name }) => [
-					String(id),
-					name?.commonName ?? '',
-				]),
-		);
-	} catch {
-		return new Map();
-	}
-};
 
 /**
  * Duration is fixed at load time and is not updated live. A CRM contact that
@@ -198,13 +156,7 @@ const getList = async (params: Record<string, unknown> = {}) => {
 	}
 
 	// the page waits for the names, so a row does not change its name once shown
-	const crmContactNames = await loadCrmContactNames([
-		...new Set(
-			items
-				.map(({ crmContactId }) => crmContactId)
-				.filter((id): id is string => Boolean(id)),
-		),
-	]);
+	const crmContactNames = await loadCrmContactNames(items);
 
 	return {
 		items: items.map(toActiveChatRow(Date.now(), crmContactNames)),
