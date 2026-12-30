@@ -6,12 +6,15 @@ Date: 2026-11-11
 
 - Список черг у попапі переведення — `createTableStore`, як список агентів (ADR-0016). Лише вхідні черги.
 - Вибраний рядок фарбує сам `wt-table` через `active-row`. Таблиця не має власного кольору: потрібного токена не існує.
+- Якщо вибраного рядка немає в новому списку, вибір скидається, як в Agents (ADR-0016).
 - Гонка відповідей та сама, що в агентів. Вимкнені черги теж є в списку.
 - Відкрите: KI-49, KI-57.
 
 ## Status
 
 Accepted. Implemented by [WS-95](https://webitel.atlassian.net/browse/WS-95).
+The reset on unmount it shares with the Agents table is superseded by
+[ADR-0029](0029-transfer-tab-lists-keep-filters-on-unmount.md).
 
 ## Context
 
@@ -30,14 +33,15 @@ invalid `background` and nothing is highlighted.
 `transferQueuesApiModule` wraps `QueuesAPI.getList` (inbound queues only,
 `queueType: INBOUND_QUEUE`) and maps each queue onto a `TransferQueueRow`; the
 columns and the requested fields come from `transferQueuesHeaders`. The table
-component loads, searches and resets the store exactly as the Agents table does
-(ADR-0016), so a change to paging or search is made in one way for both tabs.
+component loads, searches and clears its rows exactly as the Agents table does
+(ADR-0016, ADR-0029), so a change to paging or search is made in one way for both tabs.
 
 **The selected row is passed to `wt-table` as `active-row`**
 (`@webitel/ui-sdk` 26.12.26 and later). The library marks it `row-active` and
 paints it from its own theme, so the table carries no colour rule and needs no
 workspace token. The table computes the row from its `dataList` and
-`selectedRowId`.
+`selectedRowId`, and clears `selectedRowId` when the row leaves the list, as the
+Agents table does (ADR-0016).
 
 ## Considered options
 

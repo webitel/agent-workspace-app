@@ -16,6 +16,7 @@ const blindTransferMock = vi.fn();
 const consultTransferToAgentMock = vi.fn();
 const blindTransferToQueueMock = vi.fn();
 const consultTransferToQueueMock = vi.fn();
+const blindTransferToDialplanMock = vi.fn();
 
 vi.mock('../../../../../../features/calls/store/calls', () => ({
 	useCallsStore: () => ({
@@ -32,17 +33,24 @@ vi.mock('../../../../../../features/calls/store/callTransfers', () => ({
 			blindTransferToQueueMock(...args),
 		consultTransferToQueue: (...args: unknown[]) =>
 			consultTransferToQueueMock(...args),
+		blindTransferToDialplan: (...args: unknown[]) =>
+			blindTransferToDialplanMock(...args),
 	}),
 }));
 
 import TransferAgentsTable from '../../../../../transfer/components/transfer-agents-table.vue';
 import { useCallTransferPopupStore } from '../../store/callTransferPopup';
+import { useTransferUsersDataListStore } from '../../store/transferUsersDataList';
+import TransferDialplansTable from '../transfer-dialplans-table.vue';
 import TransferPopup from '../transfer-popup.vue';
 import TransferQueuesTable from '../transfer-queues-table.vue';
+import TransferUsersTable from '../transfer-users-table.vue';
 
 const stubs = {
 	TransferAgentsTable: true,
+	TransferDialplansTable: true,
 	TransferQueuesTable: true,
+	TransferUsersTable: true,
 	'wt-popup': {
 		emits: [
 			'close',
@@ -131,6 +139,8 @@ describe('transfer-popup', () => {
 		blindTransferToQueueMock.mockResolvedValue(true);
 		consultTransferToQueueMock.mockReset();
 		consultTransferToQueueMock.mockResolvedValue(true);
+		blindTransferToDialplanMock.mockReset();
+		blindTransferToDialplanMock.mockResolvedValue(true);
 		setActivePinia(
 			createTestingPinia({
 				stubActions: false,
@@ -377,6 +387,143 @@ describe('transfer-popup', () => {
 			finishTransfer(false);
 			await flushPromises();
 
+			expect(isDisabled(bottomButtons(wrapper)[0])).toBe(false);
+		});
+	});
+
+	describe('blind transfer to a selected user', () => {
+		const selectUser = async (wrapper: Wrapper, userId: string) => {
+			await wrapper.find('[data-tab="users"]').trigger('click');
+			wrapper
+				.findComponent(TransferUsersTable)
+				.vm.$emit('update:selectedRowId', userId);
+			await flushPromises();
+		};
+
+		beforeEach(() => {
+			useTransferUsersDataListStore().$patch({
+				dataList: [
+					{
+						id: '5',
+						name: 'Jo',
+						extension: '105',
+					},
+					{
+						id: '6',
+						name: 'Desk',
+					},
+				],
+			});
+		});
+
+		it("blind-transfers the call to the selected user's extension and leaves the popup open", async () => {
+			const wrapper = mountPopup();
+			await selectUser(wrapper, '5');
+
+			await bottomButtons(wrapper)[0].trigger('click');
+			await flushPromises();
+
+			expect(blindTransferMock).toHaveBeenCalledWith('call-1', '105');
+			expect(wrapper.emitted('transfer')).toBeUndefined();
+			expect(useCallTransferPopupStore().isOpenTransferPopup).toBe(true);
+		});
+
+		it('keeps the buttons locked after an accepted transfer, so it cannot be sent twice', async () => {
+			const wrapper = mountPopup();
+			await selectUser(wrapper, '5');
+
+			await bottomButtons(wrapper)[0].trigger('click');
+			await flushPromises();
+			await bottomButtons(wrapper)[0].trigger('click');
+
+			expect(blindTransferMock).toHaveBeenCalledTimes(1);
+			expect(isDisabled(bottomButtons(wrapper)[0])).toBe(true);
+		});
+
+		it('gives the buttons back when the transfer is refused', async () => {
+			blindTransferMock.mockResolvedValue(false);
+			const wrapper = mountPopup();
+			await selectUser(wrapper, '5');
+
+			await bottomButtons(wrapper)[0].trigger('click');
+			await flushPromises();
+
+			expect(isDisabled(bottomButtons(wrapper)[0])).toBe(false);
+		});
+
+		it('disables BLIND for a user without an extension and sends nothing', async () => {
+			const wrapper = mountPopup();
+			await selectUser(wrapper, '6');
+
+			expect(isDisabled(bottomButtons(wrapper)[0])).toBe(true);
+
+			await bottomButtons(wrapper)[0].trigger('click');
+			await flushPromises();
+
+			expect(blindTransferMock).not.toHaveBeenCalled();
+			expect(wrapper.emitted('transfer')).toBeUndefined();
+		});
+
+		it('enables BLIND for a user with an extension', async () => {
+			const wrapper = mountPopup();
+			await selectUser(wrapper, '5');
+
+			expect(isDisabled(bottomButtons(wrapper)[0])).toBe(false);
+		});
+	});
+
+	describe('blind transfer to a selected dialplan', () => {
+		const selectDialplan = async (wrapper: Wrapper, dialplanId: string) => {
+			await wrapper.find('[data-tab="dialplans"]').trigger('click');
+			wrapper
+				.findComponent(TransferDialplansTable)
+				.vm.$emit('update:selectedRowId', dialplanId);
+			await flushPromises();
+		};
+
+		it('enables only BLIND for the selected dialplan (AC_13.07.11)', async () => {
+			const wrapper = mountPopup();
+			expect(isDisabled(bottomButtons(wrapper)[0])).toBe(true);
+
+			await selectDialplan(wrapper, '9');
+
+			expect(isDisabled(bottomButtons(wrapper)[0])).toBe(false);
+			expect(isDisabled(bottomButtons(wrapper)[1])).toBe(true);
+		});
+
+		it('blind-transfers to the dialplan of the selected row and leaves the popup open', async () => {
+			const wrapper = mountPopup();
+			await selectDialplan(wrapper, '9');
+
+			await bottomButtons(wrapper)[0].trigger('click');
+			await flushPromises();
+
+			expect(blindTransferToDialplanMock).toHaveBeenCalledWith('call-1', '9');
+			expect(wrapper.emitted('transfer')).toBeUndefined();
+			expect(useCallTransferPopupStore().isOpenTransferPopup).toBe(true);
+		});
+
+		it('keeps the buttons locked after an accepted transfer, so it cannot be sent twice', async () => {
+			const wrapper = mountPopup();
+			await selectDialplan(wrapper, '9');
+
+			await bottomButtons(wrapper)[0].trigger('click');
+			await flushPromises();
+			await bottomButtons(wrapper)[0].trigger('click');
+
+			expect(blindTransferToDialplanMock).toHaveBeenCalledTimes(1);
+			expect(isDisabled(bottomButtons(wrapper)[0])).toBe(true);
+		});
+
+		it('gives BLIND back when the transfer is refused', async () => {
+			blindTransferToDialplanMock.mockResolvedValue(false);
+			const wrapper = mountPopup();
+			await selectDialplan(wrapper, '9');
+
+			await bottomButtons(wrapper)[0].trigger('click');
+			await flushPromises();
+
+			expect(blindTransferToDialplanMock).toHaveBeenCalledTimes(1);
 			expect(isDisabled(bottomButtons(wrapper)[0])).toBe(false);
 		});
 	});

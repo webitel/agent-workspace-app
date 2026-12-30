@@ -8,19 +8,22 @@ Date: 2026-11-10
 - API-модуль повертає готові рядки `TransferAgentRow`. Самого агента в списку немає.
 - Попап має одне поле пошуку і передає запит вкладкам лише на debounced-подію `search`. Кожна вкладка — окремий компонент зі своїм списком і вибраним рядком.
 - Повторний клік по вибраному рядку знімає його вибір. Так працює кожна вкладка.
+- Якщо вибраного рядка немає в новому списку, таблиці Agents, Queues, Users і Dialplans скидають вибір.
 - Відома гонка: стор бере останню відповідь, що прийшла, а не відповідь на останній запит. Відкрите: TD-25, KI-49…KI-51.
 
 ## Status
 
 Accepted. Implemented by [WS-95](https://webitel.atlassian.net/browse/WS-95).
+The reset on unmount is superseded by
+[ADR-0029](0029-transfer-tab-lists-keep-filters-on-unmount.md).
 
 ## Context
 
 The transfer popup has one search field above four tabs (Agents, Queues, Users,
 Dialplans). Each tab lists a different kind of destination, from a different
-endpoint, and the agent picks one row to consult or blind-transfer to. Agents
-and Queues (ADR-0027) have a body; Users and Dialplans have none, and show an
-empty list area. The chat transfer popup (ADR-0034) shows the same Agents
+endpoint, and the agent picks one row to consult or blind-transfer to. Agents,
+Queues (ADR-0027), Users (ADR-0028) and Dialplans (ADR-0044) each have a body of
+their own. The chat transfer popup (ADR-0034) shows the same Agents
 table.
 
 Every table in the app already reads its list through `createTableStore` from
@@ -57,12 +60,14 @@ its selected row (`v-model:selected-row-id`), so a tab body is added as a
 component, with a `TRANSFER_MODES_BY_TAB` entry for the modes its rows allow.
 The popup still branches by tab when a row is transferred to
 (`requestTransferToRow`): a Queues row goes to `requestTransferToQueue`, a
-consult to an Agents row is placed in the popup, and anything else only emits
-`transfer`. Users and Dialplans have no rows yet, and a Blind transfer to a
-typed number is placed in the popup too; a Consult to a typed number is the one
+Users row to `blindTransferToUser`, a Dialplans row to
+`blindTransferToDialplan`, a consult to an Agents row is placed in the popup, and
+anything else only emits `transfer`. A
+Blind transfer to a typed number is placed in the popup too; a Consult to a typed number is the one
 case that reaches that emit, and nothing listens to it (TD-25).
 
-**The table sets the store up on mount and resets it on unmount.** The store is
+**The table sets the store up on mount and clears only its rows on unmount**
+(ADR-0029). The store is
 a singleton and the popup opens many times. Adding the `search` filter after
 `setupStore` is the filter change the store's watcher reloads page 1 on, so a
 mount loads once; `initialize` would load as well and race that watcher on a
@@ -71,6 +76,16 @@ remount.
 **A second click on the selected row clears it**, on every tab. AC_13.07.10
 describes it for Users only; behaving alike across tabs was chosen over a rule
 the agent has to learn per tab.
+
+**A selected row that leaves the list is no longer selected.** The old rows
+stay on screen, and can be clicked, until the answer to a new search arrives,
+so clearing the selection when the search starts is not enough: a call could go
+to a row the agent no longer sees. The Agents, Queues, Users and Dialplans tables clear
+`selectedRowId` once their `dataList` has no such row; a row picked while the
+answer was pending stays selected if the new list still has it. The Agents
+table does so in the chat transfer popup too. The Bots table there does not,
+but that popup reads the picked row from the list, so a bot that is gone cannot
+be transferred to.
 
 ## Considered options
 

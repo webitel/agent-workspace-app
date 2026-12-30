@@ -115,6 +115,14 @@ and `TECH_DEBT.md` (ours to fix).
   list is a table store like the agents list, its selected row is painted by
   `wt-table`'s `active-row` rather than by a token that does not exist, and a
   disabled queue is still listed.
+- [ADR-0028](docs/adr/0028-transfer-users-list.md) — the transfer popup's users
+  list reads user statuses rather than the users list, a user who is not an
+  agent shows no status, and a blind transfer dials the user's extension read
+  from the tab's store and is disabled for a user without one.
+- [ADR-0029](docs/adr/0029-transfer-tab-lists-keep-filters-on-unmount.md) — a
+  transfer tab list clears only its store's rows on unmount, because
+  ui-datalist's `$reset` keeps the store set up and its cleared filters reload a
+  list no longer shown.
 - [ADR-0030](docs/adr/0030-one-locale-key-per-meaning.md) — one locale key per
   meaning: a text ui-sdk already translates is read from ui-sdk, one shared in
   the app is one key, and a test with reasoned allow-lists keeps it that way.
@@ -166,6 +174,9 @@ and `TECH_DEBT.md` (ours to fix).
 - [ADR-0043](docs/adr/0043-primevue-is-pinned-to-4-5-4.md) — PrimeVue is pinned
   to 4.5.4 in `overrides`, because 4.5.5 drops a date with a time typed by hand;
   what to check before changing the version, a security fix included.
+- [ADR-0044](docs/adr/0044-transfer-dialplans-list.md) — the transfer popup lists
+  only dialplans that allow a transfer, and the blind transfer to one is a raw
+  socket request, as the SDK has no method for it.
 
 Each ADR opens with `## Коротко`: a short summary in Ukrainian, with less
 detail, for a quick read. The English text below it is the record. A change

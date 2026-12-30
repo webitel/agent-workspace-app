@@ -1,3 +1,4 @@
+import type { TransferAgentStatus } from '../../../../transfer/enums/TransferAgentStatus.enum';
 import type { TransferTab } from '../../../../transfer/enums/TransferTab.enum';
 import type { TransferMode } from '../enums/TransferMode.enum';
 
@@ -17,7 +18,20 @@ export interface TransferRequest {
 	destination: TransferDestination;
 }
 
+export interface TransferUserRow {
+	id: string;
+	name: string;
+	extension?: string;
+	status?: TransferAgentStatus;
+}
+
 export interface TransferQueueRow {
+	id: string;
+	name: string;
+	description: string;
+}
+
+export interface TransferDialplanRow {
 	id: string;
 	name: string;
 	description: string;
