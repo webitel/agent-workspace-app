@@ -36,11 +36,11 @@ feed like `activeCalls` and `incomingOffers`. The parent has to be listed, so a
 leg the platform split off with a `parentId` is not taken for a consult.
 
 **While it rings it is an `outbound-call-card` in the dock lane**, with Mute
-and Hangup only. It is neither an Active call nor an outbound attempt (only the
-numpad starts attempts). Once answered it is an Active call with its own tray
-entry, and the card goes. This is the smallest view that lets the agent see and
-end a consult. BA agreed on the card itself. After the answer nothing consult-
-specific is needed: it is an Active call like any other.
+and Hangup only. It is neither an Active call nor an outbound attempt (an
+attempt starts only when the agent dials a number). Once answered it is an
+Active call with its own tray entry, and the card goes. This is the smallest view
+that lets the agent see and end a consult. BA agreed on the card itself. After the
+answer nothing consult-specific is needed: it is an Active call like any other.
 
 **The original is held by the app, not the SDK.** `processTransferAgent` only
 sends `call_to_queue`. `consultTransferToAgent` holds the original first, unless
@@ -58,9 +58,9 @@ the original stays in the call list and nothing else would close it.
 - *Remember the Consult call in the store when the consult starts.* Rejected: it
   needs the id the SDK does not return, so the call would be matched to the
   request by guessing. It would also be a second source of truth beside the call list.
-- *Reuse the outbound attempt for it.* Rejected: attempts are the numpad's
-  concept (the number as typed, a `Call` that outlives `Destroy`) and a consult
-  has neither.
+- *Reuse the outbound attempt for it.* Rejected: an attempt is a manual
+  dial (the number as typed, a `Call` that outlives `Destroy`) and a consult has
+  neither.
 
 ## Consequences
 
@@ -76,7 +76,7 @@ the original stays in the call list and nothing else would close it.
   told from a real one that ended fast by its fields. Not handled: the fix (blocking Consult for
   an unavailable agent in the popup, or a message and resuming the original) is
   a product decision.
-- `linkAttemptsToCalls` skips a call whose parent is listed, so a numpad attempt
+- `linkAttemptsToCalls` skips a call whose parent is listed, so an attempt
   does not take a Consult call (ADR-0026).
 - Bridging (`call.bridgeTo`, AC_14.02.07) is a feature for any two Active calls
   and needs no consult-specific code: the agent bridges from the answered
