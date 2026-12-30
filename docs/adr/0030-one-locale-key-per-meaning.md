@@ -68,7 +68,9 @@ merged into the same i18n instance and translated into all nine locales.
   that stays and stops being a duplicate, so an exception can outlive its
   reason (TD-29).
 - The Call window's Interactions, Screenshots, Contact and iFrame tabs are
-  commented out ([WS-183](https://webitel.atlassian.net/browse/WS-183)), so
-  `ui.reusable.interactions` is read by the chat window only, and
-  `objects.screenshots` by no live code. The iFrame keys are
+  commented out ([WS-183](https://webitel.atlassian.net/browse/WS-183)), and so
+  are the chat window's Interactions, Contact and Iframe tabs
+  ([WS-234](https://webitel.atlassian.net/browse/WS-234)), so
+  `ui.reusable.interactions`, `objects.screenshots` and both iFrame keys are
+  read by no live code. The iFrame keys are
   tracked as KI-64 in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md).

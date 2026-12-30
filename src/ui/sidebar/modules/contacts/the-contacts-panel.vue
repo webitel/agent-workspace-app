@@ -1,5 +1,10 @@
 <template>
-	<div class="contacts-panel">
+	<div
+		class="contacts-panel"
+		:class="{
+			'contacts-panel--create-form': isCreateFormOpen,
+		}"
+	>
 		<sidebar-section-header :title="title" />
 		<contact-create-form
 			v-if="isCreateFormOpen"
@@ -123,5 +128,9 @@ watch(selection, (value) => {
 	display: flex;
 	flex-direction: column;
 	gap: var(--spacing-xs);
+}
+
+.contacts-panel--create-form {
+	height: 100%;
 }
 </style>

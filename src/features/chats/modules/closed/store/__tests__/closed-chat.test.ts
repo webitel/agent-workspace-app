@@ -113,6 +113,20 @@ describe('closed-chat store', () => {
 			expect(seed.fetchMessageHistory).toHaveBeenCalledTimes(1);
 		});
 
+		it('reads once when asked again while it reads', async () => {
+			const leftThread = createLeftThread();
+			findLeftThreadMock.mockResolvedValue(leftThread);
+			const store = useClosedChatStore('t-1');
+
+			await Promise.all([
+				store.load(),
+				store.load(),
+			]);
+
+			expect(findLeftThreadMock).toHaveBeenCalledTimes(1);
+			expect(leftThread.fetchMessageHistory).toHaveBeenCalledTimes(1);
+		});
+
 		it('keeps the error, and can load again, when the read fails', async () => {
 			const failure = new Error('network down');
 			findLeftThreadMock.mockRejectedValueOnce(failure);

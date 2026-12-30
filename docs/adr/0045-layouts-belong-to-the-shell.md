@@ -1,4 +1,4 @@
-# 43. The shell owns the page's layouts, and a page supplies only its content
+# 45. The shell owns the page's layouts, and a page supplies only its content
 
 Date: 2026-12-17
 
@@ -8,8 +8,8 @@ Date: 2026-12-17
 - Сторінка не рендерить `wt-layout`, лише свій вміст. Ліву колонку сторінка дає як компонент `aside` свого маршруту: так Chats показує список чатів.
 - Док дзвінків один на весь застосунок і лежить у лейауті, як у дизайні. Док на кожній сторінці перемонтовувався б при кожній навігації.
 - Щільність Compact задаємо один раз, на `wt-page`. Відступи лейаутів беремо з ui-sdk і не перевизначаємо.
-- `wt-layout` не обрізає вміст, тому лейаут оболонки сам задає `overflow: hidden`. Інакше розгорнутий док на час анімації дає скролбари.
-- Відкрите: KI-71 (Compact дає 2px, макет малює 4px), TD-31 (вікно дзвінка, вікно чату й таблиця чатів без `wt-content-wrapper`), TD-32 (права панель сама задає відступи), TD-33 (вкладки Calls, Contacts і History не вирівняні з Chats).
+- `wt-layout` обрізає свій вміст. Усе, що має виходити за край лейауту, треба телепортувати або робити `position: fixed`, а високому вмісту потрібен власний скрол.
+- Відкрите: KI-71 (Compact дає 2px, макет малює 4px), TD-31 (вікно дзвінка, вікно чату й таблиця чатів без `wt-content-wrapper`), TD-32 (права панель сама задає відступи), TD-33 (вкладки Calls, Contacts і History не вирівняні з Chats), TD-34 (кілька дзвінків не вміщаються в док у вузькому лейауті).
 
 ## Status
 
@@ -78,11 +78,16 @@ spacing and is left for its own change (TD-31). The page body also holds
 `the-notifications-layer`, which is not a layout: it is positioned absolutely
 against the body and takes no part in the layouts' widths.
 
-The Layout spec clips a layout's content, but `wt-layout` does not. The
-expanded call dock slides up from below the layout's bottom edge, so until
-ui-sdk clips, the shell's layout sets `overflow: hidden` itself. Anything a
-page positions absolutely past the layout's edge is clipped with it; what is
-`position: fixed` (the numpad panel, `wt-popup`) is not.
+`wt-layout` clips its content, as the Layout spec asks (ui-sdk 26.12.74 and
+later). The expanded call dock relies on it: it slides up from below the
+layout's bottom edge and, unclipped, would overflow the page into scrollbars for
+the length of the slide. Anything a page positions absolutely past the layout's
+edge is clipped too; what is `position: fixed` (the numpad panel, `wt-popup`) is
+not. The layout does not scroll, so tall content needs a scroll container of its
+own.
+
+The dock is as wide as the Fluid layout, not as the window: the chat list and
+the right panel take their width from it (TD-34).
 
 ## Known gaps
 
@@ -102,3 +107,6 @@ page positions absolutely past the layout's edge is clipped with it; what is
   so the tabs of Calls, Contacts and History sit closer to the edge than those
   of Chats
   ([TD-33](../../TECH_DEBT.md#td-33-the-pages-tabs-do-not-line-up-across-sections)).
+- In a narrow layout several calls do not fit in the dock: their cards overlap
+  or are clipped
+  ([TD-34](../../TECH_DEBT.md#td-34-several-calls-do-not-fit-in-the-dock-of-a-narrow-layout)).

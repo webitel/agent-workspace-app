@@ -9,7 +9,7 @@ Date: 2026-09-18
 - Поле, якому не довіряємо, лишається порожнім, і UI його ховає. Приблизне значення гірше за відсутнє.
 - Час на прийняття рахуємо від `offeringAt` для обох каналів. На картці він підписаний «Час очікування» (Wait time), спільним для застосунку текстом, хоча це зворотний відлік. Черга і змінні — окремі поля: для чату це змінні задачі, для дзвінка — змінні дзвінка.
 - Accept на чаті лишає агента на місці, а клік по картці відкриває чат. Accept на дзвінку відкриває вікно дзвінка й запам'ятовує, куди повернутись (Return target). Клік по картці дзвінка відкриває його вікно ще до відповіді, і картку тим часом сховано.
-- Відкрите: KI-3, KI-5…KI-10, KI-34, KI-66, KI-70, TD-1…TD-4, TD-28.
+- Відкрите: KI-3, KI-5…KI-10, KI-34, KI-66, KI-70, KI-76, TD-1…TD-4, TD-28.
 
 ## Status
 
@@ -70,9 +70,10 @@ and item 7 of AC_14.01.01 label the same block "Waiting time".
 **The contract is channel-neutral.** `OfferCardContent` carries `kind`, `name`,
 `additionalContacts`, `identifier`, `source`, `queueName`, `variables`, `body`,
 `offeredAt` and `acceptTimeoutSec`. Calls fill `identifier` with a (possibly
-masked) number; chats fill it with the username. `source` is the chat's
-gateway only; `queueName` is the queue for both channels. Producers map their
-own SDK objects onto it.
+masked) number; chats fill it with `communication.destination`, meant as the
+username but seen to carry the client's messenger id (KI-76). `source` is the
+chat's gateway only; `queueName` is the queue for both channels. Producers map
+their own SDK objects onto it.
 
 **The content is carried as a ref, never a snapshot**, so the card tracks the
 live entity — the countdown ticks and late identification appears without
@@ -200,9 +201,13 @@ generic chat icon. With no name the Channel line stays absent.
 
 **A chat's name is the thread's subject first.** `thread.subject` is the
 client's name as the chat backend knows it. `distribute.member_name`
-(`displayName`) often repeats the username and is only the fallback. The
-username (`displayNumber`) is dropped when it equals the name. For a call the
-SDK drops the name instead, when it equals the number.
+(`displayName`) often repeats `communication.destination` (`displayNumber`) and
+is only the fallback. `displayNumber` itself is the line under the name, dropped
+when it equals the name; for a call the SDK drops the name instead, when it
+equals the number. It can be the client's messenger id rather than a username,
+and then so can `displayName` (KI-76). The Client name of an accepted chat comes
+from the thread's members instead and is never the id, so the card and the chat
+can name one client differently.
 
 **What a click does differs by channel.**
 
@@ -313,10 +318,11 @@ the same merge.
 Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-3
 (the `+N` count), KI-5 (the accept timeout by
 channel), KI-6 (Accept on a call navigates), KI-7 (every variable reaches the
-card), KI-8 (a chat card's name), KI-9 (the untyped thread `channel`) and KI-10
-(the notifications corner). Ours to fix, in [TECH_DEBT.md](../../TECH_DEBT.md):
-TD-1 (watchers outside `storeScope`), TD-2 (deep watchers), TD-3 (clock skew)
-and TD-4 (a call's `cc_*` variables). Also open:
+card), KI-8 (a chat card's name), KI-76 (the client's id on a chat card), KI-9
+(the untyped thread `channel`) and KI-10 (the notifications corner). Ours to
+fix, in [TECH_DEBT.md](../../TECH_DEBT.md): TD-1 (watchers outside
+`storeScope`), TD-2 (deep watchers), TD-3 (clock skew) and TD-4 (a call's `cc_*`
+variables). Also open:
 
 - KI-70: the label "Wait time" differs from the "Time to accept" of
   AC_14.01.04 and AC_06.01.05.

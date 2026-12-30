@@ -9,7 +9,7 @@
                 <the-workspace-header />
             </template>
             <router-view name="aside" />
-            <wt-layout class="the-agent-workspace__layout">
+            <wt-layout>
                 <router-view />
                 <the-task-dock-panel class="the-agent-workspace__task-dock" />
             </wt-layout>
@@ -63,17 +63,6 @@ useHotkey(HotkeyAction.ToggleNumpad, () =>
  */
 .the-agent-workspace {
     height: 100vh;
-}
-
-/**
- * @author Oleksandr Palonnyi
- * the Layout spec clips the layout's content, but wt-layout does not; an
- * expanding call dock slides up from below the layout's bottom edge and,
- * unclipped, overflows the page into scrollbars for the length of the slide
- * [WS-225](https://webitel.atlassian.net/browse/WS-225)
- */
-.the-agent-workspace__layout {
-    overflow: hidden;
 }
 
 /**
