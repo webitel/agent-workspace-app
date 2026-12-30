@@ -7,7 +7,7 @@ import type {
 } from '../types/ChatPreviewsList.types';
 
 /** Enough items to fill the panel with room to scroll. */
-const PAGE_SIZE = 2;
+const PAGE_SIZE = 20;
 
 /**
  * One page of the Active tab: the agent's call-center threads, newest last
