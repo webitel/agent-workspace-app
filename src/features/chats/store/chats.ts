@@ -19,8 +19,11 @@ import {
 	useChatSessionStore,
 } from './chat-session';
 
-// Singleton coordinator: owns the SDK task feed and window layout. Per-chat
-// history lives in dynamic chat-session stores; this store never holds it.
+// Singleton coordinator of the call-center chats: owns the feed of chat tasks
+// from the call-center socket (webitel-sdk `tasks`), not the chat backend's
+// REST threads, which `fetchChatPreviewsList` pages, and the window layout.
+// Per-chat history lives in dynamic chat-session stores; this store never
+// holds it.
 export const useChatsStore = defineStore('chats', () => {
 	// captured during setup so the offer watcher belongs to the store and stops
 	// with `$dispose()`; created from an action it would outlive the store

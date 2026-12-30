@@ -1,7 +1,9 @@
 import { useTimeoutFn } from '@vueuse/core';
 import type { ContactModel } from '@webitel/chat-web-sdk';
 import {
+	compareByLastMessage,
 	createThreadPreviews,
+	type IThread,
 	type IThreadPreviews,
 	THREAD_PREVIEW_FIELDS,
 	type ThreadPreviewsSnapshot,
@@ -37,7 +39,7 @@ const toPages = (threadIds: string[]) =>
  * What an item shows of every listed chat (client, queue, last message, unread
  * count), via chat-web-sdk thread previews (ADR-0038). Apart from chat
  * sessions, which hold history and live by their own rule (ADR-0007). Seeded by
- * id, then kept by the socket.
+ * id and by the list's pages, then kept by the socket.
  */
 export const useChatPreviewsStore = defineStore('chat-previews', () => {
 	const chatsStore = useChatsStore();
@@ -225,6 +227,26 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 
 	const isUnread = (threadId: string) => (unreadCount(threadId) ?? 0) > 0;
 
+	/**
+	 * Every thread the server has returned, newest last message first, as
+	 * chat-web-sdk orders them. Holds threads beyond the list too: internal
+	 * chats, snoozed ones, threads on pages not loaded yet. One only heard of from
+	 * the socket waits for its read, as its item would have no name. One the agent
+	 * has left keeps its place, as its chat stays listed through post-processing.
+	 */
+	const orderedThreadIds = computed(() => {
+		const threadIds = new Set([
+			...(snapshot.value?.order ?? []),
+			...Object.keys(earlierRows.value),
+		]);
+		return [
+			...threadIds,
+		]
+			.flatMap((threadId) => readThread(threadId) ?? [])
+			.sort(compareByLastMessage)
+			.map(({ threadId }) => threadId);
+	});
+
 	/** Whether the chat's client may still come; never for a chat without a thread. */
 	const isLoading = (threadId: string) =>
 		Boolean(threadId) &&
@@ -239,6 +261,14 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 		),
 	);
 
+	/**
+	 * Takes a page of threads the list has read. Those held already are skipped:
+	 * the page may be older than a read, and would bring the unread count back.
+	 */
+	function seedThreads(threads: IThread[]) {
+		previews?.seed(threads.filter(({ id }) => !hasThreadData(id)));
+	}
+
 	/** Drops the unread count locally up to `upToSeq` (all when omitted); sends nothing. */
 	function applyRead(threadId: string, upToSeq?: number) {
 		previews?.applyRead(threadId, upToSeq);
@@ -247,8 +277,10 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 	return {
 		// getters
 		hasUnreadData,
+		orderedThreadIds,
 
 		// actions
+		seedThreads,
 		header,
 		lastMessage,
 		client,

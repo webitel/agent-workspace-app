@@ -1,26 +1,27 @@
-# 38. The chat list's rows read chat-web-sdk's thread previews
+# 38. The chat list's items read chat-web-sdk's thread previews
 
 Date: 2026-12-09
 
 ## Коротко
 
-- Ім'я клієнта, чергу, останнє повідомлення й кількість непрочитаних у item списку чатів дає один запит тредів за `ids`, сторінками по 100. Далі їх оновлюють thread previews з chat-web-sdk.
-- До відповіді цього запиту item не має черги, а замість імені клієнта показує loader. Із задачі їх не беремо: її тред застаріває.
+- Ім'я клієнта, чергу, останнє повідомлення й кількість непрочитаних у item списку чатів дає один запит тредів за `ids`, сторінками по 100, а на вкладці Active ще й сторінка списку (ADR-0046). Далі їх оновлюють thread previews з chat-web-sdk.
+- Доки тред не прочитано, на Active його item немає, а на Snoozed він без черги і з loader замість імені клієнта. Із задачі їх не беремо: її тред застаріває.
 - Previews слухають сокет: нове повідомлення збільшує лічильник, якщо його написав не агент. Прочитання зменшує лічильник, зокрема з інших пристроїв.
 - Прочитання в сесії чату одразу скидає лічильник.
 - Коли агент вийшов із чату, а той ще в списку (постобробка), item зберігає клієнта, чергу й останнє повідомлення, без лічильника непрочитаних.
 - Фільтр і лічильники непрочитаних сховані, доки не прочитано лічильник хоча б одного чату зі списку. Бейдж чатів у навігації рахує лише активні чати з непрочитаними.
-- Відкрите: KI-68.
+- Відкрите: KI-68, KI-81.
 
 ## Status
 
 Accepted ([WS-218](https://webitel.atlassian.net/browse/WS-218)).
-Builds on [ADR-0011](./0011-chat-list-stays-the-task-feed.md), whose rows are
-the agent's tasks; this record says how an item's client, queue, last message
-and unread count are read. The task says which chats are listed, and its
-`displayName` lets the search find a chat whose client has not been read yet.
-Nothing an item shows comes from the task: its own thread is a snapshot from when
-the chat was distributed, and two sources for one item could disagree.
+This record says how an item's client, queue, last message and unread count are
+read and kept current. Which chats are listed is
+[ADR-0046](./0046-chat-list-pages-threads-by-cursor.md)'s, which shows them in these
+previews' order. On the Snoozed tab the task's `displayName` lets the search find a
+chat whose client has not been read yet. Nothing an item shows comes from the task:
+its own thread is a snapshot from when the chat was distributed, and two sources for
+one item could disagree.
 
 ## Context
 
@@ -60,9 +61,11 @@ chat the agent has left: the previews drop its thread, while it stays listed
 through post-processing, and the agent has to see whose chat they are finishing.
 The store keeps what was last read, not chat-web-sdk: for the SDK the thread is gone, and
 only the app knows its chat is still listed. The unread count is not kept: a
-read no longer reaches the previews, so it would never go down.
+read no longer reaches the previews, so it would never go down. The chat keeps its
+place in the order too, or its item would leave the Active tab. It stays there until
+the list is read again: the server leaves such a chat out (KI-81).
 
-**The listed chats are read by id**, those the server has not returned yet,
+**The chats of the task feed are read by id**, those the server has not returned yet,
 though the socket may have named them (its events bring no client), in
 `fetchThreads({ ids })` pages of 100 (the most the API answers), asking for the
 fields the previews need (`THREAD_PREVIEW_FIELDS`), whenever the list changes.
@@ -71,10 +74,15 @@ does the previews' own read of a chat they first hear of from the socket. A page
 that fails is read once more after 5 seconds. A chat the answer leaves out, or whose page
 failed again, is read on the next change of the list or the next reconnect. A
 chat that leaves the list and returns is not read again: the previews kept
-following it. The list is the task feed: the store reads the
-chats store's listed threads itself, and only the list asks it for a thread (its
-items, the search and the Active tab's unread filter), though the previews hear
-of every thread the agent is in.
+following it. The whole task feed is read, not only the pages shown, because the
+unread count covers every active chat: the store reads the chats store's listed
+threads itself, and only the list asks it for a thread (its items, the Snoozed
+tab's search and the Active tab's unread filter), though the previews hear of every
+thread the agent is in.
+
+**A page of the Active tab seeds the previews too** (`seedThreads`): it is read with
+the same fields, so its items need no second read to show (ADR-0046). A thread held
+already is skipped, as the page may be older than what the socket has brought since.
 
 **An item's last message is the thread's last content message** ([DES-729]): a
 system notice (a member joined, the chat was transferred) never replaces it.
@@ -91,10 +99,11 @@ does not call the agent back.
 - The list costs one request per 100 newly listed chats. On reconnect it reads
   only the listed chats the server has not returned yet; the previews read their
   own threads again.
-- Until that read answers, an item has no queue and a loader stands in for its
-  client, though the task names the queue. When the read and its retry fail, or
-  the answer leaves the chat out, the item shows **Unknown contact** and no queue
-  until a later read brings them.
+- Until its thread is read, a chat has no item on the Active tab, which shows only
+  threads the server has returned. On the Snoozed tab its item has no queue and a
+  loader stands in for its client, though the task names the queue; when the read and
+  its retry fail, or the answer leaves the chat out, that item shows **Unknown
+  contact** and no queue until a later read brings them.
 - The unread count, the unread filter and the Active tab's green indicator work
   on what the backend counts. They stay hidden until a listed chat's count has
   been read (`hasUnreadData`): before then "nothing is unread" would be a gap,
@@ -103,7 +112,8 @@ does not call the agent back.
 - Another device reading a chat is heard of from the socket, when it sends
   `MessageStatus` for the agent.
 - The coordinator does not pass socket messages to the previews nor read them
-  again on reconnect; `useChatsSocket` does not fan out `ThreadMessage`.
+  again on reconnect. `useChatsSocket` hands `ThreadMessage` to the chat list only,
+  to list a chat whose page is not loaded yet (ADR-0046).
 
 ## Known gaps
 
@@ -113,5 +123,7 @@ Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md):
   as an answer and show the unread filter is open for the team.
   `chat-list.spec.ts` ("shows no unread filter while there is no unread data"
   and the matching test for the count) pins the current behaviour.
+- KI-81: a chat in post-processing goes from the Active tab when the list is read
+  again.
 
 [DES-729]: https://webitel.atlassian.net/browse/DES-729

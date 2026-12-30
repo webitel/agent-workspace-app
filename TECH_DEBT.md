@@ -77,6 +77,15 @@ the same. **Fix:** work the default out at send time, or validate it.
 
 ## Chats
 
+### TD-35: the agent is not told that the Active tab's chats failed to load
+
+`chat-previews-list.ts` (`error`, `isLoading`) · [ADR-0046]\
+The store keeps the error and the loading state of the first page, and nothing shows
+them. A failed first page looks like "no chats", a failed search leaves the previous
+results under the new query, and the list reads again only on a search, the unread
+filter or a reconnect. **Fix:** a loader for the first page, and an error message with
+Retry, as `variables-table.vue` has.
+
 ### TD-9: without an agent session a chat window loads forever
 
 `workspace.ts`, `useWebSocketClient.ts` (`isTaskFeedReady`) · [ADR-0010]\
@@ -263,6 +272,7 @@ together.
 [ADR-0031]: docs/adr/0031-app-typography-classes-are-ws-typo.md
 [ADR-0032]: docs/adr/0032-creating-a-contact-from-the-right-panel.md
 [ADR-0039]: docs/adr/0039-reporting-for-calls.md
+[ADR-0046]: docs/adr/0046-chat-list-pages-threads-by-cursor.md
 
 [WS-7]: https://webitel.atlassian.net/browse/WS-7
 [WS-205]: https://webitel.atlassian.net/browse/WS-205

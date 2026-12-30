@@ -169,6 +169,24 @@ AC_02.06.02 reads the contact, then the username, then the phone. A row without
 a CRM contact shows the client's messenger name before the username. **Resolved
 when:** the BA confirms the order, and the code or the AC follows.
 
+### KI-80: the Active tab's pages come back empty
+
+Backend, [WMSG-515] · `fetchChatPreviewsList.ts` (`queued`) · [ADR-0046]\
+`GET /im/v1/threads?queued=true` answers with no threads for an agent with active
+chats from a call-center queue (seen 2026-12-22). The list then stays empty under a
+correct count on the tab, until a new message or a newly accepted chat adds an item,
+and a search finds nothing.
+**Resolved when:** the filter returns the agent's queue chats.
+
+### KI-81: a chat in post-processing goes from the Active tab when the list is read again
+
+Backend, [WS-55] · `fetchChatPreviewsList.ts` (`queued`) · [ADR-0046]\
+By its contract `queued=true` leaves out a thread the agent was removed from, though
+their task is still in post-processing. The chat stays on the Active tab until a
+search, the unread filter, a reconnect or a page refresh reads the list again; then it
+is gone, while the tab still counts it. **Resolved when:** the backend returns such a
+thread until its task is released, or product decides where the chat is shown.
+
 ### KI-2: a read chat is read again after a reload, and the server answers 500
 
 **Bug** · Backend, [WS-218] (comment 813623) · `chat-session.ts` (`load`) · [ADR-0037]\
@@ -180,13 +198,6 @@ fails. **Resolved when:** the backend returns `read_states` on the thread (or
 names the `fields` value that does) and answers a repeated read with 2xx. A
 front-end workaround (reading the positions from `fetchThreads({ ids })`) was
 rejected in review of #370.
-
-### KI-17: the chat list does not page on scroll, though AC_02.01.02 asks for it
-
-Product, [WS-55] · `chat-active.ts` · [ADR-0011]\
-The task feed arrives whole, so paging would only hide chats; ADR-0011 rules it
-out. The spec still asks for it. **Resolved when:** product drops AC_02.01.02 for
-the left panel, or the call-center feed becomes paged.
 
 ### KI-18: a chat without a task has no right panel
 
@@ -576,6 +587,7 @@ one wording, and the allow-list entries go.
 [ADR-0039]: docs/adr/0039-reporting-for-calls.md
 [ADR-0040]: docs/adr/0040-active-chats-name-from-the-crm-contact.md
 [ADR-0043]: docs/adr/0043-primevue-is-pinned-to-4-5-4.md
+[ADR-0046]: docs/adr/0046-chat-list-pages-threads-by-cursor.md
 
 [WS-16]: https://webitel.atlassian.net/browse/WS-16
 [WS-19]: https://webitel.atlassian.net/browse/WS-19
@@ -602,6 +614,7 @@ one wording, and the allow-list entries go.
 [WS-205]: https://webitel.atlassian.net/browse/WS-205
 [WS-210]: https://webitel.atlassian.net/browse/WS-210
 [WS-218]: https://webitel.atlassian.net/browse/WS-218
+[WMSG-515]: https://webitel.atlassian.net/browse/WMSG-515
 [WS-224]: https://webitel.atlassian.net/browse/WS-224
 [WS-243]: https://webitel.atlassian.net/browse/WS-243
 [WTEL-8323]: https://webitel.atlassian.net/browse/WTEL-8323

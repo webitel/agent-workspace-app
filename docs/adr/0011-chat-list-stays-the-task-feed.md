@@ -1,86 +1,66 @@
-# 11. The chat list stays the task feed
+# 11. The Snoozed tab and the tab indicators stay on the task feed
 
 Date: 2026-10-29
 
 ## Коротко
 
-- Рядки списку чатів — це задачі агента зі стрічки call-center, а не треди з чат-бекенду. Тому внутрішніх чатів у списку немає.
-- Пошук іде по задачах на клієнті. Пагінації немає: стрічка приходить цілою.
-- Кількість непрочитаних беремо з бекенду (ADR-0038). Лічильники вкладок точні.
-- Відкрите: KI-17 (специфікація просить пагінацію під час прокрутки).
+- Вкладка Snoozed це задачі агента зі стрічки call-center, а не треди з чат-бекенду: без пагінації, пошук на клієнті.
+- Лічильники обох вкладок рахують задачі, тому вони точні, хоч би що показував список.
+- Кількість непрочитаних беремо з бекенду (ADR-0038).
+- Чати вкладки Active віддає сервер, про це ADR-0046.
 
 ## Status
 
 Accepted. Implemented by [WS-55](https://webitel.atlassian.net/browse/WS-55); the
-backend side is [WS-54](https://webitel.atlassian.net/browse/WS-54). Builds on
-[ADR-0008](0008-snoozed-chats-split-the-task-feed.md), which it leaves standing.
-How a row's client, queue, last message and unread count are read is
-[ADR-0038](0038-chat-list-rows-from-sdk-thread-previews.md).
+backend side is [WS-54](https://webitel.atlassian.net/browse/WS-54). Which chats the
+Active tab shows is [ADR-0046](0046-chat-list-pages-threads-by-cursor.md)'s. Which of
+the agent's tasks are snoozed is
+[ADR-0008](0008-snoozed-chats-split-the-task-feed.md)'s, and how what an item shows is
+read is [ADR-0038](0038-chat-list-rows-from-sdk-thread-previews.md)'s.
 
 ## Context
 
-WS-55 asks for the left panel's Active tab to page on scroll, search by name and
-narrow to unread chats. The chat backend answers each of those for its own
-thread list: `GET /v1/threads` pages (`page`, `size`, `next`), searches (`q`) and
-filters on unread (`unread=true`), and each thread carries `unreadCount`. The
-chats table in the central panel reads from that endpoint.
+The left panel has an Active and a Snoozed tab, each with a count of its chats. The
+agent's chats are known from two places: the call-center task feed (`chatTaskList`),
+which arrives whole from the socket, and the chat backend's `GET /v1/threads`, which
+is read a page at a time and also holds internal chats, which have a thread and no
+task.
 
-That raised the question this record settles: should the left panel be built from
-those threads instead of the call-center task feed (`chatTaskList`)?
-
-The product owner's answer on WS-55
-is that the left Active panel holds **only active call-center chats**, and that
-snoozed ones live on the Snoozed tab and nowhere else. A thread list also holds
-internal chats, which have a thread and no task. They are reached from the chats
-table, not from the left panel.
+The product owner's answer on WS-55 is that the panel holds **only active call-center
+chats**, and that snoozed ones live on the Snoozed tab and nowhere else. Internal
+chats are reached from the chats table.
 
 ## Decision
 
-**The chat list's rows stay the agent's tasks**, split into Active and Snoozed as
-ADR-0008 has it. A task is a call-center chat by definition, so internal chats
-are left out by construction rather than by a filter that has to be kept right.
+**The Snoozed tab's items are the agent's snoozed tasks**, all of them, with no
+paging. A task is a call-center chat by definition, so internal chats are left out by
+construction. Snoozed chats are few, and the feed has brought them already.
 
-**A row's unread count is the backend's**, read from the thread list for the
-listed threads (ADR-0038). The unread filter narrows the Active tab to chats
-with unread messages; on the Snoozed tab it switches to Active with the filter
-on (AC_02.02.04).
+**The Snoozed tab is searched on the client**, by the client's username, name or
+phone: every chat it holds is there, so a request would find nothing more.
 
-**Search is over the tasks, on the client, and there is no paging.** The task feed
-arrives whole from the call-center socket, so the list shows every chat in it and
-narrows by a search on the client's username, name or phone. Paging belongs to the chats
-table in the central panel, whose rows are read from REST a page at a time.
+**The tab indicators count tasks.** The feed is whole, so a tab's grey number is its
+real chat count and the green one is the real number of unread chats, whatever the
+search, the filter or the pages loaded so far leave showing.
 
-**The previews follow every chat the agent has**, whether or not the search or
-the filter hides it, so its last message and count stay current.
-
-**The tab indicators stay exact.** The task feed is whole, so a tab's grey number
-is its real chat count and the green one is the real number of unread chats,
-whatever the search or the filter leaves showing.
+**A chat's unread count is the backend's**, read for every chat of the feed
+(ADR-0038), whether or not the list shows it. On the Snoozed tab the unread filter
+switches to Active with the filter on (AC_02.02.04).
 
 ## Considered options
 
-- **Rows from `GET /v1/threads`.** It lists internal chats in
-  the left panel, which the product owner rules out, and filtering the threads
-  down to those that have a task by hand leaves each page part hidden, so counts
-  and paging are inexact. It also changes what a chat with no task opens as.
-  Rejected.
+- **Counts from the loaded threads.** They grow as the agent scrolls, so they would
+  not say how many chats there are. Rejected.
 - **Unread worked out on the client** from the messages the app sees. A count
   that restarts from zero on every load reads as fact (ADR-0001). Rejected for the
   backend's own.
-- **A window over the feed** (twenty chats, growing on scroll), to bound the
-  history requests. The feed is whole, so paging it
-  only hides chats the agent has, and the call-center list is not paged.
-  Rejected.
 
 ## Consequences
 
-- A chat the agent can see in the chats table but not in the left panel (an
-  internal one) has no unread count in the panel by design.
-- The list reads every chat the agent has, as soon as it is listed (ADR-0038). A
-  call-center agent holds a bounded number of chats, which is why this is
-  accepted.
-
-## Known gaps
-
-Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-17
-(no paging on scroll, though AC_02.01.02 asks for it).
+- An internal chat is in the chats table and not in the left panel, so the panel has
+  no unread count for it by design.
+- The Active count can be larger than the number of items on the tab: pages not
+  loaded yet, or chats the server leaves out (ADR-0046, KI-80, KI-81).
+- The unread count of every chat the agent has is read as soon as it is listed
+  (ADR-0038). A call-center agent holds a bounded number of chats, which is why this
+  is accepted.

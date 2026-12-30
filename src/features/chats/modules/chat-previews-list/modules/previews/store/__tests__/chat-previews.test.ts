@@ -311,6 +311,23 @@ describe('chat-previews store', () => {
 				queueName: 'Support',
 			});
 		});
+
+		// its item would have no name
+		it('gives no place to a thread only heard of from the socket, until it is read', async () => {
+			serveThreads(thread('t1', restMessage('m1', 1)));
+			const store = useChatPreviewsStore();
+
+			socket.emit(ChatsSocketMessage.ThreadMessage, socketMessage('m1', 1));
+			expect(store.orderedThreadIds).toEqual([]);
+
+			list([
+				't1',
+			]);
+			await flushPromises();
+			expect(store.orderedThreadIds).toEqual([
+				't1',
+			]);
+		});
 	});
 
 	describe('client', () => {
@@ -694,6 +711,26 @@ describe('chat-previews store', () => {
 				expect(store.client('t1')).toEqual(CLIENT.contact);
 				expect(store.header('t1').queueName).toBe('Support');
 				expect(store.isUnread('t1')).toBe(false);
+			});
+
+			it('keeps its place among the other chats', async () => {
+				const store = await listedChatOfKnownAgent();
+				store.seedThreads([
+					thread('t0', restMessage('m0', 0.5)),
+					thread('t2', restMessage('m2', 2)),
+				] as never);
+				const orderBeforeLeave = [
+					't2',
+					't1',
+					't0',
+				];
+				expect(store.orderedThreadIds).toEqual(orderBeforeLeave);
+
+				leave();
+
+				// the thread is out of the previews: they hold no unread count of it
+				expect(store.unreadCount('t1')).toBeUndefined();
+				expect(store.orderedThreadIds).toEqual(orderBeforeLeave);
 			});
 
 			it('keeps them when a system notice comes after the leave', async () => {
