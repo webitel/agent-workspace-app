@@ -3,7 +3,7 @@ import { formatVariableValue } from './formatVariableValue';
 
 /**
  * Turns one source's key/value map into table rows, in the map's own order.
- * `source` qualifies the row ids so rows from several sources can share a table.
+ * `source` says whose variables they are and prefixes the row ids (`call:Language`).
  */
 export function toVariableRows(
 	variables: Record<string, unknown> | undefined,
