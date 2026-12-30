@@ -38,13 +38,15 @@ window**, and is disposed when neither holds. "Listed" is the chat list
 (`chatTaskList`, accepted chats). A window alone does not keep a session: it
 does so while a task in the feed backs its thread: an offered chat opened from
 the offer card, which is not listed yet, lives as long as its window. A chat
-whose task leaves the feed loses its session, and its window shows the Closed
-chat (ADR-0010). Until the feed is ready every window keeps its session, as it
+whose task leaves the feed loses its session, and its window closes if it is on
+screen (ADR-0010). Until the feed is ready every window keeps its session, as it
 may still turn out to be active. Close window stays a view concern, as the
 glossary has it.
 
 Every live session follows the socket, open or not. A session shown again
 re-reads its thread only — for members who joined meanwhile — not its history.
+So does one whose thread gains a member (`MemberAdded`), the agent accepting
+the chat with its window open included.
 
 ## Consequences
 

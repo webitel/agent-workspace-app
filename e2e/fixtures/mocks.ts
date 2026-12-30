@@ -421,6 +421,21 @@ export function callHangupFrame({ id = 'e2e-call-1' }: { id?: string } = {}) {
 }
 
 /**
+ * The client of the mocked chats. The chat task names them by their messenger
+ * id only (`sub`); the username comes with the thread's members.
+ */
+const CHAT_CLIENT = {
+	id: 'm-client',
+	contact: {
+		name: 'Jane Doe',
+		username: 'jane_doe',
+		type: 'telegram',
+		sub: 'client-1',
+		iss: 'telegram',
+	},
+};
+
+/**
  * Stubs chat-web-sdk's REST reads for one thread — the window loads the thread
  * and its first history page when a chat is opened.
  */
@@ -444,6 +459,9 @@ export async function mockChatThread(
 			body: JSON.stringify({
 				id,
 				subject,
+				members: [
+					CHAT_CLIENT,
+				],
 			}),
 		});
 	});
@@ -459,6 +477,9 @@ export async function mockChatThread(
 	await serveListedThread(page, {
 		id,
 		subject,
+		members: [
+			CHAT_CLIENT,
+		],
 		last_msg: messages[0],
 		unread_count: 0,
 	});
@@ -612,7 +633,7 @@ export function chatDistribute({
 		has_reporting: false,
 		variables,
 		communication: {
-			destination: '@jane',
+			destination: CHAT_CLIENT.contact.sub,
 			thread: {
 				id: threadId,
 				subject,

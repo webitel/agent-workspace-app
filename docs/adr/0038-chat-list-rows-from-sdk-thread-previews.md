@@ -4,24 +4,25 @@ Date: 2026-12-09
 
 ## Коротко
 
-- Останнє повідомлення й кількість непрочитаних у рядку списку чатів дає один запит тредів за `ids`, сторінками по 100. Далі їх оновлюють thread previews з chat-web-sdk.
+- Клієнта, останнє повідомлення й кількість непрочитаних у рядку списку чатів дає один запит тредів за `ids`, сторінками по 100. Далі їх оновлюють thread previews з chat-web-sdk.
 - Previews слухають сокет: нове повідомлення збільшує лічильник, якщо його написав не агент. Прочитання зменшує лічильник, зокрема з інших пристроїв.
 - Прочитання в сесії чату одразу скидає лічильник.
+- Коли агент вийшов із чату, а той ще в списку (постобробка), рядок зберігає клієнта й останнє повідомлення, без лічильника непрочитаних.
 - Фільтр і лічильники непрочитаних сховані, доки не прочитано лічильник хоча б одного чату зі списку. Бейдж чатів у навігації рахує лише активні чати з непрочитаними.
-- Відкрите: KI-68, KI-1.
+- Відкрите: KI-68.
 
 ## Status
 
 Accepted ([WS-218](https://webitel.atlassian.net/browse/WS-218)).
 Builds on [ADR-0011](./0011-chat-list-stays-the-task-feed.md), whose rows are
-the agent's tasks; this record says how a row's last message and unread count
-are read.
+the agent's tasks; this record says how a row's client, last message and unread
+count are read.
 
 ## Context
 
-A chat list row shows its chat's last message and the agent's unread count.
-The rows are the agent's tasks (ADR-0011); each needs the thread's newest
-message and count, kept current while the list is open. The previews are kept
+A chat list row shows its chat's client, last message and the agent's unread
+count. The rows are the agent's tasks (ADR-0011); each needs the thread's
+members, newest message and count, kept current while the list is open. The previews are kept
 for the listed chats, apart from the chat sessions that hold history
 (ADR-0007).
 
@@ -32,7 +33,7 @@ Options considered:
    count: the backend gives it only on the thread.
 2. **One read of the listed threads by `ids`**, kept current by chat-web-sdk's thread previews (`createThreadPreviews`).
    Seeded with threads as `fetchThreads` returns them, they hold each thread's
-   newest message (`lastMsg`) and the agent's unread count (`unreadCount`).
+   members, last content message (`lastContentMsg`) and the agent's unread count (`unreadCount`).
    They follow the chats socket: a new message raises the count unless the
    agent wrote it, edits and deletions change the newest message, and a read
    moves the count down, from this window or the agent's other devices
@@ -49,10 +50,19 @@ the agent is, which tells their own messages apart: their chat account's
 contact, or before it answers the webitel contact whose subject is their user
 id, which is the same contact.
 
-**The listed chats are read by id**, those the previews do not hold yet, in
+**A row the previews do not hold shows its client and last message as last
+read.** This covers new previews that are still reading the chats, and a chat
+the agent has left: the previews drop its thread, while it stays listed through
+post-processing, and the agent has to see whose chat they are finishing. The
+store keeps these rows, not chat-web-sdk: for the SDK the thread is gone, and
+only the app knows its chat is still listed. The unread count is not kept: a
+read no longer reaches the previews, so it would never go down.
+
+**The listed chats are read by id**, those the previews have no members of yet, in
 `fetchThreads({ ids })` pages of 100 (the most the API answers), asking for the
 fields the previews need (`THREAD_PREVIEW_FIELDS`), whenever the list changes.
-That read gives each row its last message and unread count. A page that fails
+That read gives each row its client, last message and unread count; so does the
+previews' own read of a chat they first hear of from the socket. A page that fails
 is read once more after 5 seconds. A chat the answer leaves out, or whose page
 failed again, is read on the next change of the list or the next reconnect. A
 chat that leaves the list and returns is not read again: the previews kept
@@ -60,8 +70,8 @@ following it. The list is the task feed: the store reads the
 chats store's listed threads itself, and only the list's rows ask it for a
 thread, though the previews hear of every thread the agent is in.
 
-**A row's last message is the thread's newest**, whatever it is: a system notice
-(a member joined, the chat was transferred) shows its time and no text.
+**A row's last message is the thread's last content message** ([DES-729]): a
+system notice (a member joined, the chat was transferred) never replaces it.
 
 **A read drops the count at once.** A chat session's timeline is given the
 previews, and tells them when it read the thread.
@@ -73,7 +83,7 @@ does not call the agent back.
 ## Consequences
 
 - The list costs one request per 100 newly listed chats. On reconnect it reads
-  only the listed chats the previews do not hold yet; the previews read their
+  only the listed chats the previews have no members of yet; the previews read their
   own threads again.
 - The unread count, the unread filter and the Active tab's green indicator work
   on what the backend counts. They stay hidden until a listed chat's count has
@@ -93,5 +103,5 @@ Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md):
   as an answer and show the unread filter is open for the team.
   `chat-list.spec.ts` ("shows no unread filter while there is no unread data"
   and the matching test for the count) pins the current behaviour.
-- KI-1: a system notice as a row's last message shows only its time, until
-  design adds the variant.
+
+[DES-729]: https://webitel.atlassian.net/browse/DES-729

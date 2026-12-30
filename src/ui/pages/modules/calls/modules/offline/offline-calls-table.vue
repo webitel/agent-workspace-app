@@ -48,6 +48,7 @@ import UsernameTableCell from '../../../../components/username-table-cell.vue';
 import { callOfflineMember } from './api/callOfflineMember';
 import OfflineMemberPhonesCell from './components/offline-member-phones-cell.vue';
 import { useOfflineCallsDataListStore } from './store/offline-calls';
+import { useOfflineMembersTotalStore } from './store/offline-members-total';
 import type {
 	OfflineMember,
 	OfflineMemberCommunication,
@@ -81,6 +82,7 @@ const openMember = ({ communications }: OfflineMember) => {
 };
 
 const { holdOtherLiveCalls } = useCallsStore();
+const { loadOfflineMembersTotal } = useOfflineMembersTotalStore();
 
 // TECH-DEBT(TD-22): one loader for every member
 const callingMemberId = ref<number | null>(null);
@@ -94,6 +96,11 @@ const callingMemberId = ref<number | null>(null);
  * The SDK answers the queue's call by itself, past `callsStore.answer`, so the
  * agent's other live calls are put on hold first (ADR-0015)
  * [WS-39](https://webitel.atlassian.net/browse/WS-39)
+ *
+ * The member's leaving changes the Offline tab's indicator too, so its count is
+ * read again. The row's loader does not wait for it: the count is not the
+ * row's, and the store handles its own failure
+ * [WS-127](https://webitel.atlassian.net/browse/WS-127) [NWS][FE] US_12.06. Дзвінки. Індикатори у вкладках
  */
 const callMember = async (
 	member: OfflineMember,
@@ -107,6 +114,7 @@ const callMember = async (
 		await holdOtherLiveCalls();
 		await callOfflineMember(member.id, communication.id);
 		updatePage(1);
+		loadOfflineMembersTotal();
 		await loadDataList();
 	} catch (err) {
 		console.error('[calls] calling an offline member failed', err);

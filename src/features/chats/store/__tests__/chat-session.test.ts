@@ -272,6 +272,7 @@ describe('chat-session store', () => {
 
 			expect(store.initialized).toBe(false);
 			expect(store.thread).toBeNull();
+			expect(store.isLoadFailed).toBe(true);
 		});
 
 		it('stays uninitialized and leaves the socket when the history read fails', async () => {
@@ -289,6 +290,7 @@ describe('chat-session store', () => {
 			fetchThreadMock.mockRejectedValueOnce(new Error('boom'));
 			const store = useChatSessionStore('chat-1');
 			await store.load();
+			expect(store.isLoadFailed).toBe(true);
 			fetchMessageHistoryMock.mockResolvedValue(
 				historyPage(
 					[
@@ -300,6 +302,7 @@ describe('chat-session store', () => {
 
 			await store.load();
 
+			expect(store.isLoadFailed).toBe(false);
 			expect(store.initialized).toBe(true);
 			expect(shownIds(store)).toEqual([
 				'm1',
@@ -583,6 +586,44 @@ describe('chat-session store', () => {
 			});
 
 			expect(store.readStates['m-client']?.readUpToSeq).toBe(1);
+		});
+
+		// accepting a chat whose window is open: it loaded before the agent joined
+		it('finds the operator once they join the open chat', async () => {
+			useUserinfoStore().userId = '42';
+			const store = await loadedStore();
+			fetchThreadMock.mockResolvedValue(
+				thread({
+					members: [
+						{
+							id: 'm-agent',
+							contact: {
+								sub: '42',
+								iss: 'webitel',
+							},
+						},
+					],
+				}),
+			);
+
+			socket.emit(ChatsSocketMessage.MemberAdded, {
+				threadId: 'chat-1',
+			});
+			await flushPromises();
+
+			expect(store.selfMemberId).toBe('m-agent');
+			expect(fetchMessageHistoryMock).toHaveBeenCalledOnce();
+		});
+
+		it('does not re-read the thread when someone joins another chat', async () => {
+			await loadedStore();
+
+			socket.emit(ChatsSocketMessage.MemberAdded, {
+				threadId: 'chat-2',
+			});
+			await flushPromises();
+
+			expect(fetchThreadMock).toHaveBeenCalledOnce();
 		});
 
 		it('reads the newest page again once the socket is back', async () => {
