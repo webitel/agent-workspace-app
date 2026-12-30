@@ -22,6 +22,7 @@
 		</slide-up-overlay>
 
 		<floating-call-widget
+			class="active-call-tray-entry__widget"
 			:preview="preview"
 			:displayed-time="timer.formatted.value"
 			@toggle-expand="emit('update:expanded', !expanded)"
@@ -109,11 +110,23 @@ const timer = useActiveCallTimer({
 
 /**
  * @author Oleksandr Palonnyi
- * while expanded the tray entry takes the dock's width, so the pill is as wide
- * as the dock and the dock does not cover the neighbouring pills
+ * while expanded the tray entry takes the dock's width, so the dock does not
+ * cover the neighbouring pills
  * [WS-23](https://webitel.atlassian.net/browse/WS-23)
  */
 .active-call-tray-entry--expanded {
 	width: var(--wt-ws-call-dock-sizes-root-min-width);
+}
+
+/**
+ * @author Oleksandr Palonnyi
+ * the entry widens at once, but the dock takes `--transition` to slide up over
+ * the pill; a pill stretched with the entry showed at the dock's width until it
+ * was covered. the pill keeps its own width, and the entry's extra width stays
+ * empty until the dock fills it
+ * [WS-225](https://webitel.atlassian.net/browse/WS-225)
+ */
+.active-call-tray-entry__widget {
+	width: fit-content;
 }
 </style>

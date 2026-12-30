@@ -253,6 +253,12 @@ useHotkey(
     align-items: flex-start;
 }
 
+/**
+ * @author Oleksandr Palonnyi
+ * TECH-DEBT(TD-34): in a narrow layout the entries shrink but their cards do not,
+ * so several calls overlap or are clipped by the layout
+ * [WS-225](https://webitel.atlassian.net/browse/WS-225) [FE][NWS] Conversation tray не відповідає макету
+ */
 .task-dock-call-lane__container {
     display: flex;
     flex-direction: row;

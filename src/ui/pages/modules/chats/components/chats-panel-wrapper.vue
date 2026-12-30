@@ -63,6 +63,12 @@ const slottedTabs = computed(() =>
 </script>
 
 <style scoped>
+/**
+ * @author Oleksandr Palonnyi
+ * TECH-DEBT(TD-31): a plain section in the shell's layout, not a
+ * wt-content-wrapper, so it keeps a gap of its own
+ * [WS-225](https://webitel.atlassian.net/browse/WS-225)
+ */
 .chats-panel-wrapper {
 	flex: 1;
 	display: flex;
@@ -71,7 +77,6 @@ const slottedTabs = computed(() =>
 	height: 100%;
 	min-height: 0;
 	min-width: 0;
-	padding: var(--wt-ws-layout-sizes-root-padding);
 }
 
 /* the page toolbar of DES-730 */
