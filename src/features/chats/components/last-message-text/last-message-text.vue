@@ -3,7 +3,7 @@
 		class="last-message-text"
 		:class="`last-message-text--${look}`"
 	>
-		<p class="last-message-text__body typo-body-1">
+		<p class="last-message-text__body ws-typo-body-2">
 			{{ text }}
 		</p>
 	</div>

@@ -70,7 +70,8 @@ async function openAnsweredCall(page: Page, socket: MockedSocket) {
 				queue_id: 1,
 				queue_name: 'Support',
 				member_name: 'John Smith',
-				has_form: false,
+				// the queue has a form schema: the tab waits for its form instead of Reporting
+				has_form: true,
 				has_reporting: true,
 				variables: {
 					fromQueue: 'distribution only',
@@ -172,8 +173,8 @@ test.describe('call window', () => {
 		await expect(tab(page, 'Post-processing')).toBeVisible();
 		await expect(tab(page, 'Info')).toHaveClass(/wt-tab--highlight/);
 
-		const contentRow = page.locator('.workspace-content-row');
-		const contentHeightInCall = (await contentRow.boundingBox())?.height ?? 0;
+		const callWindow = page.locator('.the-call-window');
+		const contentHeightInCall = (await callWindow.boundingBox())?.height ?? 0;
 
 		startPostProcessing(socket);
 
@@ -188,7 +189,7 @@ test.describe('call window', () => {
 
 		// the hung-up card floats over the page, it takes no height from it (WS-192)
 		expect(
-			(await contentRow.boundingBox())?.height ?? 0,
+			(await callWindow.boundingBox())?.height ?? 0,
 		).toBeGreaterThanOrEqual(contentHeightInCall);
 
 		// in-app, not `goto`: a reload would drop the SDK's call and task

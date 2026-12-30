@@ -8,11 +8,19 @@ vi.mock('@webitel/api-services/gen-wire', () => ({
 	}),
 }));
 
+const mockContactsGetList = vi.fn();
+
+vi.mock('@webitel/api-services/api', () => ({
+	ContactsAPI: {
+		getList: (...args: unknown[]) => mockContactsGetList(...args),
+	},
+}));
+
 import { ChatChannelType } from '../../../../../../../../features/chats/enums/ChatChannelType.enum';
 import { activeChatsApiModule } from '../activeChatsApiModule';
 
 const NOW = 1790947800000;
-const CREATED_AT = NOW - 90_000;
+const JOINED_AT = NOW - 90_000;
 
 const member = (contact: Record<string, unknown>) => ({
 	contact,
@@ -28,7 +36,7 @@ const client = member({
 // the API responds in snake_case, the module converts it with snakeToCamel
 const thread = (overrides: Record<string, unknown> = {}) => ({
 	id: 'thread-1',
-	created_at: String(CREATED_AT),
+	joined_at: String(JOINED_AT),
 	members: [
 		member({
 			sub: 'bot',
@@ -55,9 +63,15 @@ const thread = (overrides: Record<string, unknown> = {}) => ({
 		id: '472',
 		name: 'Support',
 	},
-	crm_contact_id: 'contact-7',
 	...overrides,
 });
+
+// the CRM contacts the agent may see, as ContactsAPI returns them (camelCase)
+const respondContacts = (items: Record<string, unknown>[]) =>
+	mockContactsGetList.mockResolvedValue({
+		items,
+		next: false,
+	});
 
 const respond = (data: Record<string, unknown>) =>
 	mockThreadManagementSearch.mockResolvedValue({
@@ -74,9 +88,11 @@ describe('activeChatsApiModule.getList', () => {
 		vi.useFakeTimers();
 		vi.setSystemTime(NOW);
 		mockThreadManagementSearch.mockReset();
+		mockContactsGetList.mockReset();
 		respond({
 			items: [],
 		});
+		respondContacts([]);
 	});
 
 	afterEach(() => {
@@ -94,10 +110,11 @@ describe('activeChatsApiModule.getList', () => {
 				page: 2,
 				size: 20,
 				q: undefined,
-				sort: '+created_at',
+				q_scope: 'THREAD_SEARCH_QUERY_SCOPE_COUNTERPARTS',
+				sort: '+joined_at',
 				fields: [
 					'id',
-					'created_at',
+					'joined_at',
 					'members',
 					'last_msg',
 					'channel',
@@ -115,6 +132,17 @@ describe('activeChatsApiModule.getList', () => {
 			expect(requestParams().q).toBe('john');
 		});
 
+		// by Name only: not the subject, the variables or the agent's own name
+		it('searches among the counterparts only', async () => {
+			await getList({
+				search: 'john',
+			});
+
+			expect(requestParams().q_scope).toBe(
+				'THREAD_SEARCH_QUERY_SCOPE_COUNTERPARTS',
+			);
+		});
+
 		it('does not send an empty search', async () => {
 			await getList({
 				search: '',
@@ -126,19 +154,19 @@ describe('activeChatsApiModule.getList', () => {
 		it.each([
 			[
 				undefined,
-				'+created_at',
+				'+joined_at',
 			],
 			[
 				'+duration',
-				'-created_at',
+				'-joined_at',
 			],
 			[
 				'-duration',
-				'+created_at',
+				'+joined_at',
 			],
 			[
-				'-created_at',
-				'-created_at',
+				'-joined_at',
+				'-joined_at',
 			],
 			[
 				'+channel_name',
@@ -176,9 +204,9 @@ describe('activeChatsApiModule.getList', () => {
 						sourceType: ChatChannelType.ThreadChannelTypeWhatsapp,
 						queue: 'Support',
 						message: 'Hello',
-						startedAt: CREATED_AT,
+						startedAt: JOINED_AT,
 						duration: 90,
-						crmContactId: 'contact-7',
+						crmContactId: undefined,
 					},
 				],
 				next: true,
@@ -249,12 +277,11 @@ describe('activeChatsApiModule.getList', () => {
 			});
 		});
 
-		it('leaves the queue empty and has no CRM contact when the thread has neither', async () => {
+		it('leaves the queue empty when the thread has none', async () => {
 			respond({
 				items: [
 					thread({
 						queue: undefined,
-						crm_contact_id: undefined,
 					}),
 				],
 			});
@@ -262,7 +289,137 @@ describe('activeChatsApiModule.getList', () => {
 			const { items } = await getList();
 
 			expect(items[0].queue).toBe('');
-			expect(items[0].crmContactId).toBeUndefined();
+		});
+
+		describe('the CRM contact picked for the thread', () => {
+			it('loads the names of the page’s CRM contacts in one request', async () => {
+				respond({
+					items: [
+						thread({
+							id: 'thread-1',
+							crm_contact_id: 'contact-7',
+						}),
+						thread({
+							id: 'thread-2',
+							crm_contact_id: 'contact-8',
+						}),
+						thread({
+							id: 'thread-3',
+							crm_contact_id: 'contact-7',
+						}),
+					],
+				});
+
+				await getList();
+
+				expect(mockContactsGetList).toHaveBeenCalledExactlyOnceWith({
+					id: [
+						'contact-7',
+						'contact-8',
+					],
+					size: 2,
+					fields: [
+						'id',
+						'name',
+					],
+				});
+			});
+
+			it('does not load contacts when no thread on the page has one', async () => {
+				respond({
+					items: [
+						thread(),
+					],
+				});
+
+				await getList();
+
+				expect(mockContactsGetList).not.toHaveBeenCalled();
+			});
+
+			it("names the row after the CRM contact and keeps the contact's id", async () => {
+				respond({
+					items: [
+						thread({
+							crm_contact_id: 'contact-7',
+						}),
+					],
+				});
+				respondContacts([
+					{
+						id: 'contact-7',
+						name: {
+							commonName: 'John Smith',
+						},
+					},
+				]);
+
+				const { items } = await getList();
+
+				expect(items[0]).toMatchObject({
+					name: 'John Smith',
+					crmContactId: 'contact-7',
+				});
+			});
+
+			it("falls back to the client's messenger name when the contact has none", async () => {
+				respond({
+					items: [
+						thread({
+							crm_contact_id: 'contact-7',
+						}),
+					],
+				});
+				respondContacts([
+					{
+						id: 'contact-7',
+					},
+				]);
+
+				const { items } = await getList();
+
+				expect(items[0]).toMatchObject({
+					name: 'John Doe',
+					crmContactId: 'contact-7',
+				});
+			});
+
+			// the contacts request leaves out a contact the agent may not see
+			it('counts a contact that did not come back as none', async () => {
+				respond({
+					items: [
+						thread({
+							crm_contact_id: 'contact-7',
+						}),
+					],
+				});
+
+				const { items } = await getList();
+
+				expect(items[0]).toMatchObject({
+					name: 'John Doe',
+					crmContactId: undefined,
+				});
+			});
+
+			// api-services notifies the failure itself
+			it('keeps the rows on their messenger names when the contacts request fails', async () => {
+				respond({
+					items: [
+						thread({
+							crm_contact_id: 'contact-7',
+						}),
+					],
+				});
+				mockContactsGetList.mockRejectedValue(new Error('Network Error'));
+
+				const { items } = await getList();
+
+				expect(items[0]).toMatchObject({
+					name: 'John Doe',
+					crmContactId: undefined,
+				});
+			});
 		});
 
 		it('leaves client fields empty when there is no client', async () => {
@@ -288,6 +445,38 @@ describe('activeChatsApiModule.getList', () => {
 				username: '',
 				message: '',
 			});
+		});
+
+		it('has no start and no duration for a thread the agent is not a member of', async () => {
+			respond({
+				items: [
+					thread({
+						joined_at: undefined,
+					}),
+				],
+			});
+
+			const { items } = await getList();
+
+			expect(items[0].startedAt).toBeUndefined();
+			expect(items[0].duration).toBeUndefined();
+		});
+
+		// the agent sees who joined or left the chat
+		it('shows a system message as the backend sends it', async () => {
+			respond({
+				items: [
+					thread({
+						last_msg: {
+							body: 'Member added',
+						},
+					}),
+				],
+			});
+
+			const { items } = await getList();
+
+			expect(items[0].message).toBe('Member added');
 		});
 
 		// an internal thread has no channel to come in through

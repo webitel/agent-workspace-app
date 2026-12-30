@@ -30,12 +30,17 @@
 				/>
 			</template>
 
+			<!-- empty for a thread the agent is not a member of -->
 			<template #startedAt="{ item }">
-				{{ formatDate(item.startedAt, FormatDateMode.DATETIME) }}
+				<template v-if="item.startedAt !== undefined">
+					{{ formatDate(item.startedAt, FormatDateMode.DATETIME) }}
+				</template>
 			</template>
 
 			<template #duration="{ item }">
-				{{ convertDuration(item.duration) }}
+				<template v-if="item.duration !== undefined">
+					{{ convertDuration(item.duration) }}
+				</template>
 			</template>
 
 			<template #actions="{ item }">

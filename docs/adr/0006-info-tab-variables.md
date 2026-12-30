@@ -2,15 +2,17 @@
 
 Date: 2026-10-01
 
+## Коротко
+
+- Вкладка Info чату показує змінні задачі й змінні треду в одній таблиці, спершу змінні задачі.
+- Ключ, що є в обох джерелах, показуємо двічі: жодне джерело не важливіше.
+- Змінні треду перечитуємо щоразу, коли агент повертається на вкладку: подій про їх зміну немає.
+- Невдале читання лишає попередні рядки. 403 і 404 означають «змінних треду немає».
+
 ## Status
 
 Accepted. Implemented alongside
 [WS-50](https://webitel.atlassian.net/browse/WS-50).
-
-Tabs note: the disabled tabs below were first drawn through a slot, as `WtTabs`
-had no disabled state. Since `@webitel/ui-sdk` 26.12.50
-([WS-193](https://webitel.atlassian.net/browse/WS-193)) the window passes
-`disabled` to `WtTabs` itself (WS-103).
 
 ## Context
 
@@ -76,7 +78,8 @@ or role question, not one for this app.
 
 The thread read costs one request per visit to the tab.
 
-The three tabs after Post-processing (Interaction, Contact, Iframe) are in the
-strip per DES-730 but disabled: the window marks them `disabled` in its tab list,
-and `WtTabs` greys them out and does not select them. Enabling one is dropping
-that flag.
+The strip is Chat, Info and Post-processing only. The DES-730 tabs after
+Post-processing (Interaction, Contact, Iframe) are not in the MVP and stay
+commented out in the window's tab list
+([WS-234](https://webitel.atlassian.net/browse/WS-234)); restoring one is
+uncommenting it once its content is built.

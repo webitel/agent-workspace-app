@@ -56,10 +56,17 @@ vi.mock('@webitel/ui-sdk/components', () => ({
 import { useUserinfoStore } from '../../../../../features/userinfo/stores/userinfoStore';
 import ContactCreateForm from '../contact-create-form.vue';
 
-const mountForm = (isSaving = false) =>
+const mountForm = (
+	isSaving = false,
+	initialDraft?: {
+		name?: string;
+		phoneNumber?: string;
+	},
+) =>
 	mount(ContactCreateForm, {
 		props: {
 			isSaving,
+			initialDraft,
 		},
 	});
 
@@ -211,6 +218,28 @@ describe('contact-create-form', () => {
 		expect(cancelButton(wrapper).props('disabled')).toBe(false);
 	});
 
+	it('starts with the name and phone it is given, which the agent can change', async () => {
+		const wrapper = mountForm(false, {
+			name: 'Jane Doe',
+			phoneNumber: '+380501234567',
+		});
+
+		expect(fieldLabeled(wrapper, 'reusable.name').props('modelValue')).toBe(
+			'Jane Doe',
+		);
+		expect(
+			fieldLabeled(wrapper, 'ui.reusable.phoneNumber').props('modelValue'),
+		).toBe('+380501234567');
+
+		await typeInto(wrapper, 'reusable.name', 'Jane Smith');
+		await saveButton(wrapper).trigger('click');
+
+		expect(wrapper.emitted('submit')?.[0]?.[0]).toMatchObject({
+			name: 'Jane Smith',
+			phoneNumber: '+380501234567',
+		});
+	});
+
 	it('hands over what was typed on SAVE', async () => {
 		const wrapper = mountForm();
 		await typeInto(wrapper, 'reusable.name', 'Jane Doe');
@@ -243,6 +272,69 @@ describe('contact-create-form', () => {
 				},
 			],
 		]);
+	});
+
+	it('keeps what was typed when the save fails, and lets it be saved again', async () => {
+		const wrapper = mountForm();
+		await typeInto(wrapper, 'reusable.name', 'Jane Doe');
+		await typeInto(wrapper, 'ui.reusable.phoneNumber', '+380501234567');
+		await saveButton(wrapper).trigger('click');
+
+		// a failed save only ends: the form is told nothing else about it
+		await wrapper.setProps({
+			isSaving: true,
+		});
+		expect(saveButton(wrapper).props('disabled')).toBe(true);
+		await wrapper.setProps({
+			isSaving: false,
+		});
+
+		expect(fieldLabeled(wrapper, 'reusable.name').props('modelValue')).toBe(
+			'Jane Doe',
+		);
+		expect(
+			fieldLabeled(wrapper, 'ui.reusable.phoneNumber').props('modelValue'),
+		).toBe('+380501234567');
+		expect(saveButton(wrapper).props('disabled')).toBe(false);
+	});
+
+	it("keeps what the agent typed when the client's name and phone change meanwhile", async () => {
+		const wrapper = mountForm(false, {
+			name: 'jane_d',
+			phoneNumber: '',
+		});
+		await typeInto(wrapper, 'reusable.name', 'Jane Doe');
+		await typeInto(wrapper, 'ui.reusable.phoneNumber', '+380501234567');
+
+		await wrapper.setProps({
+			initialDraft: {
+				name: 'jane_doe',
+				phoneNumber: '+380507654321',
+			},
+		});
+
+		expect(fieldLabeled(wrapper, 'reusable.name').props('modelValue')).toBe(
+			'Jane Doe',
+		);
+		expect(
+			fieldLabeled(wrapper, 'ui.reusable.phoneNumber').props('modelValue'),
+		).toBe('+380501234567');
+	});
+
+	it('hands over no owner once the agent has cleared it', async () => {
+		const wrapper = mountForm();
+		await typeInto(wrapper, 'reusable.name', 'Jane Doe');
+		expect(
+			fieldLabeled(wrapper, 'objects.owner').props('modelValue'),
+		).not.toBeNull();
+
+		await typeInto(wrapper, 'objects.owner', null);
+		await saveButton(wrapper).trigger('click');
+
+		expect(wrapper.emitted('submit')?.[0]?.[0]).toMatchObject({
+			name: 'Jane Doe',
+			owner: null,
+		});
 	});
 
 	it('hands over nothing on SAVE without a name', async () => {

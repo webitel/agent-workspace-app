@@ -2,11 +2,19 @@
 
 Date: 2026-11-16
 
+## Коротко
+
+- Іконку з'єднання (Bridge) показуємо лише тоді, коли активних дзвінків більше одного, і лише на дзвінку не на утриманні. З'єднання з утриманого оригіналу завершувало дзвінок.
+- Попап перелічує інші активні дзвінки. Connect з'єднує одразу, без підтвердження.
+- Після з'єднання застосунок нічого не закриває: вікна йдуть за списком дзвінків SDK.
+- З'єднання з живого дзвінка ще не перевірено наскрізь на живому інстансі, зокрема чи `bridgeTo` потребує утримання. Відкрите: KI-54, TD-12.
+
 ## Status
 
 Accepted. Implemented by [WS-95](https://webitel.atlassian.net/browse/WS-95).
-Completes the bridging that [ADR-0017](0017-consult-call-is-derived.md) left
-unbuilt. Not yet confirmed end to end on a live instance (see Consequences).
+Bridges the Consult call of [ADR-0017](0017-consult-call-is-derived.md), among
+others.
+Not confirmed end to end on a live instance (see Consequences).
 
 ## Context
 
@@ -34,7 +42,8 @@ and the row's call.
 **The app closes nothing after a bridge.** The two connected calls stay active,
 a queue call goes on to its **Post-processing** like any ended call, and the
 windows follow the SDK call list. `bridgeCalls` only sends the request and
-reports a refusal (`bridgeFailed`).
+reports a refusal (`bridgeFailed`). The popup itself closes once the request is
+accepted, or when the call it was opened from ends.
 
 ## Considered options
 
@@ -50,7 +59,13 @@ reports a refusal (`bridgeFailed`).
   bridge from the live call does end to end. To check on a live call with BA
   against the old workspace. If the live call has to be held first, that is a
   change to `bridgeCalls`, not to the popup.
-- The icon is gone from a held call, so an agent who wants to bridge from it
+- A held call has no icon, so an agent who wants to bridge from it
   has to resume it first.
-- The Call window's top bar has no bridge icon yet; bridging starts from the
+- The Call window's top bar has no bridge icon; bridging starts from the
   call dock.
+
+## Known gaps
+
+Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-54
+(a bridge is not checked on a live call). Ours to fix, in
+[TECH_DEBT.md](../../TECH_DEBT.md): TD-12 (a bridge starts from the dock only).

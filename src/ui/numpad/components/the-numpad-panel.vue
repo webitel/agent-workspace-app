@@ -76,7 +76,7 @@ function onBackToDialpad(attemptId: string) {
  *
  * The panel stands above the conversation tray, so a card never covers an active
  * call's pill. The Dialer spec sets the gap as `Dialer/Sizes/Root/offset-bottom`
- * (48px); styleguide 26.12.10 still ships that token as 0px, so `app/css/main.css`
+ * (48px); styleguide 26.12.11 still ships that token as 0px, so `app/css/main.css`
  * sets it until the library does
  * [WS-201](https://webitel.atlassian.net/browse/WS-201) [FE][NWS] Плашка вихідного дзвінка перекриває плашку активного дзвінка
  */

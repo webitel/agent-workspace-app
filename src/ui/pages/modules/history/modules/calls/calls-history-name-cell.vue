@@ -25,7 +25,7 @@ import type {
 import { computed } from 'vue';
 import { CallDirection } from 'webitel-sdk';
 import queueAvatar from '../../../../../../app/assets/ws-queue-avatar.svg';
-import unknownContactAvatar from '../../../../../../app/assets/ws-unknown-contact-avatar.svg';
+import unknownContactAvatar from '../../../../../../app/assets/ws-unknown-user-avatar.svg';
 import { getCallPhoneNumber } from './scripts/getCallPhoneNumber';
 import { isUnansweredQueueCall as checkUnansweredQueueCall } from './scripts/isUnansweredQueueCall';
 

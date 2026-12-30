@@ -48,6 +48,7 @@ const sidebarContentByRouteName: Partial<
 	[ChatsPageTab.Active]: () => ({
 		component: TheActiveChatsPanel,
 	}),
+	// KNOWN-ISSUE(KI-18): a chat without a task has no panel
 	// A chat with no task (a closed or an internal chat) has no panel yet.
 	[ChatsRouteName.ChatWindow]: (route) => {
 		const threadId = route.params.threadId as string;

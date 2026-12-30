@@ -1,7 +1,7 @@
 <template>
 	<div
 		v-show="dataList.length"
-		class="users-table table-wrapper"
+		class="users-table table-section__table-wrapper"
 	>
 		<wt-table
 			:data="dataList"

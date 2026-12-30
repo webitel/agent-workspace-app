@@ -126,6 +126,7 @@ const activeTab = ref<TransferTab>(TransferTab.Agents);
  * ui-datalist (see docs/adr/0016-transfer-agents-list.md)
  * [WS-95](https://webitel.atlassian.net/browse/WS-95)
  */
+// KNOWN-ISSUE(KI-49, WS-95): a stale answer can replace a newer list
 const searchInput = ref('');
 const searchQuery = ref('');
 const selectedRowId = ref<string | null>(null);
@@ -214,6 +215,7 @@ function onTabChange(tab: { value: TransferTab }): void {
 async function requestTransferToPhone(mode: TransferMode): Promise<void> {
 	const destinationPhone = sanitizeDestination(phone.value);
 
+	// TECH-DEBT(TD-25): nothing handles this `transfer`
 	if (mode !== TransferMode.Blind) {
 		emit('transfer', {
 			mode,

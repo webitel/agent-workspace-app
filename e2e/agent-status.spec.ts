@@ -100,7 +100,7 @@ test.describe('agent status select', () => {
 			channels: [],
 		});
 
-		await expect(indicator).toHaveClass(/wt-indicator__indicator--primary/, {
+		await expect(indicator).toHaveClass(/wt-indicator__indicator--warning/, {
 			timeout: 15_000,
 		});
 	});

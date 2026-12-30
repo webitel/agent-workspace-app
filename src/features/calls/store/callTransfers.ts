@@ -88,6 +88,7 @@ export const useCallTransfersStore = defineStore('calls/transfers', () => {
 
 		if (!(await holdCallBeforeConsult(call))) return false;
 
+		// KNOWN-ISSUE(KI-52, WS-95): fails silently for an unavailable agent
 		return sendTransferRequest(() =>
 			call.processTransferAgent(agentNumericId, {
 				disableStun: !getStunEnabled(),
@@ -131,6 +132,7 @@ export const useCallTransfersStore = defineStore('calls/transfers', () => {
 
 		if (!(await holdCallBeforeConsult(call))) return false;
 
+		// KNOWN-ISSUE(KI-55, WS-95): unverified on a live call
 		return sendTransferRequest(() =>
 			call.processTransferQueue(queueNumericId, {
 				disableStun: !getStunEnabled(),

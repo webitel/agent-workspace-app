@@ -2,6 +2,7 @@
     <div class="task-dock-call-lane">
         <the-numpad-panel ref="numpadPanel" />
         <transfer-popup v-if="callTransferPopupStore.isOpenTransferPopup" />
+        <!-- KNOWN-ISSUE(KI-53, WS-95): no cancel for a consult -->
         <bridge-popup
             v-if="bridgeCallId !== null"
             :call-id="bridgeCallId"
@@ -110,6 +111,7 @@ const callTransferPopupStore = useCallTransferPopupStore();
  * share it, as the transfer popup does, and this becomes a store then
  * [WS-95](https://webitel.atlassian.net/browse/WS-95)
  */
+// TECH-DEBT(TD-12): no bridge icon here
 const bridgeCallId = ref<string | null>(null);
 
 /**
@@ -130,6 +132,7 @@ const hasMultipleActiveCalls = computed(
  * confirm on a live instance
  * [WS-95](https://webitel.atlassian.net/browse/WS-95)
  */
+// KNOWN-ISSUE(KI-54, WS-95): unverified on a live call
 const canBridgeFrom = (preview: ActiveCallContent): boolean =>
 	hasMultipleActiveCalls.value && !preview.isHold;
 
@@ -268,6 +271,12 @@ useHotkey(
     align-items: flex-start;
 }
 
+/**
+ * @author Oleksandr Palonnyi
+ * TECH-DEBT(TD-34): in a narrow layout the entries shrink but their cards do not,
+ * so several calls overlap or are clipped by the layout
+ * [WS-225](https://webitel.atlassian.net/browse/WS-225) [FE][NWS] Conversation tray не відповідає макету
+ */
 .task-dock-call-lane__container {
     display: flex;
     flex-direction: row;

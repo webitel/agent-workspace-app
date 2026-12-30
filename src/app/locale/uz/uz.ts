@@ -29,7 +29,6 @@ export default {
 					chat: 'Kiruvchi chat soʻrovi',
 				},
 				channel: 'Kanal',
-				timeToAccept: 'Qabul qilish vaqti',
 				accept: 'Qabul qilish',
 				decline: 'Rad etish',
 			},
@@ -66,6 +65,11 @@ export default {
 				title: 'Keyingi ishlov',
 				extend: 'Keyingi ishlovni uzaytirish',
 				extensionsLeft: 'Qolgan uzaytirishlar: {count}',
+			},
+			reporting: {
+				isSuccess: 'Vazifa muvaffaqiyatli bajarildimi?',
+				nextDistributeAtTitle: 'Keyingi vazifani rejalashtirasizmi?',
+				nextDistributeAt: 'Keyingi vazifa vaqti',
 			},
 		},
 		variables: {

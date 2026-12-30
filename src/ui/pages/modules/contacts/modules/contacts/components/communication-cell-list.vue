@@ -21,21 +21,14 @@
 			@click="onOptionClick"
 		>
 			<template #activator="{ toggle }">
-				<wt-tooltip>
-					<template #activator>
-						<wt-chip
-							class="communication-cell-list__more"
-							:color="ChipColor.SECONDARY"
-							@click="toggle"
-						>
-							+{{ moreCount }}
-						</wt-chip>
-					</template>
-					<slot
-						name="more-tooltip"
-						:count="moreCount"
-					/>
-				</wt-tooltip>
+				<wt-chip
+					v-tooltip="t('ui.reusable.moreCount', { count: moreCount })"
+					class="communication-cell-list__more"
+					:color="ChipColor.SECONDARY"
+					@click="toggle"
+				>
+					+{{ moreCount }}
+				</wt-chip>
 			</template>
 
 			<template #option="{ text }">
@@ -61,13 +54,14 @@
  * up to each column's cell
  * [WS-177](https://webitel.atlassian.net/browse/WS-177)
  */
-import { WtChip, WtContextMenu, WtTooltip } from '@webitel/ui-sdk/components';
+import { WtChip, WtContextMenu } from '@webitel/ui-sdk/components';
 import {
 	ChipColor,
 	ComponentSize,
 	type IconColor,
 } from '@webitel/ui-sdk/enums';
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import CommunicationCellIcon from './communication-cell-icon.vue';
 
 const props = withDefaults(
@@ -92,6 +86,8 @@ const emit = defineEmits<{
 		value: string,
 	];
 }>();
+
+const { t } = useI18n();
 
 const moreCount = computed(() => Math.max(props.options.length - 1, 0));
 

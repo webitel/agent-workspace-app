@@ -34,6 +34,7 @@ const agent = computed(() => client.value?.agent);
  * loaded: the SDK reads the agent's active tasks before getAgentSession()
  * resolves.
  */
+// TECH-DEBT(TD-9): without an agent the feed is never ready
 const isTaskFeedReady = computed(() => agent.value !== undefined);
 
 const readonlyState = readonly(state);

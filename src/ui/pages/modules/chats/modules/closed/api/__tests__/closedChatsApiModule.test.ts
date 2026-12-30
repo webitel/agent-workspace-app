@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mockThreadManagementSearchLeft = vi.fn();
+const mockSearchLeft = vi.fn();
 
-vi.mock('@webitel/api-services/gen-wire', () => ({
-	getWebitelImApiGatewayV1Threadmanagement: () => ({
-		threadManagementSearchLeft: mockThreadManagementSearchLeft,
-	}),
+vi.mock('../../../../../../../../features/chats/api/chatSdk', () => ({
+	threadsService: {
+		searchLeft: (...args: unknown[]) => mockSearchLeft(...args),
+	},
 }));
 
 import { closedChatsApiModule } from '../closedChatsApiModule';
@@ -21,10 +21,11 @@ const client = member({
 	username: 'john',
 });
 
-// the API responds in snake_case, the module converts it with snakeToCamel
+// a left thread as the SDK gives it: `id` is the thread, `membershipId` the period
 const thread = (overrides: Record<string, unknown> = {}) => ({
 	id: 'thread-1',
-	created_at: '1790947707140',
+	membershipId: 'period-1',
+	createdAt: '1790947707140',
 	members: [
 		member({
 			sub: 'bot',
@@ -39,15 +40,22 @@ const thread = (overrides: Record<string, unknown> = {}) => ({
 		}),
 		client,
 	],
-	last_msg: {
+	lastMsg: {
 		body: 'Hello',
 	},
 	...overrides,
 });
 
-const respond = (data: Record<string, unknown>) =>
-	mockThreadManagementSearchLeft.mockResolvedValue({
-		data,
+const respond = ({
+	items = [],
+	next = false,
+}: {
+	items?: Record<string, unknown>[];
+	next?: boolean;
+}) =>
+	mockSearchLeft.mockResolvedValue({
+		items,
+		next,
 	});
 
 const getList = (params: Record<string, unknown> = {}) =>
@@ -56,11 +64,11 @@ const getList = (params: Record<string, unknown> = {}) =>
 		...params,
 	});
 
-const requestParams = () => mockThreadManagementSearchLeft.mock.calls[0][0];
+const requestParams = () => mockSearchLeft.mock.calls[0][0];
 
 describe('closedChatsApiModule.getList', () => {
 	beforeEach(() => {
-		mockThreadManagementSearchLeft.mockReset();
+		mockSearchLeft.mockReset();
 		respond({
 			items: [],
 		});
@@ -135,7 +143,6 @@ describe('closedChatsApiModule.getList', () => {
 		const { items } = await getList();
 
 		expect(items[0]).toMatchObject({
-			id: 'thread-1',
 			name: 'John Doe',
 			username: 'john',
 		});
@@ -177,46 +184,30 @@ describe('closedChatsApiModule.getList', () => {
 		expect(items[0].message).toBeUndefined();
 	});
 
-	it('keeps the raw thread for opening the chat', async () => {
+	it('keys the row by the membership period and keeps the thread to open', async () => {
+		const leftThread = thread();
 		respond({
 			items: [
-				thread(),
+				leftThread,
 			],
 		});
 
-		const { items } = await getList();
+		const [row] = (await getList()).items;
 
-		expect(items[0].thread).toMatchObject({
-			id: 'thread-1',
-		});
+		expect(row?.id).toBe('period-1');
+		expect(row?.thread).toBe(leftThread);
 	});
 
-	// the card shows these as the backend sent them (the SDK's own thread api
-	// skips them too): keys are names the user chose, values are data
-	it('keeps the thread variables, keys and values, as the backend sent them', async () => {
-		const variables = {
-			customer_id: {
-				value: '42',
-			},
-			tags: {
-				value: [
-					'vip_client',
-				],
-			},
-		};
+	it('keys the row by the thread when the backend sends no period', async () => {
 		respond({
 			items: [
 				thread({
-					variables: {
-						variables,
-					},
+					membershipId: undefined,
 				}),
 			],
 		});
 
-		const { items } = await getList();
-
-		expect(items[0].thread.variables?.variables).toEqual(variables);
+		expect((await getList()).items[0]?.id).toBe('thread-1');
 	});
 
 	it('drops a thread any task backs, an offered one included', async () => {
@@ -225,6 +216,7 @@ describe('closedChatsApiModule.getList', () => {
 				thread(),
 				thread({
 					id: 'thread-2',
+					membershipId: 'period-2',
 				}),
 			],
 		});
@@ -236,7 +228,7 @@ describe('closedChatsApiModule.getList', () => {
 		});
 
 		expect(items.map(({ id }) => id)).toEqual([
-			'thread-2',
+			'period-2',
 		]);
 	});
 
@@ -249,18 +241,9 @@ describe('closedChatsApiModule.getList', () => {
 		expect((await getList()).next).toBe(true);
 	});
 
-	it('returns an empty list when the response has no items', async () => {
-		respond({});
-
-		expect(await getList()).toEqual({
-			items: [],
-			next: false,
-		});
-	});
-
 	it('rethrows a request error', async () => {
 		const error = new Error('Network Error');
-		mockThreadManagementSearchLeft.mockRejectedValue(error);
+		mockSearchLeft.mockRejectedValue(error);
 
 		await expect(getList()).rejects.toBe(error);
 	});

@@ -1,4 +1,5 @@
 <template>
+	<!-- TECH-DEBT(TD-18): bare `typo-*` -->
 	<section class="quick-replies-panel">
 		<header class="quick-replies-panel__header">
 			<span class="quick-replies-panel__title">

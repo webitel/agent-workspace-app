@@ -59,6 +59,7 @@ const uiSdkUk = flattenMessages(uiSdkMessages.uk);
  * [WS-163](https://webitel.atlassian.net/browse/WS-163) [NWS][FE] Додати локалізації для NWS
  */
 const ALLOWED_APP_DUPLICATES: Record<string, string> = {
+	// KNOWN-ISSUE(KI-64): two keys until the tab is built
 	'ui.pages.calls.tabs.iframe':
 		'the iFrame tab is not built yet and may be renamed; its texts wait until then',
 	'ui.pages.chats.tabs.iframe':
@@ -77,7 +78,7 @@ const ALLOWED_APP_DUPLICATES: Record<string, string> = {
  */
 const ALLOWED_UI_SDK_MATCHES: Record<string, string> = {
 	'ui.notifications.offer.channel':
-		'not wired yet; kept until the offer card shows a channel',
+		"the offer card's Channel line (the chat's gateway), not the ui-sdk's",
 	'ui.pages.calls.pageTabs.offline':
 		'offline queue members, not the agent status objects.agent.status.offline',
 	'ui.call.activeCall.onHold':
@@ -134,6 +135,7 @@ describe('app locale', () => {
 		expect(repeatedKeys).toEqual([]);
 	});
 
+	// TECH-DEBT(TD-29): a kept key that stops being a duplicate passes
 	it('keeps the allow-lists free of keys that no longer exist', () => {
 		const staleKeys = [
 			...Object.keys(ALLOWED_APP_DUPLICATES),

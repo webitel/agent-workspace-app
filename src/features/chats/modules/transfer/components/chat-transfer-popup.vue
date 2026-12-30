@@ -98,7 +98,7 @@ const tabs = computed<
 		component: Component;
 	}[]
 >(() => [
-	// TODO WS-48-A5: уточнити в аналітика, чи список агентів для чату той самий, що для дзвінка (без фільтра за каналом chat), і чи потрібні channel-статуси (Busy, Offering, Waiting…)
+	// KNOWN-ISSUE(KI-30, WS-48): уточнити в аналітика, чи список агентів для чату той самий, що для дзвінка (без фільтра за каналом chat), і чи потрібні channel-статуси (Busy, Offering, Waiting…)
 	{
 		value: TransferTab.Agents,
 		text: t('objects.agent.agent', 2),
@@ -139,6 +139,7 @@ const canTransfer = computed(
 );
 
 // a new search replaces the list the picked row came from
+// KNOWN-ISSUE(KI-49, WS-95): a stale answer can replace a newer list
 function onSearch(search: string): void {
 	searchQuery.value = search;
 	selectedRowId.value = null;

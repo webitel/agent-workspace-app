@@ -1,6 +1,7 @@
 <template>
 	<!-- no status and no actions: a closed chat has no deadline to keep and
 	     nothing to end or transfer (ADR-0010) -->
+	<!-- KNOWN-ISSUE(KI-26): the backend cannot reopen a chat -->
 	<task-top-bar
 		class="closed-chat-top-bar"
 		:name="header.name"
@@ -27,8 +28,8 @@ import { useI18n } from 'vue-i18n';
 import { useHotkey } from '../../../../../ui/hotkeys/composables/useHotkey';
 import { HotkeyAction } from '../../../../../ui/hotkeys/enums/HotkeyAction.enum';
 import TaskTopBar from '../../../../../ui/task-top-bar/task-top-bar.vue';
+import { toThreadHeader } from '../../../scripts/toThreadHeader';
 import type { ILeftThread } from '../../../types/ChatSession.types';
-import { toClosedChatHeader } from '../scripts/toClosedChatHeader';
 
 const props = defineProps<{
 	thread: ILeftThread;
@@ -36,7 +37,7 @@ const props = defineProps<{
 
 const { t } = useI18n();
 
-const header = computed(() => toClosedChatHeader(props.thread));
+const header = computed(() => toThreadHeader(props.thread));
 
 /**
  * @author Polina Sukhorukova

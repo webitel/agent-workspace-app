@@ -82,10 +82,16 @@ const openInfo = async (page: Page) => {
 
 const infoRows = (page: Page) => page.locator('.chat-info tbody tr');
 
-/** Rendered rows as "key=value", in table order. */
+/**
+ * Rendered rows as "key=value", in table order. A table with resizable columns
+ * ends each row with wt-table's empty filler cell, which is left out.
+ */
 const rowTexts = async (page: Page) =>
 	(await infoRows(page).allInnerTexts()).map((text) =>
-		text.split(/\s*\t\s*/).join('='),
+		text
+			.replace(/\s*\t\s*$/, '')
+			.split(/\s*\t\s*/)
+			.join('='),
 	);
 
 const header = (page: Page, name: string) =>
@@ -410,31 +416,19 @@ test.describe('chat info tab', () => {
 		});
 	}
 
-	test('keeps Interactions, Contact and Iframe in the strip but not selectable', async ({
+	test('shows only the tabs that have content in the strip', async ({
 		page,
 		socket,
 	}) => {
 		await openActiveChat(page, socket);
 
 		// the chat window's strip, not the chat list's Active / Snoozed one
-		const windowTabs = page.locator('.wt-tabs:not(.chat-list-tabs)');
+		const windowTabs = page.locator('.wt-tabs:not(.chat-previews-tabs)');
 		await expect(windowTabs.locator('.wt-tab')).toHaveText([
 			'Chat',
 			'Info',
-			'Interactions',
-			'Contact',
-			'Iframe',
 		]);
-		await expect(windowTabs.locator('.wt-tab:disabled')).toHaveCount(3);
-
-		for (const name of [
-			'Interactions',
-			'Contact',
-			'Iframe',
-		]) {
-			// WtTabs disables the button itself, so it cannot be picked
-			await expect(tab(page, name)).toBeDisabled();
-		}
+		await expect(windowTabs.locator('.wt-tab:disabled')).toHaveCount(0);
 		await expect(tab(page, 'Chat')).toHaveClass(/wt-tab--highlight/);
 	});
 });

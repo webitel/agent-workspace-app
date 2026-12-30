@@ -43,7 +43,7 @@ const phoneNumberSelection = computed(() =>
  * the member's number, as a call's is. None found (or contacts hidden) is an
  * unknown contact; several are shown one at a time, with no SELECT, as there
  * is no call yet to link one to (ADR-0013)
- * [WS-30](https://webitel.atlassian.net/browse/WS-30)
+ * [WS-34](https://webitel.atlassian.net/browse/WS-34)
  */
 const { contacts, isLoading, reloadContact } = useContactIdentificationByNumber(
 	() => phoneNumberSelection.value?.phoneNumber,
