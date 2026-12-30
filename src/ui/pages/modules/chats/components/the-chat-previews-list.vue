@@ -11,7 +11,7 @@
                 v-for="chat in chatPreviewsListStore.currentTasks"
                 :key="chat.id"
             >
-                <chat-preview :task="(chat as Task)" />
+                <chat-preview :thread-id="chat.thread?.id ?? ''" />
                 <wt-divider />
             </li>
         </ul>
@@ -23,7 +23,6 @@
     lang="ts"
 >
 import { WtDivider } from '@webitel/ui-sdk/components';
-import { type Task } from 'webitel-sdk';
 import ChatPreviewsSearch from '../../../../../features/chats/modules/chat-previews-list/components/chat-previews-search/chat-previews-search.vue';
 import ChatPreviewsTabs from '../../../../../features/chats/modules/chat-previews-list/components/chat-previews-tabs/chat-previews-tabs.vue';
 import ChatUnreadFilter from '../../../../../features/chats/modules/chat-previews-list/components/chat-unread-filter/chat-unread-filter.vue';

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import type { ILeftThread } from '../../../../types/ChatSession.types';
-import { toClosedChatHeader } from '../toClosedChatHeader';
+import type { ILeftThread } from '../../types/ChatSession.types';
+import { toThreadHeader } from '../toThreadHeader';
 
 const threadWith = (
 	contacts: {
@@ -20,7 +20,7 @@ const threadWith = (
 		})),
 	}) as unknown as ILeftThread;
 
-describe('toClosedChatHeader', () => {
+describe('toThreadHeader', () => {
 	it("names the chat after the client's username", () => {
 		const thread = threadWith([
 			{
@@ -36,7 +36,7 @@ describe('toClosedChatHeader', () => {
 			},
 		]);
 
-		expect(toClosedChatHeader(thread).name).toBe('client_username');
+		expect(toThreadHeader(thread).name).toBe('client_username');
 	});
 
 	it('falls back to the client name when there is no username', () => {
@@ -48,7 +48,7 @@ describe('toClosedChatHeader', () => {
 			},
 		]);
 
-		expect(toClosedChatHeader(thread).name).toBe('Client Name');
+		expect(toThreadHeader(thread).name).toBe('Client Name');
 	});
 
 	// WS-239: a Telegram account without a @username has its id as the username
@@ -62,7 +62,7 @@ describe('toClosedChatHeader', () => {
 			},
 		]);
 
-		expect(toClosedChatHeader(thread).name).toBe('Client Name');
+		expect(toThreadHeader(thread).name).toBe('Client Name');
 	});
 
 	it('has no name when the thread has no client', () => {
@@ -80,7 +80,7 @@ describe('toClosedChatHeader', () => {
 			},
 		]);
 
-		expect(toClosedChatHeader(thread).name).toBeUndefined();
+		expect(toThreadHeader(thread).name).toBeUndefined();
 	});
 
 	it('shows the queue the agent received the thread through', () => {
@@ -92,7 +92,7 @@ describe('toClosedChatHeader', () => {
 			},
 		} as ILeftThread;
 
-		expect(toClosedChatHeader(thread).queueName).toBe('Sales');
+		expect(toThreadHeader(thread).queueName).toBe('Sales');
 	});
 
 	it('has no queue when the backend does not know it', () => {
@@ -104,6 +104,6 @@ describe('toClosedChatHeader', () => {
 			},
 		]);
 
-		expect(toClosedChatHeader(thread).queueName).toBeUndefined();
+		expect(toThreadHeader(thread).queueName).toBeUndefined();
 	});
 });

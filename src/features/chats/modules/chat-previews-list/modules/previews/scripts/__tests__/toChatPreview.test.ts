@@ -9,38 +9,9 @@ const account = {
 	},
 };
 
-// the snapshot a task carries from distribution: text and members that may
-// already be out of date, and which the preview must not read
-const buildTask = (overrides: Record<string, unknown> = {}) =>
-	({
-		displayName: 'John Smith',
-		displayNumber: '@john',
-		queue: {
-			id: 1,
-			name: 'Support',
-		},
-		thread: {
-			id: 't1',
-			lastMsg: 'text from distribution',
-			members: [
-				{
-					id: 'member-client',
-					contact: {
-						sub: 'client-1',
-						iss: 'telegram',
-					},
-				},
-			],
-		},
-		...overrides,
-	}) as never;
-
-// the client as the read of the listed chats gives it
-const client = {
-	name: 'John Smith',
-	username: 'john',
-	sub: '592951161',
-	type: 'telegram',
+const header = {
+	name: 'john',
+	queueName: 'Support',
 };
 
 const buildLastMessage = (overrides: Record<string, unknown> = {}) => ({
@@ -55,11 +26,9 @@ const buildLastMessage = (overrides: Record<string, unknown> = {}) => ({
 });
 
 describe('toChatPreview', () => {
-	// AC_03.01.01: the list reads the same as the top bar after opening
-	it('names the chat the way its header does', () => {
+	it('shows the client and the queue of the thread', () => {
 		const preview = toChatPreview({
-			task: buildTask(),
-			client,
+			header,
 			lastMessage: buildLastMessage(),
 			account,
 		});
@@ -68,37 +37,10 @@ describe('toChatPreview', () => {
 		expect(preview.queueName).toBe('Support');
 	});
 
-	// WS-239: the task's displayNumber is the client's id in the messenger
-	it('does not name the chat by the task', () => {
-		const preview = toChatPreview({
-			task: buildTask(),
-			lastMessage: buildLastMessage(),
-			account,
-		});
-
-		expect(preview.name).toBeUndefined();
-		expect(preview.queueName).toBe('Support');
-	});
-
-	it('falls back to the client name when the username is their id', () => {
-		const preview = toChatPreview({
-			task: buildTask(),
-			client: {
-				...client,
-				username: client.sub,
-			},
-			lastMessage: buildLastMessage(),
-			account,
-		});
-
-		expect(preview.name).toBe('John Smith');
-	});
-
 	it('takes text, time and sender from the last message', () => {
 		expect(
 			toChatPreview({
-				task: buildTask(),
-				client,
+				header,
 				lastMessage: buildLastMessage(),
 				account,
 			}).lastMessage,
@@ -113,8 +55,7 @@ describe('toChatPreview', () => {
 		it("marks the agent's own message as theirs", () => {
 			expect(
 				toChatPreview({
-					task: buildTask(),
-					client,
+					header,
 					lastMessage: buildLastMessage({
 						senderContact: {
 							sub: '42',
@@ -130,8 +71,7 @@ describe('toChatPreview', () => {
 		it('treats any other contact as not the agent', () => {
 			expect(
 				toChatPreview({
-					task: buildTask(),
-					client,
+					header,
 					lastMessage: buildLastMessage({
 						senderContact: {
 							sub: '7',
@@ -143,31 +83,12 @@ describe('toChatPreview', () => {
 			).toBe('client');
 		});
 
-		// the snapshot's member list is not consulted: at distribution the agent
-		// is not a member yet, and the message names its sender anyway
-		it('does not need the agent to be among the task thread members', () => {
-			expect(
-				toChatPreview({
-					task: buildTask(),
-					client,
-					lastMessage: buildLastMessage({
-						senderContact: {
-							sub: '42',
-							iss: 'webitel',
-						},
-					}),
-					account,
-				}).lastMessage?.sender,
-			).toBe('agent');
-		});
-
 		// without the account the agent cannot be recognised; saying "client"
 		// would be wrong for half the messages
 		it('does not guess before the account loads', () => {
 			expect(
 				toChatPreview({
-					task: buildTask(),
-					client,
+					header,
 					lastMessage: buildLastMessage(),
 					account: null,
 				}).lastMessage?.sender,
@@ -177,8 +98,7 @@ describe('toChatPreview', () => {
 		it('does not guess when the message names no sender', () => {
 			expect(
 				toChatPreview({
-					task: buildTask(),
-					client,
+					header,
 					lastMessage: buildLastMessage({
 						senderContact: undefined,
 					}),
@@ -188,14 +108,11 @@ describe('toChatPreview', () => {
 		});
 	});
 
-	// the task's text is a snapshot from distribution and nothing refreshes it,
-	// so it is not shown, not even until the first read answers
 	describe('before the last message is known', () => {
-		it('shows no message, though the task carries text', () => {
+		it('shows no message', () => {
 			expect(
 				toChatPreview({
-					task: buildTask(),
-					client,
+					header,
 					account,
 				}).lastMessage,
 			).toBeUndefined();
@@ -203,8 +120,7 @@ describe('toChatPreview', () => {
 
 		it('still names the chat', () => {
 			const preview = toChatPreview({
-				task: buildTask(),
-				client,
+				header,
 				account,
 			});
 
@@ -213,10 +129,9 @@ describe('toChatPreview', () => {
 		});
 	});
 
-	it('does not put the task text on a newer message that has no body', () => {
+	it('shows the time and the sender of a message that has no body', () => {
 		const preview = toChatPreview({
-			task: buildTask(),
-			client,
+			header,
 			lastMessage: buildLastMessage({
 				body: undefined,
 			}),
@@ -226,16 +141,5 @@ describe('toChatPreview', () => {
 		expect(preview.lastMessage?.body).toBeUndefined();
 		expect(preview.lastMessage?.at).toBe(1760000000000);
 		expect(preview.lastMessage?.sender).toBe('client');
-	});
-
-	it('tolerates a task with no thread', () => {
-		expect(
-			toChatPreview({
-				task: buildTask({
-					thread: undefined,
-				}),
-				account,
-			}).lastMessage,
-		).toBeUndefined();
 	});
 });
