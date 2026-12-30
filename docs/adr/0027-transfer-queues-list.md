@@ -6,6 +6,7 @@ Date: 2026-11-11
 
 - Список черг у попапі переведення — `createTableStore`, як список агентів (ADR-0016). Лише вхідні черги.
 - Вибраний рядок фарбує сам `wt-table` через `active-row`. Таблиця не має власного кольору: потрібного токена не існує.
+- Якщо вибраного рядка немає в новому списку, вибір скидається, як в Agents (ADR-0016).
 - Гонка відповідей та сама, що в агентів. Вимкнені черги теж є в списку.
 - Відкрите: KI-49, KI-57.
 
@@ -39,7 +40,8 @@ component loads, searches and clears its rows exactly as the Agents table does
 (`@webitel/ui-sdk` 26.12.26 and later). The library marks it `row-active` and
 paints it from its own theme, so the table carries no colour rule and needs no
 workspace token. The table computes the row from its `dataList` and
-`selectedRowId`.
+`selectedRowId`, and clears `selectedRowId` when the row leaves the list, as the
+Agents table does (ADR-0016).
 
 ## Considered options
 

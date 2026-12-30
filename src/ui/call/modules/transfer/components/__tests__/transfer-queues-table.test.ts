@@ -115,4 +115,86 @@ describe('TransferQueuesTable', () => {
 		await flushPromises();
 		expect(wrapper.props('selectedRowId')).toBeNull();
 	});
+
+	it('clears the selection when the new list does not have the row', async () => {
+		const wrapper = mountTable();
+		await flushPromises();
+		const table = wrapper.findComponent(WtTableStub);
+		const oldRow = table.props('data')[0];
+		let answerSearch: (response: unknown) => void = () => {};
+		getQueuesListMock.mockReturnValueOnce(
+			new Promise((resolve) => {
+				answerSearch = resolve;
+			}),
+		);
+
+		await wrapper.setProps({
+			search: 'sup',
+		});
+		await flushPromises();
+		table.vm.$emit('row-click', {
+			data: oldRow,
+		});
+		await flushPromises();
+		expect(wrapper.props('selectedRowId')).toBe('1');
+
+		answerSearch({
+			items: [
+				{
+					id: '2',
+					name: 'Support',
+				},
+			],
+			next: false,
+		});
+		await flushPromises();
+
+		expect(table.props('data')).toEqual([
+			expect.objectContaining({
+				id: '2',
+			}),
+		]);
+		expect(wrapper.props('selectedRowId')).toBeNull();
+	});
+
+	it('keeps the selection when the new list still has the row', async () => {
+		const wrapper = mountTable();
+		await flushPromises();
+		const table = wrapper.findComponent(WtTableStub);
+		const oldRow = table.props('data')[0];
+		let answerSearch: (response: unknown) => void = () => {};
+		getQueuesListMock.mockReturnValueOnce(
+			new Promise((resolve) => {
+				answerSearch = resolve;
+			}),
+		);
+
+		await wrapper.setProps({
+			search: 's',
+		});
+		await flushPromises();
+		table.vm.$emit('row-click', {
+			data: oldRow,
+		});
+		await flushPromises();
+		expect(wrapper.props('selectedRowId')).toBe('1');
+
+		answerSearch({
+			items: [
+				{
+					id: '1',
+					name: 'Sales',
+				},
+				{
+					id: '2',
+					name: 'Support',
+				},
+			],
+			next: false,
+		});
+		await flushPromises();
+
+		expect(table.props('data')).toHaveLength(2);
+		expect(wrapper.props('selectedRowId')).toBe('1');
+	});
 });

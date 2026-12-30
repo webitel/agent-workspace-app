@@ -116,6 +116,17 @@ const selectedRow = computed(
 
 /**
  * @author Oleksandr Palonnyi
+ * the old rows stay clickable until the answer to a new search arrives, so
+ * a row picked meanwhile may be gone from the new list; it must not stay the
+ * target of a transfer the agent cannot see (ADR-0016)
+ * [WS-95](https://webitel.atlassian.net/browse/WS-95)
+ */
+watch(selectedRow, (row) => {
+	if (!row) selectedRowId.value = null;
+});
+
+/**
+ * @author Oleksandr Palonnyi
  * a second click on the selected row clears the selection, as AC_13.07.10
  * describes for the Users tab; it is applied to every tab so they behave alike
  * [WS-95](https://webitel.atlassian.net/browse/WS-95)

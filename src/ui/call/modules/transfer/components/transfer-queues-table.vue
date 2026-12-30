@@ -104,6 +104,16 @@ const selectedRow = computed(
 
 /**
  * @author Oleksandr Palonnyi
+ * a row that is gone from the list must not stay selected, the same as on the
+ * Agents tab (ADR-0016)
+ * [WS-95](https://webitel.atlassian.net/browse/WS-95)
+ */
+watch(selectedRow, (row) => {
+	if (!row) selectedRowId.value = null;
+});
+
+/**
+ * @author Oleksandr Palonnyi
  * a second click on the selected row clears the selection, the same as on the
  * Agents tab, so the tabs behave alike
  * [WS-95](https://webitel.atlassian.net/browse/WS-95)

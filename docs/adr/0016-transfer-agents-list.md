@@ -8,6 +8,7 @@ Date: 2026-11-10
 - API-модуль повертає готові рядки `TransferAgentRow`. Самого агента в списку немає.
 - Попап має одне поле пошуку і передає запит вкладкам лише на debounced-подію `search`. Кожна вкладка — окремий компонент зі своїм списком і вибраним рядком.
 - Повторний клік по вибраному рядку знімає його вибір. Так працює кожна вкладка.
+- Якщо вибраного рядка немає в новому списку, таблиці Agents, Queues і Users скидають вибір.
 - Відома гонка: стор бере останню відповідь, що прийшла, а не відповідь на останній запит. Відкрите: TD-25, KI-49…KI-51.
 
 ## Status
@@ -74,6 +75,16 @@ remount.
 **A second click on the selected row clears it**, on every tab. AC_13.07.10
 describes it for Users only; behaving alike across tabs was chosen over a rule
 the agent has to learn per tab.
+
+**A selected row that leaves the list is no longer selected.** The old rows
+stay on screen, and can be clicked, until the answer to a new search arrives,
+so clearing the selection when the search starts is not enough: a call could go
+to a row the agent no longer sees. The Agents, Queues and Users tables clear
+`selectedRowId` once their `dataList` has no such row; a row picked while the
+answer was pending stays selected if the new list still has it. The Agents
+table does so in the chat transfer popup too. The Bots table there does not,
+but that popup reads the picked row from the list, so a bot that is gone cannot
+be transferred to.
 
 ## Considered options
 

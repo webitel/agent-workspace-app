@@ -61,7 +61,9 @@ pair stays disabled too, as for any selected row (AC_13.07.12).
 **The Users table loads and selects like the Agents and Queues tables**, each
 holding that logic itself: the first page comes from the store's filter
 watcher once the search filter is added after `setupStore` (ADR-0016), and
-unmount clears only the rows, not `$reset` (ADR-0029). The Users tab stays in
+unmount clears only the rows, not `$reset` (ADR-0029). A selected row that
+leaves the list is no longer selected (ADR-0016); otherwise it would keep both
+pairs of buttons disabled with nothing highlighted. The Users tab stays in
 the call module: the chat transfer popup has no Users tab, so nothing moves to
 the shared `src/ui/transfer/`, apart from the status rule and cell it reuses.
 
