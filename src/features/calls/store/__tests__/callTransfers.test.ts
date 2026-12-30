@@ -17,6 +17,15 @@ vi.mock('../calls', () => ({
 			calls.value.find((call) => call.id === callId),
 	}),
 }));
+const requestMock = vi.fn();
+
+vi.mock('../../../../app/api/socket/composables/useWebSocketClient', () => ({
+	useWebSocketClient: () => ({
+		getClient: () => ({
+			request: (...args: unknown[]) => requestMock(...args),
+		}),
+	}),
+}));
 vi.mock('../../../../app/locale/i18n', () => ({
 	default: {
 		global: {
@@ -43,6 +52,8 @@ describe('useCallTransfersStore', () => {
 		);
 		calls = ref([]);
 		mockEmit.mockClear();
+		requestMock.mockReset();
+		requestMock.mockResolvedValue({});
 		localStorage.clear();
 	});
 
@@ -288,6 +299,74 @@ describe('useCallTransfersStore', () => {
 			const store = useCallTransfersStore();
 
 			expect(await store.blindTransferToQueue('missing', '7')).toBe(false);
+		});
+	});
+
+	describe('blindTransferToDialplan', () => {
+		const buildTransferableCall = (overrides: Partial<Call> = {}): Call =>
+			buildCall({
+				answeredAt: 1_700_000_000_000,
+				hangupAt: 0,
+				allowTransfer: true,
+				...overrides,
+			} as Partial<Call>);
+
+		it('asks the backend to transfer the call to the dialplan by its numeric id', async () => {
+			calls.value = [
+				buildTransferableCall(),
+			];
+			const store = useCallTransfersStore();
+
+			expect(await store.blindTransferToDialplan('call-1', '7')).toBe(true);
+			// KNOWN-ISSUE(KI-78, WS-274): the format is not seen on a live call
+			expect(requestMock).toHaveBeenCalledExactlyOnceWith('call_bt_dialplan', {
+				id: 'call-1',
+				dialplan_id: 7,
+			});
+			expect(mockEmit).not.toHaveBeenCalled();
+		});
+
+		it('notifies and reports failure when the backend refuses', async () => {
+			requestMock.mockRejectedValue(new Error('boom'));
+			calls.value = [
+				buildTransferableCall(),
+			];
+			const store = useCallTransfersStore();
+
+			expect(await store.blindTransferToDialplan('call-1', '7')).toBe(false);
+			expect(mockEmit).toHaveBeenCalledWith('notification', {
+				type: 'error',
+				text: 'error.calls.transferFailed',
+			});
+		});
+
+		it('sends nothing for a call that cannot be transferred', async () => {
+			calls.value = [
+				buildTransferableCall({
+					allowTransfer: false,
+				}),
+			];
+			const store = useCallTransfersStore();
+
+			expect(await store.blindTransferToDialplan('call-1', '7')).toBe(false);
+			expect(requestMock).not.toHaveBeenCalled();
+		});
+
+		it.each([
+			'',
+			'0',
+			'-3',
+			'abc',
+		])('sends nothing for the dialplan id "%s"', async (dialplanId) => {
+			calls.value = [
+				buildTransferableCall(),
+			];
+			const store = useCallTransfersStore();
+
+			expect(await store.blindTransferToDialplan('call-1', dialplanId)).toBe(
+				false,
+			);
+			expect(requestMock).not.toHaveBeenCalled();
 		});
 	});
 

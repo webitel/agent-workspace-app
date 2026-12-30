@@ -1,6 +1,7 @@
 import { acceptHMRUpdate, defineStore } from 'pinia';
 import type { Call } from 'webitel-sdk';
 
+import { requestBlindTransferToDialplan } from '../api/requestBlindTransferToDialplan';
 import { canTransferCall } from '../scripts/canTransferCall';
 import { getStunEnabled } from '../scripts/getStunEnabled';
 import { notifyCallError } from '../scripts/notifyCallError';
@@ -115,6 +116,26 @@ export const useCallTransfersStore = defineStore('calls/transfers', () => {
 
 	/**
 	 * @author Oleksandr Palonnyi
+	 * resolves true once the backend accepted the transfer; like a blind transfer
+	 * to a number, the call leaving the list is what closes its window
+	 * [WS-95](https://webitel.atlassian.net/browse/WS-95)
+	 * [WS-274](https://webitel.atlassian.net/browse/WS-274)
+	 */
+	async function blindTransferToDialplan(
+		callId: string,
+		dialplanId: string,
+	): Promise<boolean> {
+		const call = callsStore.getCallById(callId);
+		const dialplanNumericId = toPositiveNumericId(dialplanId);
+		if (!canTransferCall(call) || dialplanNumericId === null) return false;
+
+		return sendTransferRequest(() =>
+			requestBlindTransferToDialplan(call.id, dialplanNumericId),
+		);
+	}
+
+	/**
+	 * @author Oleksandr Palonnyi
 	 * holds the original first, the same as the consult to an agent: US_13.07's
 	 * source page says the client is put on hold, and the SDK's
 	 * `processTransferQueue` only sends `call_to_queue` without holding.
@@ -144,6 +165,7 @@ export const useCallTransfersStore = defineStore('calls/transfers', () => {
 		blindTransfer,
 		consultTransferToAgent,
 		blindTransferToQueue,
+		blindTransferToDialplan,
 		consultTransferToQueue,
 	};
 });

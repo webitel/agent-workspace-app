@@ -419,7 +419,7 @@ make `etag` optional on create.
 
 ### KI-49: a transfer list shows the last answer to arrive, not the latest
 
-Library `@webitel/ui-datalist`, [WS-95] · `transfer-popup.vue`, `transfer-agents-table.vue`, `transfer-queues-table.vue`, `transfer-users-table.vue`, `chat-transfer-popup.vue` (the search) · [ADR-0016], [ADR-0027], [ADR-0028]\
+Library `@webitel/ui-datalist`, [WS-95] · `transfer-popup.vue`, `transfer-agents-table.vue`, `transfer-queues-table.vue`, `transfer-users-table.vue`, `transfer-dialplans-table.vue`, `chat-transfer-popup.vue` (the search) · [ADR-0016], [ADR-0027], [ADR-0028], [ADR-0044]\
 `createTableStore` does not drop stale answers. The debounced search makes it
 rare, but a slow answer to an older query can replace a newer list. **Resolved
 when** ui-datalist applies only the answer to the latest request.
@@ -486,6 +486,23 @@ The generated `searchQueue` params have `enabled`, but the `QueuesAPI.getList`
 wrapper does not forward it, so the module cannot ask for enabled queues only.
 **Resolved when:** the wrapper in api-services passes `enabled` on (a WTEL
 issue), and the module sets it.
+
+### KI-77: the transfer popup lists disabled dialplans
+
+Product, backend, [WS-274] (AC_13.07.07) · `transferDialplansApiModule.ts` ·
+[ADR-0044]\
+A dialplan has a `disabled` flag, the acceptance criteria do not mention it, and
+the list endpoint cannot filter by it. **Resolved when:** the BA says whether to
+hide them, and if so the endpoint takes the filter.
+
+### KI-78: a transfer to a dialplan is not checked on a live call
+
+Backend (live check), [WS-274] (AC_13.07.11) ·
+`requestBlindTransferToDialplan.ts` · [ADR-0044]\
+The `call_bt_dialplan` request is taken from cc-workspaces and the backend's
+code; nobody has seen it from this app. **Resolved when:** a blind transfer to a
+dialplan on a live instance runs that dialplan's schema, and the popup closes
+as the call leaves.
 
 ### KI-58: a handed-over call is seen on one kind of call only
 
@@ -572,6 +589,7 @@ one wording, and the allow-list entries go.
 [ADR-0039]: docs/adr/0039-reporting-for-calls.md
 [ADR-0040]: docs/adr/0040-active-chats-name-from-the-crm-contact.md
 [ADR-0043]: docs/adr/0043-primevue-is-pinned-to-4-5-4.md
+[ADR-0044]: docs/adr/0044-transfer-dialplans-list.md
 
 [WS-16]: https://webitel.atlassian.net/browse/WS-16
 [WS-19]: https://webitel.atlassian.net/browse/WS-19
@@ -599,6 +617,7 @@ one wording, and the allow-list entries go.
 [WS-218]: https://webitel.atlassian.net/browse/WS-218
 [WS-224]: https://webitel.atlassian.net/browse/WS-224
 [WS-243]: https://webitel.atlassian.net/browse/WS-243
+[WS-274]: https://webitel.atlassian.net/browse/WS-274
 [WTEL-8323]: https://webitel.atlassian.net/browse/WTEL-8323
 [WTEL-8983]: https://webitel.atlassian.net/browse/WTEL-8983
 [WTEL-10464]: https://webitel.atlassian.net/browse/WTEL-10464

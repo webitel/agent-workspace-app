@@ -8,7 +8,7 @@ Date: 2026-11-10
 - API-модуль повертає готові рядки `TransferAgentRow`. Самого агента в списку немає.
 - Попап має одне поле пошуку і передає запит вкладкам лише на debounced-подію `search`. Кожна вкладка — окремий компонент зі своїм списком і вибраним рядком.
 - Повторний клік по вибраному рядку знімає його вибір. Так працює кожна вкладка.
-- Якщо вибраного рядка немає в новому списку, таблиці Agents, Queues і Users скидають вибір.
+- Якщо вибраного рядка немає в новому списку, таблиці Agents, Queues, Users і Dialplans скидають вибір.
 - Відома гонка: стор бере останню відповідь, що прийшла, а не відповідь на останній запит. Відкрите: TD-25, KI-49…KI-51.
 
 ## Status
@@ -22,8 +22,8 @@ The reset on unmount is superseded by
 The transfer popup has one search field above four tabs (Agents, Queues, Users,
 Dialplans). Each tab lists a different kind of destination, from a different
 endpoint, and the agent picks one row to consult or blind-transfer to. Agents,
-Queues (ADR-0027) and Users (ADR-0028) have a body; Dialplans has none, and
-shows an empty list area. The chat transfer popup (ADR-0034) shows the same Agents
+Queues (ADR-0027), Users (ADR-0028) and Dialplans (ADR-0044) each have a body of
+their own. The chat transfer popup (ADR-0034) shows the same Agents
 table.
 
 Every table in the app already reads its list through `createTableStore` from
@@ -60,8 +60,9 @@ its selected row (`v-model:selected-row-id`), so a tab body is added as a
 component, with a `TRANSFER_MODES_BY_TAB` entry for the modes its rows allow.
 The popup still branches by tab when a row is transferred to
 (`requestTransferToRow`): a Queues row goes to `requestTransferToQueue`, a
-Users row to `blindTransferToUser`, a consult to an Agents row is placed in the
-popup, and anything else only emits `transfer`. Dialplans has no rows yet, and a
+Users row to `blindTransferToUser`, a Dialplans row to
+`blindTransferToDialplan`, a consult to an Agents row is placed in the popup, and
+anything else only emits `transfer`. A
 Blind transfer to a typed number is placed in the popup too; a Consult to a typed number is the one
 case that reaches that emit, and nothing listens to it (TD-25).
 
@@ -79,7 +80,7 @@ the agent has to learn per tab.
 **A selected row that leaves the list is no longer selected.** The old rows
 stay on screen, and can be clicked, until the answer to a new search arrives,
 so clearing the selection when the search starts is not enough: a call could go
-to a row the agent no longer sees. The Agents, Queues and Users tables clear
+to a row the agent no longer sees. The Agents, Queues, Users and Dialplans tables clear
 `selectedRowId` once their `dataList` has no such row; a row picked while the
 answer was pending stays selected if the new list still has it. The Agents
 table does so in the chat transfer popup too. The Bots table there does not,

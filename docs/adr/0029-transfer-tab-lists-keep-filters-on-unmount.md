@@ -7,7 +7,7 @@ Date: 2026-11-25
 - Коли вкладка попапа переведення закривається, вона очищає лише рядки свого списку. Фільтри й пагінація у сторі лишаються.
 - `$reset` тут не підходить: він очищає фільтри, а стор на це надсилає зайвий запит для списку, якого вже не видно.
 - Наступне відкриття знову додає фільтр пошуку, і стор один раз завантажує першу сторінку.
-- Правило спільне для вкладок Agents, Queues і Users. Воно замінює скидання стору з ADR-0016.
+- Правило спільне для вкладок Agents, Queues, Users і Dialplans. Воно замінює скидання стору з ADR-0016.
 - Відкрите: KI-49.
 
 ## Status
@@ -19,7 +19,7 @@ and, through it, of [ADR-0027](0027-transfer-queues-list.md).
 
 ## Context
 
-Each tab list of the transfer popup (Agents, Queues, Users) reads a singleton
+Each tab list of the transfer popup (Agents, Queues, Users, Dialplans) reads a singleton
 `createTableStore` from `@webitel/ui-datalist`, and its component mounts every
 time the popup opens or the agent switches to its tab (the tabs are not kept
 alive). ADR-0016 had the component call the store's `$reset` on unmount, so the

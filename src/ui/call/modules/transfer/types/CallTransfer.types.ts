@@ -31,6 +31,12 @@ export interface TransferQueueRow {
 	description: string;
 }
 
+export interface TransferDialplanRow {
+	id: string;
+	name: string;
+	description: string;
+}
+
 /**
  * @author Oleksandr Palonnyi
  * the part of a queue the Queues tab reads, so the module does not depend on

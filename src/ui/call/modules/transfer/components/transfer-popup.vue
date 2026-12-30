@@ -46,7 +46,6 @@
 				<div class="transfer-popup__list wt-scrollbar">
 					<component
 						:is="activeTabConfig.component"
-						v-if="activeTabConfig.component"
 						v-model:selected-row-id="selectedRowId"
 						:search="searchQuery"
 					/>
@@ -99,6 +98,7 @@ import { getTransferActionAvailability } from '../scripts/getTransferActionAvail
 import { useCallTransferPopupStore } from '../store/callTransferPopup';
 import { useTransferUsersDataListStore } from '../store/transferUsersDataList';
 import type { TransferRequest } from '../types/CallTransfer.types';
+import TransferDialplansTable from './transfer-dialplans-table.vue';
 import TransferQueuesTable from './transfer-queues-table.vue';
 import TransferUsersTable from './transfer-users-table.vue';
 
@@ -140,16 +140,16 @@ const isSubmitting = ref(false);
 
 /**
  * @author Oleksandr Palonnyi
- * the tab bodies are built one per PR, a tab without a component shows an
- * empty list area; a body takes the search text and owns the selected row
- * through `v-model:selected-row-id`
+ * a tab body takes the search text and owns the selected row through
+ * `v-model:selected-row-id`
  * [WS-95](https://webitel.atlassian.net/browse/WS-95)
+ * [WS-274](https://webitel.atlassian.net/browse/WS-274)
  */
 const tabs = computed<
 	{
 		value: TransferTab;
 		text: string;
-		component?: Component;
+		component: Component;
 	}[]
 >(() => [
 	{
@@ -170,6 +170,7 @@ const tabs = computed<
 	{
 		value: TransferTab.Dialplans,
 		text: t('WtApplication.admin.sections.dialplan'),
+		component: TransferDialplansTable,
 	},
 ]);
 
@@ -263,15 +264,21 @@ async function requestTransferToPhone(mode: TransferMode): Promise<void> {
 	await blindTransferToNumber(destinationPhone);
 }
 
-async function blindTransferToNumber(destination: string): Promise<void> {
+/**
+ * @author Oleksandr Palonnyi
+ * one path for every blind transfer that keeps the buttons locked once it is
+ * accepted: to a number, to a user's extension and to a dialplan
+ * [WS-95](https://webitel.atlassian.net/browse/WS-95)
+ * [WS-274](https://webitel.atlassian.net/browse/WS-274)
+ */
+async function submitBlindTransfer(
+	sendTransfer: (callId: string) => Promise<boolean>,
+): Promise<void> {
 	const { transferCallId } = callTransferPopupStore;
 	if (isSubmitting.value || transferCallId === null) return;
 
 	isSubmitting.value = true;
-	const isTransferAccepted = await callTransfersStore.blindTransfer(
-		transferCallId,
-		destination,
-	);
+	const isTransferAccepted = await sendTransfer(transferCallId);
 
 	/**
 	 * @author Oleksandr Palonnyi
@@ -283,15 +290,22 @@ async function blindTransferToNumber(destination: string): Promise<void> {
 	if (!isTransferAccepted) isSubmitting.value = false;
 }
 
+async function blindTransferToNumber(destination: string): Promise<void> {
+	await submitBlindTransfer((callId) =>
+		callTransfersStore.blindTransfer(callId, destination),
+	);
+}
+
 /**
  * @author Oleksandr Palonnyi
  * only a consult to an Agents row is executed here, a Queues row goes through
- * requestTransferToQueue and a Users row through blindTransferToUser, Dialplans
- * is a later story and still just emits the request. Unlike a blind transfer
- * the original call stays in the list, so the popup is closed here on success
+ * requestTransferToQueue, a Users row through blindTransferToUser and a
+ * Dialplans row through blindTransferToDialplan. Unlike a blind transfer the
+ * original call stays in the list, so the popup is closed here on success
  * instead of waiting for the call to leave
  * [WS-95](https://webitel.atlassian.net/browse/WS-95)
  * [WS-273](https://webitel.atlassian.net/browse/WS-273)
+ * [WS-274](https://webitel.atlassian.net/browse/WS-274)
  */
 async function requestTransferToRow(mode: TransferMode): Promise<void> {
 	if (selectedRowId.value === null) return;
@@ -303,6 +317,14 @@ async function requestTransferToRow(mode: TransferMode): Promise<void> {
 
 	if (mode === TransferMode.Blind && activeTab.value === TransferTab.Users) {
 		await blindTransferToUser();
+		return;
+	}
+
+	if (
+		mode === TransferMode.Blind &&
+		activeTab.value === TransferTab.Dialplans
+	) {
+		await blindTransferToDialplan(selectedRowId.value);
 		return;
 	}
 
@@ -376,6 +398,19 @@ async function blindTransferToUser(): Promise<void> {
 	if (!extension) return;
 
 	await blindTransferToNumber(extension);
+}
+
+/**
+ * @author Oleksandr Palonnyi
+ * a dialplan is transferred to by its id, and the call ends as for a number, so
+ * the popup waits for it to leave the list
+ * [WS-95](https://webitel.atlassian.net/browse/WS-95)
+ * [WS-274](https://webitel.atlassian.net/browse/WS-274)
+ */
+async function blindTransferToDialplan(dialplanId: string): Promise<void> {
+	await submitBlindTransfer((callId) =>
+		callTransfersStore.blindTransferToDialplan(callId, dialplanId),
+	);
 }
 
 const isTransferredCallActive = computed(() =>
