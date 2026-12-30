@@ -3,7 +3,7 @@ import type {
 	OutboundCallAssignment,
 	OutboundCallAttempt,
 } from '../types/OutboundCallAttempt.types';
-import { isCallNamedByDialedIds } from './isCallNamedByDialedIds';
+import { isCallMatchingDialedCallIds } from './isCallMatchingDialedCallIds';
 
 /**
  * @author Oleksandr Palonnyi
@@ -22,7 +22,7 @@ export function linkAttemptsToCalls({
 	callList: Call[];
 }): OutboundCallAssignment[] {
 	const listedCallIds = new Set(callList.map((call) => call.id));
-	const dialledCalls = callList.filter(
+	const candidateCalls = callList.filter(
 		(call) =>
 			call.direction === CallDirection.Outbound &&
 			!listedCallIds.has(call.parentId),
@@ -32,9 +32,10 @@ export function linkAttemptsToCalls({
 		dialedCallIds,
 		callIdsBeforeDial,
 	}: OutboundCallAttempt): Call | undefined {
-		return dialledCalls.find((call) => {
+		return candidateCalls.find((call) => {
 			if (callIdsBeforeDial.has(call.id)) return false;
-			if (dialedCallIds) return isCallNamedByDialedIds(call, dialedCallIds);
+			if (dialedCallIds)
+				return isCallMatchingDialedCallIds(call, dialedCallIds);
 
 			// KNOWN-ISSUE(KI-75, WS-155): needs `sock_id` from the backend, not checked live
 			return call.isFromThisInstance();
@@ -46,7 +47,8 @@ export function linkAttemptsToCalls({
 		const { id: attemptId, placedCall, dialedCallIds } = attempt;
 		const isPlacedCallFinal =
 			placedCall &&
-			(!dialedCallIds || isCallNamedByDialedIds(placedCall, dialedCallIds));
+			(!dialedCallIds ||
+				isCallMatchingDialedCallIds(placedCall, dialedCallIds));
 		if (isPlacedCallFinal) continue;
 
 		const call = findCallOf(attempt) ?? null;

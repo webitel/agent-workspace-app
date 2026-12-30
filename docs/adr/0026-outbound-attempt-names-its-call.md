@@ -58,7 +58,7 @@ attempt dialled and whose parent is not listed (a **Consult call** has one, and 
 come from the same tab):
 
 1. **The dial returned ids:** the attempt takes only the call they name
-   (`isCallNamedByDialedIds`). If it holds another one, it gives that one up.
+   (`isCallMatchingDialedCallIds`). If it holds another one, it gives that one up.
 2. **The request is still open:** the attempt takes the call placed from this
    tab's socket.
 
