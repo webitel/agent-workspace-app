@@ -2,16 +2,25 @@
 
 Date: 2026-10-23
 
+## Коротко
+
+- Закритий чат (Closed chat) — тред, з якого агент вийшов. Його читаємо з чат-бекенду (`/v1/threads/left`), не з call-center. Один тред — один закритий чат, але на вкладці Closed він має окремий рядок на кожен захід агента.
+- Вікно чату показує закритий чат на тому самому маршруті `/chats/:threadId`, коли за тредом немає задачі. Якщо задача чату зникає, поки агент дивиться на нього, вікно закривається і агент переходить до активних чатів (`/chats`). Виняток: закритий чат, який агенту знову запропонували і який він не прийняв, лишається на екрані закритим.
+- Закритий чат має власний невеликий стор без сокета: колишній учасник не отримує подій.
+- Початок, кінець, тривалість, черга й останнє повідомлення в рядку стосуються саме цього заходу. Чого бекенд не повертає, не показуємо і не вигадуємо. Reopen немає.
+- Відкрите: TD-9, KI-20, KI-22, KI-25, KI-26.
+
 ## Status
 
-Accepted. The Closed tab is [WS-46](https://webitel.atlassian.net/browse/WS-46),
-the Closed chat card [WS-100](https://webitel.atlassian.net/browse/WS-100); the
-backend side is [WS-45](https://webitel.atlassian.net/browse/WS-45) and
+Accepted. Implemented in [WS-46](https://webitel.atlassian.net/browse/WS-46)
+(Closed tab) and [WS-100](https://webitel.atlassian.net/browse/WS-100) (Closed
+chat card), as one stack; the backend side is
+[WS-45](https://webitel.atlassian.net/browse/WS-45) and
 [WS-96](https://webitel.atlassian.net/browse/WS-96).
 
 ## Context
 
-Everything the app shows about a chat so far starts from the agent's call-center
+Everything else the app shows about a chat starts from the agent's call-center
 **Task**: the chat list, the chat window, the top bar, the processing form. Once
 post-processing ends the task is released and leaves the feed, and the app has
 nothing left to hang the chat on.
@@ -19,8 +28,8 @@ nothing left to hang the chat on.
 The chat backend has its own answer. `GET /v1/threads/left` lists the caller's
 closed **Membership periods**, one row each: `id` is the period and `thread_id`
 the thread, `created_at` and `updated_at` are when the caller joined and left,
-and the row carries the thread's variables, its channel, the queue the chat came
-through in that period, and the members who wrote during it.
+and the row carries the thread's variables, its channel, its members and the
+queue the chat came through in that period.
 `GET /v1/threads/{id}/left_threads/messages` returns a thread's history limited
 to the caller's closed periods, and takes the thread's id: by a period's id it
 returns nothing.
@@ -46,11 +55,17 @@ thread as an active chat, since the window treats a thread with a task that way.
 **The chat window serves both, on the same `/chats/:threadId`.** A thread with no
 task in the feed is shown as a Closed chat — but only after the feed's first
 load, so a window already open in the app never flashes as closed. (A cold deep
-link is a different case: it is sent back to `/chats` and opens no window, see
-Consequences.) A thread that is
-neither active nor left shows "not found". When the agent leaves the thread with
-its window open, the window turns into the Closed chat card in place, and its
-history is read again from the left-threads endpoint.
+link opens its window the same way, see Consequences.) A thread that is
+neither active nor left shows "not found". "Not found" and a failed read offer
+Retry.
+
+**An active chat's window closes with its task.** When the task leaves the feed
+with the chat on screen, whatever the reason (the form sent, its deadline passed,
+no post-processing, a transfer, an offer declined or gone to another agent), the
+agent goes to the active chats (`/chats`), and the chat is opened as a Closed
+chat from the Closed tab or its URL. A chat released off screen moves nobody.
+A Closed chat on screen that is offered to the agent again and not accepted goes
+back to its Closed chat card: the agent was reading it, and never took the offer.
 
 **A Closed chat has its own small store**, separate from the chat session: the
 thread, history by cursor from `left_threads/messages`, and no socket. A former
@@ -58,10 +73,11 @@ member receives no events, and ADR-0007's session is defined by following the
 socket. The store is keyed by the thread's id; the tab hands it the row's thread
 under that id, not the period's.
 
-**Two clients, as on the Active side.** The Closed tab is a datalist table on
-`@webitel/api-services`, like the Active table. The card reads through
-`@webitel/chat-web-sdk` (`createLeftThread`, `findLeftThread`), whose left
-thread cannot send and whose messages cannot be marked read.
+**The tab and the card both read through `@webitel/chat-web-sdk`.** The Closed
+tab is a datalist table over `searchLeft`. The card uses `findLeftThread`, which
+asks `searchLeft` by `ids`, and the left thread's `fetchMessageHistory`. A left
+thread cannot send, and its messages cannot be marked read. Its `id` is the
+thread and its `membershipId` the period, which keys the row.
 
 **A column shows what the period returns, and nothing approximated** (as in
 ADR-0001):
@@ -71,19 +87,16 @@ ADR-0001):
   endpoint's `duration` key.
 - Source is the period's channel: its logo by type and its name, in the same
   cell as on the Active tab. Queue is the period's queue.
-- Message is the period's `last_msg` as the endpoint returns it, system
-  messages included, so the agent's "Member removed" shows there until the
-  backend returns the period's last content message.
+- Message is the period's `last_msg` as the endpoint returns it: the last
+  ordinary message of the period, or a system one ("Member removed") when nobody
+  wrote during it.
 - Name is the client's name, else their username where a person can read it,
   else their phone (AC_02.07.02). The client is the member whose contact was
   issued as neither `webitel` (agents) nor `bot`, so a transfer that leaves
-  other agents among the members does not confuse it. A period lists only the
-  members who wrote in it: where the client stayed silent, Name is empty.
-- Source, Queue, Started at (the default, oldest first), Ended at and Duration
-  sort, by the keys the endpoint takes. Name does not sort, and the tab's
-  search field is shown but its text is not sent: the endpoint sorts and
-  searches (`q`) by the thread's subject, which is not the client's name ("New
-  thread" for a messenger's thread).
+  other agents among the members does not confuse it.
+- Name, Source, Queue, Started at (the default, oldest first), Ended at and
+  Duration sort, by the keys the endpoint takes. The tab's search field is shown
+  but its text is not sent (KI-20).
 
 **No Reopen.** The backend has no reopen; a "via" send is a different feature
 and is not offered under that name. The Post-processing tab is shown disabled
@@ -103,33 +116,29 @@ says the task's are not available.
   the periods). Not what the endpoint returns, and a thread's periods can come
   through different queues, so a grouped row would have to pick one.
 - **A separate route for the card** (`/chats/closed/:threadId`). It makes the
-  mode explicit, but the open window would have to redirect when the agent leaves
-  the thread, and an old link would land on the wrong card once membership
+  mode explicit, but an old link would land on the wrong card once membership
   changes.
+- **Turn the open window into the Closed chat card when its task leaves.** The
+  agent keeps the history in view, but a chat they are done with looks like it
+  never closed, and the read can run before the backend has recorded the leave.
 - **A mode flag on the chat session store.** It would share the loading code, at
   the cost of a store whose lifetime rules (ADR-0007) do not apply to half of
   its instances.
 
 ## Consequences
 
-- A chat the agent had several times is on the tab several times, and a period
-  in which the client wrote nothing has no Name.
-- Opening from the Closed tab hands the row's thread over and costs nothing. A
-  Closed chat opened without its thread in hand — the window turning closed in
-  place after the agent leaves — looks it up with `findLeftThread`, which pages
-  `/threads/left` and matches a row's `id`, the period, so it does not find the
-  thread by the thread's id. `/threads/left?ids=` takes thread ids and returns
-  every period of those threads.
+- A chat the agent had several times is on the tab several times.
+- A Closed chat opened without its thread in hand (a URL) costs one
+  `/threads/left?ids=` request. Opening from the Closed tab hands the row's
+  thread over and costs nothing.
 - Messages the client wrote between two of the agent's periods, or after the
   last, are not part of the Closed chat. That is the backend's choice, and the
   card does not mark where one period ends.
 - Name and Source columns and the card's contact icon (Е7,
   [WS-88](https://webitel.atlassian.net/browse/WS-88)) are not linked to the
   contact mini-card here.
-- ADR-0007's "a deep-linked chat that was never listed lives as long as its
-  window" now applies to active chats only. A window over a thread with no task
-  keeps no chat session, and the Closed chat's store is dropped whenever its
-  thread has a task again.
+- A window over a thread with no task keeps no chat session, and the Closed
+  chat's store is dropped whenever its thread has a task again.
 - "Feed ready" is taken to be the agent session being loaded, and that holds:
   `agentSession()` in webitel-sdk requests the agent's active tasks before it
   resolves, and `src/app/stores/workspace.ts` awaits it before
@@ -137,6 +146,15 @@ says the task's are not available.
   app mounts. The feed is complete at startup, so `pending` is a guard users
   rarely see. It does stay in place for a session that has no agent (the
   workspace store only warns then), where the feed is never ready.
-- The chats workspace still sends a URL for a chat not opened this session back
-  to `/chats`, as it does for active chats, so a deep link or a refresh does not
-  reach a Closed chat card. The Closed tab opens its rows from inside the app.
+- A URL for a chat not opened this session (a deep link, a refresh) opens its
+  window, and the feed decides between active and Closed, as for a row opened
+  from the Closed tab.
+
+## Known gaps
+
+Ours to fix, in [TECH_DEBT.md](../../TECH_DEBT.md): TD-9 (without an agent
+session a chat window loads forever). Open around this decision, in
+[KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-20 (the Closed tab's search
+filters nothing), KI-22 (the Post-processing tab is always
+disabled), KI-25 (only the agent's own periods, with no mark between them) and
+KI-26 (a Closed chat cannot be reopened).

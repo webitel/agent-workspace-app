@@ -38,6 +38,8 @@ function toMessagingItem({
 }: ContactsIMClient): ContactCommunicationItem {
 	return {
 		id: id ?? '',
+		// KNOWN-ISSUE(KI-36): IM-stack records carry no name
+		// KNOWN-ISSUE(KI-37): `user.name` holds name and username
 		value: user?.name ?? '',
 		icon: toGatewayIcon(protocol),
 	};

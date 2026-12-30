@@ -1,7 +1,7 @@
 import { storeToRefs } from 'pinia';
 import { computed } from 'vue';
 import { useCallsStore } from '../../../features/calls/store/calls';
-import { useChatActiveStore } from '../../../features/chats/modules/previews/store/chat-active';
+import { useChatActiveStore } from '../../../features/chats/modules/chat-previews-list/modules/tabs/store/chat-active';
 import type { NavBadgeConfig } from '../types/NavItem.types';
 
 export function useNavBadges() {

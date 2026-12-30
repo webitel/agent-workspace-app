@@ -13,9 +13,11 @@ vi.mock('@webitel/ui-sdk/components', () => ({
 			headers: Array,
 			dataKey: String,
 			sortable: Boolean,
+			resizableColumns: Boolean,
 		},
 		emits: [
 			'sort',
+			'column-resize',
 		],
 		template: `<table>
 			<tr v-for="row in data" :key="row[dataKey]" class="row">
@@ -95,6 +97,7 @@ const headerSort = (wrapper: ReturnType<typeof mountTable>, field: string) =>
 describe('variables-table', () => {
 	beforeEach(() => {
 		vi.restoreAllMocks();
+		localStorage.clear();
 	});
 
 	it('shows the rows it is given, in that order', () => {
@@ -110,6 +113,70 @@ describe('variables-table', () => {
 			'A',
 		]);
 		expect(tableOf(wrapper).props('dataKey')).toBe('id');
+	});
+
+	describe('column widths', () => {
+		const headerOf = (wrapper: ReturnType<typeof mountTable>, field: string) =>
+			(
+				tableOf(wrapper).props('headers') as {
+					field: string;
+					width?: string;
+					resized?: boolean;
+				}[]
+			).find((header) => header.field === field);
+
+		const mountWithRows = () =>
+			mountTable({
+				rows: [
+					row('A', '1'),
+				],
+			});
+
+		it('lets the agent resize the Key and Value columns', () => {
+			const wrapper = mountWithRows();
+
+			expect(tableOf(wrapper).props('resizableColumns')).toBe(true);
+		});
+
+		it('gives no column a width until the agent resizes one', () => {
+			const wrapper = mountWithRows();
+
+			expect(headerOf(wrapper, 'key')?.width).toBeUndefined();
+			expect(headerOf(wrapper, 'value')?.width).toBeUndefined();
+		});
+
+		it('keeps the width the agent resized a column to', async () => {
+			const wrapper = mountWithRows();
+
+			tableOf(wrapper).vm.$emit('column-resize', {
+				columnName: 'key',
+				columnWidth: '320px',
+			});
+			await nextTick();
+
+			expect(headerOf(wrapper, 'key')).toMatchObject({
+				width: '320px',
+				resized: true,
+			});
+			expect(headerOf(wrapper, 'value')?.width).toBeUndefined();
+		});
+
+		it('restores the resized widths in the next table, for any interaction', async () => {
+			const first = mountWithRows();
+			tableOf(first).vm.$emit('column-resize', {
+				columnName: 'value',
+				columnWidth: '410px',
+			});
+			await nextTick();
+			first.unmount();
+
+			const next = mountWithRows();
+
+			expect(headerOf(next, 'value')).toMatchObject({
+				width: '410px',
+				resized: true,
+			});
+		});
 	});
 
 	describe('while waiting for the first answer', () => {

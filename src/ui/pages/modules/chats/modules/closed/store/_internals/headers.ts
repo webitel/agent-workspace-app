@@ -1,14 +1,15 @@
 import type { DatalistTableHeader } from '@webitel/ui-datalist';
 import { SortSymbols } from '@webitel/ui-sdk/scripts/sortQueryAdapters';
 
-// Name is not sortable yet: the left threads endpoint sorts by the thread's
-// subject, which is not the client's name.
+// Name sorts by the counterpart's name as the agent sees it, worked out by the
+// left threads endpoint itself.
 export const headers: DatalistTableHeader[] = [
 	{
 		value: 'name',
 		locale: 'reusable.name',
 		show: true,
 		field: 'name',
+		sort: SortSymbols.NONE,
 	},
 	{
 		value: 'source',

@@ -65,11 +65,7 @@ const slots = defineSlots<{
 
 /**
  * @author Oleksandr Palonnyi
- * TODO: `--success-on-color` is meant for content on top of the success
- * colour, not for a background, so it is used wrongly here. The right token
- * is `--p-success-highlight-color`, but the styleguide's token generation does
- * not work yet and the token is not available. Switch to it once the
- * generation works.
+ * The design's own token for an inbound call's icon box.
  * [WS-168](https://webitel.atlassian.net/browse/WS-168) [NWS] Вигляд правої панелі коли дзвінок ще не прийнято
  */
 .communication-info-header--success .communication-info-header__icon {
@@ -88,6 +84,7 @@ const slots = defineSlots<{
 	border-top-color: var(--wt-ws-details-sidebar-indicator-colors-chat-color);
 }
 
+/* KNOWN-ISSUE(KI-35): no styleguide token for a chat's icon box */
 /* the design fills a chat's icon box like an inbound call's: the styleguide has
    no chat token for it, so it borrows the inbound call's, as the success box does */
 .communication-info-header--chat .communication-info-header__icon {

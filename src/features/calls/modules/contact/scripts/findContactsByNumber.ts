@@ -1,7 +1,7 @@
 import { ContactsAPI } from '@webitel/api-services/api';
 import type { WebitelContactsContact } from '@webitel/api-services/gen/models';
 
-import { CONTACT_FIELDS } from '../constants/contactFields';
+import { CONTACT_FIELDS } from '../../../../../ui/sidebar/components/contact/constants/contactFields';
 
 /**
  * The contacts holding a phone number, as cc-workspaces searches them for a

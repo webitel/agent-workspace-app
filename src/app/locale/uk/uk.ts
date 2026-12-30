@@ -29,7 +29,6 @@ export default {
 					chat: 'Запит вхідного чату',
 				},
 				channel: 'Канал',
-				timeToAccept: 'Час на прийняття',
 				accept: 'Прийняти',
 				decline: 'Відхилити',
 			},
@@ -94,6 +93,7 @@ export default {
 				attributes: 'Атрибути',
 				noAttributes: 'Користувацькі змінні не задано',
 				communicationOptions: "Способи зв'язку",
+				// TECH-DEBT(TD-19): no plural rules
 				contactPosition: 'Контакт {current} з {count}',
 				search: {
 					title: 'Пошук контакту',

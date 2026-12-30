@@ -2,6 +2,7 @@ import type { DatalistTableHeader } from '@webitel/ui-datalist';
 import { SortSymbols } from '@webitel/ui-sdk/scripts/sortQueryAdapters';
 
 export const headers: DatalistTableHeader[] = [
+	// KNOWN-ISSUE(KI-56, WS-29): no API field sorts like the column
 	{
 		value: 'name',
 		locale: 'reusable.name',

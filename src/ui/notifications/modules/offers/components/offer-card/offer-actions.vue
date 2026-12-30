@@ -1,6 +1,8 @@
 <template>
     <div class="offer-actions">
         <!-- icon-only per the design, so each action needs an accessible name -->
+        <!-- global wt-button on purpose: an imported one looks icons up in a
+             repository the app's ws-* sprite never reaches and prints the name -->
         <wt-button
             wide
             :size="ComponentSize.SM"
@@ -28,7 +30,6 @@
     setup
     lang="ts"
 >
-import { WtButton } from '@webitel/ui-sdk/components';
 import { ComponentSize } from '@webitel/ui-sdk/enums';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';

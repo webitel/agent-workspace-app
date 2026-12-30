@@ -1,5 +1,6 @@
 <template>
 	<div class="self-assigned-call-phone-cell">
+		<!-- TECH-DEBT(TD-13): not the shared `phone-call-button` -->
 		<wt-button
 			class="self-assigned-call-phone-cell__answer"
 			icon="ws-navigation-calls"

@@ -1,6 +1,7 @@
 <template>
 	<!-- no status and no actions: a closed chat has no deadline to keep and
 	     nothing to end or transfer (ADR-0010) -->
+	<!-- KNOWN-ISSUE(KI-26): the backend cannot reopen a chat -->
 	<task-top-bar
 		class="closed-chat-top-bar"
 		:name="header.name"

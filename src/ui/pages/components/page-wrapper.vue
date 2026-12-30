@@ -7,7 +7,18 @@
         :current="currentTab"
         :tabs="tabs"
         @change="changeTab"
-      />
+      >
+        <template
+          v-for="tab in tabs"
+          :key="tab.value"
+          #[tab.value]="scope"
+        >
+          <slot
+            :name="tab.value"
+            v-bind="scope"
+          />
+        </template>
+      </wt-tabs>
       <div
         v-if="actionsPanel"
         class="page-wrapper__actions-panel"

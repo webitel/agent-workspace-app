@@ -1,5 +1,6 @@
 <template>
 	<section class="the-closed-chat-thread">
+		<!-- KNOWN-ISSUE(KI-25, WS-45): only the agent's own periods, unmarked -->
 		<!-- read-only: the agent has left, so there is nothing to send or mark read -->
 		<chat-thread
 			v-if="thread"

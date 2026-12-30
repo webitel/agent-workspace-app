@@ -16,10 +16,10 @@ import TheOffers from '../modules/offers/components/the-offers.vue';
 </script>
 
 <style scoped>
+/* KNOWN-ISSUE(KI-10, WTEL-10464): no ui-sdk primitive for offers with toasts */
 /*
- * One stacking context for everything that appears in the corner. Each surface
- * used to fix itself to the viewport independently, so they overlapped instead
- * of stacking.
+ * One stacking context for everything that appears in the corner, so the
+ * surfaces stack instead of each fixing itself to the viewport and overlapping.
  *
  * Anchored to the page body (`wt-page__body` is `position: relative`), not to
  * the viewport: the body starts right below the app header, so the corner sits

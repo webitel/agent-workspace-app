@@ -33,5 +33,6 @@ export function getTransferAgentStatus({
 	if (parseUserStatus(presenceStatus ?? '')[UserStatus.Dnd])
 		return TransferAgentStatus.Dnd;
 
+	// KNOWN-ISSUE(KI-50, WS-95): no channel-state mapping
 	return isKnownAgentStatus(agentStatus) ? agentStatus : undefined;
 }

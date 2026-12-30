@@ -6,16 +6,16 @@
  * only that one. Each sound class takes its own lock: a short-lived stamp under
  * a key of ours, carrying the holder's tab id and an expiry.
  *
- * There is deliberately no "main tab" slot any more. The previous design kept
- * one under the bare `currentTabId` key, claimed by whichever tab arrived first
- * and never expired, and two things broke it:
+ * There is deliberately no "main tab" slot: one under the bare `currentTabId`
+ * key, claimed by whichever tab arrives first and never expiring, breaks in two
+ * ways:
  *
  * - ui-sdk's Vuex `NotificationsStoreModule` writes that same key, and writes it
  *   *unconditionally* on load. Every Webitel app shares this origin, so opening
- *   the admin panel or the CRM handed the slot to a tab of another app and muted
+ *   the admin panel or the CRM hands the slot to a tab of another app and mutes
  *   this one for good.
- * - A tab that died without running its unload handler left the slot pointing at
- *   a dead id, with the same result.
+ * - A tab that dies without running its unload handler leaves the slot pointing
+ *   at a dead id, with the same result.
  *
  * A lock that expires cannot do either, and a key of ours cannot be taken by
  * another app. The legacy `currentTabId` / `wtIsPlaying` keys are left alone:

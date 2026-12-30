@@ -135,6 +135,8 @@ const mountTable = () =>
 		},
 	});
 
+const STARTED_AT = 1790947707140;
+
 const chat: ActiveChatRow = {
 	id: '1',
 	name: 'John Doe',
@@ -143,7 +145,7 @@ const chat: ActiveChatRow = {
 	sourceType: ChatChannelType.ThreadChannelTypeTelegramBot,
 	queue: 'Support',
 	message: 'Hello',
-	startedAt: 1790947707140,
+	startedAt: STARTED_AT,
 	duration: 65,
 	crmContactId: 'contact-7',
 };
@@ -288,7 +290,7 @@ describe('active-chats-table', () => {
 			const wrapper = mountTable();
 
 			expect(wrapper.find('.cell-startedAt').text()).toBe(
-				formatDate(chat.startedAt, FormatDateMode.DATETIME),
+				formatDate(STARTED_AT, FormatDateMode.DATETIME),
 			);
 		});
 
@@ -298,6 +300,22 @@ describe('active-chats-table', () => {
 			const wrapper = mountTable();
 
 			expect(wrapper.find('.cell-duration').text()).toBe('00:01:05');
+		});
+
+		it('leaves the start and the duration empty for a thread the agent is not a member of', () => {
+			showColumns('startedAt', 'duration');
+			mockStore.dataList = [
+				{
+					...chat,
+					startedAt: undefined,
+					duration: undefined,
+				},
+			];
+
+			const wrapper = mountTable();
+
+			expect(wrapper.find('.cell-startedAt').text()).toBe('');
+			expect(wrapper.find('.cell-duration').text()).toBe('');
 		});
 
 		it('shows the chat action in every row', () => {
