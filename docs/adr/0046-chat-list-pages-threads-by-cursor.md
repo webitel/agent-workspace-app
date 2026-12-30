@@ -9,31 +9,28 @@ Date: 2026-12-14
 - Item списку малюється з даних треду, а не задачі. Задача каже лише, коли чат з'явився на вкладці і коли зник; за задачами рахуються й лічильники вкладок.
 - Порядок чатів у списку тримають thread previews з chat-web-sdk: за останнім змістовним повідомленням, найновіші зверху.
 - Пошук і фільтр непрочитаних виконує сервер. Вкладка Snoozed без пагінації, пошук у ній на клієнті.
+- Відкрите: KI-80, KI-81, TD-35.
 
 ## Status
 
 Accepted. Implemented by [WS-55](https://webitel.atlassian.net/browse/WS-55); the
 backend side is [WMSG-515](https://webitel.atlassian.net/browse/WMSG-515).
-Supersedes, for the Active tab, [ADR-0011](0011-chat-list-stays-the-task-feed.md)'s
-list of tasks, searched on the client with no paging. Its tab indicators stand, and
-so does the split into tabs of
-[ADR-0008](0008-snoozed-chats-split-the-task-feed.md). Closes KI-17 (no paging on scroll),
-removed from the known issues with it.
+The Snoozed tab and the tab indicators are
+[ADR-0011](0011-chat-list-stays-the-task-feed.md)'s, the split into tabs is
+[ADR-0008](0008-snoozed-chats-split-the-task-feed.md)'s.
 
 ## Context
 
-WS-55 asks for the Active tab to page on scroll (AC_02.01.02). ADR-0011 rejected
-items from `GET /v1/threads`: the product owner wants no internal chats in the left
-panel, and a page filtered down to the chats with a task shows fewer items than it
-read, so counts and paging were inexact. `GET /v1/threads` also paged by offset,
-so a chat leaving the result made the next page skip one; WMSG-515 replaced that
-with a cursor (`next_cursor { id, value }`) that pins where a page stopped.
+WS-55 asks for the Active tab to page on scroll (AC_02.01.02). The call-center task
+feed arrives whole and has no pages; the chat backend's `GET /v1/threads` has them.
 
-This record keeps what the product owner asked for and narrows what is inexact:
-internal chats stay out (the server leaves them out, `queued`), and the tab
-indicators still count the task feed, so they stay exact. The product owner's
-answer on WS-55 (2026-10-29) still holds: the Active tab has only active
-call-center chats, and snoozed ones live on the Snoozed tab alone.
+The product owner's answer on WS-55 (2026-10-29) is that the Active tab has only
+active call-center chats, and snoozed ones live on the Snoozed tab alone. A thread
+list also holds internal chats, and leaving them out on the client would make a page
+show fewer items than it read. So the server leaves them out (`queued`).
+
+A chat can leave the result while the agent scrolls. Paged by offset, the next page
+would then skip one; a cursor (`next_cursor { id, value }`) pins where a page stopped.
 
 ## Decision
 
@@ -57,7 +54,9 @@ replaces only the pages and does not lose a chat accepted while it was reading.
 Under a search they are not shown: the list is what the server found.
 
 **A chat leaves the list when its task ends or the agent snoozes it**, at once,
-without a read: the task feed and the snoozed set tell it.
+without a read: the task feed and the snoozed set tell it. So a chat the agent has
+left stays through post-processing, but only until the list is read again: the
+server leaves it out (KI-81).
 
 **An item is drawn from the thread, not the task**: the client's name from `members`,
 the queue from `queue`, both held by the previews. The task's own thread is a
@@ -77,7 +76,9 @@ the socket and a page does not. They give the order only: they hold internal cha
 and pages not loaded yet too.
 
 **Search and the unread filter are the server's** (`q`, `unread`); changing either
-reads the list again from its first page. Under the unread filter, a chat read
+reads the list again from its first page. The search goes by the other participants'
+names only (`qScope`): by default the server also matches the agent's own name, so
+typing it would find every chat. Under the unread filter, a chat read
 since its page came is hidden at once rather than left until the next read. The
 Snoozed tab is not paged (WS-57) and is still searched on the client.
 
@@ -95,7 +96,7 @@ is watched inside the area that scrolls.
 
 ## Considered options
 
-- **Keep the list the whole task feed** (ADR-0011). No paging, which WS-55 asks for.
+- **Keep the list the whole task feed.** No paging, which WS-55 asks for.
 - **A window over the feed.** Pages nothing on the server, and leaves the search
   and the unread filter on the client.
 - **Show every thread above the last loaded one, and all of them after the last
@@ -120,7 +121,8 @@ is watched inside the area that scrolls.
 - An error in the server's filter shows in the panel at once, while the Active
   indicator, which counts tasks, does not change (KI-80).
 - A failed page keeps the items shown and reads no more until the next reload; a
-  failed reload keeps the items it would have replaced.
+  failed reload keeps the items it would have replaced. The agent is not told of
+  either (TD-35).
 - A thread that moved up can come again on a later page and is kept once; only
   the newest reload's pages land, so a page read for an older search or filter
   is dropped.

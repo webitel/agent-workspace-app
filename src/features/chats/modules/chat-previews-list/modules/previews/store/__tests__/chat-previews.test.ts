@@ -318,13 +318,13 @@ describe('chat-previews store', () => {
 			const store = useChatPreviewsStore();
 
 			socket.emit(ChatsSocketMessage.ThreadMessage, socketMessage('m1', 1));
-			expect(store.order).toEqual([]);
+			expect(store.orderedThreadIds).toEqual([]);
 
 			list([
 				't1',
 			]);
 			await flushPromises();
-			expect(store.order).toEqual([
+			expect(store.orderedThreadIds).toEqual([
 				't1',
 			]);
 		});
@@ -719,18 +719,18 @@ describe('chat-previews store', () => {
 					thread('t0', restMessage('m0', 0.5)),
 					thread('t2', restMessage('m2', 2)),
 				] as never);
-				const withTheAgent = [
+				const orderBeforeLeave = [
 					't2',
 					't1',
 					't0',
 				];
-				expect(store.order).toEqual(withTheAgent);
+				expect(store.orderedThreadIds).toEqual(orderBeforeLeave);
 
 				leave();
 
 				// the thread is out of the previews: they hold no unread count of it
 				expect(store.unreadCount('t1')).toBeUndefined();
-				expect(store.order).toEqual(withTheAgent);
+				expect(store.orderedThreadIds).toEqual(orderBeforeLeave);
 			});
 
 			it('keeps them when a system notice comes after the leave', async () => {

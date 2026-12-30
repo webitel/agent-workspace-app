@@ -234,7 +234,7 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 	 * the socket waits for its read, as its item would have no name. One the agent
 	 * has left keeps its place, as its chat stays listed through post-processing.
 	 */
-	const order = computed(() => {
+	const orderedThreadIds = computed(() => {
 		const threadIds = new Set([
 			...(snapshot.value?.order ?? []),
 			...Object.keys(earlierRows.value),
@@ -277,7 +277,7 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 	return {
 		// getters
 		hasUnreadData,
-		order,
+		orderedThreadIds,
 
 		// actions
 		seedThreads,

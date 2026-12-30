@@ -34,8 +34,9 @@ previews store (ADR-0038), which does not read history.
 ## Decision
 
 **A chat session exists while its chat is listed or a task backs its open
-window**, and is disposed when neither holds. "Listed" is the chat list
-(`chatTaskList`, accepted chats). A window alone does not keep a session: it
+window**, and is disposed when neither holds. "Listed" is every chat
+the agent has accepted (`chatTaskList`), whether or not its page of the Active tab
+is loaded (ADR-0046). A window alone does not keep a session: it
 does so while a task in the feed backs its thread: an offered chat opened from
 the offer card, which is not listed yet, lives as long as its window. A chat
 whose task leaves the feed loses its session, and its window closes if it is on

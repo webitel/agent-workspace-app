@@ -66,6 +66,22 @@ describe('fetchChatPreviewsList', () => {
 		);
 	});
 
+	// AC_02.01.03: by default the server also matches the thread's subject, its
+	// variables and the agent's own name
+	it('searches only by who the agent talks to', async () => {
+		await fetchChatPreviewsList({
+			query: 'jane',
+			onlyUnread: false,
+		});
+
+		expect(fetchThreadsMock).toHaveBeenCalledWith(
+			expect.objectContaining({
+				q: 'jane',
+				qScope: 'THREAD_SEARCH_QUERY_SCOPE_COUNTERPARTS',
+			}),
+		);
+	});
+
 	it('starts from the cursor the server gave', async () => {
 		await fetchChatPreviewsList({
 			query: '',

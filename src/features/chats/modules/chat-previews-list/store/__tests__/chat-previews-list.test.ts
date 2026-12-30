@@ -26,7 +26,7 @@ const seedThreadsMock = vi.fn();
 const clients = ref<Record<string, unknown>>({});
 vi.mock('../../modules/previews/store/chat-previews', () => ({
 	useChatPreviewsStore: () => ({
-		get order() {
+		get orderedThreadIds() {
 			return order.value;
 		},
 		seedThreads: seedThreadsMock,
@@ -414,6 +414,10 @@ describe('chat-previews-list store', () => {
 				]),
 			);
 			pushMessage('t2');
+			expect(store.currentThreadIds).toEqual([
+				't2',
+				't1',
+			]);
 
 			activeThreadIds.value = [];
 			await nextTick();

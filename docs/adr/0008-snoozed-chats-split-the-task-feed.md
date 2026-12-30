@@ -20,9 +20,10 @@ which chats are active: for the tab's count, and for adding or removing one.
 
 ## Context
 
-The chat list's rows are the agent's chat tasks from the call-center feed
-(`chatTaskList`, webitel-sdk), not threads from the chat backend
-([ADR-0011](0011-chat-list-stays-the-task-feed.md)).
+The agent's chats are their chat tasks from the call-center feed (`chatTaskList`,
+webitel-sdk). The Snoozed tab and both tabs' counts are built from them
+([ADR-0011](0011-chat-list-stays-the-task-feed.md)); the Active tab shows threads from
+the chat backend (ADR-0046).
 
 Snoozing lives only in the chat backend: a personal `snoozed` tag on the thread,
 set with `POST /v1/threads/{id}/snooze` and cleared by the backend itself when a
@@ -31,17 +32,19 @@ message the agent did not send arrives, or when the agent leaves the thread.
 reports changes as `threadTagsChangedEvent`. The call-center engine knows
 nothing of tags, so the tasks carry no trace of it.
 
-The backend's suggestion — list the Active tab with `exclude_tags=snoozed` and
-the Snoozed tab with `tags=snoozed` — assumes the list is built from threads.
+The backend suggests listing the Active tab with `exclude_tags=snoozed` and the
+Snoozed tab with `tags=snoozed`. The Active tab's pages do so (ADR-0046); this record
+is about which of the agent's tasks are snoozed.
 
 ## Decision
 
-**Both tabs stay on the task feed, split by a set of snoozed thread ids.** The
+**The agent's tasks are split by a set of snoozed thread ids.** The
 set is read from `GET /v1/threads?tags=snoozed` (ids only, every page) when the
 chats feature starts and again after the chats socket reconnects, and is kept
 current between those reads by `threadTagsChangedEvent`. A task whose thread
-is in the set is on the Snoozed tab; every other task is on the Active tab. The
-agent's own Snooze adds the id at once and takes it back if the request fails.
+is in the set is on the Snoozed tab; every other task is an active chat, counted on
+the Active tab and shown there as ADR-0046 says. The agent's own Snooze adds the id
+at once and takes it back if the request fails.
 Only a chat with a task offers Snooze; an internal chat has none.
 
 A snoozed thread with no task in the feed is not shown anywhere: not listed
@@ -49,10 +52,9 @@ means not on the chat list, whatever the tag says.
 
 ## Considered options
 
-- **Snoozed tab from `GET /v1/threads?tags=snoozed`.** Its rows would be
-  threads, not tasks, so opening a chat and ending it would each need the task
-  looked up again — and the two tabs would page, search and
-  refresh differently.
+- **Snoozed tab from `GET /v1/threads?tags=snoozed`**, a page at a time like the
+  Active tab. Snoozed chats are few and their tasks are on the client already, so
+  paging would add requests and save nothing.
 - **Ask each listed thread for its tags.** One request per listed chat for what
   one list request answers.
 

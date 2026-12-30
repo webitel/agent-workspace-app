@@ -46,6 +46,7 @@ export const useChatPreviewsListStore = defineStore(
 		const isLoadingMore = ref(false);
 		// the last read failed; reading stops here until the next reload, as the end
 		// of the list stays in view and would ask again at once
+		// TECH-DEBT(TD-35): shown nowhere
 		const error = ref<unknown>(null);
 		// bumped by every page that lands, even one that adds no item, so the end of
 		// the list is watched afresh
@@ -69,7 +70,9 @@ export const useChatPreviewsListStore = defineStore(
 							...addedThreadIds.value,
 						],
 			);
-			return previewsStore.order.filter((threadId) => listed.has(threadId));
+			return previewsStore.orderedThreadIds.filter((threadId) =>
+				listed.has(threadId),
+			);
 		});
 
 		// the Snoozed tab is every snoozed chat, so it is still searched here

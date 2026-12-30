@@ -11,6 +11,7 @@ const chatPreviewsListStore = reactive({
 	loadedPageCount: 0,
 	hasMore: false,
 	isLoadingMore: false,
+	error: null as unknown,
 	loadMore: vi.fn(),
 });
 vi.mock('../../../store/chat-previews-list', () => ({
@@ -40,6 +41,7 @@ describe('chat-previews-items', () => {
 		chatPreviewsListStore.loadedPageCount = 0;
 		chatPreviewsListStore.hasMore = false;
 		chatPreviewsListStore.isLoadingMore = false;
+		chatPreviewsListStore.error = null;
 		chatPreviewsListStore.loadMore.mockClear();
 	});
 
@@ -82,6 +84,18 @@ describe('chat-previews-items', () => {
 
 		expect(observer.props('canLoadMore')).toBe(false);
 		expect(observer.props('loading')).toBe(true);
+	});
+
+	// the end of the list stays in view, so it would ask again at once
+	it('asks for no more after a failed page', async () => {
+		chatPreviewsListStore.hasMore = true;
+		const observer = findObserver(mountItems());
+		expect(observer.props('canLoadMore')).toBe(true);
+
+		chatPreviewsListStore.error = new Error('offline');
+		await nextTick();
+
+		expect(observer.props('canLoadMore')).toBe(false);
 	});
 
 	it('asks for no more after the last page', () => {

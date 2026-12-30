@@ -4,13 +4,13 @@ Date: 2026-12-09
 
 ## Коротко
 
-- Ім'я клієнта, чергу, останнє повідомлення й кількість непрочитаних у item списку чатів дає один запит тредів за `ids`, сторінками по 100. Далі їх оновлюють thread previews з chat-web-sdk.
-- До відповіді цього запиту item не має черги, а замість імені клієнта показує loader. Із задачі їх не беремо: її тред застаріває.
+- Ім'я клієнта, чергу, останнє повідомлення й кількість непрочитаних у item списку чатів дає один запит тредів за `ids`, сторінками по 100, а на вкладці Active ще й сторінка списку (ADR-0046). Далі їх оновлюють thread previews з chat-web-sdk.
+- Доки тред не прочитано, на Active його item немає, а на Snoozed він без черги і з loader замість імені клієнта. Із задачі їх не беремо: її тред застаріває.
 - Previews слухають сокет: нове повідомлення збільшує лічильник, якщо його написав не агент. Прочитання зменшує лічильник, зокрема з інших пристроїв.
 - Прочитання в сесії чату одразу скидає лічильник.
 - Коли агент вийшов із чату, а той ще в списку (постобробка), item зберігає клієнта, чергу й останнє повідомлення, без лічильника непрочитаних.
 - Фільтр і лічильники непрочитаних сховані, доки не прочитано лічильник хоча б одного чату зі списку. Бейдж чатів у навігації рахує лише активні чати з непрочитаними.
-- Відкрите: KI-68.
+- Відкрите: KI-68, KI-81.
 
 ## Status
 
@@ -62,7 +62,8 @@ through post-processing, and the agent has to see whose chat they are finishing.
 The store keeps what was last read, not chat-web-sdk: for the SDK the thread is gone, and
 only the app knows its chat is still listed. The unread count is not kept: a
 read no longer reaches the previews, so it would never go down. The chat keeps its
-place in the order too, or its item would leave the Active tab.
+place in the order too, or its item would leave the Active tab. It stays there until
+the list is read again: the server leaves such a chat out (KI-81).
 
 **The chats of the task feed are read by id**, those the server has not returned yet,
 though the socket may have named them (its events bring no client), in
@@ -79,6 +80,10 @@ threads itself, and only the list asks it for a thread (its items, the Snoozed
 tab's search and the Active tab's unread filter), though the previews hear of every
 thread the agent is in.
 
+**A page of the Active tab seeds the previews too** (`seedThreads`): it is read with
+the same fields, so its items need no second read to show (ADR-0046). A thread held
+already is skipped, as the page may be older than what the socket has brought since.
+
 **An item's last message is the thread's last content message** ([DES-729]): a
 system notice (a member joined, the chat was transferred) never replaces it.
 
@@ -94,10 +99,11 @@ does not call the agent back.
 - The list costs one request per 100 newly listed chats. On reconnect it reads
   only the listed chats the server has not returned yet; the previews read their
   own threads again.
-- Until that read answers, an item has no queue and a loader stands in for its
-  client, though the task names the queue. When the read and its retry fail, or
-  the answer leaves the chat out, the item shows **Unknown contact** and no queue
-  until a later read brings them.
+- Until its thread is read, a chat has no item on the Active tab, which shows only
+  threads the server has returned. On the Snoozed tab its item has no queue and a
+  loader stands in for its client, though the task names the queue; when the read and
+  its retry fail, or the answer leaves the chat out, that item shows **Unknown
+  contact** and no queue until a later read brings them.
 - The unread count, the unread filter and the Active tab's green indicator work
   on what the backend counts. They stay hidden until a listed chat's count has
   been read (`hasUnreadData`): before then "nothing is unread" would be a gap,
@@ -117,5 +123,7 @@ Open around this decision, in [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md):
   as an answer and show the unread filter is open for the team.
   `chat-list.spec.ts` ("shows no unread filter while there is no unread data"
   and the matching test for the count) pins the current behaviour.
+- KI-81: a chat in post-processing goes from the Active tab when the list is read
+  again.
 
 [DES-729]: https://webitel.atlassian.net/browse/DES-729

@@ -178,6 +178,15 @@ correct count on the tab, until a new message or a newly accepted chat adds an i
 and a search finds nothing.
 **Resolved when:** the filter returns the agent's queue chats.
 
+### KI-81: a chat in post-processing goes from the Active tab when the list is read again
+
+Backend, [WS-55] · `fetchChatPreviewsList.ts` (`queued`) · [ADR-0046]\
+By its contract `queued=true` leaves out a thread the agent was removed from, though
+their task is still in post-processing. The chat stays on the Active tab until a
+search, the unread filter, a reconnect or a page refresh reads the list again; then it
+is gone, while the tab still counts it. **Resolved when:** the backend returns such a
+thread until its task is released, or product decides where the chat is shown.
+
 ### KI-2: a read chat is read again after a reload, and the server answers 500
 
 **Bug** · Backend, [WS-218] (comment 813623) · `chat-session.ts` (`load`) · [ADR-0037]\
