@@ -221,7 +221,10 @@ test.describe('closed chats', () => {
 			await openClosedTab(page);
 
 			await expect(chatRows(page)).toHaveCount(1);
-			await expect(await cellUnder(page, 'Name')).toHaveText('Jane Doe');
+			// the cell also holds the avatar, whose initials are text too
+			await expect(
+				(await cellUnder(page, 'Name')).locator('.username-table-cell__name'),
+			).toHaveText('Jane Doe');
 			await expect(await cellUnder(page, 'Username')).toHaveText('@jane');
 			await expect(await cellUnder(page, 'Source')).toHaveText(
 				'Support Telegram',
@@ -246,7 +249,7 @@ test.describe('closed chats', () => {
 
 			await expect(chatRows(page)).toHaveCount(1);
 			await expect(
-				page.locator('.chats-panel-wrapper .table-action-panel'),
+				page.locator('.chats-panel-wrapper').getByPlaceholder('Search'),
 			).toHaveCount(1);
 		});
 
