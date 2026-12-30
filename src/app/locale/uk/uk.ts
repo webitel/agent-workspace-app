@@ -132,7 +132,7 @@ export default {
 					end: 'Завершити чат',
 				},
 				endPopup: {
-					title: 'Підтвердіть дію',
+					closeChat: 'Закрити чат',
 					message: 'Ви впевнені, що хочете закрити активний чат?',
 				},
 				transfer: {

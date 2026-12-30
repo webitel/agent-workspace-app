@@ -200,7 +200,7 @@ test.describe('chat top bar', () => {
 
 		await popup
 			.getByRole('button', {
-				name: 'Yes',
+				name: 'Close chat',
 			})
 			.click();
 

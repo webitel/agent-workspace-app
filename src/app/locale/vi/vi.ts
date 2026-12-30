@@ -131,7 +131,7 @@ export default {
 					end: 'Kết thúc cuộc trò chuyện',
 				},
 				endPopup: {
-					title: 'Xác nhận hành động',
+					closeChat: 'Đóng chat',
 					message: 'Bạn có chắc chắn muốn đóng chat đang hoạt động không?',
 				},
 				transfer: {

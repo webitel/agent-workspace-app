@@ -5,7 +5,7 @@ Date: 2026-09-30
 ## Коротко
 
 - End chat викликає `Task.close()`, тобто закриває задачу в call-center. Вихід із треду не використовуємо: для нього потрібен власний учасник агента, відомий лише після завантаження треду, а задача вже має дію закриття.
-- Кнопка End і Alt+E спершу відкривають попап підтвердження. Запит іде після «Так», попап одразу закривається, а кнопка лишається в стані завантаження, доки сокет не принесе новий стан.
+- Кнопка End і Alt+E спершу відкривають попап підтвердження. Запит іде після підтвердження, попап одразу закривається, а кнопка лишається в стані завантаження, доки сокет не принесе новий стан.
 - На живому інстансі не перевірено, чи бекенд приймає `cc_agent_task_close` для чату. Якщо ні, запасний шлях — вийти з треду.
 - `closeChat` (закрити вікно) — інша дія. Вона не замінює End chat.
 
@@ -50,11 +50,11 @@ call center reacts by starting post-processing or releasing the task, and the
 top bar only consumes that state.
 
 **End is confirmed first, and then held.** The End button and its hotkey open a
-confirmation popup, so a chat is not ended by accident; No and the X leave it
-active. Yes closes the popup at once and sends the request. The button shows as
-loading from then on and stays so after the request resolves, because the state
-change arrives later over the socket and a second request in that gap would fire
-against a chat already ending. The hotkey is held the same way. In
+confirmation popup, so a chat is not ended by accident; Cancel and the X leave
+it active. Confirming closes the popup at once and sends the request. The button
+shows as loading from then on and stays so after the request resolves, because
+the state change arrives later over the socket and a second request in that gap
+would fire against a chat already ending. The hotkey is held the same way. In
 post-processing the button is not shown, and a popup still open is closed, as it
 is when the window moves on to another chat. A chat transferred away is ended
 without this popup: the agent has confirmed the transfer already (ADR-0034).

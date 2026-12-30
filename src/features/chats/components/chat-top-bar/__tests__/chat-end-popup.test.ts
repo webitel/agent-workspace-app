@@ -11,12 +11,6 @@ vi.mock('vue-i18n', async (importOriginal) => ({
 import ChatEndPopup from '../chat-end-popup.vue';
 
 const stubs = {
-	'wt-icon': {
-		props: [
-			'icon',
-		],
-		template: '<i :class="icon" />',
-	},
 	'wt-popup': {
 		emits: [
 			'close',
@@ -49,31 +43,32 @@ const actionButton = (wrapper: ReturnType<typeof mountPopup>, text: string) => {
 };
 
 describe('chat-end-popup (WS-247)', () => {
-	it('asks to confirm, with a warning icon', () => {
+	it('asks to confirm', () => {
 		const wrapper = mountPopup();
 
 		expect(wrapper.find('.popup-title').text()).toBe(
-			'ui.pages.chats.endPopup.title',
+			'ui.pages.chats.endPopup.closeChat',
 		);
 		expect(wrapper.find('.popup-main').text()).toBe(
 			'ui.pages.chats.endPopup.message',
 		);
-		expect(wrapper.find('.popup-main .attention').exists()).toBe(true);
 	});
 
-	it('confirms on Yes', async () => {
+	it('confirms on Close chat', async () => {
 		const wrapper = mountPopup();
 
-		await actionButton(wrapper, 'vocabulary.yes').trigger('click');
+		await actionButton(wrapper, 'ui.pages.chats.endPopup.closeChat').trigger(
+			'click',
+		);
 
 		expect(wrapper.emitted('confirm')).toHaveLength(1);
 		expect(wrapper.emitted('close')).toBeUndefined();
 	});
 
-	it('only closes on No', async () => {
+	it('only closes on Cancel', async () => {
 		const wrapper = mountPopup();
 
-		await actionButton(wrapper, 'vocabulary.no').trigger('click');
+		await actionButton(wrapper, 'reusable.cancel').trigger('click');
 
 		expect(wrapper.emitted('close')).toHaveLength(1);
 		expect(wrapper.emitted('confirm')).toBeUndefined();

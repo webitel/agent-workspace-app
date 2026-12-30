@@ -131,7 +131,7 @@ export default {
 					end: 'Zakończ czat',
 				},
 				endPopup: {
-					title: 'Potwierdź akcję',
+					closeChat: 'Zamknij czat',
 					message: 'Czy na pewno chcesz zamknąć aktywny czat?',
 				},
 				transfer: {

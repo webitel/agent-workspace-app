@@ -131,7 +131,7 @@ export default {
 					end: 'End chat',
 				},
 				endPopup: {
-					title: 'Confirm action',
+					closeChat: 'Close chat',
 					message: 'Are you sure you want to close active chat?',
 				},
 				transfer: {

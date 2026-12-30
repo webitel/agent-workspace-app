@@ -131,7 +131,7 @@ export default {
 					end: 'Chatni tugatish',
 				},
 				endPopup: {
-					title: 'Harakatni tasdiqlang',
+					closeChat: 'Chatni yopish',
 					message: 'Faol chatni yopmoqchimisiz?',
 				},
 				transfer: {

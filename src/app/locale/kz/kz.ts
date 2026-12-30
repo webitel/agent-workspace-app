@@ -131,7 +131,7 @@ export default {
 					end: 'Чатты аяқтау',
 				},
 				endPopup: {
-					title: 'Әрекетті растаңыз',
+					closeChat: 'Чатты жабу',
 					message: 'Белсенді чатты жабуға сенімдісіз бе?',
 				},
 				transfer: {
