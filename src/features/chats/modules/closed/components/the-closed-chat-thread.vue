@@ -7,6 +7,7 @@
 			:thread="thread"
 			:messages="messages"
 			:self-member-id="selfMemberId"
+			:time-zone="timeZone"
 			:mode="ChatThreadMode.Readonly"
 			:has-more="hasMore"
 			@load-more="closedChat.loadMore"
@@ -18,6 +19,7 @@
 	setup
 	lang="ts"
 >
+import { getUserTimeZone } from '@webitel/api-services/utils';
 import { toChatMessage } from '@webitel/chat-web-sdk';
 import { ChatThread, ChatThreadMode } from '@webitel/ui-chats/v2';
 import { computed } from 'vue';
@@ -47,6 +49,8 @@ const messages = computed(() =>
 	),
 );
 const hasMore = computed(() => closedChat.value.hasMore);
+// [Claude] the user's setting, as everywhere else; ui-chats falls back to the browser's zone
+const timeZone = getUserTimeZone();
 // the agent's own messages are still told from the client's after they left
 const selfMemberId = computed(() =>
 	findSelfMemberId({
