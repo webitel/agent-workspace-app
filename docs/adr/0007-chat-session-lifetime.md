@@ -46,7 +46,8 @@ glossary has it.
 Every live session follows the socket, open or not. A session shown again
 re-reads its thread only — for members who joined meanwhile — not its history.
 So does one whose thread gains a member (`MemberAdded`), the agent accepting
-the chat with its window open included.
+the chat with its window open included. Until they accept, the agent is not a
+member; the history takes them from their own earlier messages (WS-262).
 
 ## Consequences
 

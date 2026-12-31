@@ -14,6 +14,7 @@ import { threadsService } from '../api/chatSdk';
 import { getChatsSocketClient } from '../composables/useChatsSocket';
 import { useChatPreviewsStore } from '../modules/chat-previews-list/modules/previews/store/chat-previews';
 import { findSelfMemberId } from '../scripts/findSelfMemberId';
+import { withSelfMember } from '../scripts/withSelfMember';
 import type { ChatMessage, IThread } from '../types/ChatSession.types';
 import { useChatAccountStore } from './chat-account';
 import { disposeChatVariables } from './chat-variables';
@@ -43,17 +44,26 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 	const messages = computed(() => snapshot.value?.messages ?? NO_MESSAGES);
 	const readStates = computed(() => snapshot.value?.readStates ?? {});
 	const hasMore = computed(() => snapshot.value?.hasOlder ?? false);
+	/** The thread as the message history takes it: with the operator in it. */
+	const historyThread = computed(() =>
+		withSelfMember({
+			thread: thread.value,
+			messages: messages.value,
+			account: accountStore.account,
+			webitelUserId: userinfoStore.userId,
+		}),
+	);
 	// the operator's own member in this thread: which side a message is on,
-	// and its delivery ticks. The timeline finds it among the members it was
-	// built with; one who joined since is found in the re-read thread
+	// and its delivery ticks. The thread first: the timeline knows only the
+	// members it was built with, and joining again gives a new member id
 	const selfMemberId = computed(
 		() =>
-			snapshot.value?.selfMemberId ||
 			findSelfMemberId({
-				thread: thread.value,
+				thread: historyThread.value,
 				account: accountStore.account,
 				webitelUserId: userinfoStore.userId,
-			}),
+			}) ||
+			(snapshot.value?.selfMemberId ?? ''),
 	);
 
 	let timeline: IThreadTimeline | null = null;
@@ -227,6 +237,7 @@ const chatSessions = defineKeyedStore('chat', (chatId: string) => {
 
 	return {
 		thread,
+		historyThread,
 		messages,
 		readStates,
 		hasMore,
