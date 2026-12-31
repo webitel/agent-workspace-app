@@ -130,7 +130,7 @@ export default {
 					transfer: 'Transferă chatul',
 					end: 'Încheie chatul',
 				},
-				endPopup: {
+				closeChatPopup: {
 					closeChat: 'Închide chatul',
 					message: 'Sigur doriți să închideți chat-ul activ?',
 				},

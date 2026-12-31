@@ -5,12 +5,12 @@
 		@close="emit('close')"
 	>
 		<template #title>
-			{{ t('ui.pages.chats.endPopup.closeChat') }}
+			{{ t('ui.pages.chats.closeChatPopup.closeChat') }}
 		</template>
 
 		<template #main>
-			<div class="chat-end-popup__main">
-				<p class="ws-typo-body-2">{{ t('ui.pages.chats.endPopup.message') }}</p>
+			<div class="close-chat-popup__main">
+				<p class="ws-typo-body-2">{{ t('ui.pages.chats.closeChatPopup.message') }}</p>
 			</div>
 		</template>
 
@@ -19,7 +19,7 @@
 				:color="ButtonColor.ERROR"
 				@click="emit('confirm')"
 			>
-				{{ t('ui.pages.chats.endPopup.closeChat') }}
+				{{ t('ui.pages.chats.closeChatPopup.closeChat') }}
 			</wt-button>
 			<wt-button
 				:color="ButtonColor.SECONDARY"
@@ -47,7 +47,7 @@ const { t } = useI18n();
 </script>
 
 <style scoped>
-.chat-end-popup__main {
+.close-chat-popup__main {
 	display: flex;
 	align-items: center;
 	justify-content: center;

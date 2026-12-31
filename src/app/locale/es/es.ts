@@ -129,7 +129,7 @@ export default {
 					transfer: 'Transferir chat',
 					end: 'Finalizar chat',
 				},
-				endPopup: {
+				closeChatPopup: {
 					closeChat: 'Cerrar chat',
 					message: '¿Está seguro de que desea cerrar el chat activo?',
 				},

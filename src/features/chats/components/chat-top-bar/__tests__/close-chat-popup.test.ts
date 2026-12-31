@@ -8,7 +8,7 @@ vi.mock('vue-i18n', async (importOriginal) => ({
 	}),
 }));
 
-import ChatEndPopup from '../chat-end-popup.vue';
+import CloseChatPopup from '../close-chat-popup.vue';
 
 const stubs = {
 	'wt-popup': {
@@ -28,7 +28,7 @@ const stubs = {
 };
 
 const mountPopup = () =>
-	mount(ChatEndPopup, {
+	mount(CloseChatPopup, {
 		global: {
 			stubs,
 		},
@@ -42,24 +42,25 @@ const actionButton = (wrapper: ReturnType<typeof mountPopup>, text: string) => {
 	return button;
 };
 
-describe('chat-end-popup (WS-247)', () => {
+describe('close-chat-popup (WS-247)', () => {
 	it('asks to confirm', () => {
 		const wrapper = mountPopup();
 
 		expect(wrapper.find('.popup-title').text()).toBe(
-			'ui.pages.chats.endPopup.closeChat',
+			'ui.pages.chats.closeChatPopup.closeChat',
 		);
 		expect(wrapper.find('.popup-main').text()).toBe(
-			'ui.pages.chats.endPopup.message',
+			'ui.pages.chats.closeChatPopup.message',
 		);
 	});
 
 	it('confirms on Close chat', async () => {
 		const wrapper = mountPopup();
 
-		await actionButton(wrapper, 'ui.pages.chats.endPopup.closeChat').trigger(
-			'click',
-		);
+		await actionButton(
+			wrapper,
+			'ui.pages.chats.closeChatPopup.closeChat',
+		).trigger('click');
 
 		expect(wrapper.emitted('confirm')).toHaveLength(1);
 		expect(wrapper.emitted('close')).toBeUndefined();

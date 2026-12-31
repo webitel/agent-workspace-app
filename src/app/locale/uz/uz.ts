@@ -129,7 +129,7 @@ export default {
 					transfer: 'Chatni yoʻnaltirish',
 					end: 'Chatni tugatish',
 				},
-				endPopup: {
+				closeChatPopup: {
 					closeChat: 'Chatni yopish',
 					message: 'Faol chatni yopmoqchimisiz?',
 				},

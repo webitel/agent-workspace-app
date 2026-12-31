@@ -76,13 +76,13 @@
 					:color="ButtonColor.ERROR"
 					icon="chat-end--filled"
 					:size="ComponentSize.SM"
-					@click="openEndPopup"
+					@click="openCloseChatPopup"
 				/>
 
-				<chat-end-popup
-					v-if="isEndPopupOpen"
-					@confirm="confirmEnd"
-					@close="isEndPopupOpen = false"
+				<close-chat-popup
+					v-if="isCloseChatPopupOpen"
+					@confirm="confirmCloseChat"
+					@close="isCloseChatPopupOpen = false"
 				/>
 
 				<chat-transfer-popup
@@ -118,7 +118,7 @@ import { findClientContact } from '../../scripts/findClientContact';
 import { toChatHeader } from '../../scripts/toChatHeader';
 import { useChatSessionStore } from '../../store/chat-session';
 import { useChatsStore } from '../../store/chats';
-import ChatEndPopup from './chat-end-popup.vue';
+import CloseChatPopup from './close-chat-popup.vue';
 
 const props = defineProps<{
 	task: Task;
@@ -163,7 +163,7 @@ const header = computed(() =>
 // Stays on after the request resolves: the backend flips the task's state only
 // later, and a second click in between would fire against a chat already ending.
 const isEnding = ref(false);
-const isEndPopupOpen = ref(false);
+const isCloseChatPopupOpen = ref(false);
 
 // One bar serves every chat the window shows; a pending end or an open popup
 // is not the next chat's.
@@ -171,7 +171,7 @@ watch(
 	() => props.task.id,
 	() => {
 		isEnding.value = false;
-		isEndPopupOpen.value = false;
+		isCloseChatPopupOpen.value = false;
 		isTransferPopupOpen.value = false;
 	},
 );
@@ -180,7 +180,7 @@ watch(
 // a popup opened before that is closed
 watch(isPostProcessing, (isProcessing) => {
 	if (!isProcessing) return;
-	isEndPopupOpen.value = false;
+	isCloseChatPopupOpen.value = false;
 	isTransferPopupOpen.value = false;
 });
 
@@ -199,7 +199,7 @@ async function end() {
 
 // An open popup covers the bar's buttons, so the hotkeys, which stand in for
 // them, do not open the other popup over it.
-const canEnd = computed(
+const canCloseChat = computed(
 	() =>
 		!isOffered.value &&
 		!isPostProcessing.value &&
@@ -211,15 +211,15 @@ const canTransfer = computed(
 		!isOffered.value &&
 		Boolean(threadId.value) &&
 		!isPostProcessing.value &&
-		!isEndPopupOpen.value,
+		!isCloseChatPopupOpen.value,
 );
 
-function openEndPopup() {
-	if (canEnd.value) isEndPopupOpen.value = true;
+function openCloseChatPopup() {
+	if (canCloseChat.value) isCloseChatPopupOpen.value = true;
 }
 
-function confirmEnd() {
-	isEndPopupOpen.value = false;
+function confirmCloseChat() {
+	isCloseChatPopupOpen.value = false;
 	end();
 }
 
@@ -235,7 +235,7 @@ function confirmEnd() {
  */
 useHotkey(HotkeyAction.End, () => {
 	if (isOffered.value) offersStore.decline(offerId.value);
-	else openEndPopup();
+	else openCloseChatPopup();
 });
 useHotkey(HotkeyAction.ToggleTransfer, () => {
 	if (isTransferPopupOpen.value) isTransferPopupOpen.value = false;
