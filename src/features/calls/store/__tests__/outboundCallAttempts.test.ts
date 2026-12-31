@@ -193,6 +193,50 @@ describe('useOutboundCallAttemptsStore', () => {
 		expect(callsStore.hangup).not.toHaveBeenCalled();
 	});
 
+	it('announces the call its dial named when the callee picks up', async () => {
+		const store = setup();
+		const onAnswered = vi.fn();
+		store.onAttemptAnswered(onAnswered);
+		await store.start('100');
+		const call = buildCall();
+		await ring(call);
+
+		call.answeredAt = 1000;
+		await nextTick();
+
+		expect(store.attempts).toEqual([]);
+		expect(onAnswered).toHaveBeenCalledTimes(1);
+		expect(onAnswered).toHaveBeenCalledWith('outbound-1');
+	});
+
+	it('announces nothing for a call that is not an attempt of this tab', async () => {
+		const store = setup();
+		const onAnswered = vi.fn();
+		store.onAttemptAnswered(onAnswered);
+
+		await ring(
+			buildCall({
+				answeredAt: 1000,
+			}),
+		);
+
+		expect(onAnswered).not.toHaveBeenCalled();
+	});
+
+	it('announces nothing when the attempt ends unanswered', async () => {
+		const store = setup();
+		const onAnswered = vi.fn();
+		store.onAttemptAnswered(onAnswered);
+		await store.start('100');
+		const call = buildCall();
+		await ring(call);
+
+		call.hangupAt = 2000;
+		await nextTick();
+
+		expect(onAnswered).not.toHaveBeenCalled();
+	});
+
 	/**
 	 * @author Oleksandr Palonnyi
 	 * The SDK drops the call on `Destroy`; No answer must survive that.
@@ -485,6 +529,21 @@ describe('useOutboundCallAttemptsStore', () => {
 			expect(store.attempts[0].placedCall?.id).toBe('outbound-1');
 		});
 
+		it('announces nothing when a call dialled elsewhere is answered while its own has not rung', async () => {
+			const store = setup();
+			const onAnswered = vi.fn();
+			store.onAttemptAnswered(onAnswered);
+			await store.start('100');
+			const call = foreignCall();
+			await ring(call);
+
+			call.answeredAt = 1000;
+			await nextTick();
+
+			expect(store.attempts[0].status).toBe(OutboundCallStatus.Dialing);
+			expect(onAnswered).not.toHaveBeenCalled();
+		});
+
 		it('hangs up only its own call after an early hangup', async () => {
 			const store = setup();
 			await store.start('100');
@@ -589,6 +648,36 @@ describe('useOutboundCallAttemptsStore', () => {
 			expect(store.attempts[0].placedCall?.id).toBe('own-call');
 		});
 
+		it('announces only the call its dial names after it held another', async () => {
+			const resolveRequest = keepDialRequestOpen();
+			const store = setup();
+			const onAnswered = vi.fn();
+			store.onAttemptAnswered(onAnswered);
+			const dialling = store.start('100');
+			const otherCall = buildCall({
+				id: 'other-call',
+				sipId: null,
+				isFromThisInstance: () => true,
+			});
+			const call = ownCall();
+			await ring(otherCall);
+			await ring(call);
+			expect(store.attempts[0].placedCall?.id).toBe('other-call');
+			resolveRequest({
+				callId: 'own-call',
+			});
+			await dialling;
+
+			otherCall.answeredAt = 1000;
+			await nextTick();
+			expect(onAnswered).not.toHaveBeenCalled();
+
+			call.answeredAt = 2000;
+			await nextTick();
+			expect(onAnswered).toHaveBeenCalledTimes(1);
+			expect(onAnswered).toHaveBeenCalledWith('own-call');
+		});
+
 		it('hangs up its own call, not one from another tab, after an early hangup', async () => {
 			keepDialRequestOpen();
 			const store = setup();
@@ -605,6 +694,53 @@ describe('useOutboundCallAttemptsStore', () => {
 
 			expect(callsStore.hangup).toHaveBeenCalledTimes(1);
 			expect(callsStore.hangup).toHaveBeenCalledWith('own-call');
+		});
+
+		it('announces the call once when the agent device answers before the request resolves', async () => {
+			const resolveRequest = keepDialRequestOpen();
+			const store = setup();
+			const onAnswered = vi.fn();
+			store.onAttemptAnswered(onAnswered);
+			const dialling = store.start('100');
+			const call = ownCall();
+			await ring(call);
+			expect(store.attempts[0].status).toBe(OutboundCallStatus.Ringing);
+
+			call.answeredAt = 1000;
+			await nextTick();
+			expect(onAnswered).toHaveBeenCalledWith('own-call');
+
+			resolveRequest({
+				callId: 'own-call',
+			});
+			await dialling;
+			await nextTick();
+			expect(onAnswered).toHaveBeenCalledTimes(1);
+		});
+
+		it('announces a call answered without a socket id once the dial returns its id', async () => {
+			const resolveRequest = keepDialRequestOpen();
+			const store = setup();
+			const onAnswered = vi.fn();
+			store.onAttemptAnswered(onAnswered);
+			const dialling = store.start('100');
+			await ring(
+				buildCall({
+					id: 'own-call',
+					sipId: null,
+					answeredAt: 1000,
+				}),
+			);
+			expect(onAnswered).not.toHaveBeenCalled();
+
+			resolveRequest({
+				callId: 'own-call',
+			});
+			await dialling;
+			await nextTick();
+
+			expect(onAnswered).toHaveBeenCalledTimes(1);
+			expect(onAnswered).toHaveBeenCalledWith('own-call');
 		});
 
 		it('closes for good when the agent device answers before the request resolves', async () => {

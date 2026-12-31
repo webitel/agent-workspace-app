@@ -114,7 +114,8 @@ and `TECH_DEBT.md` (ours to fix).
 - [ADR-0026](docs/adr/0026-outbound-attempt-names-its-call.md) — an outbound
   attempt is linked to the call named by the ids its dial returns (`sipId` with
   a web phone, `callId` without); while the request is open, to the call placed
-  from this tab's socket. It is never matched by elimination.
+  from this tab's socket. It is never matched by elimination. Its call expands the
+  call dock when answered; without a web phone, when the agent picks up.
 - [ADR-0027](docs/adr/0027-transfer-queues-list.md) — the transfer popup's queues
   list is a table store like the agents list, its selected row is painted by
   `wt-table`'s `active-row` rather than by a token that does not exist, and a
