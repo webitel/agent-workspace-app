@@ -297,6 +297,35 @@ describe('useCallsStore', () => {
 		expect(call.hangup).toHaveBeenCalledTimes(1);
 	});
 
+	it('counts a ringing or held call as live, and a hung-up one not', () => {
+		const store = useCallsStore();
+		expect(store.hasLiveCall).toBe(false);
+
+		calls.value = [
+			buildCall({
+				active: true,
+			}),
+		];
+		expect(store.hasLiveCall).toBe(true);
+
+		calls.value = [
+			buildCall({
+				answeredAt: Date.now(),
+				active: true,
+				isHold: true,
+			}),
+		];
+		expect(store.hasLiveCall).toBe(true);
+
+		calls.value = [
+			buildCall({
+				answeredAt: Date.now(),
+				hangupAt: Date.now(),
+			}),
+		];
+		expect(store.hasLiveCall).toBe(false);
+	});
+
 	it('does nothing when asked to answer an unknown call', async () => {
 		const store = useCallsStore();
 		store.initialize();
