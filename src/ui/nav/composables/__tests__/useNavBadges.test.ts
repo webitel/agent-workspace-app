@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 
+import { OutboundCallStatus } from '../../../../features/calls/enums/OutboundCallStatus.enum';
+import type { OutboundCallAttemptView } from '../../../../features/calls/types/OutboundCallAttempt.types';
 import { useNavBadges } from '../useNavBadges';
 
 // the real stores pull in the socket client, router and chat SDK on setup —
@@ -8,9 +10,7 @@ import { useNavBadges } from '../useNavBadges';
 const newCallsCount = ref(0);
 const unreadChatsCount = ref(0);
 const collapsedOutboundCallCards = ref<
-	{
-		id: string;
-	}[]
+	Pick<OutboundCallAttemptView, 'id' | 'status'>[]
 >([]);
 
 vi.mock('../../../../features/calls/store/calls', () => ({
@@ -66,19 +66,77 @@ describe('useNavBadges', () => {
 		expect(badgesByRoute.value['/chats']?.count).toBe(2);
 	});
 
-	it('counts the collapsed outbound call cards on the numpad item (WS-201)', () => {
-		const { badgesByRoute } = useNavBadges();
-		expect(badgesByRoute.value.numpad?.count).toBe(0);
+	describe('numpad badge for the collapsed outbound call cards (WS-201)', () => {
+		it('has nothing to show while no card is collapsed', () => {
+			const { badgesByRoute } = useNavBadges();
 
-		collapsedOutboundCallCards.value = [
-			{
-				id: 'attempt-1',
-			},
-		];
+			expect(badgesByRoute.value.numpad?.count).toBe(0);
+		});
 
-		expect(badgesByRoute.value.numpad).toEqual({
-			variant: 'success',
-			count: 1,
+		it('is a green dot while the collapsed call rings and a red one once it is not answered', () => {
+			collapsedOutboundCallCards.value = [
+				{
+					id: 'attempt-1',
+					status: OutboundCallStatus.Ringing,
+				},
+			];
+			const { badgesByRoute } = useNavBadges();
+			expect(badgesByRoute.value.numpad).toEqual({
+				variant: 'online',
+				count: 1,
+				isDot: true,
+			});
+
+			collapsedOutboundCallCards.value = [
+				{
+					id: 'attempt-1',
+					status: OutboundCallStatus.NoAnswer,
+				},
+			];
+			expect(badgesByRoute.value.numpad).toEqual({
+				variant: 'busy',
+				count: 1,
+				isDot: true,
+			});
+		});
+
+		it('turns red only once none of the collapsed calls rings any more', () => {
+			collapsedOutboundCallCards.value = [
+				{
+					id: 'attempt-1',
+					status: OutboundCallStatus.Ringing,
+				},
+				{
+					id: 'attempt-2',
+					status: OutboundCallStatus.NoAnswer,
+				},
+			];
+			const { badgesByRoute } = useNavBadges();
+			expect(badgesByRoute.value.numpad?.variant).toBe('online');
+
+			collapsedOutboundCallCards.value = [
+				{
+					id: 'attempt-1',
+					status: OutboundCallStatus.NoAnswer,
+				},
+				{
+					id: 'attempt-2',
+					status: OutboundCallStatus.Ringing,
+				},
+			];
+			expect(badgesByRoute.value.numpad?.variant).toBe('online');
+
+			collapsedOutboundCallCards.value = [
+				{
+					id: 'attempt-1',
+					status: OutboundCallStatus.NoAnswer,
+				},
+				{
+					id: 'attempt-2',
+					status: OutboundCallStatus.NoAnswer,
+				},
+			];
+			expect(badgesByRoute.value.numpad?.variant).toBe('busy');
 		});
 	});
 

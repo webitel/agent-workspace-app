@@ -130,12 +130,30 @@ describe('useNumpadStore', () => {
 			];
 			const store = useNumpadStore();
 			store.collapseOutboundCallCards();
+			expect(store.hasCollapsedOutboundCallCards).toBe(true);
 
 			outboundCallAttemptsStore.attempts = [
 				buildAttempt('ringing', OutboundCallStatus.Answered),
 			];
 
 			expect(store.hasCollapsedOutboundCallCards).toBe(false);
+		});
+
+		it('keeps a collapsed card collapsed when its ringing call is not answered', () => {
+			outboundCallAttemptsStore.attempts = [
+				buildAttempt('attempt-1', OutboundCallStatus.Ringing),
+			];
+			const store = useNumpadStore();
+			store.collapseOutboundCallCards();
+
+			outboundCallAttemptsStore.attempts = [
+				buildAttempt('attempt-1', OutboundCallStatus.NoAnswer),
+			];
+
+			expect(toIds(store.collapsedOutboundCallCards)).toEqual([
+				'attempt-1',
+			]);
+			expect(store.shownOutboundCallCards).toEqual([]);
 		});
 	});
 });

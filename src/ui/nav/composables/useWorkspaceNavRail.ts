@@ -27,7 +27,7 @@ const toRailBadge = (
 ): NavigationRailBadge | undefined =>
 	badge?.count
 		? {
-				value: badge.count,
+				value: badge.isDot ? '' : badge.count,
 				color: badge.variant,
 			}
 		: undefined;

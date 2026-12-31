@@ -9,3 +9,15 @@
 body {
 	--wt-ws-dialer-sizes-root-offset-bottom: 48px;
 }
+
+/**
+ * @author Oleksandr Palonnyi
+ * TODO: remove once `wt-badge` in @webitel/ui-sdk draws a badge without a value as a
+ * round dot. PrimeVue rounds only a badge with no slot, and `wt-badge` always passes
+ * one, so the numpad's dot (DES-888) came out as a rounded square
+ * [WS-201](https://webitel.atlassian.net/browse/WS-201) [FE][NWS] Плашка вихідного дзвінка перекриває плашку активного дзвінка
+ */
+.navigation-rail-button__badge .wt-badge--color-online,
+.navigation-rail-button__badge .wt-badge--color-busy {
+	border-radius: 50%;
+}

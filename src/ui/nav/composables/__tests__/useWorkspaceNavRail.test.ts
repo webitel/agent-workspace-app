@@ -106,6 +106,26 @@ describe('useWorkspaceNavRail', () => {
 			});
 		});
 
+		it('shows a dot badge without its count', () => {
+			badgesByRoute.value = {
+				numpad: {
+					variant: 'online',
+					count: 2,
+					isDot: true,
+				},
+			};
+
+			const { navRail } = useWorkspaceNavRail();
+			const numpad = navRail.value.bottomItems.find(
+				({ id }) => id === 'numpad',
+			);
+
+			expect(numpad?.badge).toEqual({
+				value: '',
+				color: 'online',
+			});
+		});
+
 		it('hides the badge when its counter is zero', () => {
 			badgesByRoute.value = {
 				'/calls': {

@@ -386,10 +386,12 @@ describe('task-dock-call-lane', () => {
 			const wrapper = mountCallLane();
 			const numpadStore = useNumpadStore();
 			numpadStore.open();
+			expect(wrapper.find('.call-dock').exists()).toBe(false);
 
 			useTaskDockStore().setCallExpanded('call-1', true);
 			await wrapper.vm.$nextTick();
 
+			expect(wrapper.find('.call-dock').exists()).toBe(true);
 			expect(numpadStore.isOpen).toBe(true);
 			expect(numpadStore.collapseOutboundCallCards).not.toHaveBeenCalled();
 		});
