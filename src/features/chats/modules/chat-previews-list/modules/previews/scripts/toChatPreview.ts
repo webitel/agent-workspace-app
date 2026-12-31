@@ -2,7 +2,8 @@ import type { AccountModel, ContactModel } from '@webitel/chat-web-sdk';
 import type { Task } from 'webitel-sdk';
 import { isSelfContact } from '../../../../../scripts/isSelfContact';
 import { toChatHeader } from '../../../../../scripts/toChatHeader';
-import type { ChatPreview, LastMessage } from '../types/ChatPreview.types';
+import type { LastMessage } from '../../../../../types/LastMessage.types';
+import type { ChatPreview } from '../types/ChatPreview.types';
 
 /**
  * Maps an accepted chat's task, its client and the last message held for it,

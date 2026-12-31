@@ -15,7 +15,7 @@ import type { ChatChannelType } from '../../../../../../../features/chats/enums/
 import { loadCrmContactNames } from '../../../../../../../features/chats/modules/contact/api/loadCrmContactNames';
 import { findClientContact } from '../../../../../../../features/chats/scripts/findClientContact';
 import { toChatChannelType } from '../../../../../../../features/chats/scripts/toChatChannelType';
-import { toReadableUsername } from '../../../../../../../features/chats/scripts/toReadableUsername';
+import { toChatTableName } from '../../../../../../../features/chats/scripts/toChatTableName';
 
 const DEFAULT_SORT = '+joined_at';
 
@@ -46,10 +46,7 @@ const API_FIELDS = [
 export interface ActiveChatRow {
 	id: string;
 	/**
-	 * The name of the CRM contact picked for the thread, else the client's
-	 * messenger name, else their username if a person can read it, else their
-	 * phone. AC_02.06.02 reads the contact, then the username, then the phone
-	 * (KI-69). Sorting and the search go by the client's name from the
+	 * See toChatTableName. Sorting and the search go by the client's name from the
 	 * messenger, as the threads search has no CRM names.
 	 */
 	name: string;
@@ -97,13 +94,10 @@ const toActiveChatRow =
 
 		return {
 			id: thread.id ?? '',
-			// KNOWN-ISSUE(KI-69, WS-44): messenger name before username, against the AC
-			name:
-				crmContactName ||
-				client?.name ||
-				toReadableUsername(client) ||
-				client?.phone ||
-				'',
+			name: toChatTableName({
+				crmContactName,
+				client,
+			}),
 			username: client?.username ?? '',
 			source: thread.channel?.name ?? '',
 			sourceType: toChatChannelType(thread.channel?.type),

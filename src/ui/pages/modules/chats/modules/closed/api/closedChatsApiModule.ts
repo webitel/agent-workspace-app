@@ -12,21 +12,41 @@ import type { ChatChannelType } from '../../../../../../../features/chats/enums/
 import { loadCrmContactNames } from '../../../../../../../features/chats/modules/contact/api/loadCrmContactNames';
 import { findClientContact } from '../../../../../../../features/chats/scripts/findClientContact';
 import { toChatChannelType } from '../../../../../../../features/chats/scripts/toChatChannelType';
-import { toReadableUsername } from '../../../../../../../features/chats/scripts/toReadableUsername';
+import { toChatTableName } from '../../../../../../../features/chats/scripts/toChatTableName';
+import { toLastMessage } from '../../../../../../../features/chats/scripts/toLastMessage';
 
 const DEFAULT_SORT = '+created_at';
 
 /**
- * The keys ThreadManagement.SearchLeft sorts by that the table has a column
- * for.
+ * The key ThreadManagement.SearchLeft sorts by for each sortable column. The
+ * table keeps the agent's column order by the column's field, so a field is not
+ * renamed after its key: the saved order would lose the column.
  */
-const SORTABLE_FIELDS = new Set([
-	'name',
-	'channel_name',
-	'queue_name',
-	'created_at',
-	'updated_at',
-	'duration',
+const SORT_KEYS = new Map([
+	[
+		'name',
+		'name',
+	],
+	[
+		'channel_name',
+		'channel_name',
+	],
+	[
+		'queue_name',
+		'queue_name',
+	],
+	[
+		'started_at',
+		'created_at',
+	],
+	[
+		'ended_at',
+		'updated_at',
+	],
+	[
+		'duration',
+		'duration',
+	],
 ]);
 
 /**
@@ -37,10 +57,7 @@ export interface ClosedChatRow {
 	/** The membership period's id (`thread.id` is the thread). */
 	id: string;
 	/**
-	 * The name of the CRM contact picked for the thread, else the client's
-	 * messenger name, else their username if a person can read it, else their
-	 * phone. AC_02.07.02 reads the contact, then the username, then the phone
-	 * (KI-69). Sorting and the search go by the client's name from the
+	 * See toChatTableName. Sorting and the search go by the client's name from the
 	 * messenger, as the left threads endpoint has no CRM names.
 	 */
 	name: string;
@@ -59,7 +76,7 @@ export interface ClosedChatRow {
 	duration?: number;
 	/**
 	 * The period's last ordinary message; empty when it has only system ones
-	 * ("Member removed").
+	 * ("Member removed") or the last one was deleted.
 	 */
 	message: string;
 	/** The thread for the Closed chat card. */
@@ -78,12 +95,12 @@ const toTimestamp = (value?: string) => {
 const toLastMessageText = (lastMsg: ILeftThread['lastMsg']) => {
 	if (!lastMsg) return '';
 
-	const { type, body } = toChatMessage({
+	const message = toChatMessage({
 		...lastMsg,
 		id: lastMsg.id ?? '',
 	});
 
-	return type === 'system' ? '' : body;
+	return toLastMessage(message).body ?? '';
 };
 
 const toClosedChatRow = ({
@@ -103,13 +120,10 @@ const toClosedChatRow = ({
 
 	return {
 		id: thread.membershipId ?? thread.id,
-		// KNOWN-ISSUE(KI-69, WS-46): messenger name before username, against the AC
-		name:
-			crmContactName ||
-			client?.name ||
-			toReadableUsername(client) ||
-			client?.phone ||
-			'',
+		name: toChatTableName({
+			crmContactName,
+			client,
+		}),
 		username: client?.username ?? '',
 		source: thread.channel?.name ?? '',
 		sourceType: toChatChannelType(thread.channel?.type),
@@ -125,8 +139,10 @@ const toClosedChatRow = ({
 	};
 };
 
-const toApiSort = (sort?: string) =>
-	sort && SORTABLE_FIELDS.has(sort.replace(/^[+-]/, '')) ? sort : DEFAULT_SORT;
+const toApiSort = (sort = '') => {
+	const key = SORT_KEYS.get(sort.slice(1));
+	return key ? `${sort[0]}${key}` : DEFAULT_SORT;
+};
 
 /**
  * Adapts datalist table store params to the SDK's searchLeft, which takes

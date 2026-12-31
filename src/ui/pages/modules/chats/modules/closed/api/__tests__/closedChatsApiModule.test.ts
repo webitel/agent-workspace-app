@@ -146,10 +146,6 @@ describe('closedChatsApiModule.getList', () => {
 		'-queue_name',
 		'+channel_name',
 		'-channel_name',
-		'+created_at',
-		'-created_at',
-		'+updated_at',
-		'-updated_at',
 		'+duration',
 		'-duration',
 	])('passes the %s sort', async (sort) => {
@@ -162,6 +158,31 @@ describe('closedChatsApiModule.getList', () => {
 
 	// the endpoint ignores a key it does not know and falls back to its own
 	// order, so the table's default is sent instead
+	it.each([
+		[
+			'+started_at',
+			'+created_at',
+		],
+		[
+			'-started_at',
+			'-created_at',
+		],
+		[
+			'+ended_at',
+			'+updated_at',
+		],
+		[
+			'-ended_at',
+			'-updated_at',
+		],
+	])('sorts the %s column by %s, the key the endpoint takes', async (sort, key) => {
+		await getList({
+			sort,
+		});
+
+		expect(requestParams().sort).toBe(key);
+	});
+
 	it('sorts by the start, oldest first, for a sort the endpoint does not take', async () => {
 		await getList({
 			sort: '+username',
@@ -386,6 +407,24 @@ describe('closedChatsApiModule.getList', () => {
 					lastMsg: {
 						type: 4,
 						body: 'Member removed',
+					},
+				}),
+			],
+		});
+
+		const { items } = await getList();
+
+		expect(items[0].message).toBe('');
+	});
+
+	it('leaves the message empty when the last one was deleted', async () => {
+		respond({
+			items: [
+				period({
+					lastMsg: {
+						type: 1,
+						body: 'Hello',
+						deleted: true,
 					},
 				}),
 			],

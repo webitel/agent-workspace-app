@@ -33,14 +33,14 @@ export const headers: DatalistTableHeader[] = [
 		value: 'startedAt',
 		locale: 'ui.reusable.startedAt',
 		show: true,
-		field: 'created_at',
+		field: 'started_at',
 		sort: SortSymbols.ASC,
 	},
 	{
 		value: 'endedAt',
 		locale: 'ui.reusable.endedAt',
 		show: true,
-		field: 'updated_at',
+		field: 'ended_at',
 		sort: SortSymbols.NONE,
 	},
 	{

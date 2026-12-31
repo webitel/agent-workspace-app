@@ -81,11 +81,11 @@ const closedChats = defineKeyedStore('closed-chat', (threadId: string) => {
 	}
 
 	/**
-	 * The table's rows are the thread's membership periods, each with its own
-	 * queue, so a loaded card takes the row opened last. Its history stays: it is
-	 * the thread's, the same for every period.
+	 * Shows the membership period of the table row opened last, as each has its
+	 * own queue: at once on a loaded card, else once load() has read the history.
+	 * A loaded history stays: it is the thread's, the same for every period.
 	 */
-	function holdSeed(leftThread: ILeftThread) {
+	function showPeriod(leftThread: ILeftThread) {
 		seededThread.value = leftThread;
 		if (initialized.value) thread.value = leftThread;
 	}
@@ -125,9 +125,9 @@ const closedChats = defineKeyedStore('closed-chat', (threadId: string) => {
 		isNotFound,
 		error,
 		hasMore,
-		holdSeed,
 		load,
 		loadMore,
+		showPeriod,
 	};
 });
 
@@ -143,7 +143,7 @@ export function useClosedChatStore(threadId: string) {
  * opened last.
  */
 export function seedClosedChat(thread: ILeftThread) {
-	useClosedChatStore(thread.id).holdSeed(thread);
+	useClosedChatStore(thread.id).showPeriod(thread);
 }
 
 export function disposeClosedChat(threadId: string) {

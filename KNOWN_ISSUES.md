@@ -165,7 +165,7 @@ is unread", and the code or the e2e follows.
 
 ### KI-69: the Active and Closed chats Name falls back in another order than the AC
 
-Product, [WS-44], [WS-46] · `activeChatsApiModule.ts`, `closedChatsApiModule.ts` (the row's name) · [ADR-0040], [ADR-0010]\
+Product, [WS-44], [WS-46] · `toChatTableName.ts` · [ADR-0040], [ADR-0010]\
 AC_02.06.02 and AC_02.07.02 read the contact, then the username, then the
 phone. A row without a CRM contact shows the client's messenger name before the
 username. **Resolved when:** the BA confirms the order, and the code or the AC

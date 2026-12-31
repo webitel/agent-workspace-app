@@ -50,9 +50,20 @@ periods can land on different pages, and the sort and the next page would no
 longer agree. A row opens its thread, and the card is one per thread; its top bar
 shows the queue of the row opened last.
 
-**A thread the agent is a member of again is not filtered out.** Its earlier
-periods stay on the tab as the backend returns them. Opening one opens the
-thread as an active chat, since the window treats a thread with a task that way.
+**A thread with a task in the feed is not filtered out.** The agent's closed
+periods stay on the tab as the backend returns them, whatever the thread's state
+now. While the feed holds a task for the thread, opening its row does not show
+the Closed chat card, as the window goes by the task:
+
+- the agent accepted the chat again: the live chat;
+- the chat is offered to the agent and not accepted yet: the preview of the
+  offered chat, read-only;
+- the agent has left the thread, but its task is not finished: the ended chat,
+  read-only, with the post-processing form if the task has one.
+
+Once the task leaves the feed, the row opens the Closed chat card again. The
+client does not drop such rows: it would leave holes in a page the backend has
+already counted, and the periods did end.
 
 **The chat window serves both, on the same `/chats/:threadId`.** A thread with no
 task in the feed is shown as a Closed chat — but only after the feed's first
