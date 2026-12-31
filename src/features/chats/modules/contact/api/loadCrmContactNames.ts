@@ -1,5 +1,12 @@
 import { ContactsAPI } from '@webitel/api-services/api';
-import type { WebitelContactsContact } from '@webitel/api-services/gen/models';
+import type {
+	WebitelContactsContact,
+	WebitelImApiGatewayV1Thread,
+} from '@webitel/api-services/gen/models';
+
+interface ContactsPage {
+	items: WebitelContactsContact[];
+}
 
 /**
  * The names of the CRM contacts picked for a page's threads, by id, from one
@@ -10,9 +17,7 @@ import type { WebitelContactsContact } from '@webitel/api-services/gen/models';
  * api-services) leaves the map empty. A returned contact without a name is ''.
  */
 export async function loadCrmContactNames(
-	threads: {
-		crmContactId?: string;
-	}[],
+	threads: WebitelImApiGatewayV1Thread[],
 ): Promise<Map<string, string>> {
 	const ids = [
 		...new Set(
@@ -25,11 +30,7 @@ export async function loadCrmContactNames(
 	if (!ids.length) return new Map();
 
 	try {
-		const {
-			items,
-		}: {
-			items: WebitelContactsContact[];
-		} = await ContactsAPI.getList({
+		const { items }: ContactsPage = await ContactsAPI.getList({
 			id: ids,
 			size: ids.length,
 			fields: [
