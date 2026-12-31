@@ -14,7 +14,7 @@ Date: 2026-10-29
 Accepted. Implemented by [WS-55](https://webitel.atlassian.net/browse/WS-55); the
 backend side is [WS-54](https://webitel.atlassian.net/browse/WS-54). Builds on
 [ADR-0008](0008-snoozed-chats-split-the-task-feed.md), which it leaves standing.
-How a row's last message and unread count are read is
+How a row's client, queue, last message and unread count are read is
 [ADR-0038](0038-chat-list-rows-from-sdk-thread-previews.md).
 
 ## Context
@@ -47,7 +47,7 @@ on (AC_02.02.04).
 
 **Search is over the tasks, on the client, and there is no paging.** The task feed
 arrives whole from the call-center socket, so the list shows every chat in it and
-narrows by a search on the client's name or username. Paging belongs to the chats
+narrows by a search on the client's username, name or phone. Paging belongs to the chats
 table in the central panel, whose rows are read from REST a page at a time.
 
 **The previews follow every chat the agent has**, whether or not the search or

@@ -1,10 +1,11 @@
 import { createTestingPinia } from '@pinia/testing';
 import { setActivePinia } from 'pinia';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { nextTick, reactive } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { type EffectScope, effectScope, nextTick, reactive } from 'vue';
 import { type Call, CallDirection } from 'webitel-sdk';
 
 import { OutboundCallStatus } from '../../enums/OutboundCallStatus.enum';
+import type { DialedCallIds } from '../../types/DialedCallIds.types';
 import { useOutboundCallAttemptsStore } from '../outboundCallAttempts';
 
 /**
@@ -16,7 +17,13 @@ import { useOutboundCallAttemptsStore } from '../outboundCallAttempts';
 const callsStore = reactive({
 	callList: [] as Call[],
 	isOutboundCallRequestPending: false,
-	call: vi.fn(async (_request: { destination: string }) => true),
+	call: vi.fn(
+		async (_request: {
+			destination: string;
+		}): Promise<DialedCallIds | null> => ({
+			sipId: 'abcfromtag',
+		}),
+	),
 	hangup: vi.fn(async (_callId: string) => undefined),
 	toggleMute: vi.fn(async (_callId: string) => undefined),
 });
@@ -35,15 +42,38 @@ const buildCall = (overrides: Partial<Call> = {}): Call =>
 	reactive({
 		id: 'outbound-1',
 		direction: CallDirection.Outbound,
+		sipId: 'abc',
+		isFromThisInstance: () => false,
 		answeredAt: 0,
 		hangupAt: 0,
 		...overrides,
 	}) as unknown as Call;
 
+let watchersScope: EffectScope;
+
 function setup() {
 	const store = useOutboundCallAttemptsStore();
-	store.initialize();
+	watchersScope.run(() => store.initialize());
 	return store;
+}
+
+function keepDialRequestOpen() {
+	let resolveRequest: (dialedCallIds: DialedCallIds | null) => void = () => {};
+	callsStore.call.mockImplementationOnce(
+		() =>
+			new Promise<DialedCallIds | null>((resolve) => {
+				resolveRequest = resolve;
+			}),
+	);
+	return (dialedCallIds: DialedCallIds | null) => resolveRequest(dialedCallIds);
+}
+
+function dialsReturnSipIds(...sipIds: string[]) {
+	for (const sipId of sipIds) {
+		callsStore.call.mockResolvedValueOnce({
+			sipId: `${sipId}fromtag`,
+		});
+	}
 }
 
 async function ring(call: Call) {
@@ -56,6 +86,7 @@ async function ring(call: Call) {
 
 describe('useOutboundCallAttemptsStore', () => {
 	beforeEach(() => {
+		watchersScope = effectScope();
 		setActivePinia(
 			createTestingPinia({
 				stubActions: false,
@@ -64,9 +95,22 @@ describe('useOutboundCallAttemptsStore', () => {
 		callsStore.callList = [];
 		callsStore.isOutboundCallRequestPending = false;
 		callsStore.call.mockReset();
-		callsStore.call.mockResolvedValue(true);
+		callsStore.call.mockResolvedValue({
+			sipId: 'abcfromtag',
+		});
 		callsStore.hangup.mockClear();
 		callsStore.toggleMute.mockClear();
+	});
+
+	/**
+	 * @author Oleksandr Palonnyi
+	 * `callsStore` is shared by all tests, so watchers left running would react to the
+	 * calls of the next ones and hang them up for hidden attempts of an earlier test.
+	 * `$dispose()` does not stop them: `initialize` starts them outside the store's scope
+	 * [WS-155](https://webitel.atlassian.net/browse/WS-155) [NWS][FE] Відкривати плажку активного дзвінка в розгорнутому стані після прийняття вихідного дзвінка
+	 */
+	afterEach(() => {
+		watchersScope.stop();
 	});
 
 	it('has no attempts by default', () => {
@@ -117,26 +161,8 @@ describe('useOutboundCallAttemptsStore', () => {
 		expect(store.attempts[0].placedCall).toBeNull();
 	});
 
-	it('follows the call even when it rings before the request resolves', async () => {
-		let resolveRequest: (isPlaced: boolean) => void = () => {};
-		callsStore.call.mockImplementationOnce(
-			() =>
-				new Promise<boolean>((resolve) => {
-					resolveRequest = resolve;
-				}),
-		);
-		const store = setup();
-
-		const dialling = store.start('100');
-		await ring(buildCall());
-		resolveRequest(true);
-		await dialling;
-
-		expect(store.attempts[0].status).toBe(OutboundCallStatus.Ringing);
-	});
-
 	it('drops the attempt when the call could not be placed', async () => {
-		callsStore.call.mockResolvedValue(false);
+		callsStore.call.mockResolvedValue(null);
 		const store = setup();
 
 		await store.start('100');
@@ -184,6 +210,23 @@ describe('useOutboundCallAttemptsStore', () => {
 
 		expect(store.attempts[0].status).toBe(OutboundCallStatus.NoAnswer);
 		expect(store.attempts[0].destination).toBe('100');
+	});
+
+	it('keeps the unanswered card when retried while a dial request is open', async () => {
+		const store = setup();
+		await store.start('100');
+		const call = buildCall();
+		await ring(call);
+		call.hangupAt = 1000;
+		await nextTick();
+		expect(store.attempts[0].status).toBe(OutboundCallStatus.NoAnswer);
+		callsStore.isOutboundCallRequestPending = true;
+
+		await store.retry(store.attempts[0].id);
+
+		expect(store.attempts).toHaveLength(1);
+		expect(store.attempts[0].status).toBe(OutboundCallStatus.NoAnswer);
+		expect(callsStore.call).toHaveBeenCalledTimes(1);
 	});
 
 	it('retries the same number after no answer', async () => {
@@ -307,11 +350,13 @@ describe('useOutboundCallAttemptsStore', () => {
 
 	describe('with several attempts', () => {
 		it('keeps the first attempt when the agent dials again', async () => {
+			dialsReturnSipIds('first', 'second');
 			const store = setup();
 			await store.start('100');
 			await ring(
 				buildCall({
 					id: 'first-call',
+					sipId: 'first',
 				}),
 			);
 
@@ -325,19 +370,22 @@ describe('useOutboundCallAttemptsStore', () => {
 			expect(store.attempts[1].status).toBe(OutboundCallStatus.Dialing);
 		});
 
-		it('gives each attempt the call that rang for it, in dialling order', async () => {
+		it('gives each attempt the call its dial named, whichever rings first', async () => {
+			dialsReturnSipIds('first', 'second');
 			const store = setup();
 			await store.start('100');
 			await store.start('200');
 
 			await ring(
 				buildCall({
-					id: 'first-call',
+					id: 'second-call',
+					sipId: 'second',
 				}),
 			);
 			await ring(
 				buildCall({
-					id: 'second-call',
+					id: 'first-call',
+					sipId: 'first',
 				}),
 			);
 
@@ -348,10 +396,12 @@ describe('useOutboundCallAttemptsStore', () => {
 		});
 
 		it('does not hand an earlier attempt call to a later attempt', async () => {
+			dialsReturnSipIds('first', 'second');
 			const store = setup();
 			await store.start('100');
 			const firstCall = buildCall({
 				id: 'first-call',
+				sipId: 'first',
 			});
 			await ring(firstCall);
 			await store.start('200');
@@ -365,17 +415,20 @@ describe('useOutboundCallAttemptsStore', () => {
 		});
 
 		it('hangs up only the attempt it was asked to', async () => {
+			dialsReturnSipIds('first', 'second');
 			const store = setup();
 			await store.start('100');
 			await ring(
 				buildCall({
 					id: 'first-call',
+					sipId: 'first',
 				}),
 			);
 			await store.start('200');
 			await ring(
 				buildCall({
 					id: 'second-call',
+					sipId: 'second',
 				}),
 			);
 
@@ -389,6 +442,7 @@ describe('useOutboundCallAttemptsStore', () => {
 		});
 
 		it('keeps a later attempt when an earlier one is hung up before it rang', async () => {
+			dialsReturnSipIds('first', 'second');
 			const store = setup();
 			await store.start('100');
 			await store.start('200');
@@ -397,11 +451,13 @@ describe('useOutboundCallAttemptsStore', () => {
 			await ring(
 				buildCall({
 					id: 'first-call',
+					sipId: 'first',
 				}),
 			);
 			await ring(
 				buildCall({
 					id: 'second-call',
+					sipId: 'second',
 				}),
 			);
 
@@ -409,6 +465,165 @@ describe('useOutboundCallAttemptsStore', () => {
 			expect(callsStore.hangup).toHaveBeenCalledWith('first-call');
 			expect(store.attempts).toHaveLength(1);
 			expect(store.attempts[0].placedCall?.id).toBe('second-call');
+		});
+	});
+
+	describe('with a web phone', () => {
+		const foreignCall = () =>
+			buildCall({
+				id: 'foreign-call',
+				sipId: 'xyz',
+			});
+
+		it('follows its own call when it rings after one dialled elsewhere', async () => {
+			const store = setup();
+			await store.start('100');
+			await ring(foreignCall());
+			expect(store.attempts[0].status).toBe(OutboundCallStatus.Dialing);
+
+			await ring(buildCall());
+			expect(store.attempts[0].placedCall?.id).toBe('outbound-1');
+		});
+
+		it('hangs up only its own call after an early hangup', async () => {
+			const store = setup();
+			await store.start('100');
+			await store.hangup(store.attempts[0].id);
+
+			await ring(foreignCall());
+			await ring(buildCall());
+
+			expect(callsStore.hangup).toHaveBeenCalledTimes(1);
+			expect(callsStore.hangup).toHaveBeenCalledWith('outbound-1');
+			expect(store.attempts).toEqual([]);
+		});
+
+		it('does not hang up a later call after the early hangup of a dial that failed', async () => {
+			const resolveRequest = keepDialRequestOpen();
+			const store = setup();
+			const dialling = store.start('100');
+			await store.hangup(store.attempts[0].id);
+			resolveRequest(null);
+			await dialling;
+
+			await ring(
+				buildCall({
+					id: 'later-call',
+					isFromThisInstance: () => true,
+				}),
+			);
+
+			expect(callsStore.hangup).not.toHaveBeenCalled();
+		});
+	});
+
+	/**
+	 * @author Oleksandr Palonnyi
+	 * `call_invite` replies only after the agent's own device answers, so the call rings,
+	 * and may even be answered, while the request is still open (that order is checked live).
+	 * KNOWN-ISSUE(KI-75, WS-155): that the call carries the tab's socket id is not
+	 * [WS-155](https://webitel.atlassian.net/browse/WS-155) [NWS][FE] Відкривати плажку активного дзвінка в розгорнутому стані після прийняття вихідного дзвінка
+	 */
+	describe('without a web phone', () => {
+		const ownCall = () =>
+			buildCall({
+				id: 'own-call',
+				sipId: null,
+				isFromThisInstance: () => true,
+			});
+
+		it('shows ringing before the dial request resolves and keeps the call after', async () => {
+			const resolveRequest = keepDialRequestOpen();
+			const store = setup();
+			const dialling = store.start('100');
+
+			await ring(ownCall());
+			expect(store.attempts[0].status).toBe(OutboundCallStatus.Ringing);
+
+			resolveRequest({
+				callId: 'own-call',
+			});
+			await dialling;
+			expect(store.attempts[0].placedCall?.id).toBe('own-call');
+		});
+
+		it('takes a call that rang without a socket id once the dial returns its id', async () => {
+			const resolveRequest = keepDialRequestOpen();
+			const store = setup();
+			const dialling = store.start('100');
+			await ring(
+				buildCall({
+					id: 'own-call',
+					sipId: null,
+				}),
+			);
+			expect(store.attempts[0].status).toBe(OutboundCallStatus.Dialing);
+
+			resolveRequest({
+				callId: 'own-call',
+			});
+			await dialling;
+
+			expect(store.attempts[0].placedCall?.id).toBe('own-call');
+		});
+
+		it('swaps the call it took for the one its dial names', async () => {
+			const resolveRequest = keepDialRequestOpen();
+			const store = setup();
+			const dialling = store.start('100');
+			await ring(
+				buildCall({
+					id: 'other-call',
+					sipId: null,
+					isFromThisInstance: () => true,
+				}),
+			);
+			await ring(ownCall());
+			expect(store.attempts[0].placedCall?.id).toBe('other-call');
+
+			resolveRequest({
+				callId: 'own-call',
+			});
+			await dialling;
+
+			expect(store.attempts[0].placedCall?.id).toBe('own-call');
+		});
+
+		it('hangs up its own call, not one from another tab, after an early hangup', async () => {
+			keepDialRequestOpen();
+			const store = setup();
+			store.start('100');
+			await store.hangup(store.attempts[0].id);
+
+			await ring(
+				buildCall({
+					id: 'other-tab-call',
+					sipId: null,
+				}),
+			);
+			await ring(ownCall());
+
+			expect(callsStore.hangup).toHaveBeenCalledTimes(1);
+			expect(callsStore.hangup).toHaveBeenCalledWith('own-call');
+		});
+
+		it('closes for good when the agent device answers before the request resolves', async () => {
+			const resolveRequest = keepDialRequestOpen();
+			const store = setup();
+			const dialling = store.start('100');
+			const call = ownCall();
+			await ring(call);
+			expect(store.attempts).toHaveLength(1);
+
+			call.answeredAt = 1000;
+			await nextTick();
+			resolveRequest({
+				callId: 'own-call',
+			});
+			await dialling;
+
+			expect(store.attempts).toEqual([]);
+			expect(callsStore.hangup).not.toHaveBeenCalled();
 		});
 	});
 });

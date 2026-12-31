@@ -153,9 +153,9 @@ const windowedCalls = computed(() =>
 
 /**
  * @author Oleksandr Palonnyi
- * a ringing Consult call is no Active call and has no outbound attempt (only
- * the numpad starts one), so nothing else shows it until the destination
- * answers. it reuses the outbound call card; No answer and retry are not
+ * a ringing Consult call is no Active call and has no outbound attempt (one
+ * starts only when the agent dials a number), so nothing else shows it until
+ * the destination answers. it reuses the outbound call card; No answer and retry are not
  * offered, the card goes when the call ends
  * [WS-95](https://webitel.atlassian.net/browse/WS-95)
  */
@@ -253,6 +253,12 @@ useHotkey(
     align-items: flex-start;
 }
 
+/**
+ * @author Oleksandr Palonnyi
+ * TECH-DEBT(TD-34): in a narrow layout the entries shrink but their cards do not,
+ * so several calls overlap or are clipped by the layout
+ * [WS-225](https://webitel.atlassian.net/browse/WS-225) [FE][NWS] Conversation tray не відповідає макету
+ */
 .task-dock-call-lane__container {
     display: flex;
     flex-direction: row;

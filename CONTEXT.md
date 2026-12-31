@@ -111,6 +111,10 @@ and `TECH_DEBT.md` (ours to fix).
   agent transferred away is an ordinary hung-up call, not a status of its own;
   the SDK marks it so about 0.5 s after a blind transfer, which ends the
   transfer button.
+- [ADR-0026](docs/adr/0026-outbound-attempt-names-its-call.md) — an outbound
+  attempt is linked to the call named by the ids its dial returns (`sipId` with
+  a web phone, `callId` without); while the request is open, to the call placed
+  from this tab's socket. It is never matched by elimination.
 - [ADR-0027](docs/adr/0027-transfer-queues-list.md) — the transfer popup's queues
   list is a table store like the agents list, its selected row is painted by
   `wt-table`'s `active-row` rather than by a token that does not exist, and a
@@ -145,8 +149,8 @@ and `TECH_DEBT.md` (ours to fix).
   session wraps chat-web-sdk's thread timeline, which pages, follows the socket
   and catches up; the coordinator does not route messages to sessions.
 - [ADR-0038](docs/adr/0038-chat-list-rows-from-sdk-thread-previews.md) — a list
-  row's client, last message and unread count come from one read of the listed
-  threads by id, kept current by chat-web-sdk's thread previews.
+  row's client, queue, last message and unread count come from one read of the
+  listed threads by id, kept current by chat-web-sdk's thread previews.
 - [ADR-0039](docs/adr/0039-reporting-for-calls.md) — a call from a queue with
   post-processing and no form schema shows Reporting on its Post-processing tab
   from the answer on (from the start for an auto-answered call), its values in a
@@ -166,6 +170,10 @@ and `TECH_DEBT.md` (ours to fix).
 - [ADR-0043](docs/adr/0043-primevue-is-pinned-to-4-5-4.md) — PrimeVue is pinned
   to 4.5.4 in `overrides`, because 4.5.5 drops a date with a time typed by hand;
   what to check before changing the version, a security fix included.
+- [ADR-0045](docs/adr/0045-layouts-belong-to-the-shell.md) — the shell renders
+  the one Fluid `wt-layout` with the routed page and the call dock at its
+  bottom; a page renders only its content, and a left column of its own comes
+  as the route's `aside` named view.
 
 Each ADR opens with `## Коротко`: a short summary in Ukrainian, with less
 detail, for a quick read. The English text below it is the record. A change
@@ -397,7 +405,7 @@ task, are not in it; they are reached from the chats table (ADR-0011).
 
 **Chat preview** — one row of the chat list: a chat the agent has
 accepted, summarised before they open it. It shows the **Client name**, the
-channel and queue, the **Last message**, and how many messages the agent has not
+queue, the **Last message**, and how many messages the agent has not
 seen. Opening it brings the chat into the central panel, and the row of the chat
 currently open there is shown selected.
 

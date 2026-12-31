@@ -94,13 +94,6 @@ refused. A call the SDK answers on its own holds nothing. Holding on the
 `active` event, as cc-workspaces does, was rejected. **Fix:** resume what was
 held on a refusal, or hold from a hook on the call going live.
 
-### TD-11: an outbound attempt can adopt a ringing Consult call
-
-`linkAttemptsToCalls.ts` · [ADR-0017]\
-Attempts are matched to calls by guessing, so a numpad attempt dialled at the
-moment of a consult can take the Consult call. **Fix:** skip calls with a listed
-parent, or match on the call id once the SDK returns it.
-
 ### TD-12: a bridge starts from the dock only
 
 `task-dock-call-lane.vue` (`bridgeCallId`), `call-top-bar-actions.vue` · [ADR-0018]\
@@ -212,6 +205,48 @@ create form reads the userinfo store, and `contact-card-by-id` loads its
 contact. **Fix:** decide whether these belong to the containers; move them
 there, or keep them and drop this entry.
 
+## Layout
+
+### TD-31: the call window, the chat window and the chats table are not content wrappers
+
+`the-call-window.vue`, `the-chat-window.vue`, `chats-panel-wrapper.vue` · [ADR-0045]\
+The Layout spec puts a `wt-content-wrapper` between a layout and its content.
+These three are plain `<section>`s directly in the shell's layout and set their
+own gap (`--wt-ws-layout-sizes-root-gap`), so their spacing is not the one
+ui-sdk's density gives the other pages. **Fix:** wrap each in
+`wt-content-wrapper` and drop their own spacing.
+
+### TD-32: the right panel pads its layout itself
+
+`the-workspace-sidebar.vue` (`.workspace-sidebar`, `.workspace-sidebar__content`) · [ADR-0045]\
+The right panel's `wt-layout` sets its own 8px padding over the Compact
+density's 2px, and its content, a plain `div`, adds 8px more: 16px from the
+edge to the content. Both date from WS-204, before the layouts took their
+padding from the density. **Fix:** drop the layout's padding, make the content
+a `wt-content-wrapper`, and check the panel against the mockup.
+
+### TD-33: the pages' tabs do not line up across sections
+
+`page-wrapper.vue` (`.page-wrapper__header`) · [ADR-0045]\
+The chats table and the call window pad their toolbar with the
+`--wt-ws-page-toolbar-sizes-*` tokens; `page-wrapper`'s header has none. Since
+`page-wrapper` lost its own padding, the tabs of Calls, Contacts and History
+start 4px from the edge (layout 2px, content wrapper 2px), those of Chats 10px
+(layout 2px, toolbar 8px), so they jump between sections. **Fix:** give the
+pages one toolbar with the same padding: the toolbar tokens on
+`.page-wrapper__header`, or the shared toolbar component that replaces them.
+
+### TD-34: several calls do not fit in the dock of a narrow layout
+
+`task-dock-call-lane.vue` (`.task-dock-call-lane__container`), `active-call-tray-entry.vue`, `post-processing-call-bar.vue` · [ADR-0045]\
+The dock is as wide as the shell's layout, which the chat list and the right
+panel can narrow to 320px. The lane's entries shrink to fit, but the cards in
+them are absolutely positioned at a fixed 280px. With an expanded call beside a
+held one, or two calls in post-processing, the cards overlap, and what passes
+the layout's edge is clipped with no scrollbar. Read from the CSS, not yet seen
+in a browser. **Fix:** ask design how the dock shows several calls in a narrow
+layout; `flex-shrink: 0` alone stops the overlap but not the clipping.
+
 ## UI and locale
 
 ### TD-18: the app still uses bare `typo-*` classes
@@ -254,7 +289,6 @@ together.
 [ADR-0014]: docs/adr/0014-offline-members-are-called-through-the-queue.md
 [ADR-0015]: docs/adr/0015-self-assigned-calls-are-intercepted.md
 [ADR-0016]: docs/adr/0016-transfer-agents-list.md
-[ADR-0017]: docs/adr/0017-consult-call-is-derived.md
 [ADR-0018]: docs/adr/0018-bridge-is-offered-from-the-live-call.md
 [ADR-0019]: docs/adr/0019-right-panel-follows-the-route.md
 [ADR-0020]: docs/adr/0020-call-contact-identification.md
@@ -263,6 +297,7 @@ together.
 [ADR-0031]: docs/adr/0031-app-typography-classes-are-ws-typo.md
 [ADR-0032]: docs/adr/0032-creating-a-contact-from-the-right-panel.md
 [ADR-0039]: docs/adr/0039-reporting-for-calls.md
+[ADR-0045]: docs/adr/0045-layouts-belong-to-the-shell.md
 
 [WS-7]: https://webitel.atlassian.net/browse/WS-7
 [WS-205]: https://webitel.atlassian.net/browse/WS-205
