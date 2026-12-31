@@ -52,6 +52,10 @@ const HISTORY = [
 	},
 ];
 
+// the agent's period in the thread: two minutes around the history
+const JOINED_AT = now - 150_000;
+const LEFT_AT = now - 30_000;
+
 /**
  * What the thread keeps for itself. The wire wraps each entry the way the
  * active chat's variables are wrapped (see `mockThreadVariables`).
@@ -122,6 +126,9 @@ function leftThread(id = THREAD_ID) {
 		id: `period-${id}`,
 		thread_id: id,
 		subject: 'Jane Doe',
+		created_at: String(JOINED_AT),
+		updated_at: String(LEFT_AT),
+		last_msg: HISTORY[0],
 		channel: {
 			id: 'gate-1',
 			name: 'Support Telegram',
@@ -186,6 +193,10 @@ const windowTab = (page: Page, name: string) =>
 		exact: true,
 	});
 
+/** `:mm:ss`, the part of a shown time that is the same in every locale. */
+const minutesAndSeconds = (timestamp: number) =>
+	new Date(timestamp).toTimeString().slice(2, 8);
+
 /** The text of the cell under `header` in the table's first row. */
 async function cellUnder(page: Page, header: string) {
 	const headers = await page
@@ -202,7 +213,7 @@ test.describe('closed chats', () => {
 	});
 
 	test.describe('Closed tab', () => {
-		test('lists a left chat by its client, source and queue, leaving what the backend does not return empty', async ({
+		test('lists a left chat by its client, source and queue, with the times and the last message of the period', async ({
 			page,
 		}) => {
 			await mockLeftThreads(page);
@@ -210,43 +221,36 @@ test.describe('closed chats', () => {
 			await openClosedTab(page);
 
 			await expect(chatRows(page)).toHaveCount(1);
-			await expect(await cellUnder(page, 'Name')).toHaveText('Jane Doe');
+			// the cell also holds the avatar, whose initials are text too
+			await expect(
+				(await cellUnder(page, 'Name')).locator('.username-table-cell__name'),
+			).toHaveText('Jane Doe');
 			await expect(await cellUnder(page, 'Username')).toHaveText('@jane');
 			await expect(await cellUnder(page, 'Source')).toHaveText(
 				'Support Telegram',
 			);
 			await expect(await cellUnder(page, 'Queue')).toHaveText('Sales');
-			for (const header of [
-				'Started at',
-				'Ended at',
-				'Duration',
-				'Message',
-			]) {
-				await expect(await cellUnder(page, header), header).toHaveText('');
-			}
+			await expect(await cellUnder(page, 'Started at')).toContainText(
+				minutesAndSeconds(JOINED_AT),
+			);
+			await expect(await cellUnder(page, 'Ended at')).toContainText(
+				minutesAndSeconds(LEFT_AT),
+			);
+			await expect(await cellUnder(page, 'Duration')).toHaveText('00:02:00');
+			await expect(await cellUnder(page, 'Message')).toHaveText(
+				'Done, you can log in now.',
+			);
 		});
 
-		test('has no search field, as the left threads cannot be searched', async ({
-			page,
-		}) => {
+		test('has a search field, as the Active tab does', async ({ page }) => {
 			await mockLeftThreads(page);
-			const actionPanel = page.locator(
-				'.chats-panel-wrapper .table-action-panel',
-			);
 
-			// the Active tab has one, which is what the Closed tab is compared to
-			await page.goto('chats');
-			await waitForAgentSession(page);
-			await expect(actionPanel).toHaveCount(1);
-
-			await page
-				.locator('.chats-panel-wrapper__header .wt-tab', {
-					hasText: 'Closed',
-				})
-				.click();
+			await openClosedTab(page);
 
 			await expect(chatRows(page)).toHaveCount(1);
-			await expect(actionPanel).toHaveCount(0);
+			await expect(
+				page.locator('.chats-panel-wrapper').getByPlaceholder('Search'),
+			).toHaveCount(1);
 		});
 
 		test('lists nothing while the agent has left no chat', async ({ page }) => {

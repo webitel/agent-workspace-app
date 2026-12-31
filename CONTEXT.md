@@ -31,7 +31,7 @@ and `TECH_DEBT.md` (ours to fix).
   live on the SDK task, and a per-attempt store holds only the UI state around
   them.
 - [ADR-0005](docs/adr/0005-end-chat-closes-the-task.md) — ending a chat closes
-  its task, and why leaving the thread was not used.
+  its task, once the agent confirms it, and why leaving the thread was not used.
 - [ADR-0006](docs/adr/0006-info-tab-variables.md) — the Info tab merges the
   task's and the thread's variables, shows a key held by both twice, and treats
   a 403/404 on the thread read as "none".
@@ -44,9 +44,9 @@ and `TECH_DEBT.md` (ours to fix).
 - [ADR-0009](docs/adr/0009-call-info-tab-variables.md) — a call's Info tab
   shows the call's own variables only, and why it does not merge like a chat's.
 - [ADR-0010](docs/adr/0010-closed-chats-are-left-threads.md) — closed chats are
-  the threads the agent has left, opened in the same chat window once no task
-  backs them, read without a socket, and shown without what the backend does
-  not return.
+  the threads the agent has left, listed on the Closed tab one row per
+  membership period, opened in the same chat window once no task backs them,
+  read without a socket, and shown without what the backend does not return.
 - [ADR-0011](docs/adr/0011-chat-list-stays-the-task-feed.md) — the chat list
   stays the task feed (call-center chats only), searched over the tasks on the
   client, with no paging.
@@ -111,6 +111,10 @@ and `TECH_DEBT.md` (ours to fix).
   agent transferred away is an ordinary hung-up call, not a status of its own;
   the SDK marks it so about 0.5 s after a blind transfer, which ends the
   transfer button.
+- [ADR-0026](docs/adr/0026-outbound-attempt-names-its-call.md) — an outbound
+  attempt is linked to the call named by the ids its dial returns (`sipId` with
+  a web phone, `callId` without); while the request is open, to the call placed
+  from this tab's socket. It is never matched by elimination.
 - [ADR-0027](docs/adr/0027-transfer-queues-list.md) — the transfer popup's queues
   list is a table store like the agents list, its selected row is painted by
   `wt-table`'s `active-row` rather than by a token that does not exist, and a
@@ -270,9 +274,9 @@ call itself. Every call has them, task or not. A queue call's task also carries
 the queue's distribution variables, but the Call window's Info tab shows only
 the call variables (ADR-0009).
 
-**End chat** — the agent's request to the backend to finish the task. It is
-answered by post-processing starting, or by the task being released outright
-when the queue has no post-processing.
+**End chat** — the agent's request to the backend to finish the task, sent once
+the agent confirms it. It is answered by post-processing starting, or by the task
+being released outright when the queue has no post-processing.
 
 **Close window** — dropping a chat from the workspace's open windows. Purely a
 view concern: the thread and task carry on. Never a substitute for **End chat**.
@@ -506,7 +510,9 @@ and it becomes a Closed chat again when they next leave.
 A thread is one Closed chat however many times the agent joined and left it.
 Its card shows only the **Membership periods** the agent has closed in it, so
 whatever the client wrote between two periods, or after the last, is not part of
-it.
+it. The Closed tab lists the periods, not the chats: a chat the agent had twice
+is two rows there, each opening the same Closed chat, and a thread the agent is
+in again keeps its earlier rows, which open it as the active chat it now is.
 
 A Closed chat has no task, so its Info tab has thread variables only and says
 that the task variables are not available, rather than looking as if there were
@@ -525,7 +531,8 @@ A Closed chat's times are counted from its periods, not from the thread: it
 started when the agent first joined (a bot may have run the thread long
 before), ended when they last left, and its duration is the sum of its periods —
 the time the agent had it, without the stretches it spent with someone else.
-Its last message is the last one inside those periods.
+Its last message is the last one inside those periods. A row of the Closed tab
+is one period, so its queue, times and last message are that period's alone.
 
 **Tab indicator** — the badge beside a tab's name, in the chat list and in the
 Calls section. In the chat list, the grey one is the

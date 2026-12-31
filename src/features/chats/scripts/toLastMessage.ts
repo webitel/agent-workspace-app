@@ -1,8 +1,8 @@
-import type { ChatMessage } from '../../../../../types/ChatSession.types';
-import type { LastMessage } from '../types/ChatPreview.types';
+import type { ChatMessage } from '../types/ChatSession.types';
+import type { LastMessage } from '../types/LastMessage.types';
 
 /**
- * Maps a chat-web-sdk message onto the preview's last message. A deleted
+ * Maps a chat-web-sdk message onto a chat's last message. A deleted
  * message keeps its place as the newest but has no body; a system notice (a
  * member joined, the chat was transferred) has none either, and no sender.
  */

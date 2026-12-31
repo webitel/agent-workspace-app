@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { toDialedCallIds } from '../toDialedCallIds';
 
 describe('toDialedCallIds', () => {
-	it('has no ids when the SDK returns nothing', () => {
-		expect(toDialedCallIds(undefined)).toEqual({});
+	it('is null when the SDK returns nothing, as for a failed web phone dial', () => {
+		expect(toDialedCallIds(undefined)).toBeNull();
 	});
 
 	it('keeps the sip id the web phone dial returns', () => {
@@ -27,11 +27,11 @@ describe('toDialedCallIds', () => {
 		});
 	});
 
-	it('has no ids for an empty id', () => {
+	it('is null for an empty id', () => {
 		expect(
 			toDialedCallIds({
 				callId: '',
 			}),
-		).toEqual({});
+		).toBeNull();
 	});
 });

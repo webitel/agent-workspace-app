@@ -129,6 +129,10 @@ export default {
 					transfer: 'Transfer chat',
 					end: 'End chat',
 				},
+				closeChatPopup: {
+					closeChat: 'Close chat',
+					message: 'Are you sure you want to close active chat?',
+				},
 				transfer: {
 					bots: 'Bots',
 					submit: 'Transfer',

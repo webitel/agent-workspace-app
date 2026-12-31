@@ -146,6 +146,14 @@ const stubs = {
 		template:
 			'<button class="button" :class="icon" :disabled="disabled" :data-loading="loading" />',
 	},
+	CloseChatPopup: {
+		emits: [
+			'confirm',
+			'close',
+		],
+		template:
+			'<div class="close-chat-popup-stub"><button class="close-chat-popup-confirm" @click="$emit(\'confirm\')" /><button class="close-chat-popup-close" @click="$emit(\'close\')" /></div>',
+	},
 	ChatTransferPopup: {
 		props: [
 			'threadId',
@@ -166,6 +174,12 @@ const transferPopup = (wrapper: ReturnType<typeof mountBar>) =>
 
 const endButton = (wrapper: ReturnType<typeof mountBar>) =>
 	wrapper.find('.button.chat-end--filled');
+
+const closeChatPopup = (wrapper: ReturnType<typeof mountBar>) =>
+	wrapper.find('.close-chat-popup-stub');
+
+const confirmCloseChat = (wrapper: ReturnType<typeof mountBar>) =>
+	wrapper.find('.close-chat-popup-confirm').trigger('click');
 
 const mountBar = (task: ReturnType<typeof makeTask>) =>
 	mount(ChatTopBar, {
@@ -271,6 +285,7 @@ describe('chat-top-bar', () => {
 		);
 
 		await endButton(wrapper).trigger('click');
+		await confirmCloseChat(wrapper);
 		expect(endButton(wrapper).attributes('data-loading')).toBe('true');
 		expect(endButton(wrapper).attributes('data-tooltip')).toBeUndefined();
 
@@ -425,6 +440,7 @@ describe('chat-top-bar', () => {
 		it('does not carry an open popup over to the next chat', async () => {
 			const wrapper = mountBar(makeThreadTask());
 			await transferButton(wrapper).trigger('click');
+			expect(transferPopup(wrapper).exists()).toBe(true);
 
 			await wrapper.setProps({
 				task: makeThreadTask() as never,
@@ -449,6 +465,7 @@ describe('chat-top-bar', () => {
 			const task = makeThreadTask();
 			const wrapper = mountBar(task);
 			await transferButton(wrapper).trigger('click');
+			expect(transferPopup(wrapper).exists()).toBe(true);
 
 			task.state = 'processing';
 			task.totalProcessingSec = 100;
@@ -484,39 +501,76 @@ describe('chat-top-bar', () => {
 	});
 
 	describe('Alt+E (WS-164)', () => {
-		it('ends the chat, as the End button does', async () => {
+		it('asks to confirm, as the End button does', async () => {
 			const task = makeTask();
 			endChatMock.mockResolvedValue(undefined);
-			mountBar(task);
+			const wrapper = mountBar(task);
 
 			pressAlt('KeyE');
-			await flushPromises();
+			await nextTick();
+			expect(closeChatPopup(wrapper).exists()).toBe(true);
+			expect(endChatMock).not.toHaveBeenCalled();
 
+			await confirmCloseChat(wrapper);
 			expect(endChatMock).toHaveBeenCalledWith(task);
 		});
 
-		it('does not end the chat twice while it is ending', async () => {
-			endChatMock.mockResolvedValue(undefined);
-			mountBar(makeTask());
+		it('neither confirms nor closes the popup on a second press', async () => {
+			const wrapper = mountBar(makeTask());
 
 			pressAlt('KeyE');
+			await nextTick();
+			pressAlt('KeyE');
+			await nextTick();
+
+			expect(closeChatPopup(wrapper).exists()).toBe(true);
+			expect(endChatMock).not.toHaveBeenCalled();
+		});
+
+		it('does not ask again while the chat is ending', async () => {
+			endChatMock.mockResolvedValue(undefined);
+			const wrapper = mountBar(makeTask());
+			pressAlt('KeyE');
+			await nextTick();
+			await confirmCloseChat(wrapper);
+
 			pressAlt('KeyE');
 			await flushPromises();
 
+			expect(closeChatPopup(wrapper).exists()).toBe(false);
 			expect(endChatMock).toHaveBeenCalledOnce();
+		});
+
+		it('does nothing over an open transfer popup', async () => {
+			const wrapper = mountBar(
+				makeTask({
+					thread: {
+						id: 'thread-1',
+					},
+				}),
+			);
+			await transferButton(wrapper).trigger('click');
+
+			pressAlt('KeyE');
+			await nextTick();
+
+			expect(closeChatPopup(wrapper).exists()).toBe(false);
+			expect(transferPopup(wrapper).exists()).toBe(true);
+			expect(endChatMock).not.toHaveBeenCalled();
 		});
 
 		it('keeps the press in post-processing, with nothing to end', async () => {
 			const task = makeTask();
-			mountBar(task);
+			const wrapper = mountBar(task);
 			task.state = 'processing';
 			task.totalProcessingSec = 100;
 			task.processingTimeoutAt = NOW + 59_000;
 			await nextTick();
 
 			const event = pressAlt('KeyE');
+			await nextTick();
 
-			expect(endChatMock).not.toHaveBeenCalled();
+			expect(closeChatPopup(wrapper).exists()).toBe(false);
 			// taken, so it never reaches the live call in the dock
 			expect(event.defaultPrevented).toBe(true);
 		});
@@ -529,15 +583,76 @@ describe('chat-top-bar', () => {
 		});
 	});
 
-	it('ends the chat on click, without asking first (AC_03.01.05)', async () => {
-		const task = makeTask();
-		endChatMock.mockResolvedValue(undefined);
-		const wrapper = mountBar(task);
+	describe('confirming the end (WS-247)', () => {
+		it('asks first, and ends the chat once confirmed', async () => {
+			const task = makeTask();
+			endChatMock.mockResolvedValue(undefined);
+			const wrapper = mountBar(task);
+			expect(closeChatPopup(wrapper).exists()).toBe(false);
 
-		await endButton(wrapper).trigger('click');
-		await flushPromises();
+			await endButton(wrapper).trigger('click');
+			expect(closeChatPopup(wrapper).exists()).toBe(true);
+			expect(endChatMock).not.toHaveBeenCalled();
 
-		expect(endChatMock).toHaveBeenCalledWith(task);
+			await confirmCloseChat(wrapper);
+			expect(endChatMock).toHaveBeenCalledWith(task);
+			// closed at once: the loading End button stands for the request
+			expect(closeChatPopup(wrapper).exists()).toBe(false);
+		});
+
+		it('leaves the chat active when the agent declines', async () => {
+			const wrapper = mountBar(makeTask());
+			await endButton(wrapper).trigger('click');
+
+			await wrapper.find('.close-chat-popup-close').trigger('click');
+
+			expect(closeChatPopup(wrapper).exists()).toBe(false);
+			expect(endChatMock).not.toHaveBeenCalled();
+			expect(endButton(wrapper).attributes('data-loading')).not.toBe('true');
+		});
+
+		it('does not carry an open popup over to the next chat', async () => {
+			const wrapper = mountBar(makeTask());
+			await endButton(wrapper).trigger('click');
+			expect(closeChatPopup(wrapper).exists()).toBe(true);
+
+			await wrapper.setProps({
+				task: makeTask() as never,
+			});
+
+			expect(closeChatPopup(wrapper).exists()).toBe(false);
+		});
+
+		it('closes an open popup once the chat goes into post-processing', async () => {
+			const task = makeTask();
+			const wrapper = mountBar(task);
+			await endButton(wrapper).trigger('click');
+			expect(closeChatPopup(wrapper).exists()).toBe(true);
+
+			task.state = 'processing';
+			task.totalProcessingSec = 100;
+			task.processingTimeoutAt = NOW + 59_000;
+			await nextTick();
+
+			expect(closeChatPopup(wrapper).exists()).toBe(false);
+		});
+
+		it('opens no transfer over the popup on Alt+T', async () => {
+			const wrapper = mountBar(
+				makeTask({
+					thread: {
+						id: 'thread-1',
+					},
+				}),
+			);
+			await endButton(wrapper).trigger('click');
+
+			pressAlt('KeyT');
+			await nextTick();
+
+			expect(transferPopup(wrapper).exists()).toBe(false);
+			expect(closeChatPopup(wrapper).exists()).toBe(true);
+		});
 	});
 
 	it('reports a failed end and lets the agent try again', async () => {
@@ -545,6 +660,7 @@ describe('chat-top-bar', () => {
 		const wrapper = mountBar(makeTask());
 
 		await endButton(wrapper).trigger('click');
+		await confirmCloseChat(wrapper);
 		await flushPromises();
 
 		expect(emitMock).toHaveBeenCalledWith('notification', {

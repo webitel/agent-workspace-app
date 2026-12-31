@@ -129,6 +129,10 @@ export default {
 					transfer: 'Chatni yoʻnaltirish',
 					end: 'Chatni tugatish',
 				},
+				closeChatPopup: {
+					closeChat: 'Chatni yopish',
+					message: 'Faol chatni yopmoqchimisiz?',
+				},
 				transfer: {
 					bots: 'Botlar',
 					submit: 'Yoʻnaltirish',

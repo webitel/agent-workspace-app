@@ -1,7 +1,8 @@
 import type { AccountModel } from '@webitel/chat-web-sdk';
 import { isSelfContact } from '../../../../../scripts/isSelfContact';
 import type { ChatHeader } from '../../../../../scripts/toChatHeader';
-import type { ChatPreview, LastMessage } from '../types/ChatPreview.types';
+import type { LastMessage } from '../../../../../types/LastMessage.types';
+import type { ChatPreview } from '../types/ChatPreview.types';
 
 /**
  * Maps a thread's client and queue, and the last message held for it, onto what

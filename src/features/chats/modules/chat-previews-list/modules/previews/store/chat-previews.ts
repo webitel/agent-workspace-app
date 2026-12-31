@@ -12,11 +12,11 @@ import { threadsService } from '../../../../../api/chatSdk';
 import { getChatsSocketClient } from '../../../../../composables/useChatsSocket';
 import { findClientContact } from '../../../../../scripts/findClientContact';
 import type { ChatHeader } from '../../../../../scripts/toChatHeader';
+import { toLastMessage } from '../../../../../scripts/toLastMessage';
 import { toThreadHeader } from '../../../../../scripts/toThreadHeader';
 import { useChatAccountStore } from '../../../../../store/chat-account';
 import { useChatsStore } from '../../../../../store/chats';
-import { toLastMessage } from '../scripts/toLastMessage';
-import type { LastMessage } from '../types/ChatPreview.types';
+import type { LastMessage } from '../../../../../types/LastMessage.types';
 
 /** threads API max `size` */
 const SEED_PAGE_SIZE = 100;

@@ -144,14 +144,15 @@ fixed, or ui-sdk works around it, and the override is removed.
 
 ## Chats
 
-### KI-65: Active chats sort and search by a name the row may not show
+### KI-65: Active and Closed chats sort and search by a name the row may not show
 
-Backend, [WS-44] · The Active chats `headers.ts` (Name), `activeChatsApiModule.ts` (the threads search) · [ADR-0040]\
+Backend, [WS-44], [WS-46] · `headers.ts` of the Active and Closed chats (Name), `activeChatsApiModule.ts` and `closedChatsApiModule.ts` (the threads search) · [ADR-0040], [ADR-0010]\
 A row with a CRM contact shows the contact's name, which the app loads from CRM
 after the threads search. The search sorts by Name and matches the query against
 the client's messenger name, so the order and the matches do not follow the
 column for those rows. The IM backend declines to carry CRM names in the thread.
-**Resolved when:** the threads search can sort and search by the CRM name.
+**Resolved when:** both threads searches (`/threads` and `/threads/left`) can sort
+and search by the CRM name.
 
 ### KI-68: an empty unread answer keeps the unread filter hidden
 
@@ -162,12 +163,13 @@ them leaves both hidden, as if nothing had been read. `chat-list.spec.ts` pins
 it. **Resolved when:** the team decides whether such an answer means "nothing
 is unread", and the code or the e2e follows.
 
-### KI-69: the Active chats Name falls back in another order than AC_02.06.02
+### KI-69: the Active and Closed chats Name falls back in another order than the AC
 
-Product, [WS-44] · `activeChatsApiModule.ts` (the row's name) · [ADR-0040]\
-AC_02.06.02 reads the contact, then the username, then the phone. A row without
-a CRM contact shows the client's messenger name before the username. **Resolved
-when:** the BA confirms the order, and the code or the AC follows.
+Product, [WS-44], [WS-46] · `toChatTableName.ts` · [ADR-0040], [ADR-0010]\
+AC_02.06.02 and AC_02.07.02 read the contact, then the username, then the
+phone. A row without a CRM contact shows the client's messenger name before the
+username. **Resolved when:** the BA confirms the order, and the code or the AC
+follows.
 
 ### KI-2: a read chat is read again after a reload, and the server answers 500
 
@@ -197,20 +199,6 @@ chats without a task, and built.
 
 ## Closed chats
 
-### KI-19: Closed chats have no Started, Ended, Duration or Message, and Duration does not sort
-
-Backend, [WS-45], [WS-96] · `closedChatsApiModule.ts` (`ClosedChatRow`, `SORTABLE_FIELDS`) · [ADR-0010]\
-`/threads/left` returns neither the agent's membership period nor its last
-message. The columns stay empty rather than approximated from `created_at` or
-`last_msg`, and only source and queue sort. **Resolved when:** the endpoint
-returns each membership's start, end and last message, and sorts by them.
-
-### KI-20: the Closed tab has no search
-
-Backend, [WS-96] · `the-chats-page.vue` (the Closed tab), `closedChatsApiModule.ts` · [ADR-0010]\
-`ThreadManagement.SearchLeft` takes no search text, so the tab has no search
-field. **Resolved when:** SearchLeft accepts a query (`q`).
-
 ### KI-22: a Closed chat's Post-processing tab is always disabled
 
 Backend, [WS-100], [WS-96] · `the-chat-window.vue` (the Closed chat's tabs) · [ADR-0010]\
@@ -231,6 +219,15 @@ Backend (AC_04.01.06) · `closed-chat-top-bar.vue` · [ADR-0010]\
 The chat backend cannot bring a closed chat back so that the client's reply
 reaches the agent again, so the bar has no Reopen. **Resolved when:** the backend
 supports reopening, and the bar gets the action.
+
+### KI-82: a Closed chat's Ended at may include post-processing
+
+Backend, product, [WS-45], [WS-46] · `closedChatsApiModule.ts` (`endedAt`, `duration`) · [ADR-0010]\
+AC_02.07.01 reads Ended at as the end of the chat without post-processing. The
+tab shows the period's `updated_at`, when the agent left the thread. The agent
+stays in it through post-processing, so that time is likely part of both Ended
+at and Duration; not confirmed on a live chat. **Resolved when:** the backend
+returns the time the chat ended, or product accepts the time the agent left.
 
 ## Chat transfer
 
@@ -517,6 +514,31 @@ or at what value. The indicator shows the number as it comes. **Resolved
 when:** the backend says whether `total` is exact; if it is capped, the
 indicator shows the cap with a "+".
 
+### KI-73: without a web phone, the agent's own answer counts as the callee's
+
+Backend, product, [WS-155] · `getOutboundCallStatus.ts` · [ADR-0026]\
+The platform calls the agent's device first, and `active` comes when that device
+answers. The card closes and the call shows as active while the callee still
+rings. No event tells that the callee answered. **Resolved when:** the BA accepts
+this, or the backend sends such an event.
+
+### KI-74: a dial open when the socket closes blocks dialling until a reload
+
+Library `webitel-sdk`, [WS-155] · `calls.ts` (`call`) · [ADR-0026]\
+The SDK neither rejects nor times out a request whose socket closed. If that is
+the dial itself (without a web phone) or the hold of another call before it (with
+one too), `isOutboundCallRequestPending` stays `true` and every new dial is
+ignored. **Resolved when:** the SDK rejects open requests on close.
+
+### KI-75: the socket id on a call placed without a web phone is not checked live
+
+Backend, [WS-155] · `linkAttemptsToCalls.ts` · [ADR-0026]\
+Without a web phone an attempt finds its call by the `sock_id` of the `ringing`
+event (`freeswitch-mod-grpc` #28). On a backend that does not send it, the card
+stays in Dialing until the agent's device answers, and Hangup before that closes
+the card while the device keeps ringing. **Resolved when:** the backend is
+released and a live dial without a web phone shows Ringing at once.
+
 ## Layout
 
 ### KI-71: a layout is padded 2px where the mockup draws 4px
@@ -577,6 +599,7 @@ one wording, and the allow-list entries go.
 [ADR-0022]: docs/adr/0022-call-history-and-missed.md
 [ADR-0024]: docs/adr/0024-work-sans-typography-override.md
 [ADR-0025]: docs/adr/0025-handed-over-call-is-a-hung-up-call.md
+[ADR-0026]: docs/adr/0026-outbound-attempt-names-its-call.md
 [ADR-0027]: docs/adr/0027-transfer-queues-list.md
 [ADR-0030]: docs/adr/0030-one-locale-key-per-meaning.md
 [ADR-0031]: docs/adr/0031-app-typography-classes-are-ws-typo.md
@@ -600,6 +623,7 @@ one wording, and the allow-list entries go.
 [WS-39]: https://webitel.atlassian.net/browse/WS-39
 [WS-44]: https://webitel.atlassian.net/browse/WS-44
 [WS-45]: https://webitel.atlassian.net/browse/WS-45
+[WS-46]: https://webitel.atlassian.net/browse/WS-46
 [WS-47]: https://webitel.atlassian.net/browse/WS-47
 [WS-48]: https://webitel.atlassian.net/browse/WS-48
 [WS-55]: https://webitel.atlassian.net/browse/WS-55
@@ -610,6 +634,7 @@ one wording, and the allow-list entries go.
 [WS-96]: https://webitel.atlassian.net/browse/WS-96
 [WS-100]: https://webitel.atlassian.net/browse/WS-100
 [WS-127]: https://webitel.atlassian.net/browse/WS-127
+[WS-155]: https://webitel.atlassian.net/browse/WS-155
 [WS-188]: https://webitel.atlassian.net/browse/WS-188
 [WS-195]: https://webitel.atlassian.net/browse/WS-195
 [WS-205]: https://webitel.atlassian.net/browse/WS-205

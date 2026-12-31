@@ -4,90 +4,184 @@ import {
 	translateError,
 } from '@webitel/api-services/api/transformers';
 import type { ApiModule } from '@webitel/api-services/api/types';
-import type { ILeftThread } from '@webitel/chat-web-sdk';
+import { ThreadManagementSearchQScope } from '@webitel/api-services/gen-wire/models';
+import { type ILeftThread, toChatMessage } from '@webitel/chat-web-sdk';
 
 import { threadsService } from '../../../../../../../features/chats/api/chatSdk';
+import type { ChatChannelType } from '../../../../../../../features/chats/enums/ChatChannelType.enum';
+import { loadCrmContactNames } from '../../../../../../../features/chats/modules/contact/api/loadCrmContactNames';
 import { findClientContact } from '../../../../../../../features/chats/scripts/findClientContact';
+import { toChatChannelType } from '../../../../../../../features/chats/scripts/toChatChannelType';
+import { toChatTableName } from '../../../../../../../features/chats/scripts/toChatTableName';
+import { toLastMessage } from '../../../../../../../features/chats/scripts/toLastMessage';
+
+const DEFAULT_SORT = '+created_at';
 
 /**
- * Columns the backend does not return for a left thread yet stay empty:
- * startedAt, endedAt, duration and message. They are never approximated from
- * `createdAt` or `lastMsg`, which describe the whole thread, not the agent's
- * membership period.
+ * The key ThreadManagement.SearchLeft sorts by for each sortable column. The
+ * table keeps the agent's column order by the column's field, so a field is not
+ * renamed after its key: the saved order would lose the column.
+ */
+const SORT_KEYS = new Map([
+	[
+		'name',
+		'name',
+	],
+	[
+		'channel_name',
+		'channel_name',
+	],
+	[
+		'queue_name',
+		'queue_name',
+	],
+	[
+		'started_at',
+		'created_at',
+	],
+	[
+		'ended_at',
+		'updated_at',
+	],
+	[
+		'duration',
+		'duration',
+	],
+]);
+
+/**
+ * One row of the Closed tab: one of the agent's Membership periods in a thread
+ * (ADR-0010). A thread the agent joined several times is several rows.
  */
 export interface ClosedChatRow {
-	/** the agent's membership period (`thread.id` is the thread): one row per period */
+	/** The membership period's id (`thread.id` is the thread). */
 	id: string;
+	/**
+	 * See toChatTableName. Sorting and the search go by the client's name from the
+	 * messenger, as the left threads endpoint has no CRM names.
+	 */
 	name: string;
 	username: string;
-	source?: string;
-	queue?: string;
-	// KNOWN-ISSUE(KI-19, WS-45): no membership period or last message
+	/** The name of the gate or application the client reached the thread through. */
+	source: string;
+	/** The type of that channel, which picks its logo; absent when unknown. */
+	sourceType?: ChatChannelType;
+	/** The queue the chat reached the agent through in this period. */
+	queue: string;
+	/** When the agent joined: the period's `created_at`. */
 	startedAt?: number;
+	/** When the agent left: the period's `updated_at`. */
 	endedAt?: number;
+	/** The period's length, in seconds. */
 	duration?: number;
-	message?: string;
+	/**
+	 * The period's last ordinary message; empty when it has only system ones
+	 * ("Member removed") or the last one was deleted.
+	 */
+	message: string;
+	/** The thread for the Closed chat card. */
 	thread: ILeftThread;
 }
 
-const toClosedChatRow = (thread: ILeftThread): ClosedChatRow => {
+const toTimestamp = (value?: string) => {
+	const timestamp = Number(value);
+	return value && Number.isFinite(timestamp) ? timestamp : undefined;
+};
+
+/**
+ * The endpoint returns a system message only for a period without ordinary
+ * ones.
+ */
+const toLastMessageText = (lastMsg: ILeftThread['lastMsg']) => {
+	if (!lastMsg) return '';
+
+	const message = toChatMessage({
+		...lastMsg,
+		id: lastMsg.id ?? '',
+	});
+
+	return toLastMessage(message).body ?? '';
+};
+
+const toClosedChatRow = ({
+	thread,
+	crmContactNames,
+}: {
+	thread: ILeftThread;
+	crmContactNames: Map<string, string>;
+}): ClosedChatRow => {
 	const client = findClientContact(thread.members);
+	const startedAt = toTimestamp(thread.createdAt);
+	// KNOWN-ISSUE(KI-82, WS-46): when the agent left, post-processing likely included
+	const endedAt = toTimestamp(thread.updatedAt);
+	const crmContactName = thread.crmContactId
+		? crmContactNames.get(thread.crmContactId)
+		: undefined;
 
 	return {
-		id: thread.membershipId ?? thread.id ?? '',
-		name: client?.name || client?.username || '',
+		id: thread.membershipId ?? thread.id,
+		name: toChatTableName({
+			crmContactName,
+			client,
+		}),
 		username: client?.username ?? '',
-		source: thread.channel?.name || undefined,
-		queue: thread.queue?.name || undefined,
+		source: thread.channel?.name ?? '',
+		sourceType: toChatChannelType(thread.channel?.type),
+		queue: thread.queue?.name ?? '',
+		startedAt,
+		endedAt,
+		duration:
+			startedAt === undefined || endedAt === undefined
+				? undefined
+				: Math.floor((endedAt - startedAt) / 1000),
+		message: toLastMessageText(thread.lastMsg),
 		thread,
 	};
 };
 
-/**
- * The only keys ThreadManagement.SearchLeft sorts by that the table has a
- * column for: source (the channel) and queue, by name.
- */
-// KNOWN-ISSUE(KI-19, WS-45): no membership period or last message
-const SORTABLE_FIELDS = new Set([
-	'channel_name',
-	'queue_name',
-]);
-
-const toApiSort = (sort?: string) =>
-	sort && SORTABLE_FIELDS.has(sort.replace(/^[+-]/, '')) ? sort : undefined;
+const toApiSort = (sort = '') => {
+	const key = SORT_KEYS.get(sort.slice(1));
+	return key ? `${sort[0]}${key}` : DEFAULT_SORT;
+};
 
 /**
- * Adapts datalist table store params to ThreadManagement.SearchLeft, which
- * takes paging and a sort, but no search text.
- *
- * A thread a task backs is an active chat (ADR-0010), offered or accepted, so
- * it is dropped from the closed ones: the chat window treats it the same way.
+ * Adapts datalist table store params to the SDK's searchLeft, which takes
+ * paging, a sort and the tab's search text.
  */
 const getList = async (params: Record<string, unknown> = {}) => {
-	const { page, size, sort, taskThreadIds } = params;
+	const { page, size, sort, search } = params;
 
-	const activeThreadIds = new Set(taskThreadIds as string[] | undefined);
+	let items: ILeftThread[];
+	let next: boolean;
 
 	try {
-		// KNOWN-ISSUE(KI-20, WS-96): SearchLeft takes no search text
-		const { items, next } = await threadsService.searchLeft({
+		({ items, next } = await threadsService.searchLeft({
 			page: page as number | undefined,
 			size: size as number | undefined,
+			q: (search as string | undefined) || undefined,
+			// the search goes by Name: the client, not the thread's subject
+			qScope: ThreadManagementSearchQScope.ThreadSearchQueryScopeCounterparts,
 			sort: toApiSort(sort as string | undefined),
-		});
-
-		return {
-			items: items
-				.filter(({ id }) => !activeThreadIds.has(id ?? ''))
-				.map(toClosedChatRow),
-			next,
-		};
+		}));
 	} catch (err) {
 		throw applyTransform(err, [
 			translateError,
 			notify,
 		]);
 	}
+
+	// the page waits for the names, so a row does not change its name once shown
+	const crmContactNames = await loadCrmContactNames(items);
+
+	return {
+		items: items.map((thread) =>
+			toClosedChatRow({
+				thread,
+				crmContactNames,
+			}),
+		),
+		next,
+	};
 };
 
 export const closedChatsApiModule = {
