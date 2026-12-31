@@ -209,6 +209,12 @@ watch(hasProcessingTab, (value) => {
 </script>
 
 <style scoped>
+/**
+ * @author Oleksandr Palonnyi
+ * TECH-DEBT(TD-31): a plain section in the shell's layout, not a
+ * wt-content-wrapper, so it keeps a gap of its own
+ * [WS-225](https://webitel.atlassian.net/browse/WS-225)
+ */
 .the-call-window {
 	flex: 1;
 	display: flex;

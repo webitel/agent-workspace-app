@@ -11,6 +11,7 @@ import { CallsPageTab } from '../../ui/pages/modules/calls/enums/CallsPageTab.en
 import { CallsRouteName } from '../../ui/pages/modules/calls/enums/CallsRouteName.enum';
 import TheCallsPage from '../../ui/pages/modules/calls/the-calls-page.vue';
 import TheChatWindow from '../../ui/pages/modules/chats/components/the-chat-window.vue';
+import TheChatsAside from '../../ui/pages/modules/chats/components/the-chats-aside.vue';
 import TheChatsWorkspace from '../../ui/pages/modules/chats/components/the-chats-workspace.vue';
 import { ChatsPageTab } from '../../ui/pages/modules/chats/enums/ChatsPageTab.enum';
 import { ChatsRouteName } from '../../ui/pages/modules/chats/enums/ChatsRouteName.enum';
@@ -66,7 +67,10 @@ const routes: RouteRecordRaw[] = [
 			},
 			{
 				path: '/chats',
-				component: TheChatsWorkspace,
+				components: {
+					default: TheChatsWorkspace,
+					aside: TheChatsAside,
+				},
 				children: [
 					{
 						path: '',

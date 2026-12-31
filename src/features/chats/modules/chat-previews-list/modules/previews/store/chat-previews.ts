@@ -11,6 +11,8 @@ import { computed, onScopeDispose, shallowRef, watch } from 'vue';
 import { threadsService } from '../../../../../api/chatSdk';
 import { getChatsSocketClient } from '../../../../../composables/useChatsSocket';
 import { findClientContact } from '../../../../../scripts/findClientContact';
+import type { ChatHeader } from '../../../../../scripts/toChatHeader';
+import { toThreadHeader } from '../../../../../scripts/toThreadHeader';
 import { useChatAccountStore } from '../../../../../store/chat-account';
 import { useChatsStore } from '../../../../../store/chats';
 import { toLastMessage } from '../scripts/toLastMessage';
@@ -32,9 +34,10 @@ const toPages = (threadIds: string[]) =>
 	);
 
 /**
- * Client, last message and unread count of every listed chat, via chat-web-sdk
- * thread previews (ADR-0038). Apart from chat sessions, which hold history and
- * live by their own rule (ADR-0007). Seeded by id, then kept by the socket.
+ * What an item shows of every listed chat (client, queue, last message, unread
+ * count), via chat-web-sdk thread previews (ADR-0038). Apart from chat
+ * sessions, which hold history and live by their own rule (ADR-0007). Seeded by
+ * id, then kept by the socket.
  */
 export const useChatPreviewsStore = defineStore('chat-previews', () => {
 	const chatsStore = useChatsStore();
@@ -48,8 +51,10 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 
 	const snapshot = shallowRef<ThreadPreviewsSnapshot | null>(null);
 
-	// The rows of the previews built before the current ones. A thread's client
-	// does not change, so it shows from here until the new previews read it.
+	// The rows as last read, for chats the previews do not hold: until new
+	// previews read them, or after the agent's own leave, while the chat stays
+	// listed (post-processing). An item's client, queue and last message come from
+	// here then; the unread count never does: it would be out of date.
 	const earlierRows = shallowRef<ThreadPreviewsSnapshot['byThread']>({});
 
 	// The chats whose read is over, whether or not it brought the chat: one the
@@ -79,16 +84,24 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 		},
 	);
 
+	/** Keeps the rows read from the server before the previews change. */
+	function keepReadRows() {
+		const readRows = Object.entries(snapshot.value?.byThread ?? {}).filter(
+			([, { members }]) => members,
+		);
+		earlierRows.value = {
+			...earlierRows.value,
+			...Object.fromEntries(readRows),
+		};
+	}
+
 	function stop() {
 		retry.stop();
 		stopFollowing?.();
 		previews?.dispose();
 		stopFollowing = null;
 		previews = null;
-		earlierRows.value = {
-			...earlierRows.value,
-			...snapshot.value?.byThread,
-		};
+		keepReadRows();
 		snapshot.value = null;
 	}
 
@@ -117,12 +130,16 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 		}
 	}
 
-	/** Reads listed chats not read yet; ones known only from the socket have no members. */
+	/** Whether the server has returned the thread; a socket event brings no members. */
+	function hasThreadData(threadId: string) {
+		return snapshot.value?.byThread[threadId]?.members !== undefined;
+	}
+
+	/** Reads the listed chats the server has not returned yet. */
 	function seed({ retryOnFailure = true } = {}) {
-		const held = previews?.getSnapshot().byThread;
-		if (!held) return;
+		if (!previews) return;
 		const unheld = chatsStore.listedThreadIds.filter(
-			(threadId) => held[threadId]?.members === undefined,
+			(threadId) => !hasThreadData(threadId),
 		);
 		for (const page of toPages(unheld)) {
 			void seedPage({
@@ -150,6 +167,7 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 			previews = next;
 			snapshot.value = next.getSnapshot();
 			const unsubscribe = next.subscribe(() => {
+				keepReadRows();
 				snapshot.value = next.getSnapshot();
 			});
 			// the SDK re-reads held chats on reconnect; failed ones are read here
@@ -173,16 +191,27 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 
 	onScopeDispose(stop);
 
-	/** The thread's newest message as the row shows it. */
+	/** The chat as last read from the server; `undefined` until it has been. */
+	const readThread = (threadId: string) =>
+		hasThreadData(threadId)
+			? snapshot.value?.byThread[threadId]
+			: earlierRows.value[threadId];
+
+	/** The client's name and the queue as the item shows them. */
+	function header(threadId: string): ChatHeader {
+		return toThreadHeader(readThread(threadId) ?? {});
+	}
+
+	/** The thread's newest message as the item shows it. */
 	function lastMessage(threadId: string): LastMessage | undefined {
-		const newest = snapshot.value?.byThread[threadId]?.lastMessage;
+		const newest =
+			snapshot.value?.byThread[threadId]?.lastMessage ??
+			earlierRows.value[threadId]?.lastMessage;
 		return newest && toLastMessage(newest);
 	}
 
 	/** The chat's members; `undefined` until the chat has been read from the server. */
-	const members = (threadId: string) =>
-		snapshot.value?.byThread[threadId]?.members ??
-		earlierRows.value[threadId]?.members;
+	const members = (threadId: string) => readThread(threadId)?.members;
 
 	/** The chat's client; `undefined` until the chat has been read from the server. */
 	function client(threadId: string): ContactModel | undefined {
@@ -220,6 +249,7 @@ export const useChatPreviewsStore = defineStore('chat-previews', () => {
 		hasUnreadData,
 
 		// actions
+		header,
 		lastMessage,
 		client,
 		unreadCount,

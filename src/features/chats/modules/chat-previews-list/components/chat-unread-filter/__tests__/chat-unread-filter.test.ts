@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils';
+import { WtIcon } from '@webitel/ui-sdk/components';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { reactive } from 'vue';
+import { nextTick, reactive } from 'vue';
 
 const chatActiveStore = reactive({
 	onlyUnread: false,
@@ -18,24 +19,7 @@ vi.mock('../../../store/chat-previews-list', () => ({
 
 import ChatUnreadFilter from '../chat-unread-filter.vue';
 
-const mountFilter = () =>
-	mount(ChatUnreadFilter, {
-		global: {
-			stubs: {
-				'wt-icon-btn': {
-					props: [
-						'icon',
-						'color',
-					],
-					emits: [
-						'click',
-					],
-					template:
-						'<button :data-icon="icon" :data-color="color" @click="$emit(\'click\')" />',
-				},
-			},
-		},
-	});
+const mountFilter = () => mount(ChatUnreadFilter);
 
 describe('chat-unread-filter', () => {
 	beforeEach(() => {
@@ -43,22 +27,20 @@ describe('chat-unread-filter', () => {
 		chatPreviewsListStore.toggleOnlyUnread.mockClear();
 	});
 
-	it('reports being off', () => {
+	it('shows when the filter is turned on', async () => {
 		const wrapper = mountFilter();
+		const icon = wrapper.findComponent(WtIcon);
 
 		expect(wrapper.attributes('aria-pressed')).toBe('false');
-		expect(wrapper.attributes('data-icon')).toBe('chat');
-		expect(wrapper.attributes('data-color')).toBe('default');
-	});
+		expect(icon.props('icon')).toBe('chat');
+		expect(icon.props('color')).toBe('default');
 
-	it('reports being on', () => {
 		chatActiveStore.onlyUnread = true;
-
-		const wrapper = mountFilter();
+		await nextTick();
 
 		expect(wrapper.attributes('aria-pressed')).toBe('true');
-		expect(wrapper.attributes('data-icon')).toBe('chat--filled');
-		expect(wrapper.attributes('data-color')).toBe('active');
+		expect(icon.props('icon')).toBe('chat--filled');
+		expect(icon.props('color')).toBe('active');
 	});
 
 	// through the list, since on the Snoozed tab it also hands over to Active

@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
-import unknownContactAvatar from '../../../../../app/assets/ws-unknown-contact-avatar.svg';
+import unknownContactAvatar from '../../../../../app/assets/ws-unknown-user-avatar.svg';
 import ContactCardUnknown from '../contact-card-unknown.vue';
 
 const WtAvatarStub = {

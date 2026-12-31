@@ -16,12 +16,12 @@ vi.mock('../../../../../../../store/chats', () => ({
 }));
 
 const previewsStore = {
-	// what each chat's row shows as its last message, by thread id
+	// who each chat is with and its queue, by thread id
+	headers: {} as Record<string, unknown>,
+	header: (threadId: string) => previewsStore.headers[threadId] ?? {},
+	// what each chat's item shows as its last message, by thread id
 	lastMessages: {} as Record<string, unknown>,
 	lastMessage: (threadId: string) => previewsStore.lastMessages[threadId],
-	// each chat's client as the read of the listed chats gave it, by thread id
-	clients: {} as Record<string, unknown>,
-	client: (threadId: string) => previewsStore.clients[threadId],
 	// the chats still being read from the server
 	loadingThreads: [] as string[],
 	isLoading: (threadId: string) =>
@@ -42,6 +42,7 @@ vi.mock('../../../../../../../store/chat-account', () => ({
 	useChatAccountStore: () => accountStore,
 }));
 
+import agentAvatar from '../../../../../../../../../app/assets/ws-unknown-user-avatar.svg';
 import ChatPreview from '../chat-preview.vue';
 
 const account = {
@@ -51,32 +52,14 @@ const account = {
 	},
 };
 
-// the thread is the snapshot a task carries from distribution: the row reads its
-// id and nothing else, so its text and members are made to look stale on purpose
-const buildTask = (overrides: Record<string, unknown> = {}) =>
-	({
-		displayName: 'John Smith',
-		displayNumber: '592951161',
-		queue: {
-			id: 1,
-			name: 'Support',
-		},
-		thread: {
-			id: 't1',
-			lastMsg: 'text from distribution',
-			members: [],
-		},
-		...overrides,
-	}) as never;
-
-const mountPreview = (task = buildTask()) =>
+const mountPreview = () =>
 	mount(ChatPreview, {
 		props: {
-			task,
+			threadId: 't1',
 		},
 	});
 
-// 09:05 today, so the row shows a clock time whatever day the suite runs
+// 09:05 today, so the item shows a clock time whatever day the suite runs
 const today0905 = new Date().setHours(9, 5, 0, 0);
 
 describe('chat-preview', () => {
@@ -84,6 +67,12 @@ describe('chat-preview', () => {
 		openChatMock.mockClear();
 		chatsStore.mainChat = undefined;
 		previewsStore.isUnread.mockReturnValue(false);
+		previewsStore.headers = {
+			t1: {
+				name: 'john',
+				queueName: 'Support',
+			},
+		};
 		previewsStore.lastMessages = {
 			t1: {
 				id: 'm1',
@@ -96,14 +85,6 @@ describe('chat-preview', () => {
 			},
 		};
 		previewsStore.unreadByThread = {};
-		previewsStore.clients = {
-			t1: {
-				sub: '592951161',
-				type: 'telegram',
-				username: 'john',
-				name: 'John Smith',
-			},
-		};
 		previewsStore.loadingThreads = [];
 		accountStore.account = account;
 	});
@@ -197,6 +178,7 @@ describe('chat-preview', () => {
 			);
 		});
 
+		// AC_02.03.01: the standard agent avatar and no colour
 		it("shows the agent's own message in the agent look", () => {
 			previewsStore.lastMessages = {
 				t1: {
@@ -214,6 +196,9 @@ describe('chat-preview', () => {
 			expect(wrapper.find('.last-message-text').classes()).toContain(
 				'last-message-text--agent',
 			);
+			expect(
+				wrapper.find('.chat-preview-body .wt-avatar__img').attributes('src'),
+			).toBe(agentAvatar);
 		});
 
 		// the agent's account has not loaded: no avatar rather than a wrong one
@@ -235,14 +220,13 @@ describe('chat-preview', () => {
 			previewsStore.loadingThreads = [
 				't1',
 			];
-			previewsStore.clients = {};
+			previewsStore.headers = {};
 		});
 
-		it('covers the client with a loader, and never shows their id', () => {
+		it('covers the client with a loader', () => {
 			const wrapper = mountPreview();
 
 			expect(wrapper.findComponent(WtLoader).exists()).toBe(true);
-			expect(wrapper.text()).not.toContain('592951161');
 		});
 
 		it('calls the client unknown once the read found none', () => {
@@ -261,8 +245,7 @@ describe('chat-preview', () => {
 			previewsStore.lastMessages = {};
 		});
 
-		// the task's text is a snapshot nothing refreshes: not worth showing
-		it('shows the chat but no message, though the task carries text', () => {
+		it('shows the chat but no message', () => {
 			const wrapper = mountPreview();
 
 			expect(wrapper.find('.client-identity-block__name').text()).toBe('john');
@@ -272,11 +255,12 @@ describe('chat-preview', () => {
 	});
 
 	it('shows no queue line for a chat without a queue', () => {
-		const wrapper = mountPreview(
-			buildTask({
-				queue: undefined,
-			}),
-		);
+		previewsStore.headers = {
+			t1: {
+				name: 'john',
+			},
+		};
+		const wrapper = mountPreview();
 
 		expect(wrapper.find('.chat-preview-footer').exists()).toBe(false);
 	});

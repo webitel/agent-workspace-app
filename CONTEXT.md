@@ -91,7 +91,9 @@ and `TECH_DEBT.md` (ours to fix).
 - [ADR-0021](docs/adr/0021-calls-tabs-over-socket-lists.md) — the Offline and
   Self-assigned tabs are datalist tables over socket lists: offline members are
   read a page at a time through an adapter and not polled, self-assigned calls
-  are the SDK's own live array, never copied.
+  are the SDK's own live array, never copied; each tab's count is every record,
+  the SDK's for Self-assigned and the backend's `total` for Offline, read on
+  its own.
 - [ADR-0022](docs/adr/0022-call-history-and-missed.md) — call history and
   Missed share one API module that reads through `getListPost` to keep variable
   keys, default to all time worked out per request rather than seeded into the
@@ -109,6 +111,10 @@ and `TECH_DEBT.md` (ours to fix).
   agent transferred away is an ordinary hung-up call, not a status of its own;
   the SDK marks it so about 0.5 s after a blind transfer, which ends the
   transfer button.
+- [ADR-0026](docs/adr/0026-outbound-attempt-names-its-call.md) — an outbound
+  attempt is linked to the call named by the ids its dial returns (`sipId` with
+  a web phone, `callId` without); while the request is open, to the call placed
+  from this tab's socket. It is never matched by elimination.
 - [ADR-0027](docs/adr/0027-transfer-queues-list.md) — the transfer popup's queues
   list is a table store like the agents list, its selected row is painted by
   `wt-table`'s `active-row` rather than by a token that does not exist, and a
@@ -143,8 +149,8 @@ and `TECH_DEBT.md` (ours to fix).
   session wraps chat-web-sdk's thread timeline, which pages, follows the socket
   and catches up; the coordinator does not route messages to sessions.
 - [ADR-0038](docs/adr/0038-chat-list-rows-from-sdk-thread-previews.md) — a list
-  row's client, last message and unread count come from one read of the listed
-  threads by id, kept current by chat-web-sdk's thread previews.
+  row's client, queue, last message and unread count come from one read of the
+  listed threads by id, kept current by chat-web-sdk's thread previews.
 - [ADR-0039](docs/adr/0039-reporting-for-calls.md) — a call from a queue with
   post-processing and no form schema shows Reporting on its Post-processing tab
   from the answer on (from the start for an auto-answered call), its values in a
@@ -164,6 +170,10 @@ and `TECH_DEBT.md` (ours to fix).
 - [ADR-0043](docs/adr/0043-primevue-is-pinned-to-4-5-4.md) — PrimeVue is pinned
   to 4.5.4 in `overrides`, because 4.5.5 drops a date with a time typed by hand;
   what to check before changing the version, a security fix included.
+- [ADR-0045](docs/adr/0045-layouts-belong-to-the-shell.md) — the shell renders
+  the one Fluid `wt-layout` with the routed page and the call dock at its
+  bottom; a page renders only its content, and a left column of its own comes
+  as the route's `aside` named view.
 
 Each ADR opens with `## Коротко`: a short summary in Ukrainian, with less
 detail, for a quick read. The English text below it is the record. A change
@@ -265,6 +275,10 @@ when the queue has no post-processing.
 
 **Close window** — dropping a chat from the workspace's open windows. Purely a
 view concern: the thread and task carry on. Never a substitute for **End chat**.
+An active or offered chat's window on screen also closes by itself when its task
+is released, and the agent lands on the active chats; a **Closed chat** stays
+open until they leave it, even if it is offered to them again meanwhile and they
+do not accept.
 
 **Outbound attempt** — one manual dial by the agent, from the request until the
 callee answers or the agent closes it. Ringing and No answer are states of an
@@ -391,7 +405,7 @@ task, are not in it; they are reached from the chats table (ADR-0011).
 
 **Chat preview** — one row of the chat list: a chat the agent has
 accepted, summarised before they open it. It shows the **Client name**, the
-channel and queue, the **Last message**, and how many messages the agent has not
+queue, the **Last message**, and how many messages the agent has not
 seen. Opening it brings the chat into the central panel, and the row of the chat
 currently open there is shown selected.
 
@@ -504,12 +518,19 @@ before), ended when they last left, and its duration is the sum of its periods �
 the time the agent had it, without the stretches it spent with someone else.
 Its last message is the last one inside those periods.
 
-**Tab indicator** — the badge beside a chat list tab's name. The grey one is the
+**Tab indicator** — the badge beside a tab's name, in the chat list and in the
+Calls section. In the chat list, the grey one is the
 number of chats on that tab, whatever the search or the unread filter leaves
 showing. The green one, on Active only, is the number of
 **Unread chats**, so it is hidden whenever the unread count is (AC_02.12.02). The
 spec also has it vanish when the agent returns to the Active tab (AC_02.12.03);
 that would be "new activity", not unread, and is deliberately not built.
+
+In the Calls section only the grey one exists (AC_12.06.01): on Self-assigned
+the number of **Self-assigned calls**, on Offline the number of **Offline
+members**, each whatever the search leaves showing, and none on Missed. It
+shows once the count is known, 0 included. The Offline one is as current as
+the last read of it (ADR-0021).
 
 _Avoid_ "conversation" for either: webitel-sdk uses `Conversation` for the older
 chat model, which this app does not use.
