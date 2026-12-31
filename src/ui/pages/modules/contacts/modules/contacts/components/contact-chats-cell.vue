@@ -33,8 +33,8 @@ const CHAT_ICON = 'ws-chat';
 
 /**
  * @author Polina Sukhorukova
- * Any IM client counts as a chat, named or not: an IM-stack contact has no
- * name to show, yet the contact can still be reached there
+ * Any IM client counts as a chat, named or not: one without a name has nothing
+ * to show, yet the contact can still be reached there
  * [WS-178](https://webitel.atlassian.net/browse/WS-178)
  */
 const hasChat = computed(() => Boolean(props.contactClients?.length));

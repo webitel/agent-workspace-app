@@ -1,23 +1,24 @@
-# 12. The contact card's Communication section shows what the contact returns, messengers included as bare icons
+# 12. The contact card's Communication section shows what the contact returns, a messenger without a name as a bare icon
 
 Date: 2026-11-10
 
 ## Коротко
 
 - Розділ Communication картки контакту показує телефони, пошти й месенджери з самого контакту, без окремого запиту. Мапер `toContactCommunication` дає по списку на кожну вкладку.
-- Месенджер показує `user.name` як є. Запис без `user` показуємо лише іконкою шлюзу. Інші поля запису замість імені не підставляємо.
+- Месенджер показує `user.name` як є. Запис без імені показуємо лише іконкою шлюзу. Інші поля запису замість імені не підставляємо.
 - На вкладці Phones кнопка дзвінка набирає номер через `useOutboundCall`.
 - Телефон або пошту додають у формі на вкладці лише в трьох місцях: сторінка Contacts, панель дзвінка, поки він `active` або `hold` (не під час дзвону і не після завершення), панель прийнятого й не завершеного чату. Інші панелі картку лише показують.
 - Форма перевіряє дані схемами CRM через regle. Після збереження власник контакту перечитує його.
-- Відкрите: KI-36…KI-40, KI-67.
+- Відкрите: KI-37…KI-40, KI-67.
 
 ## Status
 
 Accepted. Implemented in [WS-125](https://webitel.atlassian.net/browse/WS-125),
 [WS-170](https://webitel.atlassian.net/browse/WS-170),
 [WS-171](https://webitel.atlassian.net/browse/WS-171) (US_07.07),
-[WS-195](https://webitel.atlassian.net/browse/WS-195) and
-[WS-196](https://webitel.atlassian.net/browse/WS-196).
+[WS-195](https://webitel.atlassian.net/browse/WS-195),
+[WS-196](https://webitel.atlassian.net/browse/WS-196) and
+[WS-267](https://webitel.atlassian.net/browse/WS-267).
 
 ## Context
 
@@ -31,15 +32,18 @@ Phones and emails carry their value (`number`, `email`). A messenger
 messenger is one of two kinds, never both — see **IM client** in `CONTEXT.md`:
 
 - a legacy chat client, with `user` (`{ id, name }`, from the external service);
-- an IM-stack contact, with `imContactId` (a UUID from the im-contact-service)
-  and no `user`.
+- an IM-stack contact, with `imContactId` (a UUID from the im-contact-service),
+  a `user` that has a name but no id, and a `username` of its own. The backend
+  puts the username into `user.name` when the contact has no name, and leaves both
+  out when the username is only a technical id.
 
-On the test stand `user.name` holds the client's name and their username as one
-string (`"Name Surname username"`); there is no username field of its own. The
+On the test stand a legacy client's `user.name` holds the name and the username
+as one string (`"Name Surname username"`), with no username field of its own. The
 other fields on a record are not for the agent's eyes: `externalId` is the
 client's id inside the messenger, `app.name` is the name of our own bot, and
-`imContactId` is a UUID. The gateway comes as `protocol`, with the values of
-`ChatGatewayProvider` (`telegram`, `viber`, `infobip_whatsapp`, …).
+`imContactId` is a UUID. The gateway comes as `protocol`, named either as in
+`ChatGatewayProvider` (`telegram`, `viber`, `infobip_whatsapp`, …) or as a chat
+channel type in its short form (`telegram_bot`, seen on an IM-stack contact).
 
 ## Decision
 
@@ -47,13 +51,15 @@ client's id inside the messenger, `app.name` is the name of our own bot, and
 `{ id, value, icon? }`,** one per tab, in the order the API returns them. The
 section renders whichever list is active, without knowing which tab it is. Phones
 and emails get a fixed icon; a messenger gets its gateway's icon from ui-sdk's
-`ProviderIconType[protocol]`, and an unknown `protocol` gives no icon rather than
-an error.
+`ProviderIconType[protocol]`, or, for a `protocol` that is a chat channel type,
+from the same `ChatChannelIcon` the chats use. An unknown `protocol` gives no icon
+rather than an error.
 
-**A messenger shows `user.name` as it comes.** The username is not cut out of
-the string: there is no rule for where the name ends.
+**A messenger shows `user.name` as it comes.** The username is not cut out of a
+legacy client's string: there is no rule for where the name ends. An IM-stack
+contact's separate `username` is not shown.
 
-**Every messenger record is listed, and one without `user` shows as its gateway
+**Every messenger record is listed, and one without a name shows as its gateway
 icon alone.** The agent still sees that the contact can be reached there. Nothing
 else on the record is shown in place of the name — what the backend does not
 return is left out, not approximated, as in ADR-0001 and ADR-0010. Phones and
@@ -155,10 +161,8 @@ rights for it and cc-workspaces checks none. A save the backend refuses fails li
 
 ## Consequences
 
-- What to show for an IM-stack contact is an open question to the backend. Once
-  answered, it is a change to the mapper's messenger row only.
-- `user.name` stays name and username together until the backend returns them
-  apart.
+- A legacy client shows its name and username together, an IM-stack contact its
+  name alone, until the backend returns the two apart for legacy clients.
 - Empty tabs show an empty list; empty states are deferred, as for the card's
   Info fields.
 - An agent without the right to edit the contact can fill the add form and only
@@ -173,7 +177,7 @@ The add form and the create form (ADR-0032) behave differently when the call or
 the chat ends: a create form left open is closed, while an add form left open
 stays and can still save. Open for the team: one rule for both, or this
 difference kept on purpose (KI-67). Open around this decision, in
-[KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-36 (an IM-stack messenger is a
-bare gateway icon), KI-37 (a messenger's name and username come as one string),
-KI-38 (an empty tab has no empty state), KI-39 (adding checks no rights) and
-KI-40 (a malformed email reads `invalid_format`).
+[KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-37 (a legacy
+messenger's name and username come as one string), KI-38 (an empty tab has no
+empty state), KI-39 (adding checks no rights) and KI-40 (a malformed email reads
+`invalid_format`).
