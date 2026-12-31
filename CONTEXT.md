@@ -174,6 +174,11 @@ and `TECH_DEBT.md` (ours to fix).
   the one Fluid `wt-layout` with the routed page and the call dock at its
   bottom; a page renders only its content, and a left column of its own comes
   as the route's `aside` named view.
+- [ADR-0046](docs/adr/0046-numpad-panel-gives-way-to-an-expanded-call.md) —
+  the numpad panel stands above the conversation tray at the Dialer's
+  offset-bottom token; the agent expanding a call's pill closes the numpad and
+  collapses the outbound call cards, which the numpad's rail button, then
+  badged, brings back.
 
 Each ADR opens with `## Коротко`: a short summary in Ukrainian, with less
 detail, for a quick read. The English text below it is the record. A change
@@ -284,6 +289,14 @@ do not accept.
 callee answers or the agent closes it. Ringing and No answer are states of an
 attempt. Several can run at once. It is not an **Active call**: when the callee
 answers, the attempt ends and the call carries on in the active-call window.
+
+**Numpad panel** — the floating panel in the bottom-left corner, above the
+conversation tray, that holds the numpad and the cards of the **Outbound
+attempts** still dialing, ringing or unanswered. The design calls it the Dialer.
+When the agent expands an active call's pill, the numpad closes and the cards
+collapse: hidden, their calls still ringing. The numpad's rail button then
+carries a badge and brings the cards back instead of opening the numpad
+(ADR-0046).
 
 **Offline member** — a member of an offline queue: a client the queue does not
 dial by itself but leaves for an agent to call, on one of the member's

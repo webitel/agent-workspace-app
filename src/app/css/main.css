@@ -1,0 +1,23 @@
+/**
+ * @author Oleksandr Palonnyi
+ * TODO: remove once @webitel/styleguide ships `Dialer/Sizes/Root/offset-bottom` as
+ * in the Dialer spec (48px). Styleguide 26.12.11 still has it as 0px, which leaves
+ * the numpad panel over the conversation tray. Set on `body`, so it wins over the
+ * styleguide's `:root` value whatever order the stylesheets load in
+ * [WS-201](https://webitel.atlassian.net/browse/WS-201) [FE][NWS] Плашка вихідного дзвінка перекриває плашку активного дзвінка
+ */
+body {
+	--wt-ws-dialer-sizes-root-offset-bottom: 48px;
+}
+
+/**
+ * @author Oleksandr Palonnyi
+ * TODO: remove once `wt-badge` in @webitel/ui-sdk draws a badge without a value as a
+ * round dot. PrimeVue rounds only a badge with no slot, and `wt-badge` always passes
+ * one, so the numpad's dot (DES-888) came out as a rounded square
+ * [WS-201](https://webitel.atlassian.net/browse/WS-201) [FE][NWS] Плашка вихідного дзвінка перекриває плашку активного дзвінка
+ */
+.navigation-rail-button__badge .wt-badge--color-online,
+.navigation-rail-button__badge .wt-badge--color-busy {
+	border-radius: 50%;
+}

@@ -239,6 +239,22 @@ describe('the-numpad-panel', () => {
 		expect(numpadStore.open).toHaveBeenCalledWith();
 	});
 
+	it('leaves out the cards collapsed in the numpad store (WS-201)', async () => {
+		const wrapper = mountPanel();
+		showOutboundCalls(buildAttempt('a1', OutboundCallStatus.Ringing));
+		await nextTick();
+
+		useNumpadStore().collapseOutboundCallCards();
+		await nextTick();
+
+		expect(wrapper.find('.the-numpad-panel').exists()).toBe(false);
+
+		useNumpadStore().expandOutboundCallCards();
+		await nextTick();
+
+		expect(findOutboundCards(wrapper)).toHaveLength(1);
+	});
+
 	it('clears the attempt of the card that was closed', async () => {
 		const wrapper = mountPanel();
 		showOutboundCalls(buildAttempt('a1', OutboundCallStatus.NoAnswer));
