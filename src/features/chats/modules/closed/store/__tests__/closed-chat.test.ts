@@ -176,6 +176,78 @@ describe('closed-chat store', () => {
 		});
 	});
 
+	describe('another period of the same thread opened from the table', () => {
+		const createPeriod = ({
+			queue,
+			fetchMessageHistory,
+		}: {
+			queue: string;
+			fetchMessageHistory?: Parameters<typeof createLeftThread>[0];
+		}) =>
+			({
+				...createLeftThread(fetchMessageHistory),
+				queue: {
+					name: queue,
+				},
+			}) as ILeftThread;
+
+		it('shows its queue on a loaded card, keeping the history', async () => {
+			seedClosedChat(
+				createPeriod({
+					queue: 'Sales',
+					fetchMessageHistory: vi.fn().mockResolvedValue({
+						items: [
+							message('1'),
+						],
+					}),
+				}),
+			);
+			const store = useClosedChatStore('t-1');
+			await store.load();
+			expect(store.thread?.queue?.name).toBe('Sales');
+
+			const next = createPeriod({
+				queue: 'Support',
+			});
+			seedClosedChat(next);
+			await store.load();
+
+			expect(store.thread?.queue?.name).toBe('Support');
+			expect(store.messages.map(({ id }) => id)).toEqual([
+				'1',
+			]);
+			expect(next.fetchMessageHistory).not.toHaveBeenCalled();
+		});
+
+		it('shows its queue when it is opened while the first one is read', async () => {
+			let finishRead: (page: { items: IMessage[] }) => void = () => {};
+			seedClosedChat(
+				createPeriod({
+					queue: 'Sales',
+					fetchMessageHistory: vi.fn().mockReturnValue(
+						new Promise((resolve) => {
+							finishRead = resolve;
+						}),
+					),
+				}),
+			);
+			const store = useClosedChatStore('t-1');
+			const loading = store.load();
+
+			seedClosedChat(
+				createPeriod({
+					queue: 'Support',
+				}),
+			);
+			finishRead({
+				items: [],
+			});
+			await loading;
+
+			expect(store.thread?.queue?.name).toBe('Support');
+		});
+	});
+
 	describe('messages', () => {
 		it('puts the oldest message first, as the chat session does', async () => {
 			// the API answers newest first

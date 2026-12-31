@@ -16,9 +16,12 @@ import { DynamicFilterSearchComponent as DynamicFilterSearch } from '@webitel/ui
 import { storeToRefs } from 'pinia';
 import TableActionPanel from '../../components/table-action-panel.vue';
 import type { useActiveChatsDataListStore } from './modules/active/store/active-chats';
+import type { useClosedChatsDataListStore } from './modules/closed/store/closed-chats';
 
 const props = defineProps<{
-	store: ReturnType<typeof useActiveChatsDataListStore>;
+	store:
+		| ReturnType<typeof useActiveChatsDataListStore>
+		| ReturnType<typeof useClosedChatsDataListStore>;
 }>();
 
 const { filtersManager, isFiltersRestoring } = storeToRefs(props.store);
