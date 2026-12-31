@@ -189,6 +189,16 @@ the header's DnD switcher.
 The two are unrelated and both are reachable from the header, one control beside
 the other. An agent can be Online and DnD at once.
 
+**Home page** — the page at the workspace root (`/`). With the call center
+license it shows the time in each Agent status on top and three columns under
+it. Without the license neither is shown.
+
+**Agent statistics** — the agent's own figures for the current day, from
+midnight to midnight in the browser's time zone: the time in each Agent status,
+among others. One response serves every block of the **Home page**. It is
+reloaded every 5 seconds while the page is open, not while the browser tab is
+hidden, and never without the call center license.
+
 **Processing form** — a backend-driven form attached to a task attempt (a chat
 or a call). It can arrive at any point — on bridge, mid-interaction, on
 transfer — not only after the interaction ends. Submitting one of its actions
