@@ -11,19 +11,25 @@ const mountActions = (props: Record<string, unknown> = {}) =>
 			kind: OfferKind.Call,
 			...props,
 		},
+		// the app registers wt-button globally; the card relies on that one
+		global: {
+			components: {
+				WtButton,
+			},
+		},
 	});
 
 describe('offer-actions', () => {
 	it.each([
 		[
 			OfferKind.Call,
-			'call',
-			'call-end',
+			'call-ringing--filled',
+			'call-end--filled',
 		],
 		[
 			OfferKind.Chat,
-			'chat',
-			'chat-end',
+			'ws-chat-filled',
+			'ws-end-chat-filled',
 		],
 	])('uses the %s channel icons', (kind, accept, decline) => {
 		const [acceptButton, declineButton] = mountActions({

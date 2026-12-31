@@ -9,9 +9,6 @@ export default {
 				tooltip: 'Вы будете получать звонки только из очередей',
 			},
 		},
-		clientIdentity: {
-			unknownContact: 'Неизвестный контакт',
-		},
 		chatPreview: {
 			onlyUnread: 'Только непрочитанные чаты',
 		},
@@ -31,16 +28,17 @@ export default {
 					call: 'Запрос входящего звонка',
 					chat: 'Запрос входящего чата',
 				},
-				unknownContact: 'Неизвестный контакт',
-				queue: 'Очередь',
 				channel: 'Канал',
-				waitingTime: 'Время ожидания',
 				accept: 'Принять',
 				decline: 'Отклонить',
 			},
 			flows: {
 				runFlowSuccess: 'Схема успешно запущена',
 				runFlowError: 'Не удалось запустить схему',
+			},
+			connectionQuality: {
+				low: 'Во время звонка было обнаружено низкое качество сети',
+				medium: 'Во время звонка были обнаружены задержки в сети',
 			},
 		},
 		reusable: {
@@ -54,6 +52,10 @@ export default {
 			phoneNumber: 'Номер телефона',
 			waitTime: 'Время ожидания',
 			select: 'Выбрать',
+			unknownContact: 'Неизвестный контакт',
+			info: 'Информация',
+			interactions: 'Взаимодействия',
+			moreCount: '+ еще {count}',
 		},
 		numpad: {
 			call: 'Позвонить',
@@ -63,6 +65,11 @@ export default {
 				title: 'Пост-обработка',
 				extend: 'Продлить пост-обработку',
 				extensionsLeft: 'Осталось продлений: {count}',
+			},
+			reporting: {
+				isSuccess: 'Была ли задача успешной?',
+				nextDistributeAtTitle: 'Запланировать следующую задачу?',
+				nextDistributeAt: 'Время следующей задачи',
 			},
 		},
 		variables: {
@@ -82,11 +89,11 @@ export default {
 				createContact: 'Создать контакт',
 				addContacts: 'Добавить контакты',
 				profile: 'Профиль',
-				info: 'Информация',
 				groups: 'Группы',
 				attributes: 'Атрибуты',
 				noAttributes: 'Пользовательские переменные не заданы',
 				communicationOptions: 'Способы связи',
+				// TECH-DEBT(TD-19): no plural rules
 				contactPosition: 'Контакт {current} из {count}',
 				search: {
 					title: 'Поиск контакта',
@@ -106,32 +113,26 @@ export default {
 					offline: 'Оффлайн',
 					selfAssigned: 'Самостоятельно назначенные',
 				},
+				searchByNumber: 'Поиск по номеру',
 				tabs: {
-					info: 'Информация',
-					postProcessing: 'Пост-обработка',
-					interaction: 'Взаимодействия',
-					screenshots: 'Скриншоты',
-					contact: 'Контакт',
 					iframe: 'iFrame',
 				},
 			},
 			chats: {
 				pageTabs: {
-					active: 'Активные',
 					closed: 'Закрытые',
 				},
 				tabs: {
-					chat: 'Чат',
-					info: 'Инфо',
-					postProcessing: 'Пост-обработка',
-					interaction: 'Взаимодействие',
-					contact: 'Контакт',
 					iframe: 'Iframe',
 				},
 				topBar: {
 					pin: 'Закрепить чат',
 					transfer: 'Перевести чат',
 					end: 'Завершить чат',
+				},
+				transfer: {
+					bots: 'Боты',
+					submit: 'Перевести',
 				},
 				closed: {
 					notFound: 'Чат не найден',
@@ -159,7 +160,6 @@ export default {
 					},
 					callInfo: {
 						title: 'Информация',
-						postprocessing: 'Пост-обработка',
 						agentDescription: 'Комментарий оператора',
 					},
 				},
@@ -167,7 +167,6 @@ export default {
 			contacts: {
 				phones: {
 					call: 'Позвонить на {number}',
-					moreNumbers: '+{count} ещё номер(ов)',
 					noPhone: 'Нет телефона',
 				},
 				chats: {
@@ -176,14 +175,13 @@ export default {
 				emails: {
 					noEmail: 'Нет email',
 				},
-			},
-			tableActionPanel: {
-				variableColumnSelect: {
-					title: 'Выбрать колонки с переменными',
+				groups: {
+					noGroup: 'Нет группы',
 				},
 			},
 		},
 		call: {
+			ringing: 'Вызов',
 			activeCall: {
 				inCall: 'В разговоре',
 				onHold: 'На удержании',
@@ -193,7 +191,6 @@ export default {
 					mute: 'Выключить микрофон',
 					hold: 'Удержание',
 					camera: 'Камера',
-					message: 'Сообщение',
 					transfer: 'Переадресация',
 					bridge: 'Соединить звонки',
 					hangup: 'Завершить звонок',
@@ -203,15 +200,12 @@ export default {
 			bridge: {
 				title: 'Соединение звонков',
 				connect: 'Соединить',
-				unknownContact: 'Неизвестный контакт',
 			},
 			transfer: {
 				title: 'Перевод звонка',
 				emptyList: 'Ничего не найдено',
 				columns: {
 					name: 'Имя',
-					status: 'Статус',
-					team: 'Команда',
 				},
 				phoneLabel: 'Перевести на номер',
 				phonePlaceholder: 'Введите номер телефона',
@@ -221,7 +215,6 @@ export default {
 				},
 			},
 			outboundCall: {
-				ringing: 'Вызов',
 				noAnswer: 'Нет ответа',
 				noAnswerDescription: 'Телефон получателя не ответил на запрос.',
 				retryCall: 'Повторить звонок',
@@ -241,6 +234,9 @@ export default {
 			dtmfFailed: 'Не удалось отправить цифру. Попробуйте ещё раз.',
 			transferFailed: 'Не удалось перевести звонок. Попробуйте ещё раз.',
 			bridgeFailed: 'Не удалось соединить звонки. Попробуйте ещё раз.',
+		},
+		chats: {
+			transferFailed: 'Не удалось перевести чат. Попробуйте ещё раз.',
 		},
 		websocket: {
 			[DeviceNotAllowPermissionError.id]:

@@ -11,7 +11,7 @@ describe('offer-identity', () => {
 			},
 		});
 
-		expect(wrapper.text()).toContain('ui.notifications.offer.unknownContact');
+		expect(wrapper.text()).toContain('ui.reusable.unknownContact');
 	});
 
 	/**
@@ -68,6 +68,38 @@ describe('offer-identity', () => {
 		});
 
 		expect(wrapper.find('.offer-source-line').text()).toContain('Telegram');
+	});
+
+	it("draws the gateway's own logo, not a generic chat icon", () => {
+		const wrapper = mount(OfferIdentity, {
+			props: {
+				name: 'John Smith',
+				channel: {
+					label: 'Channel',
+					value: 'Support bot',
+					icon: 'telegram-bot',
+				},
+			},
+			global: {
+				stubs: {
+					'wt-icon': {
+						name: 'WtIcon',
+						props: [
+							'icon',
+						],
+						template: '<i />',
+					},
+				},
+			},
+		});
+
+		expect(
+			wrapper
+				.findComponent({
+					name: 'WtIcon',
+				})
+				.props('icon'),
+		).toBe('telegram-bot');
 	});
 
 	it('renders no gateway line for a channel-less offer', () => {

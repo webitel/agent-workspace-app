@@ -82,10 +82,16 @@ const openInfo = async (page: Page) => {
 
 const infoRows = (page: Page) => page.locator('.chat-info tbody tr');
 
-/** Rendered rows as "key=value", in table order. */
+/**
+ * Rendered rows as "key=value", in table order. A table with resizable columns
+ * ends each row with wt-table's empty filler cell, which is left out.
+ */
 const rowTexts = async (page: Page) =>
 	(await infoRows(page).allInnerTexts()).map((text) =>
-		text.split(/\s*\t\s*/).join('='),
+		text
+			.replace(/\s*\t\s*$/, '')
+			.split(/\s*\t\s*/)
+			.join('='),
 	);
 
 const header = (page: Page, name: string) =>
@@ -141,6 +147,27 @@ test.describe('chat info tab', () => {
 			.toEqual([
 				'Language=EN',
 				'Language=UK',
+			]);
+	});
+
+	test('shows thread variable names as they were written', async ({
+		page,
+		socket,
+	}) => {
+		// chat-web-sdk 0.0.25 converts only response keys: a variable's name is
+		// data, so `order_id` no longer arrives as `orderId`
+		await openActiveChat(page, socket, {
+			threadVariables: {
+				order_id: '1042',
+			},
+		});
+
+		await openInfo(page);
+
+		await expect
+			.poll(() => rowTexts(page))
+			.toEqual([
+				'order_id=1042',
 			]);
 	});
 
@@ -389,31 +416,19 @@ test.describe('chat info tab', () => {
 		});
 	}
 
-	test('keeps Interaction, Contact and Iframe in the strip but not selectable', async ({
+	test('shows only the tabs that have content in the strip', async ({
 		page,
 		socket,
 	}) => {
 		await openActiveChat(page, socket);
 
 		// the chat window's strip, not the chat list's Active / Snoozed one
-		const windowTabs = page.locator('.wt-tabs:not(.chat-list-tabs)');
+		const windowTabs = page.locator('.wt-tabs:not(.chat-previews-tabs)');
 		await expect(windowTabs.locator('.wt-tab')).toHaveText([
 			'Chat',
 			'Info',
-			'Interaction',
-			'Contact',
-			'Iframe',
 		]);
-		await expect(windowTabs.locator('[aria-disabled="true"]')).toHaveCount(3);
-
-		for (const name of [
-			'Interaction',
-			'Contact',
-			'Iframe',
-		]) {
-			// the button still takes the click; the window just ignores it
-			await tab(page, name).click();
-			await expect(tab(page, 'Chat')).toHaveClass(/wt-tab--highlight/);
-		}
+		await expect(windowTabs.locator('.wt-tab:disabled')).toHaveCount(0);
+		await expect(tab(page, 'Chat')).toHaveClass(/wt-tab--highlight/);
 	});
 });

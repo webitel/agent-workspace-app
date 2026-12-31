@@ -1,32 +1,27 @@
 <template>
 	<div class="post-processing-timer">
-		<span class="post-processing-timer__label typo-body-1-bold">
+		<span class="post-processing-timer__label ws-typo-body-1-bold">
 			{{ t('ui.processing.postProcessing.title') }}
 		</span>
 		<span
 			:class="`post-processing-timer__time--${tone}`"
-			class="post-processing-timer__time typo-body-2-bold"
+			class="post-processing-timer__time ws-typo-body-2-bold"
 		>
 			{{ timeLeft }}
 		</span>
-		<wt-tooltip placement="bottom-end">
-			<template #activator>
-				<div class="post-processing-timer__renew">
-					<wt-icon-btn
-						:disabled="!canRenew"
-						:aria-label="t('ui.processing.postProcessing.extend')"
-						icon="plus"
-						size="sm"
-						@click="processing.renew()"
-					/>
-				</div>
-			</template>
-			{{
-				t('ui.processing.postProcessing.extensionsLeft', {
+		<wt-icon-btn
+			v-tooltip.bottom="{
+				value: t('ui.processing.postProcessing.extensionsLeft', {
 					count: processing.remainingProlongations,
-				})
-			}}
-		</wt-tooltip>
+				}),
+				disabled: !canRenew,
+			}"
+			:disabled="!canRenew"
+			:aria-label="t('ui.processing.postProcessing.extend')"
+			icon="plus"
+			size="sm"
+			@click="processing.renew()"
+		/>
 	</div>
 </template>
 

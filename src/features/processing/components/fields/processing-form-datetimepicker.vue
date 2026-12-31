@@ -13,14 +13,23 @@ import { computed } from 'vue';
 
 import { getUserTimezone } from '../../utils/getUserTimezone';
 
+// KNOWN-ISSUE(KI-70, WS-243): PrimeVue 4.5.5 drops a typed time, pinned to 4.5.4
+
 // Mirror the underlying wt-datepicker model type (epoch ms | null; type-only import).
 type ModelValue = InstanceType<
 	typeof import('@webitel/ui-sdk/components').WtDatepicker
 >['$props']['modelValue'];
 
+/**
+ * @author Oleksandr Palonnyi
+ * Typed as what the field takes, not as `ModelValue`: ui-sdk types the
+ * datepicker's model as `(Date | Date[]) & number`, which no value satisfies,
+ * so Reporting could not pass its epoch ms through a typed template.
+ * [WS-205](https://webitel.atlassian.net/browse/WS-205) [FE][NWS] Не відображається вкладка Post-processing, якщо в черзі увімкнено постобробку без схеми постобробки
+ */
 const props = defineProps<{
 	// backend may also send the string sentinel 'now'
-	modelValue?: ModelValue | string;
+	modelValue?: number | string | null;
 }>();
 
 const emit = defineEmits<{

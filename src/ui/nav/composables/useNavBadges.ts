@@ -1,12 +1,14 @@
 import { storeToRefs } from 'pinia';
 import { computed } from 'vue';
 import { useCallsStore } from '../../../features/calls/store/calls';
-import { useChatsStore } from '../../../features/chats/store/chats';
+import { useChatActiveStore } from '../../../features/chats/modules/chat-previews-list/modules/tabs/store/chat-active';
 import type { NavBadgeConfig } from '../types/NavItem.types';
 
 export function useNavBadges() {
 	const { newCallsCount } = storeToRefs(useCallsStore());
-	const { newChatsCount } = storeToRefs(useChatsStore());
+	// the chats the Active tab counts as unread (its green indicator): a
+	// snoozed chat waits on the Snoozed tab and does not call the agent back
+	const { unreadCount: unreadChatsCount } = storeToRefs(useChatActiveStore());
 
 	const badgesByRoute = computed<Partial<Record<string, NavBadgeConfig>>>(
 		() => ({
@@ -16,7 +18,7 @@ export function useNavBadges() {
 			},
 			'/chats': {
 				variant: 'success',
-				count: newChatsCount.value,
+				count: unreadChatsCount.value,
 			},
 		}),
 	);

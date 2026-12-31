@@ -1,11 +1,11 @@
 import type { OutboundCallAttempt } from '../types/OutboundCallAttempt.types';
-import { isDialedCall } from './isDialedCall';
+import { isCallMatchingDialedCallIds } from './isCallMatchingDialedCallIds';
 
 /**
  * @author Oleksandr Palonnyi
- * Only a call the dial named is known to be this tab's. One linked by elimination (an
- * external phone, a failed web phone dial) may be a call dialled on a desk phone or in
- * another tab, so the ids can still take it away, and its answer is not this tab's
+ * `false` while the dial request is open, also for a call placed from this tab's socket: a
+ * socket id names the tab, not the dial, and without a web phone such a call goes active
+ * when the agent's own device answers, not the callee (ADR-0026)
  * [WS-155](https://webitel.atlassian.net/browse/WS-155) [NWS][FE] Відкривати плажку активного дзвінка в розгорнутому стані після прийняття вихідного дзвінка
  */
 export function isPlacedCallNamedByDial(
@@ -13,6 +13,7 @@ export function isPlacedCallNamedByDial(
 ): boolean {
 	return Boolean(
 		attempt.placedCall &&
-			isDialedCall(attempt.placedCall, attempt.dialedCallIds),
+			attempt.dialedCallIds &&
+			isCallMatchingDialedCallIds(attempt.placedCall, attempt.dialedCallIds),
 	);
 }

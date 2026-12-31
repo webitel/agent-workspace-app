@@ -15,27 +15,17 @@
 		/>
 
 		<template v-else>
-			<wt-tabs
-				class="the-chat-window__tabs"
-				:current="{ value: activeTab }"
-				:tabs="tabs"
-				@change="handleTabChange"
-			>
-				<!-- WtTabs has no disabled state; its buttons stay clickable, so the
-				     handler ignores these and the span below greys the label out -->
-				<template
-					v-for="tab in disabledTabs"
-					:key="tab.value"
-					#[tab.value]
-				>
-					<span
-						class="the-chat-window__tab--disabled"
-						aria-disabled="true"
-					>
-						{{ tab.text }}
-					</span>
-				</template>
-			</wt-tabs>
+			<div class="the-chat-window__toolbar">
+				<wt-tabs
+					class="the-chat-window__tabs"
+					:current="{ value: activeTab }"
+					:tabs="tabs"
+					@change="handleTabChange"
+				/>
+				<!-- KNOWN-ISSUE(KI-18): a chat without a task has no panel -->
+				<!-- the panel shows a chat with a task only (closed and internal chats come later) -->
+				<sidebar-toggle-btn v-if="task" />
+			</div>
 
 			<wt-divider />
 
@@ -52,8 +42,9 @@
 				:thread="closedChat.thread"
 			/>
 
-			<!-- keyed by mode: a chat turning closed or active in place starts on
-			     fresh panels, which read the stores of what it is now -->
+			<!-- keyed by mode: going between an active and a closed chat, or
+			     rejoining a closed one in place, starts on fresh panels, which read
+			     the stores of what it is now -->
 			<keep-alive :key="mode">
 				<component
 					:is="currentTab.is"
@@ -79,7 +70,7 @@ import emptyTableDark from '@webitel/ui-sdk/src/modules/TableComponentModule/_in
 import emptyTableLight from '@webitel/ui-sdk/src/modules/TableComponentModule/_internals/assets/empty-table-light.svg';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useThemedImage } from '../../../../../app/composables/useThemedImage';
 import ChatInfo from '../../../../../features/chats/components/chat-info/chat-info.vue';
 import ChatTopBar from '../../../../../features/chats/components/chat-top-bar/chat-top-bar.vue';
@@ -91,19 +82,22 @@ import { toChatThreadMode } from '../../../../../features/chats/scripts/toChatTh
 import { useChatsStore } from '../../../../../features/chats/store/chats';
 import TheProcessingForm from '../../../../../features/processing/components/the-processing-form.vue';
 import { useProcessingStore } from '../../../../../features/processing/store/processing';
+import SidebarToggleBtn from '../../../components/sidebar-toggle-btn.vue';
+import { ChatsPageTab } from '../enums/ChatsPageTab.enum';
 import TheChatThread from './the-chat-thread.vue';
 
 type ChatWindowTab = 'chat' | 'info' | 'processing';
 
 interface ChatWindowTabItem {
-	value: string;
+	value: ChatWindowTab;
 	text: string;
-	/** the tab shows in the strip (DES-730) but has no content yet */
+	/** a closed chat's Post-processing: in the strip, not selectable (ADR-0010) */
 	disabled?: boolean;
 }
 
 const { t } = useI18n();
 const route = useRoute();
+const router = useRouter();
 const chatsStore = useChatsStore();
 const threadId = computed(() => route.params.threadId as string);
 const mode = useChatWindowMode(threadId);
@@ -126,8 +120,6 @@ const emptyText = computed(() => {
 	return '';
 });
 
-// Both empty states are final only until asked again: right after a chat turns
-// closed in place, the read can run before the backend has recorded the leave.
 function retryClosedChat() {
 	void closedChat.value?.load();
 }
@@ -153,58 +145,62 @@ const defaultTab = (): ChatWindowTab =>
 
 const activeTab = ref<ChatWindowTab>(defaultTab());
 
-// The strip follows Figma (DES-730): Chat, Info, Post-processing, then the tabs
-// whose content is not built yet. Only Post-processing comes and goes with the
-// form, and a form arriving mid-chat does not pull the agent away from the chat.
-// A closed chat always shows it, disabled, until the backend returns the
-// submitted forms (ADR-0010).
+// The strip: Chat, Info, Post-processing. Only Post-processing comes and goes
+// with the form, and a form arriving mid-chat does not pull the agent away from
+// the chat. A closed chat always shows it, disabled, until the backend returns
+// the submitted forms (ADR-0010).
 const tabs = computed<ChatWindowTabItem[]>(() => [
 	{
 		value: 'chat',
-		text: t('ui.pages.chats.tabs.chat'),
+		text: t('objects.chat.chat'),
 	},
 	{
 		value: 'info',
-		text: t('ui.pages.chats.tabs.info'),
+		text: t('ui.reusable.info'),
 	},
+	// KNOWN-ISSUE(KI-22, WS-100): no submitted forms for a left thread
+	// KNOWN-ISSUE(KI-14, WS-205): no form, no tab: chats get no Reporting
 	...(mode.value === 'closed'
 		? [
 				{
-					value: 'processing',
-					text: t('ui.pages.chats.tabs.postProcessing'),
+					value: 'processing' as const,
+					text: t('ui.processing.postProcessing.title'),
 					disabled: true,
 				},
 			]
 		: hasForm.value
 			? [
 					{
-						value: 'processing',
-						text: t('ui.pages.chats.tabs.postProcessing'),
+						value: 'processing' as const,
+						text: t('ui.processing.postProcessing.title'),
 					},
 				]
 			: []),
-	{
-		value: 'interaction',
-		text: t('ui.pages.chats.tabs.interaction'),
-		disabled: true,
-	},
-	{
-		value: 'contact',
-		text: t('ui.pages.chats.tabs.contact'),
-		disabled: true,
-	},
-	{
-		value: 'iframe',
-		text: t('ui.pages.chats.tabs.iframe'),
-		disabled: true,
-	},
+	/**
+	 * @author Polina Sukhorukova
+	 * Not in the MVP: US_3.2 (WS-50) scopes the chat window to Chat, Info and
+	 * Post-processing only. Interactions and Contact are separate stories not
+	 * taken yet; Iframe is in the DES-730 mockup only. Shown disabled, they read
+	 * as broken. Restore a tab here, without `disabled`, once its content is built.
+	 * [WS-234](https://webitel.atlassian.net/browse/WS-234) [FE][NWS] Активний чат: відображаються вкладки Interactions, Contact та Iframe, які не входять у MVP
+	 */
+	// {
+	// 	value: 'interaction',
+	// 	text: t('ui.reusable.interactions'),
+	// },
+	// {
+	// 	value: 'contact',
+	// 	text: t('objects.contact'),
+	// },
+	// {
+	// 	value: 'iframe',
+	// 	text: t('ui.pages.chats.tabs.iframe'),
+	// },
 ]);
-
-const disabledTabs = computed(() => tabs.value.filter((tab) => tab.disabled));
 
 function handleTabChange(tab: ChatWindowTabItem) {
 	if (tab.disabled) return;
-	activeTab.value = tab.value as ChatWindowTab;
+	activeTab.value = tab.value;
 }
 
 // keep-alive preserves each panel (chat scroll, form input) across switches.
@@ -245,16 +241,47 @@ const currentTab = computed(() => {
 	};
 });
 
-// A closed chat is read once it is known to be closed, including when it turns
-// closed with its window open. A store already loaded is kept, as the Closed tab
-// may have handed it over; one read before a rejoin is gone by now (see above).
+/**
+ * @author Polina Sukhorukova
+ * the chat's task was released with its window on screen: the agent goes to the
+ * active chats. The window is dropped only after the navigation, as the
+ * workspace reopens any chat the route still names
+ * [WS-253](https://webitel.atlassian.net/browse/WS-253) [FE][NWS] Активний чат: після закриття чату та надсилання постобробки сторінка чату не закривається до оновлення сторінки
+ */
+async function leaveReleasedChat(id: string) {
+	await router.replace({
+		name: ChatsPageTab.Active,
+	});
+	chatsStore.closeChat(id);
+}
+
+// whether the chat on screen has been shown as closed since the agent opened it
+let wasShownClosed = false;
+
+// An active chat that turns closed under the agent closes its window. One opened
+// as closed is read here; a store already loaded is kept, as the Closed tab may
+// have handed it over, and one read before a rejoin is gone by now (see above).
+// A closed chat offered to the agent again and not accepted is closed as before,
+// so it is read again rather than left.
 watch(
 	[
 		threadId,
 		mode,
+		task,
 	],
-	([id, current]) => {
-		if (current === 'closed') void useClosedChatStore(id).load();
+	([id, current], [previousId, previous, previousTask]) => {
+		if (id !== previousId) wasShownClosed = false;
+		if (current !== 'closed') return;
+
+		const isReleased = previousId === id && previous === 'active';
+		const wasAccepted = Boolean(previousTask?.bridgedAt);
+		if (isReleased && (wasAccepted || !wasShownClosed)) {
+			void leaveReleasedChat(id);
+			return;
+		}
+
+		wasShownClosed = true;
+		void useClosedChatStore(id).load();
 	},
 	{
 		immediate: true,
@@ -282,6 +309,12 @@ watch(hasForm, (value) => {
 </script>
 
 <style scoped>
+/**
+ * @author Oleksandr Palonnyi
+ * TECH-DEBT(TD-31): a plain section in the shell's layout, not a
+ * wt-content-wrapper, so it keeps a gap of its own
+ * [WS-225](https://webitel.atlassian.net/browse/WS-225)
+ */
 .the-chat-window {
 	flex: 1;
 	display: flex;
@@ -293,11 +326,11 @@ watch(hasForm, (value) => {
 }
 
 /* the page toolbar of DES-730 */
-.the-chat-window__tabs {
-	--tab-gap: var(--wt-ws-page-toolbar-sizes-gap);
-	--tab-underline-border-radius: var(--border-radius--pill);
-
+.the-chat-window__toolbar {
 	flex: 0 0 auto;
+	display: flex;
+	align-items: center;
+	gap: var(--wt-ws-page-toolbar-sizes-gap);
 	padding: var(--wt-ws-page-toolbar-sizes-padding-y)
 		var(--wt-ws-page-toolbar-sizes-padding-right)
 		var(--wt-ws-page-toolbar-sizes-padding-y)
@@ -306,9 +339,12 @@ watch(hasForm, (value) => {
 	background: var(--wt-ws-page-toolbar-colors-background);
 }
 
-.the-chat-window__tab--disabled {
-	display: block;
-	opacity: 0.4;
+.the-chat-window__tabs {
+	--tab-gap: var(--wt-ws-page-toolbar-sizes-gap);
+	--tab-underline-border-radius: var(--border-radius--pill);
+
+	flex: 1;
+	min-width: 0;
 }
 
 .the-chat-window__loader,

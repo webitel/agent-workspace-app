@@ -1,7 +1,7 @@
 <template>
 	<div
 		v-show="dataList.length"
-		class="contacts-table table-wrapper"
+		class="contacts-table table-section__table-wrapper"
 	>
 		<wt-table
 			:data="dataList"
@@ -26,16 +26,11 @@
 			</template>
 
 			<template #groups="{ item }">
-				<table-cell-info
-					:items="getGroupItems(item)"
-				/>
+				<contact-groups-cell :groups="item.groups?.data" />
 			</template>
 
 			<template #phones="{ item }">
-				<contact-phones-cell
-					:phones="item.phones?.data"
-					@call="onCall"
-				/>
+				<contact-phones-cell :phones="item.phones?.data" />
 			</template>
 
 			<template #emails="{ item }">
@@ -54,16 +49,14 @@
 </template>
 
 <script setup lang="ts">
-import type { WebitelContactsContact } from '@webitel/api-services/gen/models';
 import { WtTable } from '@webitel/ui-sdk/components';
 import { storeToRefs } from 'pinia';
 import { ref } from 'vue';
-import { useOutboundCallAttemptsStore } from '../../../../../../features/calls/store/outboundCallAttempts';
 import { useSidebarSelectionStore } from '../../../../../sidebar/store/sidebar-selection';
-import TableCellInfo from '../../../../components/table-cell-info.vue';
 import UsernameTableCell from '../../../../components/username-table-cell.vue';
 import ContactChatsCell from './components/contact-chats-cell.vue';
 import ContactEmailsCell from './components/contact-emails-cell.vue';
+import ContactGroupsCell from './components/contact-groups-cell.vue';
 import ContactPhonesCell from './components/contact-phones-cell.vue';
 import type { useContactsDataListStore } from './store/contacts';
 
@@ -82,29 +75,12 @@ const { dataList, shownHeaders, next, isLoading } = storeToRefs(props.store);
 
 const { selectContact } = useSidebarSelectionStore();
 
-const outboundCallAttemptsStore = useOutboundCallAttemptsStore();
-
-/**
- * @author Oleksandr Palonnyi
- * Dialled through an outbound attempt rather than `callsStore.call`, so the
- * agent gets the outbound call card (AC_20.03.01); opening the call page per
- * `open_new_interaction_card` (E28) is not built
- * [WTEL-WS-27](https://webitel.atlassian.net/browse/WTEL-WS-27)
- */
-function onCall(number: string): void {
-	outboundCallAttemptsStore.start(number);
-}
-
 const isInitializing = ref(true);
 
 const onLoading = async () => {
 	if (isInitializing.value || isLoading.value || !next.value) return;
 	await appendToDataList();
 };
-
-function getGroupItems(item: WebitelContactsContact) {
-	return item.groups?.data?.map(({ group }) => group).filter(Boolean) ?? [];
-}
 
 initialize().finally(() => {
 	isInitializing.value = false;

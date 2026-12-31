@@ -5,8 +5,8 @@
             size="lg"
         />
         <div class="offer-identity__name-row">
-            <p class="offer-identity__name typo-body-1-bold">
-                {{ name || t('ui.notifications.offer.unknownContact') }}
+            <p class="offer-identity__name ws-typo-body-2-bold">
+                {{ name || t('ui.reusable.unknownContact') }}
             </p>
             <!-- identification can match several contacts; this is the remainder -->
             <wt-chip
@@ -18,14 +18,13 @@
         </div>
         <p
             v-if="identifier"
-            class="offer-identity__identifier typo-body-1"
+            class="offer-identity__identifier ws-typo-body-2"
         >
             {{ identifier }}
         </p>
         <offer-source-line
             v-if="channel"
             :source="channel"
-            icon="chat"
         />
     </div>
 </template>
@@ -60,7 +59,7 @@ const { t } = useI18n();
 .offer-identity {
     display: flex;
     flex-direction: column;
-    gap: var(--spacing-2xs, 4px);
+    gap: var(--wt-ws-client-identity-block-sizes-root-gap-y);
     align-items: center;
     width: 100%;
 }

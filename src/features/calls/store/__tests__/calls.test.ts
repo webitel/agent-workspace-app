@@ -507,11 +507,9 @@ describe('useCallsStore', () => {
 		it('dials the number with the formatting stripped', async () => {
 			const store = useCallsStore();
 
-			await expect(
-				store.call({
-					destination: '+38 (067) 123-45-67',
-				}),
-			).resolves.toEqual({});
+			await store.call({
+				destination: '+38 (067) 123-45-67',
+			});
 
 			expect(clientCall).toHaveBeenCalledWith({
 				destination: '+380671234567',
@@ -667,6 +665,18 @@ describe('useCallsStore', () => {
 				text: 'error.calls.outboundCallFailed',
 			});
 			expect(store.isOutboundCallRequestPending).toBe(false);
+		});
+
+		it('reports no placed call when the SDK returns no ids, as for a failed web phone dial', async () => {
+			clientCall.mockResolvedValueOnce(undefined);
+			const store = useCallsStore();
+
+			await expect(
+				store.call({
+					destination: '100',
+				}),
+			).resolves.toBeNull();
+			expect(clientCall).toHaveBeenCalledTimes(1);
 		});
 
 		it('passes on the ids of the dialled call the SDK returns', async () => {

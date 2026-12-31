@@ -5,7 +5,6 @@
     >
         <div class="the-task-dock-panel__lanes">
             <task-dock-call-lane />
-            <task-dock-chat-lane />
         </div>
     </aside>
 </template>
@@ -15,7 +14,6 @@
     lang="ts"
 >
 import TaskDockCallLane from './task-dock-call-lane.vue';
-import TaskDockChatLane from './task-dock-chat-lane.vue';
 </script>
 
 <style scoped>

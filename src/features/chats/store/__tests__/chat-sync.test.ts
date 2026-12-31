@@ -1,5 +1,6 @@
 import { createTestingPinia } from '@pinia/testing';
 import { flushPromises } from '@vue/test-utils';
+import { ChatsSocketMessage } from '@webitel/chat-web-sdk';
 import { setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { computed, ref } from 'vue';
@@ -15,6 +16,7 @@ type FakeMessage = {
 	id: string;
 	threadId: string;
 	body?: string;
+	seq: string;
 	createdAt: string;
 	sender: {
 		contact: {
@@ -24,11 +26,13 @@ type FakeMessage = {
 	};
 };
 
+// a history message as REST returns it; `at` in seconds doubles as its seq
 const message = (id: string, at: number, threadId = 't1'): FakeMessage => ({
 	id,
 	threadId,
 	body: `text of ${id}`,
-	createdAt: String(at),
+	seq: String(at),
+	createdAt: String(at * 1000),
 	sender: {
 		contact: {
 			sub: 'client-1',
@@ -48,7 +52,7 @@ let holdSessionHistory: Promise<void> | null = null;
 
 const fetchThreadMock = vi.fn();
 const sessionHistoryMock = vi.fn();
-const previewHistoryMock = vi.fn();
+const fetchThreadsMock = vi.fn();
 
 vi.mock('../../api/chatSdk', () => ({
 	serviceConfig: {},
@@ -62,59 +66,46 @@ vi.mock('../../api/chatSdk', () => ({
 	},
 	threadsService: {
 		fetchThread: (...args: unknown[]) => fetchThreadMock(...args),
-		// no chat is snoozed here
-		fetchThreads: vi.fn().mockResolvedValue({
-			items: [],
-			next: false,
-		}),
+		fetchThreads: (...args: unknown[]) => fetchThreadsMock(...args),
+		fetchCounters: vi.fn(),
 		locateVariables: vi.fn().mockResolvedValue({
 			variables: {},
 		}),
 	},
-	messagesService: {
-		fetchMessageHistory: (...args: unknown[]) => previewHistoryMock(...args),
-	},
+	messagesService: {},
 }));
 
 // --- SDK socket client -------------------------------------------------------
 
-let sdkMessageHandler: ((data: unknown) => void) | null = null;
-let sdkReconnectedHandler: ((payload: { attempt: number }) => void) | null =
-	null;
-const socketConnectMock = vi.fn();
-
-vi.mock('@webitel/chat-web-sdk', () => ({
-	MessageAttachmentType: {
-		Images: 'images',
-		Documents: 'documents',
-	},
-	ChatsSocketMessage: {
-		ThreadMessage: 'messageEvent',
-		ThreadTagsChanged: 'threadTagsChangedEvent',
-	},
-	ThreadTag: {
-		Snoozed: 'snoozed',
-	},
-	createSocketConfig: (config: unknown) => config,
-	createChatsSocketClient: () => ({
-		connect: socketConnectMock,
-		disconnect: vi.fn(),
-		onMessage: (event: string, callback: (data: unknown) => void) => {
-			if (event === 'messageEvent') sdkMessageHandler = callback;
-		},
-		onReconnected: (callback: (payload: { attempt: number }) => void) => {
-			sdkReconnectedHandler = callback;
-		},
-	}),
+// the real SDK, thread timelines included; only its socket client is faked
+const sdkSocket = vi.hoisted(() => ({
+	current: null as null | ReturnType<
+		typeof import('../../__tests__/helpers/fakeChatsSocketClient')['createFakeChatsSocketClient']
+	>,
 }));
 
-/** The server pushes a message over the chats socket. */
-const pushMessage = (pushed: FakeMessage) => sdkMessageHandler?.(pushed);
-/** The SDK reports that the server answers again after a drop. */
-const reportReconnected = () =>
-	sdkReconnectedHandler?.({
-		attempt: 2,
+vi.mock('@webitel/chat-web-sdk', async (importOriginal) => {
+	const { createFakeChatsSocketClient } = await import(
+		'../../__tests__/helpers/fakeChatsSocketClient'
+	);
+	return {
+		...(await importOriginal<object>()),
+		createChatsSocketClient: () => {
+			sdkSocket.current = createFakeChatsSocketClient();
+			return sdkSocket.current.client;
+		},
+	};
+});
+
+/** The server pushes a message over the chats socket, in the socket's shape. */
+const pushMessage = (pushed: FakeMessage) =>
+	sdkSocket.current?.emit(ChatsSocketMessage.ThreadMessage, {
+		...pushed,
+		seq: Number(pushed.seq),
+		createdAt: Number(pushed.createdAt),
 	});
+/** The SDK reports that the server answers again after a drop. */
+const reportReconnected = () => sdkSocket.current?.reconnect();
 
 // --- app singletons ----------------------------------------------------------
 
@@ -135,9 +126,8 @@ vi.mock('../../../../app/api/socket/composables/useWebSocketClient', () => ({
 vi.mock('../../../../ui/notifications/modules/offers/store/offers', () => ({
 	useOffersStore: () => ({
 		initialize: vi.fn(),
-		notify: vi.fn(),
+		reconcile: vi.fn(),
 		dismiss: vi.fn(),
-		retainOnly: vi.fn(),
 	}),
 }));
 
@@ -153,8 +143,8 @@ vi.mock('../../../../app/router', () => ({
 }));
 
 import { useChatsSocket } from '../../composables/useChatsSocket';
-import { useChatListStore } from '../../modules/previews/store/chat-list';
-import { useChatPreviewsStore } from '../../modules/previews/store/chat-previews';
+import { useChatPreviewsStore } from '../../modules/chat-previews-list/modules/previews/store/chat-previews';
+import { useChatPreviewsListStore } from '../../modules/chat-previews-list/store/chat-previews-list';
 import { retainChatSessions, useChatSessionStore } from '../chat-session';
 import { useChatVariablesStore } from '../chat-variables';
 import { useChatsStore } from '../chats';
@@ -189,12 +179,16 @@ describe('chat session and chat previews, together', () => {
 		histories.clear();
 		olderPages.clear();
 		holdSessionHistory = null;
-		sdkMessageHandler = null;
-		sdkReconnectedHandler = null;
-
-		socketConnectMock.mockResolvedValue(undefined);
-		previewHistoryMock.mockImplementation(async (threadId: string) => ({
-			items: histories.get(threadId) ?? [],
+		sdkSocket.current = null;
+		// the list's previews read threads by id, each with its newest message;
+		// no chat is snoozed here
+		fetchThreadsMock.mockImplementation(async (params: { ids?: string[] }) => ({
+			items: (params.ids ?? []).map((threadId) => ({
+				id: threadId,
+				lastMsg: histories.get(threadId)?.[0],
+				unreadCount: 0,
+			})),
+			next: false,
 		}));
 		fetchThreadMock.mockImplementation(async (threadId: string) => ({
 			id: threadId,
@@ -283,7 +277,8 @@ describe('chat session and chat previews, together', () => {
 			chats.openChat('t1');
 			await flushPromises();
 
-			// read states and delivery ticks come from the thread
+			// the timeline kept the history current; a member who joined since
+			// is named only by the thread
 			expect(fetchThreadMock).toHaveBeenCalledTimes(2);
 			expect(sessionHistoryMock).toHaveBeenCalledTimes(readsBeforeReopening);
 		});
@@ -373,8 +368,8 @@ describe('chat session and chat previews, together', () => {
 		});
 	});
 
-	// reconnecting itself is chat-web-sdk's job; what the app owns is catching
-	// up once the SDK says the socket is back
+	// reconnecting itself is chat-web-sdk's job, and so is catching a session's
+	// timeline up; the app catches up the list
 	describe('a dropped chats socket', () => {
 		it('catches up the list and a closed window’s retained session', async () => {
 			histories.set('t1', [
@@ -386,7 +381,7 @@ describe('chat session and chat previews, together', () => {
 			const chats = useChatsStore();
 			chats.initialize();
 			// the list store is what hands the listed chats to the previews
-			useChatListStore();
+			useChatPreviewsListStore();
 			chats.openChat('t1');
 			await flushPromises();
 			chats.closeChat('t1');
@@ -399,7 +394,13 @@ describe('chat session and chat previews, together', () => {
 			reportReconnected();
 			await flushPromises();
 
-			expect(useChatPreviewsStore().lastMessages.t1?.id).toBe('m2');
+			// the previews re-read their threads after a short gathering delay
+			await vi.waitFor(
+				() => expect(useChatPreviewsStore().lastMessage('t1')?.id).toBe('m2'),
+				{
+					timeout: 3_000,
+				},
+			);
 			expect(messageIds('t1')).toEqual([
 				'm1',
 				'm2',

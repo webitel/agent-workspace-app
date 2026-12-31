@@ -15,6 +15,12 @@ import { expect, test } from './fixtures/test';
 const THREAD_ID = 'e2e-thread-chat';
 const ATTEMPT_ID = 102;
 
+/** 1x1 png: served for history images and picked as an attachment */
+const PNG_1X1 = Buffer.from(
+	'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==',
+	'base64',
+);
+
 const AGENT = {
 	id: 'm-agent',
 	contact: {
@@ -143,10 +149,7 @@ async function mockThread(
 		await route.fulfill({
 			status: 200,
 			contentType: 'image/png',
-			body: Buffer.from(
-				'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==',
-				'base64',
-			),
+			body: PNG_1X1,
 		});
 	});
 	await page.route('**/api/v1/auth/token', async (route) => {
@@ -185,7 +188,7 @@ async function mockThread(
 	await page.route(`**/api/v1/${THREAD_ID}/messages**`, async (route) => {
 		const url = new URL(route.request().url());
 		requests.push(url);
-		const isOlderPage = url.searchParams.has('cursor_id');
+		const isOlderPage = url.searchParams.has('cursor.id');
 		await route.fulfill({
 			status: 200,
 			contentType: 'application/json',
@@ -282,6 +285,99 @@ async function scrollUpUntil(page: Page, expected: () => Promise<void>) {
 
 const composerField = (page: Page) => page.locator('.chat-composer textarea');
 
+/**
+ * Answers the storage upload only when `release()` is called, so a test can
+ * look at the message while its files are still uploading; then answers the
+ * document send. Returns the document sends' bodies and the order of sends.
+ */
+async function mockHeldUpload(page: Page) {
+	let release = () => {};
+	const released = new Promise<void>((resolve) => {
+		release = resolve;
+	});
+	const documentSends: Record<string, unknown>[] = [];
+	let uploadRequests = 0;
+	await page.route('**/storage/file/*/upload?channel=chat', async (route) => {
+		uploadRequests += 1;
+		// one stored file per multipart part, with its name and type, as storage answers
+		const parts = [
+			...(route.request().postData() ?? '').matchAll(
+				/filename="([^"]+)"\r\nContent-Type: ([^\r\n]+)/g,
+			),
+		].map(([, name, mime]) => ({
+			name,
+			mime,
+		}));
+		await released;
+		await route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			body: JSON.stringify(
+				parts.map(({ name, mime }, index) => ({
+					id: 501 + index,
+					name,
+					size: 68,
+					mime,
+					shared: `/e2e-media/${name}`,
+				})),
+			),
+		});
+	});
+	const sendOrder: string[] = [];
+	await page.route('**/api/v1/messages/document', async (route) => {
+		sendOrder.push('document');
+		documentSends.push(route.request().postDataJSON());
+		await route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			body: JSON.stringify({
+				id: 'msg-files',
+			}),
+		});
+	});
+	// registered after mockThread's, so it sees each text send first, then lets
+	// mockThread's route answer it
+	await page.route('**/api/v1/messages/text', async (route) => {
+		sendOrder.push(`text: ${route.request().postDataJSON().body}`);
+		await route.fallback();
+	});
+	return {
+		release,
+		documentSends,
+		/** how many uploads started, answered or still held */
+		uploadRequests: () => uploadRequests,
+		/** document and text sends, in the order they reached the server */
+		sendOrder,
+	};
+}
+
+/** Paperclip → menu item → OS picker with `files` → the "Attach files" modal. */
+async function pickAttachments({
+	page,
+	kind,
+	files,
+}: {
+	page: Page;
+	kind: 'media' | 'files';
+	files: {
+		name: string;
+		mimeType: string;
+		buffer: Buffer;
+	}[];
+}) {
+	await page.locator('[data-test="chat-attach-button"]').click();
+	const chooser = page.waitForEvent('filechooser');
+	await page.locator(`[data-test="chat-attach-menu-${kind}"]`).click();
+	await (await chooser).setFiles(files);
+	await expect(page.locator('[data-test="chat-attach-modal"]')).toBeVisible();
+}
+
+const png = (name: string) => ({
+	name,
+	mimeType: 'image/png',
+	buffer: PNG_1X1,
+});
+
 /** Answers the snooze request with `status`; returns how many were made. */
 async function mockSnooze(page: Page, status = 200) {
 	const calls: string[] = [];
@@ -303,7 +399,7 @@ async function mockSnooze(page: Page, status = 200) {
 }
 
 const listTab = (page: Page, name: string) =>
-	page.locator('.chat-list-tabs .wt-tab', {
+	page.locator('.chat-previews-tabs .wt-tab', {
 		hasText: name,
 	});
 
@@ -336,6 +432,30 @@ test.describe('chat thread', () => {
 		).toHaveCount(0);
 	});
 
+	test('reads the thread up to the newest message on open', async ({
+		page,
+		socket,
+	}) => {
+		await mockThread(page);
+		const reads: unknown[] = [];
+		await page.route(`**/api/v1/threads/${THREAD_ID}/read`, async (route) => {
+			reads.push(route.request().postDataJSON());
+			await route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: '{}',
+			});
+		});
+		await openChat(page, socket);
+
+		// history messages carry no thread id, so the read goes through the thread
+		await expect
+			.poll(() => reads)
+			.toContainEqual({
+				id: 'msg-3',
+			});
+	});
+
 	test.describe('between colleagues', () => {
 		const internalMembers = [
 			SIGNED_IN_AGENT,
@@ -365,6 +485,34 @@ test.describe('chat thread', () => {
 				body: 'From the colleague',
 			},
 		];
+
+		// accepted with its window open: the thread was read before they joined
+		test('puts the operator’s messages on their side once they join the open chat', async ({
+			page,
+			socket,
+		}) => {
+			const members = [
+				COLLEAGUE,
+				BOT,
+			];
+			await mockThread(page, {
+				members,
+				history: internalHistory,
+				account: SIGNED_IN_AGENT,
+			});
+			await openChat(page, socket);
+			await expect(page.locator('.chat-message')).toHaveCount(3);
+			const own = page.locator('.chat-message--outgoing');
+			await expect(own).toHaveCount(0);
+
+			members.push(SIGNED_IN_AGENT);
+			socket.sendChatEvent('member_added_event', {
+				thread_id: THREAD_ID,
+			});
+
+			await expect(own).toHaveCount(1);
+			await expect(own).toContainText('Mine');
+		});
 
 		test('puts only the operator’s own messages on the outgoing side', async ({
 			page,
@@ -411,7 +559,10 @@ test.describe('chat thread', () => {
 		await expect(composerField(page)).toHaveValue('');
 	});
 
-	test('keeps the text when sending fails', async ({ page, socket }) => {
+	test('keeps a failed message in the history and clears the field', async ({
+		page,
+		socket,
+	}) => {
 		await mockThread(page, {
 			sendStatus: 500,
 		});
@@ -420,8 +571,56 @@ test.describe('chat thread', () => {
 		await composerField(page).fill('Will this go through?');
 		await composerField(page).press('Enter');
 
+		await expect(
+			page.locator('.chat-history').getByText('Will this go through?'),
+		).toBeVisible();
 		await expect(composerField(page)).toBeEnabled();
-		await expect(composerField(page)).toHaveValue('Will this go through?');
+		await expect(composerField(page)).toHaveValue('');
+	});
+
+	test('sends a failed message once more on Retry', async ({
+		page,
+		socket,
+	}) => {
+		await mockThread(page, {
+			sendStatus: 500,
+		});
+		await openChat(page, socket);
+
+		await composerField(page).fill('Will this go through?');
+		await composerField(page).press('Enter');
+		const bubble = page.locator('.chat-message').filter({
+			hasText: 'Will this go through?',
+		});
+		await expect(bubble.locator('.message-failure')).toContainText('Not sent');
+
+		const sends: unknown[] = [];
+		await page.route('**/api/v1/messages/text', async (route) => {
+			sends.push(route.request().postDataJSON());
+			await route.fulfill({
+				status: 200,
+				contentType: 'application/json',
+				body: JSON.stringify({
+					id: 'msg-sent',
+				}),
+			});
+		});
+		await bubble
+			.getByRole('button', {
+				name: 'Retry',
+			})
+			.click();
+
+		await expect(bubble.locator('.message-failure')).toHaveCount(0);
+		await expect(bubble.locator('.message-status--sending')).toHaveCount(0);
+		await expect(page.locator('.chat-message')).toHaveCount(
+			HISTORY.filter(({ system }) => !system).length + 1,
+		);
+		expect(sends).toEqual([
+			expect.objectContaining({
+				body: 'Will this go through?',
+			}),
+		]);
 	});
 
 	test('loads older messages at the top and keeps the reading position', async ({
@@ -462,9 +661,8 @@ test.describe('chat thread', () => {
 		).toBeAttached();
 		await expect
 			.poll(() =>
-				requests.some(
-					(url) => url.searchParams.get('cursor_id') === 'cursor-older',
-				),
+				// the page before the oldest message shown
+				requests.some((url) => url.searchParams.get('cursor.id') === 'bulk-11'),
 			)
 			.toBe(true);
 		await expect(page.locator('.chat-history__sentinel')).toHaveCount(0);
@@ -552,14 +750,14 @@ test.describe('chat thread', () => {
 
 		// the newer message's image is 2 of 2 across the whole history; a gallery
 		// per message would say 1/1
-		await page.locator('.message-attachments__image').last().click();
+		await page.locator('[data-test="chat-image-cell"]').last().click();
 		await expect(gallery).toBeVisible();
 		await expect(gallery).toContainText('2/2');
 
 		await page.keyboard.press('Escape');
 		await expect(gallery).toHaveCount(0);
 
-		await page.locator('.message-attachments__image').first().click();
+		await page.locator('[data-test="chat-image-cell"]').first().click();
 		await expect(gallery).toContainText('1/2');
 	});
 
@@ -596,9 +794,9 @@ test.describe('chat thread', () => {
 		});
 		await openChat(page, socket);
 
-		const cards = page.locator('.message-attachments__file');
+		const cards = page.locator('[data-test="chat-file-card"]');
 		await expect(cards).toHaveCount(2);
-		await expect(page.locator('.message-attachments__image')).toHaveCount(0);
+		await expect(page.locator('[data-test="chat-image-cell"]')).toHaveCount(0);
 
 		await expect(
 			cards.filter({
@@ -616,6 +814,159 @@ test.describe('chat thread', () => {
 		).toBeVisible();
 	});
 	// AC_03.02.01, AC_03.02.03
+	// AC_30.01.01–06, AC_30.01.11
+	test.describe('attaching files', () => {
+		test('sends photos with the draft as caption, blurred while they upload', async ({
+			page,
+			socket,
+		}) => {
+			await mockThread(page);
+			const upload = await mockHeldUpload(page);
+			await openChat(page, socket);
+
+			await composerField(page).fill('Here are the photos');
+			await pickAttachments({
+				page,
+				kind: 'media',
+				files: [
+					png('one.png'),
+					png('two.png'),
+					png('three.png'),
+				],
+			});
+			const modal = page.locator('[data-test="chat-attach-modal"]');
+			await expect(modal).toContainText('Selected files (3)');
+			await expect(
+				modal.locator('[data-test="chat-attach-caption"] textarea'),
+			).toHaveValue('Here are the photos');
+
+			await modal.locator('[data-test="chat-attach-send"]').click();
+
+			await expect(modal).toHaveCount(0);
+			await expect(composerField(page)).toHaveValue('');
+			const bubble = page.locator('.chat-message').filter({
+				hasText: 'Here are the photos',
+			});
+			await expect(bubble.locator('[data-test="chat-image-cell"]')).toHaveCount(
+				3,
+			);
+			await expect(
+				bubble.locator('[data-test="chat-attachment-sending"]'),
+			).toHaveCount(3);
+
+			// the operator keeps typing while the upload runs, but the send waits
+			await composerField(page).fill('One more thing');
+			await composerField(page).press('Enter');
+			await expect(composerField(page)).toHaveValue('One more thing');
+
+			upload.release();
+
+			await expect(
+				bubble.locator('[data-test="chat-attachment-sending"]'),
+			).toHaveCount(0);
+			expect(upload.documentSends).toEqual([
+				expect.objectContaining({
+					body: 'Here are the photos',
+					documents: [
+						expect.objectContaining({
+							file_name: 'one.png',
+						}),
+						expect.objectContaining({
+							file_name: 'two.png',
+						}),
+						expect.objectContaining({
+							file_name: 'three.png',
+						}),
+					],
+				}),
+			]);
+			await composerField(page).press('Enter');
+			await expect(composerField(page)).toHaveValue('');
+			// the text waited behind the files, so the server got them in order
+			await expect
+				.poll(() => upload.sendOrder)
+				.toEqual([
+					'document',
+					'text: One more thing',
+				]);
+		});
+
+		test('sends a document through File as a file card', async ({
+			page,
+			socket,
+		}) => {
+			await mockThread(page);
+			const upload = await mockHeldUpload(page);
+			await openChat(page, socket);
+
+			await pickAttachments({
+				page,
+				kind: 'files',
+				files: [
+					{
+						name: 'invoice.pdf',
+						mimeType: 'application/pdf',
+						buffer: Buffer.from('%PDF-1.4'),
+					},
+				],
+			});
+			const modal = page.locator('[data-test="chat-attach-modal"]');
+			await expect(modal).toContainText('invoice.pdf');
+			await modal.locator('[data-test="chat-attach-send"]').click();
+
+			const card = page.locator('[data-test="chat-file-card"]').filter({
+				hasText: 'invoice.pdf',
+			});
+			await expect(card).toBeVisible();
+			await expect(
+				card.locator('[data-test="chat-attachment-sending"]'),
+			).toBeVisible();
+
+			upload.release();
+
+			await expect(
+				card.locator('[data-test="chat-attachment-sending"]'),
+			).toHaveCount(0);
+			expect(upload.documentSends).toEqual([
+				expect.objectContaining({
+					documents: [
+						expect.objectContaining({
+							file_name: 'invoice.pdf',
+							mime_type: 'application/pdf',
+						}),
+					],
+				}),
+			]);
+			expect(upload.documentSends[0]).not.toHaveProperty('body');
+		});
+
+		test('cancelling the modal sends nothing and keeps the draft', async ({
+			page,
+			socket,
+		}) => {
+			await mockThread(page);
+			const upload = await mockHeldUpload(page);
+			await openChat(page, socket);
+
+			await composerField(page).fill('Not yet');
+			await pickAttachments({
+				page,
+				kind: 'media',
+				files: [
+					png('one.png'),
+				],
+			});
+			await page.locator('[data-test="chat-attach-cancel"]').click();
+
+			await expect(page.locator('[data-test="chat-attach-modal"]')).toHaveCount(
+				0,
+			);
+			await expect(composerField(page)).toHaveValue('Not yet');
+			// the upload is held, so a send would show up only as a started upload
+			expect(upload.uploadRequests()).toBe(0);
+		});
+	});
+
 	test.describe('snooze', () => {
 		test('moves the open chat to Snoozed and keeps it open', async ({
 			page,
@@ -630,9 +981,12 @@ test.describe('chat thread', () => {
 			await snooze.click();
 
 			await expect(snooze).toHaveCount(0);
-			expect(calls).toEqual([
-				'POST',
-			]);
+			// the button leaves at once (optimistic); the request follows
+			await expect
+				.poll(() => calls)
+				.toEqual([
+					'POST',
+				]);
 			await expect(page.locator('.chat-history')).toBeVisible();
 			await expect(listTab(page, 'Snoozed').locator('.wt-badge')).toHaveText(
 				'1',

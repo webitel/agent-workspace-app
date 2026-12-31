@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { WtImage } from '@webitel/ui-sdk/components';
+import { ComponentSize } from '@webitel/ui-sdk/enums';
 import { describe, expect, it } from 'vitest';
 
 import EmptyStateBlock from '../empty-state-block.vue';
@@ -38,14 +39,14 @@ describe('empty-state-block', () => {
 		);
 	});
 
-	it('passes the image and its width through to wt-image', () => {
+	it('passes the image and its size through to wt-image', () => {
 		const wrapper = mountBlock({
-			width: '80px',
+			imageSize: ComponentSize.XXS,
 		});
 
 		const image = wrapper.findComponent(WtImage);
 		expect(image.props('src')).toBe('empty.svg');
-		expect(image.props('width')).toBe('80px');
+		expect(image.props('size')).toBe(ComponentSize.XXS);
 	});
 
 	it('renders no actions block without the actions slot', () => {

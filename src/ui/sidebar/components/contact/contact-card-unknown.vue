@@ -4,8 +4,8 @@
 			:size="ComponentSize.SM"
 			:src="unknownContactAvatar"
 		/>
-		<p class="contact-card-unknown__name typo-body-2-bold">
-			{{ t('ui.clientIdentity.unknownContact') }}
+		<p class="contact-card-unknown__name ws-typo-body-2-bold">
+			{{ t('ui.reusable.unknownContact') }}
 		</p>
 	</div>
 </template>
@@ -13,7 +13,7 @@
 <script setup lang="ts">
 import { ComponentSize } from '@webitel/ui-sdk/enums';
 import { useI18n } from 'vue-i18n';
-import unknownContactAvatar from '../../../../app/assets/ws-unknown-contact-avatar.svg';
+import unknownContactAvatar from '../../../../app/assets/ws-unknown-user-avatar.svg';
 
 const { t } = useI18n();
 </script>

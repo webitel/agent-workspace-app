@@ -55,9 +55,6 @@ const mountTimer = (task: ReturnType<typeof makeTask>) =>
 				}),
 			],
 			stubs: {
-				'wt-tooltip': {
-					template: '<div><slot name="activator" /><slot /></div>',
-				},
 				'wt-icon-btn': {
 					props: [
 						'disabled',
@@ -135,20 +132,21 @@ describe('post-processing-timer', () => {
 		expect(time().classes()).toContain('post-processing-timer__time--warning');
 	});
 
-	it('opens renewal only in the queue’s renewal window, with the extensions left in the tooltip', async () => {
+	it('opens renewal only in the queue’s renewal window, with the extensions left in the tooltip once it opens', async () => {
 		const task = makeTask();
 		const wrapper = mountTimer(task);
 		const renew = () => wrapper.find('.renew');
 
 		expect(renew().attributes('disabled')).toBeDefined();
-		expect(wrapper.text()).toContain(
-			'ui.processing.postProcessing.extensionsLeft:2',
-		);
+		expect(renew().attributes('data-tooltip')).toBeUndefined();
 
 		// inside the queue's 10s renewal window
 		vi.setSystemTime(NOW + TOTAL_MS - 5_000);
 		await vi.advanceTimersByTimeAsync(1_000);
 		expect(renew().attributes('disabled')).toBeUndefined();
+		expect(renew().attributes('data-tooltip')).toBe(
+			'ui.processing.postProcessing.extensionsLeft:2',
+		);
 
 		await renew().trigger('click');
 		expect(task.renew).toHaveBeenCalledWith(30);

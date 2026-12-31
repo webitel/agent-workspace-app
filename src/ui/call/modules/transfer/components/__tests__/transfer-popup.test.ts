@@ -35,8 +35,8 @@ vi.mock('../../../../../../features/calls/store/callTransfers', () => ({
 	}),
 }));
 
+import TransferAgentsTable from '../../../../../transfer/components/transfer-agents-table.vue';
 import { useCallTransferPopupStore } from '../../store/callTransferPopup';
-import TransferAgentsTable from '../transfer-agents-table.vue';
 import TransferPopup from '../transfer-popup.vue';
 import TransferQueuesTable from '../transfer-queues-table.vue';
 

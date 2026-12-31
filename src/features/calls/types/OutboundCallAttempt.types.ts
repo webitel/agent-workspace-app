@@ -15,10 +15,10 @@ export interface OutboundCallAttempt {
 	callIdsBeforeDial: ReadonlySet<string>;
 	/**
 	 * @author Oleksandr Palonnyi
-	 * Empty until `callsStore.call` resolves, and for good when the dial returns no ids
+	 * `null` until `callsStore.call` resolves
 	 * [WS-155](https://webitel.atlassian.net/browse/WS-155) [NWS][FE] Відкривати плажку активного дзвінка в розгорнутому стані після прийняття вихідного дзвінка
 	 */
-	dialedCallIds: DialedCallIds;
+	dialedCallIds: DialedCallIds | null;
 	isHangupRequested: boolean;
 }
 
@@ -33,8 +33,8 @@ export interface OutboundCallAttemptView {
 
 /**
  * @author Oleksandr Palonnyi
- * `call: null` takes a call away from the attempt: its ids name another call, or an
- * attempt whose ids name this one claimed it. The attempt is back to Dialing
+ * `call: null` takes a call away from the attempt: its ids name another call, which has
+ * not rung yet. The attempt is back to Dialing
  * [WS-155](https://webitel.atlassian.net/browse/WS-155) [NWS][FE] Відкривати плажку активного дзвінка в розгорнутому стані після прийняття вихідного дзвінка
  */
 export interface OutboundCallAssignment {

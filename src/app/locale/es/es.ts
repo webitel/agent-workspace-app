@@ -9,9 +9,6 @@ export default {
 				tooltip: 'Recibirás llamadas solo de las colas',
 			},
 		},
-		clientIdentity: {
-			unknownContact: 'Contacto desconocido',
-		},
 		chatPreview: {
 			onlyUnread: 'Solo chats no leídos',
 		},
@@ -31,16 +28,17 @@ export default {
 					call: 'Solicitud de llamada entrante',
 					chat: 'Solicitud de chat entrante',
 				},
-				unknownContact: 'Contacto desconocido',
-				queue: 'Cola',
 				channel: 'Canal',
-				waitingTime: 'Tiempo de espera',
 				accept: 'Aceptar',
 				decline: 'Rechazar',
 			},
 			flows: {
 				runFlowSuccess: 'Esquema lanzado con éxito',
 				runFlowError: 'Error al ejecutar el esquema',
+			},
+			connectionQuality: {
+				low: 'Se detectó una baja calidad de red durante la llamada',
+				medium: 'Se detectaron retrasos de red durante la llamada',
 			},
 		},
 		reusable: {
@@ -54,6 +52,10 @@ export default {
 			phoneNumber: 'Número de teléfono',
 			waitTime: 'Tiempo de espera',
 			select: 'Seleccionar',
+			unknownContact: 'Contacto desconocido',
+			info: 'Información',
+			interactions: 'Interacciones',
+			moreCount: '+ {count} más',
 		},
 		numpad: {
 			call: 'Llamar',
@@ -63,6 +65,11 @@ export default {
 				title: 'Posprocesamiento',
 				extend: 'Ampliar el posprocesamiento',
 				extensionsLeft: 'Ampliaciones restantes: {count}',
+			},
+			reporting: {
+				isSuccess: '¿Fue exitosa esta tarea?',
+				nextDistributeAtTitle: '¿Programar próxima tarea?',
+				nextDistributeAt: 'Hora de la próxima tarea',
 			},
 		},
 		variables: {
@@ -82,7 +89,6 @@ export default {
 				createContact: 'Crear un contacto',
 				addContacts: 'Añadir contactos',
 				profile: 'Perfil',
-				info: 'Información',
 				groups: 'Grupos',
 				attributes: 'Atributos',
 				noAttributes: 'No hay variables personalizadas definidas',
@@ -106,32 +112,26 @@ export default {
 					offline: 'Fuera de línea',
 					selfAssigned: 'Autoasignadas',
 				},
+				searchByNumber: 'Buscar por número',
 				tabs: {
-					info: 'Información',
-					postProcessing: 'Posprocesamiento',
-					interaction: 'Interacciones',
-					screenshots: 'Capturas de pantalla',
-					contact: 'Contacto',
 					iframe: 'iFrame',
 				},
 			},
 			chats: {
 				pageTabs: {
-					active: 'Activos',
 					closed: 'Cerrados',
 				},
 				tabs: {
-					chat: 'Chat',
-					info: 'Información',
-					postProcessing: 'Posprocesamiento',
-					interaction: 'Interacción',
-					contact: 'Contacto',
 					iframe: 'Iframe',
 				},
 				topBar: {
 					pin: 'Anclar chat',
 					transfer: 'Transferir chat',
 					end: 'Finalizar chat',
+				},
+				transfer: {
+					bots: 'Bots',
+					submit: 'Transferir',
 				},
 				closed: {
 					notFound: 'Chat no encontrado',
@@ -159,7 +159,6 @@ export default {
 					},
 					callInfo: {
 						title: 'Información',
-						postprocessing: 'Posprocesamiento',
 						agentDescription: 'Comentario del agente',
 					},
 				},
@@ -167,7 +166,6 @@ export default {
 			contacts: {
 				phones: {
 					call: 'Llamar al {number}',
-					moreNumbers: '+{count} número(s) más',
 					noPhone: 'Sin teléfono',
 				},
 				chats: {
@@ -176,14 +174,13 @@ export default {
 				emails: {
 					noEmail: 'Sin correo electrónico',
 				},
-			},
-			tableActionPanel: {
-				variableColumnSelect: {
-					title: 'Seleccionar columnas de variables',
+				groups: {
+					noGroup: 'Sin grupo',
 				},
 			},
 		},
 		call: {
+			ringing: 'Sonando',
 			activeCall: {
 				inCall: 'En llamada',
 				onHold: 'En espera',
@@ -193,7 +190,6 @@ export default {
 					mute: 'Silenciar',
 					hold: 'Poner en espera',
 					camera: 'Cámara',
-					message: 'Mensaje',
 					transfer: 'Transferir',
 					bridge: 'Conectar llamadas',
 					hangup: 'Finalizar llamada',
@@ -203,15 +199,12 @@ export default {
 			bridge: {
 				title: 'Conectar llamadas',
 				connect: 'Conectar',
-				unknownContact: 'Contacto desconocido',
 			},
 			transfer: {
 				title: 'Transferir llamada',
 				emptyList: 'No se encontró nada',
 				columns: {
 					name: 'Nombre',
-					status: 'Estado',
-					team: 'Equipo',
 				},
 				phoneLabel: 'Transferir al número',
 				phonePlaceholder: 'Introduzca el número de teléfono',
@@ -221,7 +214,6 @@ export default {
 				},
 			},
 			outboundCall: {
-				ringing: 'Sonando',
 				noAnswer: 'Sin respuesta',
 				noAnswerDescription:
 					'El teléfono del destinatario no respondió a la llamada.',
@@ -242,6 +234,9 @@ export default {
 			dtmfFailed: 'No se pudo enviar el dígito. Inténtalo de nuevo.',
 			transferFailed: 'No se pudo transferir la llamada. Inténtalo de nuevo.',
 			bridgeFailed: 'No se pudieron conectar las llamadas. Inténtalo de nuevo.',
+		},
+		chats: {
+			transferFailed: 'No se pudo transferir el chat. Inténtalo de nuevo.',
 		},
 		websocket: {
 			[DeviceNotAllowPermissionError.id]:

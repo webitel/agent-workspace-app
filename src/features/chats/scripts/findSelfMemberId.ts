@@ -3,7 +3,7 @@ import { type ContactIdentity, isSelfContact } from './isSelfContact';
 
 // Issuer of the contacts that are our own users; their subject is the
 // Webitel user id.
-const WEBITEL_ISSUER = 'webitel';
+export const WEBITEL_ISSUER = 'webitel';
 
 function isWebitelUser(
 	contact: ContactIdentity | undefined,

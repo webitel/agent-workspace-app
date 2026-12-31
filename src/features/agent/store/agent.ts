@@ -9,6 +9,10 @@ export const useAgentStore = defineStore('agent', () => {
 	const agentId = computed(() => agent.value?.agentId);
 	const status = computed(() => agent.value?.status);
 	const lastStatusChange = computed(() => agent.value?.lastStatusChange);
+	// the activity type picked when going Online; the SDK drops the default one
+	const onlineSkill = computed(() => agent.value?.onlineSkill);
+	// the pause cause while on Pause
+	const statusPayload = computed(() => agent.value?.statusPayload);
 
 	/*
 	 * Status is written over REST, by the SDK's status select, but read here off
@@ -40,6 +44,8 @@ export const useAgentStore = defineStore('agent', () => {
 		agentId,
 		status,
 		lastStatusChange,
+		onlineSkill,
+		statusPayload,
 
 		initializeAgent,
 	};

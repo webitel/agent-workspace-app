@@ -40,12 +40,13 @@ const router = useRouter();
 
 const tabs = computed<PageTab<ChatsPageStore>[]>(() => [
 	{
-		text: t('ui.pages.chats.pageTabs.active'),
+		text: t('ui.chatList.tabs.active'),
 		value: ChatsPageTab.Active,
 		pathName: ChatsPageTab.Active,
 		component: ChatsActiveTable,
 		store: useActiveChatsDataListStore(),
 	},
+	// KNOWN-ISSUE(KI-20, WS-96): SearchLeft takes no search text
 	// no store: the closed chats list is not searchable, so there is no action panel
 	{
 		text: t('ui.pages.chats.pageTabs.closed'),

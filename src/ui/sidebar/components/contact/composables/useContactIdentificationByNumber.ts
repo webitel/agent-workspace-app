@@ -1,14 +1,20 @@
-import { EngineSystemSettingName } from '@webitel/api-services/gen/models';
+import {
+	EngineSystemSettingName,
+	type WebitelContactsContact,
+} from '@webitel/api-services/gen/models';
 import { computed, type MaybeRefOrGetter, ref, toValue, watch } from 'vue';
-
-import { findContactIdsByNumber } from '../../../../../features/calls/modules/contact/scripts/findContactIdsByNumber';
+import { findContactsByNumber } from '../../../../../features/calls/modules/contact/scripts/findContactsByNumber';
 import { useSystemSettingsStore } from '../../../../../features/system-settings/store/systemSettings';
+import {
+	createContactReloader,
+	replaceContact,
+} from '../scripts/createContactReloader';
 
 /**
  * The contacts holding a number, searched as a live call's are, for a table
  * row that carries the number but no linked contact (an offline member, a
  * missed call). Nothing is linked: there is no live call to link a contact to.
- * [WS-30](https://webitel.atlassian.net/browse/WS-30)
+ * [WS-34](https://webitel.atlassian.net/browse/WS-34)
  * [WS-33](https://webitel.atlassian.net/browse/WS-33)
  */
 export function useContactIdentificationByNumber(
@@ -16,20 +22,30 @@ export function useContactIdentificationByNumber(
 ) {
 	const systemSettingsStore = useSystemSettingsStore();
 
-	const contactIds = ref<string[]>([]);
+	const contacts = ref<WebitelContactsContact[]>([]);
 	const isLoading = ref(false);
 
 	// as for a call: a hidden contact is neither shown nor searched for
+	// TECH-DEBT(TD-14): search by number written twice
 	const isContactHidden = computed(() =>
 		Boolean(
 			systemSettingsStore.settings[EngineSystemSettingName.WbtHideContact],
 		),
 	);
 
-	const showResult = (ids: string[]) => {
-		contactIds.value = ids;
+	const showResult = (result: WebitelContactsContact[]) => {
+		contacts.value = result;
 		isLoading.value = false;
 	};
+
+	/**
+	 * The card added a phone or an email to a found contact: it is reloaded and
+	 * put in its place, so switching away from it and back keeps what was added
+	 * [WS-186](https://webitel.atlassian.net/browse/WS-186)
+	 */
+	const reloadContact = createContactReloader((contact) => {
+		contacts.value = replaceContact(contacts.value, contact);
+	});
 
 	let lastRequestId = 0;
 
@@ -40,12 +56,12 @@ export function useContactIdentificationByNumber(
 
 		if (isContactHidden.value || !number) return showResult([]);
 
-		contactIds.value = [];
+		contacts.value = [];
 		isLoading.value = true;
 
 		try {
-			const foundContactIds = await findContactIdsByNumber(number);
-			if (!isStale()) showResult(foundContactIds);
+			const foundContacts = await findContactsByNumber(number);
+			if (!isStale()) showResult(foundContacts);
 		} catch {
 			// error notification is shown by api-services
 			if (!isStale()) showResult([]);
@@ -64,8 +80,9 @@ export function useContactIdentificationByNumber(
 	);
 
 	return {
-		contactIds,
+		contacts,
 		isLoading,
 		isContactHidden,
+		reloadContact,
 	};
 }

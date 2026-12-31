@@ -11,8 +11,10 @@ import { CallsPageTab } from '../../ui/pages/modules/calls/enums/CallsPageTab.en
 import { CallsRouteName } from '../../ui/pages/modules/calls/enums/CallsRouteName.enum';
 import TheCallsPage from '../../ui/pages/modules/calls/the-calls-page.vue';
 import TheChatWindow from '../../ui/pages/modules/chats/components/the-chat-window.vue';
+import TheChatsAside from '../../ui/pages/modules/chats/components/the-chats-aside.vue';
 import TheChatsWorkspace from '../../ui/pages/modules/chats/components/the-chats-workspace.vue';
 import { ChatsPageTab } from '../../ui/pages/modules/chats/enums/ChatsPageTab.enum';
+import { ChatsRouteName } from '../../ui/pages/modules/chats/enums/ChatsRouteName.enum';
 import TheChatsPage from '../../ui/pages/modules/chats/the-chats-page.vue';
 import { ContactsPageTab } from '../../ui/pages/modules/contacts/enums/ContactsPageTab.enum';
 import TheContactsPage from '../../ui/pages/modules/contacts/the-contacts-page.vue';
@@ -65,7 +67,10 @@ const routes: RouteRecordRaw[] = [
 			},
 			{
 				path: '/chats',
-				component: TheChatsWorkspace,
+				components: {
+					default: TheChatsWorkspace,
+					aside: TheChatsAside,
+				},
 				children: [
 					{
 						path: '',
@@ -85,7 +90,7 @@ const routes: RouteRecordRaw[] = [
 					},
 					{
 						path: ':threadId',
-						name: 'chat-window',
+						name: ChatsRouteName.ChatWindow,
 						component: TheChatWindow,
 					},
 				],

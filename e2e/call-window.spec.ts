@@ -70,7 +70,8 @@ async function openAnsweredCall(page: Page, socket: MockedSocket) {
 				queue_id: 1,
 				queue_name: 'Support',
 				member_name: 'John Smith',
-				has_form: false,
+				// the queue has a form schema: the tab waits for its form instead of Reporting
+				has_form: true,
 				has_reporting: true,
 				variables: {
 					fromQueue: 'distribution only',
@@ -172,6 +173,9 @@ test.describe('call window', () => {
 		await expect(tab(page, 'Post-processing')).toBeVisible();
 		await expect(tab(page, 'Info')).toHaveClass(/wt-tab--highlight/);
 
+		const callWindow = page.locator('.the-call-window');
+		const contentHeightInCall = (await callWindow.boundingBox())?.height ?? 0;
+
 		startPostProcessing(socket);
 
 		await expect(tab(page, 'Post-processing')).toHaveClass(/wt-tab--highlight/);
@@ -183,13 +187,22 @@ test.describe('call window', () => {
 		const pill = page.locator('.post-processing-call-bar');
 		await expect(pill).toContainText(/00:[0-5]\d/);
 
+		// the hung-up card floats over the page, it takes no height from it (WS-192)
+		expect(
+			(await callWindow.boundingBox())?.height ?? 0,
+		).toBeGreaterThanOrEqual(contentHeightInCall);
+
 		// in-app, not `goto`: a reload would drop the SDK's call and task
 		await page
 			.locator('.wt-navigation-rail .navigation-rail-button')
 			.nth(2)
 			.click();
 		await expect(page).toHaveURL(/\/chats$/);
-		await pill.click();
+		await pill
+			.getByRole('button', {
+				name: 'Open full view',
+			})
+			.click();
 
 		await expect(page).toHaveURL(new RegExp(`/calls/${CALL_ID}$`));
 		await expect(page.locator('.processing-wrapper input').first()).toHaveValue(

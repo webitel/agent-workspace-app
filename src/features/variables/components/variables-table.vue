@@ -27,11 +27,13 @@
 			:selectable="false"
 			:grid-actions="false"
 			sortable
+			resizable-columns
 			data-key="id"
 			@sort="handleSort"
+			@column-resize="onColumnResize"
 		>
 			<template #key="{ item }">
-				<span class="variables-table__cell typo-body-1-bold">
+				<span class="variables-table__cell ws-typo-body-1-bold">
 					{{ item.key }}
 				</span>
 			</template>
@@ -50,6 +52,7 @@
 </template>
 
 <script setup lang="ts">
+import { useLocalStorage } from '@vueuse/core';
 import {
 	WtButton,
 	WtEmpty,
@@ -98,6 +101,31 @@ const emptyImage = computed(() =>
 const sort = ref<VariableSort | null>(null);
 const sortedRows = computed(() => sortVariableRows(props.rows, sort.value));
 
+type VariableColumnField = VariableSort['field'];
+
+/**
+ * @author Oleksandr Palonnyi
+ * localStorage is shared by every Webitel app on the origin, so the key is
+ * scoped by app and module.
+ * [WS-91](https://webitel.atlassian.net/browse/WS-91) [NWS][FE] US_13.02. Активний дзвінок. Вкладки Info i Post-processing
+ */
+const VARIABLES_TABLE_COLUMN_WIDTHS_STORAGE_KEY =
+	'agent-workspace-app/variables/column-widths';
+
+const resizedColumnWidths = useLocalStorage<
+	Partial<Record<VariableColumnField, string>>
+>(VARIABLES_TABLE_COLUMN_WIDTHS_STORAGE_KEY, {});
+
+const widthOf = (field: VariableColumnField) => {
+	const width = resizedColumnWidths.value[field];
+	return width
+		? {
+				width,
+				resized: true,
+			}
+		: {};
+};
+
 const sortOf = (field: VariableSort['field']) =>
 	sort.value?.field === field ? sort.value.order : SortSymbols.NONE;
 
@@ -110,6 +138,7 @@ const headers = computed<WtTableHeader[]>(() => [
 			1,
 		],
 		sort: sortOf('key'),
+		...widthOf('key'),
 	},
 	{
 		value: 'value',
@@ -119,8 +148,22 @@ const headers = computed<WtTableHeader[]>(() => [
 			1,
 		],
 		sort: sortOf('value'),
+		...widthOf('value'),
 	},
 ]);
+
+function onColumnResize({
+	columnName,
+	columnWidth,
+}: {
+	columnName: VariableColumnField;
+	columnWidth: string;
+}) {
+	resizedColumnWidths.value = {
+		...resizedColumnWidths.value,
+		[columnName]: columnWidth,
+	};
+}
 
 function handleSort(
 	header: WtTableHeader,
@@ -143,11 +186,21 @@ function handleSort(
 	overflow-y: auto;
 }
 
+.variables-table :deep(.p-datatable:not(.wt-table--fixed-columns) .p-datatable-table) {
+	table-layout: fixed;
+}
+
+.variables-table
+	:deep(.p-datatable:not(.wt-table--fixed-columns) th[data-column-key]) {
+	width: 50%;
+}
+
 .variables-table__error {
 	margin-bottom: var(--spacing-xs);
 }
 
 .variables-table__cell {
+	white-space: normal;
 	overflow-wrap: anywhere;
 }
 </style>

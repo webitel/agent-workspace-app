@@ -1,5 +1,6 @@
 import { createTestingPinia } from '@pinia/testing';
-import { flushPromises, mount } from '@vue/test-utils';
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
+import { WtLoader } from '@webitel/ui-sdk/components';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick, reactive } from 'vue';
 
@@ -9,6 +10,17 @@ const endChatMock = vi.fn();
 vi.mock('../../../store/chats', () => ({
 	useChatsStore: () => ({
 		endChat: (...args: unknown[]) => endChatMock(...args),
+	}),
+}));
+
+// the thread each chat session has read over REST, by thread id
+const sessionThreads = new Map<string, unknown>();
+// the chats whose session could not read its thread
+const failedThreads = new Set<string>();
+vi.mock('../../../store/chat-session', () => ({
+	useChatSessionStore: (threadId: string) => ({
+		thread: sessionThreads.get(threadId) ?? null,
+		isLoadFailed: failedThreads.has(threadId),
 	}),
 }));
 
@@ -36,13 +48,29 @@ import { useOffersStore } from '../../../../../ui/notifications/modules/offers/s
 import type { Offer } from '../../../../../ui/notifications/modules/offers/types/Offer.types';
 import ChatTopBar from '../chat-top-bar.vue';
 
+// a bar left mounted would stay subscribed to the hotkeys of the next test
+enableAutoUnmount(afterEach);
+
+// not bubbling: the hotkeys listen in the capture phase, and the offer sounds'
+// unlock-on-first-key listener, which jsdom has no AudioContext for, does not
+const pressAlt = (code: string) => {
+	const event = new KeyboardEvent('keydown', {
+		code,
+		altKey: true,
+		cancelable: true,
+	});
+	document.body.dispatchEvent(event);
+	return event;
+};
+
 let nextId = 1;
 
 function makeTask(overrides = {}) {
 	return reactive({
 		id: nextId++,
 		state: 'bridged',
-		displayNumber: 'client_username',
+		// the client's id in the messenger, which the bar never shows (WS-239)
+		displayNumber: '592951161',
 		displayName: 'Client Name',
 		queue: {
 			id: 1,
@@ -55,6 +83,29 @@ function makeTask(overrides = {}) {
 		renewalSec: null,
 		_processing: null,
 		renew: vi.fn(() => Promise.resolve({})),
+		...overrides,
+	});
+}
+
+// a chat whose session has read its thread, with the Telegram client in it
+function makeReadTask(overrides = {}) {
+	sessionThreads.set('thread-1', {
+		members: [
+			{
+				contact: {
+					iss: 'telegram',
+					type: 'telegram',
+					sub: '592951161',
+					username: 'irakuhar',
+					name: 'Ira Kuhar',
+				},
+			},
+		],
+	});
+	return makeTask({
+		thread: {
+			id: 'thread-1',
+		},
 		...overrides,
 	});
 }
@@ -79,9 +130,6 @@ const stubs = {
 		],
 		template: '<i class="avatar">{{ username }}</i>',
 	},
-	'wt-tooltip': {
-		template: '<div><slot name="activator" /><slot /></div>',
-	},
 	'wt-icon-btn': {
 		props: [
 			'disabled',
@@ -98,7 +146,23 @@ const stubs = {
 		template:
 			'<button class="button" :class="icon" :disabled="disabled" :data-loading="loading" />',
 	},
+	ChatTransferPopup: {
+		props: [
+			'threadId',
+		],
+		emits: [
+			'close',
+		],
+		template:
+			'<div class="transfer-popup-stub" :data-thread-id="threadId"><button class="transfer-popup-close" @click="$emit(\'close\')" /></div>',
+	},
 };
+
+const transferButton = (wrapper: ReturnType<typeof mountBar>) =>
+	wrapper.find('.button.chat-transfer--filled');
+
+const transferPopup = (wrapper: ReturnType<typeof mountBar>) =>
+	wrapper.find('.transfer-popup-stub');
 
 const endButton = (wrapper: ReturnType<typeof mountBar>) =>
 	wrapper.find('.button.chat-end--filled');
@@ -125,19 +189,66 @@ describe('chat-top-bar', () => {
 		vi.setSystemTime(NOW);
 		endChatMock.mockReset();
 		emitMock.mockClear();
+		sessionThreads.clear();
+		failedThreads.clear();
 	});
 
 	afterEach(() => {
 		vi.useRealTimers();
 	});
 
+	// WS-239: the client's messenger username, not the id the task carries
 	it('shows who the chat is with and the queue it came from', () => {
-		const wrapper = mountBar(makeTask());
+		const wrapper = mountBar(makeReadTask());
 
-		expect(wrapper.find('.avatar').text()).toBe('client_username');
-		expect(wrapper.text()).toContain('client_username');
+		expect(wrapper.find('.avatar').text()).toBe('irakuhar');
+		expect(wrapper.text()).toContain('irakuhar');
+		expect(wrapper.text()).not.toContain('592951161');
 		expect(wrapper.text()).toContain('Support');
-		expect(wrapper.text()).toContain('ui.notifications.offer.queue');
+		expect(wrapper.text()).toContain('objects.queue.queue');
+	});
+
+	it('shows a loader for the client until the session has read the thread', () => {
+		const wrapper = mountBar(
+			makeTask({
+				thread: {
+					id: 'thread-1',
+				},
+			}),
+		);
+
+		expect(wrapper.findComponent(WtLoader).exists()).toBe(true);
+		expect(wrapper.text()).not.toContain('592951161');
+	});
+
+	// otherwise the bar would show a loader for good
+	it('calls the client unknown when the session could not read the thread', () => {
+		failedThreads.add('thread-1');
+		const wrapper = mountBar(
+			makeTask({
+				thread: {
+					id: 'thread-1',
+				},
+			}),
+		);
+
+		expect(wrapper.findComponent(WtLoader).exists()).toBe(false);
+		expect(wrapper.text()).toContain('ui.reusable.unknownContact');
+	});
+
+	it('calls the client unknown once the read thread has no client', () => {
+		sessionThreads.set('thread-1', {
+			members: [],
+		});
+		const wrapper = mountBar(
+			makeTask({
+				thread: {
+					id: 'thread-1',
+				},
+			}),
+		);
+
+		expect(wrapper.text()).toContain('ui.reusable.unknownContact');
 	});
 
 	it('offers to end a live chat and no timer', () => {
@@ -145,6 +256,26 @@ describe('chat-top-bar', () => {
 
 		expect(endButton(wrapper).exists()).toBe(true);
 		expect(wrapper.find('.post-processing-timer').exists()).toBe(false);
+	});
+
+	it('names the End button in a tooltip, but not while it is ending', async () => {
+		let finishEnding!: () => void;
+		endChatMock.mockReturnValue(
+			new Promise<void>((resolve) => {
+				finishEnding = resolve;
+			}),
+		);
+		const wrapper = mountBar(makeTask());
+		expect(endButton(wrapper).attributes('data-tooltip')).toBe(
+			'ui.pages.chats.topBar.end',
+		);
+
+		await endButton(wrapper).trigger('click');
+		expect(endButton(wrapper).attributes('data-loading')).toBe('true');
+		expect(endButton(wrapper).attributes('data-tooltip')).toBeUndefined();
+
+		finishEnding();
+		await flushPromises();
 	});
 
 	describe('while the chat is offered (AC_06.01.04)', () => {
@@ -177,9 +308,9 @@ describe('chat-top-bar', () => {
 		});
 
 		it('still shows who the chat is with and its queue', async () => {
-			const wrapper = await mountOfferedBar();
+			const wrapper = await mountOfferedBar(makeReadTask());
 
-			expect(wrapper.text()).toContain('client_username');
+			expect(wrapper.text()).toContain('irakuhar');
 			expect(wrapper.text()).toContain('Support');
 		});
 
@@ -207,6 +338,34 @@ describe('chat-top-bar', () => {
 			expect(decline).toHaveBeenCalledWith(String(task.id));
 		});
 
+		it('declines the offer on Alt+E, without ending anything', async () => {
+			const task = makeTask();
+			await mountOfferedBar(task);
+			const decline = vi
+				.spyOn(useOffersStore(), 'decline')
+				.mockResolvedValue(undefined);
+
+			pressAlt('KeyE');
+
+			expect(decline).toHaveBeenCalledWith(String(task.id));
+			expect(endChatMock).not.toHaveBeenCalled();
+		});
+
+		it('opens no transfer on Alt+T', async () => {
+			const wrapper = await mountOfferedBar(
+				makeTask({
+					thread: {
+						id: 'thread-1',
+					},
+				}),
+			);
+
+			pressAlt('KeyT');
+			await nextTick();
+
+			expect(transferPopup(wrapper).exists()).toBe(false);
+		});
+
 		it('gives way to the chat actions once the offer is gone', async () => {
 			const wrapper = await mountOfferedBar();
 
@@ -226,12 +385,148 @@ describe('chat-top-bar', () => {
 		expect(pin.attributes('disabled')).toBeDefined();
 	});
 
-	it('keeps transfer in place but disabled', () => {
-		const wrapper = mountBar(makeTask());
+	describe('transfer (AC_06.04.01)', () => {
+		const makeThreadTask = (overrides = {}) =>
+			makeTask({
+				thread: {
+					id: 'thread-1',
+				},
+				...overrides,
+			});
 
-		const transfer = wrapper.find('.button.chat-transfer--filled');
-		expect(transfer.exists()).toBe(true);
-		expect(transfer.attributes('disabled')).toBeDefined();
+		it('disables transfer for a task without a thread', () => {
+			const wrapper = mountBar(makeTask());
+
+			expect(transferButton(wrapper).exists()).toBe(true);
+			expect(transferButton(wrapper).attributes('disabled')).toBeDefined();
+		});
+
+		it("opens the transfer popup for the chat's thread", async () => {
+			const wrapper = mountBar(makeThreadTask());
+			expect(transferButton(wrapper).attributes('disabled')).toBeUndefined();
+			expect(transferPopup(wrapper).exists()).toBe(false);
+
+			await transferButton(wrapper).trigger('click');
+
+			expect(transferPopup(wrapper).attributes('data-thread-id')).toBe(
+				'thread-1',
+			);
+		});
+
+		it('closes the popup when it asks to', async () => {
+			const wrapper = mountBar(makeThreadTask());
+			await transferButton(wrapper).trigger('click');
+
+			await wrapper.find('.transfer-popup-close').trigger('click');
+
+			expect(transferPopup(wrapper).exists()).toBe(false);
+		});
+
+		it('does not carry an open popup over to the next chat', async () => {
+			const wrapper = mountBar(makeThreadTask());
+			await transferButton(wrapper).trigger('click');
+
+			await wrapper.setProps({
+				task: makeThreadTask() as never,
+			});
+
+			expect(transferPopup(wrapper).exists()).toBe(false);
+		});
+
+		it('disables transfer once the chat is in post-processing', async () => {
+			const task = makeThreadTask();
+			const wrapper = mountBar(task);
+
+			task.state = 'processing';
+			task.totalProcessingSec = 100;
+			task.processingTimeoutAt = NOW + 59_000;
+			await nextTick();
+
+			expect(transferButton(wrapper).attributes('disabled')).toBeDefined();
+		});
+
+		it('closes an open popup once the chat goes into post-processing', async () => {
+			const task = makeThreadTask();
+			const wrapper = mountBar(task);
+			await transferButton(wrapper).trigger('click');
+
+			task.state = 'processing';
+			task.totalProcessingSec = 100;
+			task.processingTimeoutAt = NOW + 59_000;
+			await nextTick();
+
+			expect(transferPopup(wrapper).exists()).toBe(false);
+		});
+
+		it('opens the transfer popup on Alt+T and closes it on the next', async () => {
+			const wrapper = mountBar(makeThreadTask());
+
+			pressAlt('KeyT');
+			await nextTick();
+			expect(transferPopup(wrapper).attributes('data-thread-id')).toBe(
+				'thread-1',
+			);
+
+			pressAlt('KeyT');
+			await nextTick();
+			expect(transferPopup(wrapper).exists()).toBe(false);
+		});
+
+		it('keeps Alt+T, with nothing to open, for a chat that cannot be transferred', async () => {
+			const wrapper = mountBar(makeTask());
+
+			const event = pressAlt('KeyT');
+			await nextTick();
+
+			expect(transferPopup(wrapper).exists()).toBe(false);
+			expect(event.defaultPrevented).toBe(true);
+		});
+	});
+
+	describe('Alt+E (WS-164)', () => {
+		it('ends the chat, as the End button does', async () => {
+			const task = makeTask();
+			endChatMock.mockResolvedValue(undefined);
+			mountBar(task);
+
+			pressAlt('KeyE');
+			await flushPromises();
+
+			expect(endChatMock).toHaveBeenCalledWith(task);
+		});
+
+		it('does not end the chat twice while it is ending', async () => {
+			endChatMock.mockResolvedValue(undefined);
+			mountBar(makeTask());
+
+			pressAlt('KeyE');
+			pressAlt('KeyE');
+			await flushPromises();
+
+			expect(endChatMock).toHaveBeenCalledOnce();
+		});
+
+		it('keeps the press in post-processing, with nothing to end', async () => {
+			const task = makeTask();
+			mountBar(task);
+			task.state = 'processing';
+			task.totalProcessingSec = 100;
+			task.processingTimeoutAt = NOW + 59_000;
+			await nextTick();
+
+			const event = pressAlt('KeyE');
+
+			expect(endChatMock).not.toHaveBeenCalled();
+			// taken, so it never reaches the live call in the dock
+			expect(event.defaultPrevented).toBe(true);
+		});
+
+		it('leaves Alt+M and Alt+H to the live call', () => {
+			mountBar(makeTask());
+
+			expect(pressAlt('KeyM').defaultPrevented).toBe(false);
+			expect(pressAlt('KeyH').defaultPrevented).toBe(false);
+		});
 	});
 
 	it('ends the chat on click, without asking first (AC_03.01.05)', async () => {

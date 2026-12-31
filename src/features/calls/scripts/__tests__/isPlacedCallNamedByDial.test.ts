@@ -11,7 +11,7 @@ const buildAttempt = (
 	destination: '100',
 	placedCall: null,
 	callIdsBeforeDial: new Set(),
-	dialedCallIds: {},
+	dialedCallIds: null,
 	isHangupRequested: false,
 	...overrides,
 });
@@ -47,7 +47,7 @@ describe('isPlacedCallNamedByDial', () => {
 		).toBe(true);
 	});
 
-	it('is false for a call linked by elimination', () => {
+	it('is false for a call taken while the dial request is open', () => {
 		expect(
 			isPlacedCallNamedByDial(
 				buildAttempt({

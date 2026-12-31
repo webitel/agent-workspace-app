@@ -1,7 +1,9 @@
 import { mount } from '@vue/test-utils';
+import { WtLoader } from '@webitel/ui-sdk/components';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('vue-i18n', () => ({
+vi.mock('vue-i18n', async (importOriginal) => ({
+	...(await importOriginal<Record<string, unknown>>()),
 	useI18n: () => ({
 		t: (key: string) => key,
 	}),
@@ -57,7 +59,38 @@ describe('task-top-bar', () => {
 	it('names an unknown contact rather than leaving the name blank', () => {
 		const wrapper = mountBar();
 
-		expect(wrapper.text()).toContain('ui.notifications.offer.unknownContact');
+		expect(wrapper.text()).toContain('ui.reusable.unknownContact');
+	});
+
+	it('covers the identity with a loader only while it is loading', async () => {
+		const wrapper = mountBar({
+			isLoading: true,
+		});
+		expect(wrapper.findComponent(WtLoader).exists()).toBe(true);
+
+		await wrapper.setProps({
+			isLoading: false,
+			name: 'Jane',
+		});
+
+		expect(wrapper.findComponent(WtLoader).exists()).toBe(false);
+	});
+
+	// an offer has to be answered in time, whoever it is from
+	it('leaves the actions out of the loading identity', () => {
+		const wrapper = mountBar(
+			{
+				isLoading: true,
+			},
+			{
+				actions: '<b class="actions" />',
+			},
+		);
+
+		const identity = wrapper.find('.task-top-bar__identity');
+		expect(identity.findComponent(WtLoader).exists()).toBe(true);
+		expect(wrapper.find('.actions').exists()).toBe(true);
+		expect(identity.find('.actions').exists()).toBe(false);
 	});
 
 	it('renders no subtitle line when there is none', () => {

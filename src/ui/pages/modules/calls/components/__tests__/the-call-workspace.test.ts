@@ -60,11 +60,6 @@ const mountWorkspace = () =>
 					createSpy: vi.fn,
 				}),
 			],
-			stubs: {
-				'wt-layout': {
-					template: '<section><slot /></section>',
-				},
-			},
 		},
 	});
 

@@ -1,16 +1,9 @@
 <template>
 	<div class="offline-member-phones-cell">
 		<template v-if="firstCommunication">
-			<wt-button
-				class="offline-member-phones-cell__call"
-				icon="call--filled"
-				:size="ComponentSize.SM"
-				:color="ButtonColor.SUCCESS"
-				:icon-color="IconColor.SUCCESS"
-				:variant="ButtonVariant.TEXT"
+			<phone-call-button
+				:number="firstCommunication.destination"
 				:loading="loading"
-				:aria-label="t('ui.pages.contacts.phones.call', { number: firstCommunication.destination })"
-				width-by-content
 				@click="call(firstCommunication)"
 			/>
 			<span class="offline-member-phones-cell__number">{{ firstCommunication.destination }}</span>
@@ -22,18 +15,14 @@
 				@click="onCommunicationOptionClick"
 			>
 				<template #activator="{ toggle }">
-					<wt-tooltip>
-						<template #activator>
-							<wt-chip
-								class="offline-member-phones-cell__more"
-								:color="ChipColor.SECONDARY"
-								@click="toggle"
-							>
-								+{{ otherCommunicationsCount }}
-							</wt-chip>
-						</template>
-						{{ t('ui.pages.contacts.phones.moreNumbers', { count: otherCommunicationsCount }) }}
-					</wt-tooltip>
+					<wt-chip
+						v-tooltip="t('ui.reusable.moreCount', { count: otherCommunicationsCount })"
+						class="offline-member-phones-cell__more"
+						:color="ChipColor.SECONDARY"
+						@click="toggle"
+					>
+						+{{ otherCommunicationsCount }}
+					</wt-chip>
 				</template>
 
 				<template #option="{ text }">
@@ -49,27 +38,21 @@
 			</wt-context-menu>
 		</template>
 
-		<span v-else>{{ t('ui.pages.contacts.phones.noPhone') }}</span>
+		<span
+			v-else
+			class="offline-member-phones-cell__empty ws-typo-body-2"
+		>
+			{{ t('ui.pages.contacts.phones.noPhone') }}
+		</span>
 	</div>
 </template>
 
 <script setup lang="ts">
-import {
-	WtButton,
-	WtChip,
-	WtContextMenu,
-	WtIcon,
-	WtTooltip,
-} from '@webitel/ui-sdk/components';
-import {
-	ButtonColor,
-	ButtonVariant,
-	ChipColor,
-	ComponentSize,
-	IconColor,
-} from '@webitel/ui-sdk/enums';
+import { WtChip, WtContextMenu, WtIcon } from '@webitel/ui-sdk/components';
+import { ChipColor, ComponentSize, IconColor } from '@webitel/ui-sdk/enums';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import PhoneCallButton from '../../../../../../components/phone-call-button/phone-call-button.vue';
 import type { OfflineMemberCommunication } from '../types/OfflineMember.types';
 
 const props = defineProps<{
@@ -89,7 +72,7 @@ const { t } = useI18n();
  * The queue is asked to call a communication, not a number, so the whole
  * communication is emitted; ones without a destination cannot be called
  * and are dropped. A member has no primary communication: the first is shown
- * [WS-30](https://webitel.atlassian.net/browse/WS-30)
+ * [WS-34](https://webitel.atlassian.net/browse/WS-34)
  */
 const callableCommunications = computed(() =>
 	(props.communications ?? []).filter(({ destination }) =>
@@ -138,8 +121,8 @@ function onCommunicationOptionClick({
 	gap: var(--spacing-xs);
 }
 
-.offline-member-phones-cell__call {
-	flex-shrink: 0;
+.offline-member-phones-cell__empty {
+	color: var(--text-disabled-color);
 }
 
 .offline-member-phones-cell__more {

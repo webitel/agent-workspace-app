@@ -50,21 +50,9 @@ vi.mock('../store/closed-chats', () => ({
 	useClosedChatsDataListStore: () => mockStore,
 }));
 
-const mockCreateLeftThread = vi.fn();
 const mockSeedClosedChat = vi.fn();
 const mockOpenChat = vi.fn();
 const order: string[] = [];
-
-vi.mock('@webitel/chat-web-sdk', () => ({
-	createLeftThread: (...args: unknown[]) => {
-		order.push('createLeftThread');
-		return mockCreateLeftThread(...args);
-	},
-}));
-
-vi.mock('../../../../../../../features/chats/api/chatSdk', () => ({
-	serviceConfig: 'service-config',
-}));
 
 vi.mock(
 	'../../../../../../../features/chats/modules/closed/store/closed-chat',
@@ -142,11 +130,11 @@ const mountTable = () =>
 	});
 
 const chat = {
-	id: '1',
+	id: 'period-1',
 	name: 'John Doe',
 	username: 'john',
 	thread: {
-		id: '1',
+		id: 'thread-1',
 	},
 } as ClosedChatRow;
 
@@ -166,7 +154,6 @@ describe('closed-chats-table', () => {
 
 	beforeEach(() => {
 		({ store: mockStore, finishInitialize } = createStore());
-		mockCreateLeftThread.mockReset();
 		mockSeedClosedChat.mockReset();
 		mockOpenChat.mockReset();
 		order.length = 0;
@@ -264,10 +251,6 @@ describe('closed-chats-table', () => {
 			mockStore.dataList = [
 				chat,
 			];
-			const leftThread = {
-				id: '1',
-			};
-			mockCreateLeftThread.mockReturnValue(leftThread);
 			const wrapper = mountTable();
 
 			wrapper
@@ -276,13 +259,9 @@ describe('closed-chats-table', () => {
 				})
 				.vm.$emit('click');
 
-			expect(mockCreateLeftThread).toHaveBeenCalledWith(chat.thread, {
-				serviceConfig: 'service-config',
-			});
-			expect(mockSeedClosedChat).toHaveBeenCalledWith(leftThread);
-			expect(mockOpenChat).toHaveBeenCalledWith('1');
+			expect(mockSeedClosedChat).toHaveBeenCalledWith(chat.thread);
+			expect(mockOpenChat).toHaveBeenCalledWith('thread-1');
 			expect(order).toEqual([
-				'createLeftThread',
 				'seedClosedChat',
 				'openChat',
 			]);
