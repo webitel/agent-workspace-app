@@ -220,6 +220,15 @@ The chat backend cannot bring a closed chat back so that the client's reply
 reaches the agent again, so the bar has no Reopen. **Resolved when:** the backend
 supports reopening, and the bar gets the action.
 
+### KI-82: a Closed chat's Ended at may include post-processing
+
+Backend, product, [WS-45], [WS-46] · `closedChatsApiModule.ts` (`endedAt`, `duration`) · [ADR-0010]\
+AC_02.07.01 reads Ended at as the end of the chat without post-processing. The
+tab shows the period's `updated_at`, when the agent left the thread. The agent
+stays in it through post-processing, so that time is likely part of both Ended
+at and Duration; not confirmed on a live chat. **Resolved when:** the backend
+returns the time the chat ended, or product accepts the time the agent left.
+
 ## Chat transfer
 
 ADR-0034 stays Proposed until KI-27 to KI-30 are answered.

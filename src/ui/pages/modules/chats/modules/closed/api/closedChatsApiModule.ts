@@ -95,6 +95,7 @@ const toClosedChatRow = ({
 }): ClosedChatRow => {
 	const client = findClientContact(thread.members);
 	const startedAt = toTimestamp(thread.createdAt);
+	// KNOWN-ISSUE(KI-82, WS-46): when the agent left, post-processing likely included
 	const endedAt = toTimestamp(thread.updatedAt);
 	const crmContactName = thread.crmContactId
 		? crmContactNames.get(thread.crmContactId)

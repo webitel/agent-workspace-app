@@ -9,7 +9,7 @@ Date: 2026-10-23
 - Закритий чат має власний невеликий стор без сокета: колишній учасник не отримує подій.
 - Початок, кінець, тривалість, черга й останнє повідомлення в рядку стосуються саме цього заходу. Чого бекенд не повертає, не показуємо і не вигадуємо. Reopen немає.
 - Колонка Name показує ім'я CRM-контакту треду, як і на вкладці Active (ADR-0040). Без нього — ім'я в месенджері, далі читабельний username, далі телефон. Сортування й пошук ідуть за іменем у месенджері.
-- Відкрите: TD-9, KI-22, KI-25, KI-26, KI-65, KI-69.
+- Відкрите: TD-9, KI-22, KI-25, KI-26, KI-65, KI-69, KI-82.
 
 ## Status
 
@@ -163,5 +163,6 @@ session a chat window loads forever). Open around this decision, in
 [KNOWN_ISSUES.md](../../KNOWN_ISSUES.md): KI-22 (the Post-processing tab is always
 disabled), KI-25 (only the agent's own periods, with no mark between them),
 KI-26 (a Closed chat cannot be reopened), KI-65 (the search and the Name sort go
-by the messenger name, not the CRM one) and KI-69 (the messenger name comes
-before the username, where AC_02.07.02 has the username).
+by the messenger name, not the CRM one), KI-69 (the messenger name comes before
+the username, where AC_02.07.02 has the username) and KI-82 (Ended at and
+Duration likely include post-processing, where AC_02.07.01 leaves it out).
