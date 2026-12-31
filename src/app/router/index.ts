@@ -20,6 +20,8 @@ import { ContactsPageTab } from '../../ui/pages/modules/contacts/enums/ContactsP
 import TheContactsPage from '../../ui/pages/modules/contacts/the-contacts-page.vue';
 import { HistoryPageTab } from '../../ui/pages/modules/history/enums/HistoryPageTab.enum';
 import TheHistoryPage from '../../ui/pages/modules/history/the-history-page.vue';
+import { HomeRouteName } from '../../ui/pages/modules/home/enums/HomeRouteName.enum';
+import TheHomePage from '../../ui/pages/modules/home/the-home-page.vue';
 import TheTasksWorkspace from '../../ui/pages/modules/tasks/components/the-tasks-workspace.vue';
 import AgentWorkspace from '../components/the-agent-workspace.vue';
 import { createAuthGuard } from './authGuard';
@@ -39,6 +41,11 @@ const routes: RouteRecordRaw[] = [
 			WtApplication: WtApplication.Agent,
 		},
 		children: [
+			{
+				path: '',
+				name: HomeRouteName.Home,
+				component: TheHomePage,
+			},
 			{
 				path: '/calls',
 				component: TheCallsPage,
