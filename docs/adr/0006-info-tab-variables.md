@@ -1,18 +1,19 @@
-# 6. The Info tab merges the task's and the thread's variables, and shows duplicates
+# 6. The Info tab merges the task's and the thread's variables, one row per key
 
 Date: 2026-10-01
 
 ## Коротко
 
 - Вкладка Info чату показує змінні задачі й змінні треду в одній таблиці, спершу змінні задачі.
-- Ключ, що є в обох джерелах, показуємо двічі: жодне джерело не важливіше.
+- Ключ, що є в обох джерелах, показуємо один раз, зі значенням треду: експорт у схемі пише змінну в обидва місця.
 - Змінні треду перечитуємо щоразу, коли агент повертається на вкладку: подій про їх зміну немає.
 - Невдале читання лишає попередні рядки. 403 і 404 означають «змінних треду немає».
 
 ## Status
 
 Accepted. Implemented alongside
-[WS-50](https://webitel.atlassian.net/browse/WS-50).
+[WS-50](https://webitel.atlassian.net/browse/WS-50) and
+[WS-233](https://webitel.atlassian.net/browse/WS-233).
 
 ## Context
 
@@ -27,18 +28,22 @@ different layers:
   set by bots and flows over the life of the chat, as `{ value, setAt, setBy }`
   entries. It is REST only, with no socket event to say it changed.
 
-The spec does not say which is meant, and the two are not the same set.
+The spec does not say which is meant, and the two are not the same set. They
+overlap heavily, though: a flow's `export` writes a variable to both. The thread
+may hold more, since several bots can work in it at once, while the task carries
+only what came from the one that put the chat in the queue.
 
 ## Decision
 
-**Both, in one table, task rows first.** Neither source is a subset of the other.
+**Both, in one table: the task's keys first, then the keys only the thread has.**
 
-**A key present in both appears twice.** Neither source is more authoritative —
-the task's is what the queue knew at distribution, the thread's is what happened
-since — and picking a winner would hide a value the agent may need. Rows carry a
-source-qualified id (`task:Language`, `thread:Language`) so the table can key
-them; the cell shows only the key. Sorting is stable, so a duplicated key keeps
-its task-first order in both directions.
+**A key present in both is one row, with the thread's value.** An exported
+variable is one variable stored in two places, so showing both reads as a
+mistake. A thread holds one value per key, so the only thing hidden is a task
+value the thread has since replaced. The thread's value wins because it is
+re-read on every visit to the tab, while the task's stays what it was at
+distribution. Quick replies fill their placeholders from the same merged map
+(`mergeChatVariables`), so the agent sees in the tab the value a reply gets.
 
 **Thread variables are re-read every time the tab is returned to.** With no event
 to subscribe to, the only way the table is current when the agent looks at it is
@@ -63,8 +68,11 @@ thread variables"; the 403 is logged so it can be found.
 flow set on the thread, which is much of what an agent opening the tab wants to
 see.
 
-**Thread wins on a collision** (or task wins). One row per key reads cleaner, but
-the choice is arbitrary and silently hides a value.
+**A row per source for a shared key.** It hides nothing if the two values
+differ, but every exported variable shows twice.
+
+**Task wins on a collision.** It would show the older value whenever a bot or a
+flow changes the variable after distribution.
 
 **Fetch once, with the history.** One request, but a long chat's tab goes stale
 with nothing to tell the agent so.

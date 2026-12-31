@@ -11,7 +11,7 @@ const collator = new Intl.Collator(undefined, {
  * Sorts a copy of the variable rows by one column. `numeric` makes `ticket-2` come
  * before `ticket-10`; `base` sensitivity ignores case. Ties keep their incoming
  * order in both directions (the sort is stable and descending flips the comparison,
- * not the result), so a key held by both sources stays task-first.
+ * not the result).
  */
 export function sortVariableRows(
 	rows: VariableRow[],

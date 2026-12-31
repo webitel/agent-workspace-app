@@ -33,8 +33,8 @@ and `TECH_DEBT.md` (ours to fix).
 - [ADR-0005](docs/adr/0005-end-chat-closes-the-task.md) — ending a chat closes
   its task, and why leaving the thread was not used.
 - [ADR-0006](docs/adr/0006-info-tab-variables.md) — the Info tab merges the
-  task's and the thread's variables, shows a key held by both twice, and treats
-  a 403/404 on the thread read as "none".
+  task's and the thread's variables, one row per key with the thread's value
+  winning, and treats a 403/404 on the thread read as "none".
 - [ADR-0007](docs/adr/0007-chat-session-lifetime.md) — a chat session lives
   while its chat is listed or a task backs its open window, and is disposed
   when neither holds; a session shown again re-reads only its thread.
@@ -261,8 +261,9 @@ bot of a **Chat channel**: a client writing through a Telegram bot is the client
 **Task variables** and **thread variables** — the two places a chat keeps
 variables, and not the same set. Task variables are attached by the queue when it
 distributes the chat and live on the `Task`. Thread variables are set by bots and
-flows during the chat and live behind REST on the thread. The Info tab shows both
-(ADR-0006).
+flows during the chat and live behind REST on the thread. A variable a flow
+exports lands in both. The Info tab shows both sets, a shared key once, with the
+thread's value (ADR-0006).
 
 **Call variables** — the variables a flow exports onto a call, carried by the
 call itself. Every call has them, task or not. A queue call's task also carries

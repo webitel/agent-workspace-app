@@ -160,7 +160,7 @@ describe('chat-info', () => {
 		]);
 	});
 
-	it('shows both rows when a key comes from both sources', async () => {
+	it('shows a key that comes from both sources once, with the thread value', async () => {
 		locateVariablesMock.mockResolvedValue(
 			threadVariables({
 				Language: 'UK',
@@ -173,9 +173,11 @@ describe('chat-info', () => {
 		});
 		await flushPromises();
 
-		expect(rowsOf(wrapper).map((row) => row.value)).toEqual([
-			'EN',
-			'UK',
+		expect(rowsOf(wrapper)).toEqual([
+			{
+				key: 'Language',
+				value: 'UK',
+			},
 		]);
 	});
 

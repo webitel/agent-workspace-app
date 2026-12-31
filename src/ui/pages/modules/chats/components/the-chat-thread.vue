@@ -79,7 +79,7 @@ import { useChatSnoozedStore } from '../../../../../features/chats/modules/chat-
 import QuickRepliesButton from '../../../../../features/chats/modules/quick-replies/components/quick-replies-button.vue';
 import QuickRepliesPanel from '../../../../../features/chats/modules/quick-replies/components/quick-replies-panel.vue';
 import { useQuickReplies } from '../../../../../features/chats/modules/quick-replies/composables/useQuickReplies';
-import { toQuickReplyVariables } from '../../../../../features/chats/modules/quick-replies/scripts/toQuickReplyVariables';
+import { mergeChatVariables } from '../../../../../features/chats/scripts/mergeChatVariables';
 import { useChatSessionStore } from '../../../../../features/chats/store/chat-session';
 import { useChatVariablesStore } from '../../../../../features/chats/store/chat-variables';
 import { useChatsStore } from '../../../../../features/chats/store/chats';
@@ -137,7 +137,7 @@ const variablesStore = computed(() => useChatVariablesStore(threadId.value));
 const quickReplies = useQuickReplies({
 	draft,
 	variables: () =>
-		toQuickReplyVariables({
+		mergeChatVariables({
 			taskVariables: chatsStore.getTaskByThreadId(threadId.value)?.variables,
 			threadVariables: variablesStore.value.variables,
 		}),

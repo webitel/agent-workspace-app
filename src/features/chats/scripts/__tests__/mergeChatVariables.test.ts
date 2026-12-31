@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { toQuickReplyVariables } from '../toQuickReplyVariables';
+import { mergeChatVariables } from '../mergeChatVariables';
 
-describe('toQuickReplyVariables', () => {
+describe('mergeChatVariables', () => {
 	it('merges the task and thread variables, the thread winning a shared key', () => {
 		expect(
-			toQuickReplyVariables({
+			mergeChatVariables({
 				taskVariables: {
 					Language: 'EN',
 					Region: 'EU',
@@ -25,6 +25,6 @@ describe('toQuickReplyVariables', () => {
 	});
 
 	it('is empty when the chat has no variables', () => {
-		expect(toQuickReplyVariables({})).toEqual({});
+		expect(mergeChatVariables({})).toEqual({});
 	});
 });

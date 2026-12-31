@@ -17,22 +17,23 @@ describe('toInfoRows', () => {
 
 		expect(rows).toEqual([
 			{
-				id: 'task:CustomerID',
+				id: 'chat:CustomerID',
 				key: 'CustomerID',
 				value: '458732',
 			},
 			{
-				id: 'thread:Region',
+				id: 'chat:Region',
 				key: 'Region',
 				value: 'EU',
 			},
 		]);
 	});
 
-	it('keeps both rows when the same key comes from both sources', () => {
+	it('gives a key held by both sources one row, in the task order, with the thread value', () => {
 		const rows = toInfoRows({
 			taskVariables: {
 				Language: 'EN',
+				CustomerID: '458732',
 			},
 			threadVariables: {
 				Language: {
@@ -42,14 +43,16 @@ describe('toInfoRows', () => {
 		});
 
 		expect(rows).toEqual([
-			expect.objectContaining({
-				id: 'task:Language',
-				value: 'EN',
-			}),
-			expect.objectContaining({
-				id: 'thread:Language',
+			{
+				id: 'chat:Language',
+				key: 'Language',
 				value: 'UK',
-			}),
+			},
+			{
+				id: 'chat:CustomerID',
+				key: 'CustomerID',
+				value: '458732',
+			},
 		]);
 	});
 
