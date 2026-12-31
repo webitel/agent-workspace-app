@@ -130,6 +130,10 @@ export default {
 					transfer: 'Перевести чат',
 					end: 'Завершить чат',
 				},
+				closeChatPopup: {
+					closeChat: 'Закрыть чат',
+					message: 'Вы уверены, что хотите закрыть активный чат?',
+				},
 				transfer: {
 					bots: 'Боты',
 					submit: 'Перевести',
