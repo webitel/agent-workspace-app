@@ -191,7 +191,7 @@ describe('useTaskDockStore', () => {
 	});
 
 	describe('initialize', () => {
-		it('expands a call the callee answers', async () => {
+		it('expands the call an outbound attempt announces as answered', async () => {
 			const store = useTaskDockStore();
 			store.initialize();
 

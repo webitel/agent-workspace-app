@@ -5,7 +5,6 @@ import type { Call } from 'webitel-sdk';
 
 import { OutboundCallStatus } from '../enums/OutboundCallStatus.enum';
 import { getOutboundCallStatus } from '../scripts/getOutboundCallStatus';
-import { isPlacedCallNamedByDial } from '../scripts/isPlacedCallNamedByDial';
 import { linkAttemptsToCalls } from '../scripts/linkAttemptsToCalls';
 import { toOutboundCallPreview } from '../scripts/toOutboundCallPreview';
 import type {
@@ -35,8 +34,8 @@ export const useOutboundCallAttemptsStore = defineStore(
 		 * @author Oleksandr Palonnyi
 		 * The attempt is cleared the moment it is answered, so a UI that watches
 		 * `attempts` can miss that moment. The hook hands over the id of the answered
-		 * call instead. Only a call the dial's ids name is announced: without a web phone
-		 * the call goes active when the agent's own device answers, before the ids come
+		 * call instead. Without a web phone that is the moment the agent's own device
+		 * answers, while the callee may still ring: agreed with the BA (ADR-0026)
 		 * [WS-155](https://webitel.atlassian.net/browse/WS-155) [NWS][FE] Відкривати плажку активного дзвінка в розгорнутому стані після прийняття вихідного дзвінка
 		 */
 		const answeredHook = createEventHook<string>();
@@ -225,17 +224,11 @@ export const useOutboundCallAttemptsStore = defineStore(
 			 * [WTEL-WS-13](https://webitel.atlassian.net/browse/WTEL-WS-13)
 			 */
 			watch(attempts, (currentAttempts) => {
-				for (const { id, status } of currentAttempts) {
+				for (const { id, status, placedCall } of currentAttempts) {
 					if (status !== OutboundCallStatus.Answered) continue;
 
-					const answeredAttempt = findAttemptById(id);
 					clearAttempt(id);
-					if (
-						answeredAttempt?.placedCall &&
-						isPlacedCallNamedByDial(answeredAttempt)
-					) {
-						answeredHook.trigger(answeredAttempt.placedCall.id);
-					}
+					if (placedCall) answeredHook.trigger(placedCall.id);
 				}
 			});
 		}

@@ -8,7 +8,7 @@ Date: 2026-11-19
 - З веб-телефоном набір одразу повертає `sipId`, і спроба бере лише дзвінок із цим id.
 - Без веб-телефона `callId` приходить лише після того, як відповів пристрій агента. До того спроба бере дзвінок, який платформа позначила сокетом цієї вкладки (`call.isFromThisInstance()`).
 - Методу виключення («перший новий вихідний дзвінок») більше немає. Набір, що не повернув ids, не вдався, і його спроба закривається.
-- Плажка дзвінка сама розгортається після відповіді лише для дзвінка, який назвали ids набору. Без веб-телефона вона лишається згорнутою.
+- Плажка дзвінка, набраного в цій вкладці, сама розгортається після відповіді. З веб-телефоном це відповідь клієнта. Без веб-телефона це мить, коли слухавку взяв агент, а в клієнта ще може дзвонити (погоджено з БА 2026-12-31).
 - Відкрите: KI-73, KI-74, KI-75.
 
 ## Status
@@ -70,10 +70,11 @@ is the exception (see Consequences).
 Linking reruns on a change to the call list only: the SDK sets a call's `id`,
 `sipId` and `socketId` when it creates the call and never later.
 
-Only an attempt whose call its ids name announces the answer that expands the call
-dock (`isPlacedCallNamedByDial`). A call held by the tab's socket alone does not:
-without a web phone it goes `active` when the agent's own device answers, not the
-callee (KI-73).
+An attempt announces the answer of its call, and that expands the call dock. With a
+web phone it is the callee's answer. Without one the call goes `active` when the
+agent's own device answers, so the dock expands while the callee may still ring
+(KI-73). Agreed with the BA on 2026-12-31 (WS-155): agents without a web phone do
+dial from the workspace, and their dock expands once they pick up.
 
 ## Considered options
 
@@ -87,6 +88,10 @@ callee (KI-73).
   never show Ringing.
 - **A link deadline** (an attempt older than N seconds stops taking calls). The
   value is a product decision, and a slow but healthy attempt loses its call.
+- **Leaving the dock collapsed without a web phone**, because `active` is not the
+  callee's answer there. Dropped by the BA's decision above.
+- **Expanding the dock on the callee's answer without a web phone too.** It needs a
+  new backend event, and the BA chose the agent's own answer.
 - **Remembering which calls earlier attempts had**, so that an open request cannot
   take one. It matters only for a web phone whose calls carry the socket id, and
   the one in use does not send it.
@@ -98,8 +103,8 @@ callee (KI-73).
   agent's device answers, and Hangup before that closes the card while the device
   keeps ringing. So the backend is released first. The socket path is not yet
   checked on a live instance (KI-75).
-- Without a web phone the `callId` comes after `active`, so the attempt has already
-  closed and the dock stays a collapsed pill for that call.
+- On a backend without `sock_id` the dock still expands without a web phone, but only
+  when the dial returns `callId`, just after the agent's device answers.
 - A failed web phone dial closes its card, and the agent sees the SDK's error. The
   SDK does not emit `INVALID_STATE_ERROR`, so that failure closes it silently.
 - The SDK's other web phone (RPC, used when the backend reports `b2bua`) is not
@@ -109,9 +114,11 @@ callee (KI-73).
   the attempt stays in Dialing: the socket ids differ, and the reply with `callId`
   never comes (KI-74). Its request then counts as open until a reload.
 - An attempt with an open request can take a Consult call from the same tab whose
-  original call has already left the list. Accepted as rare.
+  original call has already left the list, and expand the dock for it once it is
+  answered. Accepted as rare.
 - A rejected request drops the attempt even when its call has already rung. A call
-  that rings after the rejection can be taken by the next dial's open request.
+  that rings after the rejection can be taken by the next dial's open request, and
+  the dock then expands for that call instead of the one just dialled.
   Whether the backend rejects a dial the agent's device did not answer is not
   checked.
 - An attempt whose call never comes after a successful dial stays in Dialing until

@@ -522,8 +522,9 @@ indicator shows the cap with a "+".
 Backend, product, [WS-155] · `getOutboundCallStatus.ts` · [ADR-0026]\
 The platform calls the agent's device first, and `active` comes when that device
 answers. The card closes and the call shows as active while the callee still
-rings. No event tells that the callee answered. **Resolved when:** the BA accepts
-this, or the backend sends such an event.
+rings. No event tells that the callee answered. The BA agreed on 2026-12-31 that the
+call dock expands at that moment; the call shown as active is still open.
+**Resolved when:** the BA accepts that too, or the backend sends such an event.
 
 ### KI-74: a dial open when the socket closes blocks dialling until a reload
 
