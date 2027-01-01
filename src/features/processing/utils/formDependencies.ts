@@ -1,9 +1,6 @@
 import { ProcessingFieldComponent } from '../enums/ProcessingFieldComponent.enum';
 import type { FormBodyElement } from '../types/ProcessingForm.types';
 
-// Last seen selection of each dependent field's parent, by the dependent's id.
-export type DependencyKeys = Record<string, string>;
-
 // wt-select holds a raw value, an option object, or an array of either.
 const toPrimitive = (value: unknown): unknown => {
 	if (value && typeof value === 'object') {
@@ -86,26 +83,12 @@ export const clearHiddenFields = (formBody: FormBodyElement[]) => {
 		.forEach(clearValue);
 };
 
-// Clears every level below a parent whose selection changed. A dependent not yet
-// in `keys` is only recorded, so the first call just takes the snapshot.
-export const clearChangedDependents = (
+// Empties every level below a parent whose selection is about to change.
+export const clearDependentsOnChange = (
 	formBody: FormBodyElement[],
-	keys: DependencyKeys,
+	parent: FormBodyElement,
+	nextValue: unknown,
 ) => {
-	const roots = formBody.filter(
-		(field) => !findById(formBody, field.view.dependsOn),
-	);
-	const seen = new Set<string>();
-	// top-down, so a cleared child already counts as a change for its own ones
-	const sync = (parent: FormBodyElement) => {
-		if (seen.has(parent.id)) return;
-		seen.add(parent.id);
-		const key = toKey(parent.value);
-		getDependents(formBody, parent.id).forEach((child) => {
-			if (child.id in keys && keys[child.id] !== key) clearValue(child);
-			keys[child.id] = key;
-			sync(child);
-		});
-	};
-	roots.forEach(sync);
+	if (toKey(parent.value) === toKey(nextValue)) return;
+	getDescendants(formBody, parent.id).forEach(clearValue);
 };

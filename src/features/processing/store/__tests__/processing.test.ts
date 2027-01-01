@@ -230,7 +230,7 @@ describe('processing store', () => {
 		});
 	});
 
-	it('change() empties dependents of a form that came inited without dependency keys', () => {
+	it('change() empties dependents of a form that came already inited', () => {
 		const task = makeTask(
 			dependentForm(
 				{

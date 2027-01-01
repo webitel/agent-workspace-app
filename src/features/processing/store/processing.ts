@@ -14,7 +14,7 @@ import type {
 } from '../types/ProcessingForm.types';
 import { formattingFormBeforeSend } from '../utils/formattingFormBeforeSend';
 import {
-	clearChangedDependents,
+	clearDependentsOnChange,
 	clearHiddenFields,
 } from '../utils/formDependencies';
 import { initFormValues } from '../utils/initFormValues';
@@ -85,25 +85,14 @@ const processingStores = defineKeyedStore(
 			initFormValues(current);
 			// a hidden field must not send its initialValue
 			clearHiddenFields(current.body);
-			// first snapshot of the parents' selections, clears nothing
-			current.metadata.dependencyKeys = {};
-			clearChangedDependents(current.body, current.metadata.dependencyKeys);
 			syncFields();
 		}
 
 		function change(element: FormBodyElement, value: unknown) {
-			const current = form.value;
-			// A form saved before the keys existed arrives inited without them:
-			// snapshot the selections as they were, or this change has nothing to
-			// differ from.
-			if (current && !current.metadata.dependencyKeys) {
-				current.metadata.dependencyKeys = {};
-				clearChangedDependents(current.body, current.metadata.dependencyKeys);
+			if (form.value) {
+				clearDependentsOnChange(form.value.body, element, value);
 			}
 			element.value = value;
-			if (current?.metadata.dependencyKeys) {
-				clearChangedDependents(current.body, current.metadata.dependencyKeys);
-			}
 			syncFields();
 		}
 

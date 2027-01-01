@@ -2,9 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import type { FormBodyElement } from '../../types/ProcessingForm.types';
 import {
-	clearChangedDependents,
+	clearDependentsOnChange,
 	clearHiddenFields,
-	type DependencyKeys,
 	getDescendants,
 	getSelectedValues,
 	isFieldShown,
@@ -170,36 +169,35 @@ describe('formDependencies', () => {
 		});
 	});
 
-	describe('clearChangedDependents', () => {
-		it('keeps values on the first sync', () => {
+	describe('clearDependentsOnChange', () => {
+		it('clears all levels below a parent whose selection changes', () => {
 			const form = createForm({
 				topic: 'support',
 				subtopic: 'sub1',
 				detail: 'd1',
 			});
-			clearChangedDependents(form, {});
-			expect(form.map(({ value }) => value)).toEqual([
-				'support',
-				'sub1',
-				'd1',
-				'',
-			]);
-		});
 
-		it('clears all levels below a changed parent', () => {
-			const form = createForm({
-				topic: 'support',
-				subtopic: 'sub1',
-				detail: 'd1',
-			});
-			const keys: DependencyKeys = {};
-			clearChangedDependents(form, keys);
-
-			byId(form, 'Topic').value = 'sales';
-			clearChangedDependents(form, keys);
+			clearDependentsOnChange(form, byId(form, 'Topic'), 'sales');
 
 			expect(byId(form, 'Subtopic_support').value).toBe('');
 			expect(byId(form, 'Detail').value).toBe('');
+		});
+
+		it('clears a grandchild without parentValue below an empty child', () => {
+			const form = [
+				select('Topic', 'sales'),
+				select('Child', '', {
+					dependsOn: 'Topic',
+					parentValue: 'support',
+				}),
+				select('Grand', 'g1', {
+					dependsOn: 'Child',
+				}),
+			];
+
+			clearDependentsOnChange(form, byId(form, 'Topic'), 'support');
+
+			expect(byId(form, 'Grand').value).toBe('');
 		});
 
 		it('does not clear when a raw value turns into its option', () => {
@@ -207,15 +205,29 @@ describe('formDependencies', () => {
 				topic: 'support',
 				subtopic: 'sub1',
 			});
-			const keys: DependencyKeys = {};
-			clearChangedDependents(form, keys);
 
-			byId(form, 'Topic').value = {
+			clearDependentsOnChange(form, byId(form, 'Topic'), {
 				value: 'support',
-			};
-			clearChangedDependents(form, keys);
+			});
 
 			expect(byId(form, 'Subtopic_support').value).toBe('sub1');
+		});
+
+		it('leaves the parent and fields outside its branch alone', () => {
+			const form = createForm({
+				topic: 'support',
+				subtopic: 'sub1',
+				detail: 'd1',
+			});
+
+			clearDependentsOnChange(form, byId(form, 'Subtopic_support'), 'sub2');
+
+			expect(form.map(({ value }) => value)).toEqual([
+				'support',
+				'sub1',
+				'',
+				'',
+			]);
 		});
 	});
 
@@ -242,13 +254,14 @@ describe('formDependencies', () => {
 				topic: supportAndSales,
 				subtopic: 'sub1',
 			});
-			const keys: DependencyKeys = {};
-			clearChangedDependents(form, keys);
 
-			byId(form, 'Topic').value = [
-				...supportAndSales,
-			].reverse();
-			clearChangedDependents(form, keys);
+			clearDependentsOnChange(
+				form,
+				byId(form, 'Topic'),
+				[
+					...supportAndSales,
+				].reverse(),
+			);
 
 			expect(byId(form, 'Subtopic_support').value).toBe('sub1');
 		});
