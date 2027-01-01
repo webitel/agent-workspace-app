@@ -4,6 +4,7 @@
 		:data="dataList"
 		:headers="shownHeaders"
 		:active-row="selectedRow"
+		clickable-rows
 		:loading="isLoading"
 		:on-loading="onLoading"
 		:selectable="false"
@@ -39,9 +40,9 @@
 import { storeToRefs } from 'pinia';
 import { computed, onUnmounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { TransferFilterName } from '../../../../transfer/enums/TransferFilterName.enum';
+import { TransferFilterName } from '../../../../../../transfer/enums/TransferFilterName.enum';
 import { useTransferQueuesDataListStore } from '../store/transferQueuesDataList';
-import type { TransferQueueRow } from '../types/CallTransfer.types';
+import type { TransferQueueRow } from '../types/TransferQueue.types';
 
 const props = defineProps<{
 	search: string;
@@ -54,15 +55,14 @@ const selectedRowId = defineModel<string | null>('selectedRowId', {
 const { t } = useI18n();
 
 const store = useTransferQueuesDataListStore();
-const { setupStore, appendToDataList, addFilter, $reset } = store;
+const { setupStore, appendToDataList, addFilter } = store;
 const { dataList, shownHeaders, next, isLoading } = storeToRefs(store);
 
 /**
  * @author Oleksandr Palonnyi
  * same loading scheme as the Agents tab (transfer-agents-table.vue): the first
  * page comes from the store's filter watcher once the search filter is added
- * after setupStore, and the singleton store is reset on unmount so the next
- * popup mounts clean
+ * after setupStore (ADR-0016)
  * [WS-95](https://webitel.atlassian.net/browse/WS-95)
  */
 // KNOWN-ISSUE(KI-49, WS-95): a stale answer can replace a newer list
@@ -87,11 +87,30 @@ watch(() => props.search, applySearch);
 
 loadFirstPage();
 
-onUnmounted($reset);
+/**
+ * @author Oleksandr Palonnyi
+ * only the rows are cleared, not `$reset`, the same as on the Agents tab:
+ * a reset would make the set-up store reload a list no longer shown (ADR-0029)
+ * [WS-95](https://webitel.atlassian.net/browse/WS-95)
+ * [WS-273](https://webitel.atlassian.net/browse/WS-273)
+ */
+onUnmounted(() => {
+	dataList.value = [];
+});
 
 const selectedRow = computed(
 	() => dataList.value.find((row) => row.id === selectedRowId.value) ?? null,
 );
+
+/**
+ * @author Oleksandr Palonnyi
+ * a row that is gone from the list must not stay selected, the same as on the
+ * Agents tab (ADR-0016)
+ * [WS-95](https://webitel.atlassian.net/browse/WS-95)
+ */
+watch(selectedRow, (row) => {
+	if (!row) selectedRowId.value = null;
+});
 
 /**
  * @author Oleksandr Palonnyi
@@ -109,6 +128,5 @@ function onRowClick({ data: row }: { data: TransferQueueRow }): void {
 	display: flex;
 	align-items: center;
 	gap: var(--spacing-xs);
-	cursor: pointer;
 }
 </style>

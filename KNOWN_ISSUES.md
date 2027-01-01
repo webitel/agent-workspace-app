@@ -408,7 +408,7 @@ make `etag` optional on create.
 
 ### KI-49: a transfer list shows the last answer to arrive, not the latest
 
-Library `@webitel/ui-datalist`, [WS-95] · `transfer-popup.vue`, `transfer-agents-table.vue`, `transfer-queues-table.vue`, `chat-transfer-popup.vue` (the search) · [ADR-0016], [ADR-0027]\
+Library `@webitel/ui-datalist`, [WS-95] · `transfer-tab-list.vue`, `transfer-agents-table.vue`, `transfer-queues-table.vue`, `transfer-users-table.vue`, `chat-transfer-popup.vue` (the search) · [ADR-0016], [ADR-0027], [ADR-0028]\
 `createTableStore` does not drop stale answers. The debounced search makes it
 rare, but a slow answer to an older query can replace a newer list. **Resolved
 when** ui-datalist applies only the answer to the latest request.
@@ -422,7 +422,7 @@ indicator is not settled, so a status the map does not know is left absent.
 
 ### KI-51: the agent status label is drawn beside `wt-badge`
 
-Library `@webitel/ui-sdk`, [WS-95] · `transfer-agents-table.vue` (the status cell) · [ADR-0016]\
+Library `@webitel/ui-sdk`, [WS-95] · `transfer-status-cell.vue` · [ADR-0016]\
 `wt-badge` cannot show a text, so the label is rendered next to it by hand.
 **Resolved when:** `wt-badge` takes a label and the hand-drawn text goes.
 
@@ -601,6 +601,7 @@ one wording, and the allow-list entries go.
 [ADR-0025]: docs/adr/0025-handed-over-call-is-a-hung-up-call.md
 [ADR-0026]: docs/adr/0026-outbound-attempt-names-its-call.md
 [ADR-0027]: docs/adr/0027-transfer-queues-list.md
+[ADR-0028]: docs/adr/0028-transfer-users-list.md
 [ADR-0030]: docs/adr/0030-one-locale-key-per-meaning.md
 [ADR-0031]: docs/adr/0031-app-typography-classes-are-ws-typo.md
 [ADR-0032]: docs/adr/0032-creating-a-contact-from-the-right-panel.md

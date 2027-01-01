@@ -1,7 +1,7 @@
 import { createTableStore } from '@webitel/ui-datalist';
 
 import { transferQueuesApiModule } from '../api/transferQueuesApiModule';
-import type { TransferQueueRow } from '../types/CallTransfer.types';
+import type { TransferQueueRow } from '../types/TransferQueue.types';
 import { transferQueuesHeaders } from './_internals/transferQueuesHeaders';
 
 /**

@@ -12,6 +12,7 @@ export const transferAgentsHeaders: DatalistTableHeader[] = [
 		locale: 'reusable.status',
 		show: true,
 		field: 'status',
+		width: '150px',
 	},
 	{
 		value: 'teamName',

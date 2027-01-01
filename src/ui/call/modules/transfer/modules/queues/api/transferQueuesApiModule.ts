@@ -4,7 +4,7 @@ import { QueueType } from '@webitel/ui-sdk/enums';
 import type {
 	TransferQueueRow,
 	TransferQueueSource,
-} from '../types/CallTransfer.types';
+} from '../types/TransferQueue.types';
 
 interface TransferQueuesResponse {
 	items?: TransferQueueSource[];

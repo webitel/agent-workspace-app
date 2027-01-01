@@ -36,13 +36,16 @@ vi.mock('../../../../../../features/calls/store/callTransfers', () => ({
 }));
 
 import TransferAgentsTable from '../../../../../transfer/components/transfer-agents-table.vue';
+import TransferQueuesTable from '../../modules/queues/components/transfer-queues-table.vue';
+import TransferUsersTable from '../../modules/users/components/transfer-users-table.vue';
+import { useTransferUsersDataListStore } from '../../modules/users/store/transferUsersDataList';
 import { useCallTransferPopupStore } from '../../store/callTransferPopup';
 import TransferPopup from '../transfer-popup.vue';
-import TransferQueuesTable from '../transfer-queues-table.vue';
 
 const stubs = {
 	TransferAgentsTable: true,
 	TransferQueuesTable: true,
+	TransferUsersTable: true,
 	'wt-popup': {
 		emits: [
 			'close',
@@ -335,6 +338,18 @@ describe('transfer-popup', () => {
 			expect(useCallTransferPopupStore().isOpenTransferPopup).toBe(true);
 		});
 
+		it('keeps the buttons locked after an accepted blind transfer, so it cannot be sent twice', async () => {
+			const wrapper = mountPopup();
+			await selectQueue(wrapper, '7');
+
+			await bottomButtons(wrapper)[0].trigger('click');
+			await flushPromises();
+			await bottomButtons(wrapper)[0].trigger('click');
+
+			expect(blindTransferToQueueMock).toHaveBeenCalledTimes(1);
+			expect(bottomButtons(wrapper).slice(0, 2).every(isDisabled)).toBe(true);
+		});
+
 		it('consults the queue of the selected row and closes the popup', async () => {
 			const wrapper = mountPopup();
 			await selectQueue(wrapper, '7');
@@ -376,6 +391,87 @@ describe('transfer-popup', () => {
 
 			finishTransfer(false);
 			await flushPromises();
+
+			expect(isDisabled(bottomButtons(wrapper)[0])).toBe(false);
+		});
+	});
+
+	describe('blind transfer to a selected user', () => {
+		const selectUser = async (wrapper: Wrapper, userId: string) => {
+			await wrapper.find('[data-tab="users"]').trigger('click');
+			wrapper
+				.findComponent(TransferUsersTable)
+				.vm.$emit('update:selectedRowId', userId);
+			await flushPromises();
+		};
+
+		beforeEach(() => {
+			useTransferUsersDataListStore().$patch({
+				dataList: [
+					{
+						id: '5',
+						name: 'Jo',
+						extension: '105',
+					},
+					{
+						id: '6',
+						name: 'Desk',
+					},
+				],
+			});
+		});
+
+		it("blind-transfers the call to the selected user's extension and leaves the popup open", async () => {
+			const wrapper = mountPopup();
+			await selectUser(wrapper, '5');
+
+			await bottomButtons(wrapper)[0].trigger('click');
+			await flushPromises();
+
+			expect(blindTransferMock).toHaveBeenCalledWith('call-1', '105');
+			expect(wrapper.emitted('transfer')).toBeUndefined();
+			expect(useCallTransferPopupStore().isOpenTransferPopup).toBe(true);
+		});
+
+		it('keeps the buttons locked after an accepted transfer, so it cannot be sent twice', async () => {
+			const wrapper = mountPopup();
+			await selectUser(wrapper, '5');
+
+			await bottomButtons(wrapper)[0].trigger('click');
+			await flushPromises();
+			await bottomButtons(wrapper)[0].trigger('click');
+
+			expect(blindTransferMock).toHaveBeenCalledTimes(1);
+			expect(isDisabled(bottomButtons(wrapper)[0])).toBe(true);
+		});
+
+		it('gives the buttons back when the transfer is refused', async () => {
+			blindTransferMock.mockResolvedValue(false);
+			const wrapper = mountPopup();
+			await selectUser(wrapper, '5');
+
+			await bottomButtons(wrapper)[0].trigger('click');
+			await flushPromises();
+
+			expect(isDisabled(bottomButtons(wrapper)[0])).toBe(false);
+		});
+
+		it('disables BLIND for a user without an extension and sends nothing', async () => {
+			const wrapper = mountPopup();
+			await selectUser(wrapper, '6');
+
+			expect(isDisabled(bottomButtons(wrapper)[0])).toBe(true);
+
+			await bottomButtons(wrapper)[0].trigger('click');
+			await flushPromises();
+
+			expect(blindTransferMock).not.toHaveBeenCalled();
+			expect(wrapper.emitted('transfer')).toBeUndefined();
+		});
+
+		it('enables BLIND for a user with an extension', async () => {
+			const wrapper = mountPopup();
+			await selectUser(wrapper, '5');
 
 			expect(isDisabled(bottomButtons(wrapper)[0])).toBe(false);
 		});
