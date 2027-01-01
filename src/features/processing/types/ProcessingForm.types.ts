@@ -100,6 +100,9 @@ export interface FormFieldView {
 	initialValue?: string | unknown[];
 	options?: FormSelectOption[];
 	currentTime?: boolean;
+	// a select shown only while the select `dependsOn` holds `parentValue`
+	dependsOn?: string;
+	parentValue?: string;
 	[key: string]: unknown;
 }
 

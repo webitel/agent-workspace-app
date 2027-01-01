@@ -13,6 +13,10 @@ import type {
 	ProcessingProlongation,
 } from '../types/ProcessingForm.types';
 import { formattingFormBeforeSend } from '../utils/formattingFormBeforeSend';
+import {
+	clearDependentsOnChange,
+	clearHiddenFields,
+} from '../utils/formDependencies';
 import { initFormValues } from '../utils/initFormValues';
 import { disposeReporting } from './reporting';
 
@@ -79,10 +83,15 @@ const processingStores = defineKeyedStore(
 			const current = form.value;
 			if (!current?.body.length || current.metadata?.isInited) return;
 			initFormValues(current);
+			// a hidden field must not send its initialValue
+			clearHiddenFields(current.body);
 			syncFields();
 		}
 
 		function change(element: FormBodyElement, value: unknown) {
+			if (form.value) {
+				clearDependentsOnChange(form.value.body, element, value);
+			}
 			element.value = value;
 			syncFields();
 		}

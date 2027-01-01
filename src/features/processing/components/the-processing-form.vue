@@ -12,21 +12,23 @@
 				v-for="(element, index) in processing.formBody"
 				:key="`${element.id}-${index}`"
 			>
-				<component
-					:is="fieldComponents[element.view.component]"
-					v-if="fieldComponents[element.view.component]"
-					:model-value="element.value"
-					:label-props="{ hint: element.view.hint }"
-					v-bind="{ ...element.view, ...contextProps(element) }"
-					@update:model-value="processing.change(element, $event)"
-					@table-action="processing.tableAction($event)"
-				/>
-				<p
-					v-else
-					class="the-processing-form__unsupported"
-				>
-					Unsupported field: {{ element.view.component }}
-				</p>
+				<template v-if="isFieldShown(processing.formBody, element)">
+					<component
+						:is="fieldComponents[element.view.component]"
+						v-if="fieldComponents[element.view.component]"
+						:model-value="element.value"
+						:label-props="{ hint: element.view.hint }"
+						v-bind="{ ...element.view, ...contextProps(element) }"
+						@update:model-value="processing.change(element, $event)"
+						@table-action="processing.tableAction($event)"
+					/>
+					<p
+						v-else
+						class="the-processing-form__unsupported"
+					>
+						Unsupported field: {{ element.view.component }}
+					</p>
+				</template>
 			</template>
 		</template>
 
@@ -60,6 +62,7 @@ import { FOCUS_FORM_ACTIONS } from '../../../ui/hotkeys/enums/HotkeyAction.enum'
 import { ProcessingFieldComponent } from '../enums/ProcessingFieldComponent.enum';
 import { useProcessingStore } from '../store/processing';
 import type { FormBodyElement } from '../types/ProcessingForm.types';
+import { isFieldShown } from '../utils/formDependencies';
 import ProcessingFormTable from './fields/form-table/processing-form-table.vue';
 import ProcessingFormCaseStatusSelect from './fields/processing-form-case-status-select.vue';
 import ProcessingFormDatetimepicker from './fields/processing-form-datetimepicker.vue';
