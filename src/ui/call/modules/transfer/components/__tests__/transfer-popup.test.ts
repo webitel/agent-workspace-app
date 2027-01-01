@@ -36,11 +36,11 @@ vi.mock('../../../../../../features/calls/store/callTransfers', () => ({
 }));
 
 import TransferAgentsTable from '../../../../../transfer/components/transfer-agents-table.vue';
+import TransferQueuesTable from '../../modules/queues/components/transfer-queues-table.vue';
+import TransferUsersTable from '../../modules/users/components/transfer-users-table.vue';
+import { useTransferUsersDataListStore } from '../../modules/users/store/transferUsersDataList';
 import { useCallTransferPopupStore } from '../../store/callTransferPopup';
-import { useTransferUsersDataListStore } from '../../store/transferUsersDataList';
 import TransferPopup from '../transfer-popup.vue';
-import TransferQueuesTable from '../transfer-queues-table.vue';
-import TransferUsersTable from '../transfer-users-table.vue';
 
 const stubs = {
 	TransferAgentsTable: true,
@@ -336,6 +336,18 @@ describe('transfer-popup', () => {
 			expect(blindTransferToQueueMock).toHaveBeenCalledWith('call-1', '7');
 			expect(wrapper.emitted('transfer')).toBeUndefined();
 			expect(useCallTransferPopupStore().isOpenTransferPopup).toBe(true);
+		});
+
+		it('keeps the buttons locked after an accepted blind transfer, so it cannot be sent twice', async () => {
+			const wrapper = mountPopup();
+			await selectQueue(wrapper, '7');
+
+			await bottomButtons(wrapper)[0].trigger('click');
+			await flushPromises();
+			await bottomButtons(wrapper)[0].trigger('click');
+
+			expect(blindTransferToQueueMock).toHaveBeenCalledTimes(1);
+			expect(bottomButtons(wrapper).slice(0, 2).every(isDisabled)).toBe(true);
 		});
 
 		it('consults the queue of the selected row and closes the popup', async () => {

@@ -3,7 +3,7 @@ import { applyTransform } from '@webitel/api-services/api/transformers';
 import type { EngineListUserStatus } from '@webitel/api-services/gen/models';
 
 import { toTransferUserRows } from '../scripts/toTransferUserRows';
-import type { TransferUserRow } from '../types/CallTransfer.types';
+import type { TransferUserRow } from '../types/TransferUser.types';
 
 function mapItemsToTransferUserRows(response: EngineListUserStatus): Omit<
 	EngineListUserStatus,

@@ -40,9 +40,9 @@
 import { storeToRefs } from 'pinia';
 import { computed, onUnmounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { TransferFilterName } from '../../../../transfer/enums/TransferFilterName.enum';
+import { TransferFilterName } from '../../../../../../transfer/enums/TransferFilterName.enum';
 import { useTransferQueuesDataListStore } from '../store/transferQueuesDataList';
-import type { TransferQueueRow } from '../types/CallTransfer.types';
+import type { TransferQueueRow } from '../types/TransferQueue.types';
 
 const props = defineProps<{
 	search: string;

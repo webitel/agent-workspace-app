@@ -30,27 +30,11 @@
 					</wt-button>
 				</div>
 
-				<wt-tabs
-					:current="activeTabConfig"
+				<transfer-tab-list
+					v-model:active-tab="activeTab"
+					v-model:selected-row-id="selectedRowId"
 					:tabs="tabs"
-					@change="onTabChange"
 				/>
-
-				<wt-search-bar
-					full-width
-					:value="searchInput"
-					@input="searchInput = $event"
-					@search="onSearch"
-				/>
-
-				<div class="transfer-popup__list wt-scrollbar">
-					<component
-						:is="activeTabConfig.component"
-						v-if="activeTabConfig.component"
-						v-model:selected-row-id="selectedRowId"
-						:search="searchQuery"
-					/>
-				</div>
 			</div>
 		</template>
 
@@ -84,7 +68,7 @@ import {
 	ComponentSize,
 } from '@webitel/ui-sdk/enums';
 import { storeToRefs } from 'pinia';
-import { type Component, computed, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { isActiveCall } from '../../../../../features/calls/scripts/isActiveCall';
@@ -93,14 +77,19 @@ import { useCallsStore } from '../../../../../features/calls/store/calls';
 import { useCallTransfersStore } from '../../../../../features/calls/store/callTransfers';
 import TransferAgentsTable from '../../../../transfer/components/transfer-agents-table.vue';
 import { TransferTab } from '../../../../transfer/enums/TransferTab.enum';
+import { useTransferSubmit } from '../composables/useTransferSubmit';
 import { TransferMode } from '../enums/TransferMode.enum';
 import { TRANSFER_MODE_BUTTON_COLORS } from '../mappings/transferModeButtonColors';
+import TransferQueuesTable from '../modules/queues/components/transfer-queues-table.vue';
+import TransferUsersTable from '../modules/users/components/transfer-users-table.vue';
+import { useTransferUsersDataListStore } from '../modules/users/store/transferUsersDataList';
 import { getTransferActionAvailability } from '../scripts/getTransferActionAvailability';
 import { useCallTransferPopupStore } from '../store/callTransferPopup';
-import { useTransferUsersDataListStore } from '../store/transferUsersDataList';
-import type { TransferRequest } from '../types/CallTransfer.types';
-import TransferQueuesTable from './transfer-queues-table.vue';
-import TransferUsersTable from './transfer-users-table.vue';
+import type {
+	TransferRequest,
+	TransferTabConfig,
+} from '../types/CallTransfer.types';
+import TransferTabList from './transfer-tab-list.vue';
 
 const emit = defineEmits<{
 	transfer: [
@@ -112,31 +101,23 @@ const { t } = useI18n();
 const callsStore = useCallsStore();
 const callTransfersStore = useCallTransfersStore();
 const callTransferPopupStore = useCallTransferPopupStore();
+const { isSubmitting, submitBlindTransfer, submitConsultTransfer } =
+	useTransferSubmit();
 const { dataList: transferUsers } = storeToRefs(
 	useTransferUsersDataListStore(),
 );
 
 const transferModes = Object.values(TransferMode);
 
-const phone = ref('');
-const activeTab = ref<TransferTab>(TransferTab.Agents);
-
 /**
  * @author Oleksandr Palonnyi
- * `searchInput` is the text in the field; `searchQuery` is what the list
- * searches by. wt-search-bar emits `search` debounced (and on Enter), so the
- * list is not requested on every typed character. The table store applies the
- * last answer to arrive, not the answer to the last request, so with a request
- * per character a slow answer to "a" could replace the list for "ab". The
- * debounce makes that rare, it does not remove it: the fix belongs in
- * ui-datalist (see docs/adr/0016-transfer-agents-list.md)
+ * the typed number is the agent's own input, so it stays when the tab changes
+ * (AC_13.07.12)
  * [WS-95](https://webitel.atlassian.net/browse/WS-95)
  */
-// KNOWN-ISSUE(KI-49, WS-95): a stale answer can replace a newer list
-const searchInput = ref('');
-const searchQuery = ref('');
+const phone = ref('');
+const activeTab = ref<TransferTab>(TransferTab.Agents);
 const selectedRowId = ref<string | null>(null);
-const isSubmitting = ref(false);
 
 /**
  * @author Oleksandr Palonnyi
@@ -145,13 +126,7 @@ const isSubmitting = ref(false);
  * through `v-model:selected-row-id`
  * [WS-95](https://webitel.atlassian.net/browse/WS-95)
  */
-const tabs = computed<
-	{
-		value: TransferTab;
-		text: string;
-		component?: Component;
-	}[]
->(() => [
+const tabs = computed<TransferTabConfig[]>(() => [
 	{
 		value: TransferTab.Agents,
 		text: t('objects.agent.agent', 2),
@@ -172,11 +147,6 @@ const tabs = computed<
 		text: t('WtApplication.admin.sections.dialplan'),
 	},
 ]);
-
-const activeTabConfig = computed(
-	() =>
-		tabs.value.find(({ value }) => value === activeTab.value) ?? tabs.value[0],
-);
 
 /**
  * @author Oleksandr Palonnyi
@@ -214,35 +184,8 @@ const availability = computed(() =>
 
 /**
  * @author Oleksandr Palonnyi
- * a new search replaces the list the selected row came from, so a row the
- * agent can no longer see must not stay selected as the target of Blind or
- * Consult
- * [WS-95](https://webitel.atlassian.net/browse/WS-95)
- */
-function onSearch(search: string): void {
-	searchQuery.value = search;
-	selectedRowId.value = null;
-}
-
-/**
- * @author Oleksandr Palonnyi
- * a row and a search belong to one list, so switching tabs drops both; the
- * typed number is the agent's own input and stays (AC_13.07.12)
- * [WS-95](https://webitel.atlassian.net/browse/WS-95)
- */
-function onTabChange(tab: { value: TransferTab }): void {
-	activeTab.value = tab.value;
-	selectedRowId.value = null;
-	searchInput.value = '';
-	searchQuery.value = '';
-}
-
-/**
- * @author Oleksandr Palonnyi
  * only a blind transfer to a typed number is executed so far; the consult
- * to a typed number is a later story and still just emits the request. On
- * success the popup is left open on purpose: it closes when the call leaves
- * the list, and on failure it keeps the typed number for another try
+ * to a typed number is a later story and still just emits the request
  * [WS-95](https://webitel.atlassian.net/browse/WS-95)
  */
 async function requestTransferToPhone(mode: TransferMode): Promise<void> {
@@ -264,40 +207,24 @@ async function requestTransferToPhone(mode: TransferMode): Promise<void> {
 }
 
 async function blindTransferToNumber(destination: string): Promise<void> {
-	const { transferCallId } = callTransferPopupStore;
-	if (isSubmitting.value || transferCallId === null) return;
-
-	isSubmitting.value = true;
-	const isTransferAccepted = await callTransfersStore.blindTransfer(
-		transferCallId,
-		destination,
+	await submitBlindTransfer((callId) =>
+		callTransfersStore.blindTransfer(callId, destination),
 	);
-
-	/**
-	 * @author Oleksandr Palonnyi
-	 * an accepted blind transfer keeps the buttons disabled: the call is still in
-	 * the list until the SDK drops it, and a second click in that gap would send
-	 * the transfer again. Only a refusal gives the buttons back for another try
-	 * [WS-95](https://webitel.atlassian.net/browse/WS-95)
-	 */
-	if (!isTransferAccepted) isSubmitting.value = false;
 }
 
 /**
  * @author Oleksandr Palonnyi
- * only a consult to an Agents row is executed here, a Queues row goes through
- * requestTransferToQueue and a Users row through blindTransferToUser, Dialplans
- * is a later story and still just emits the request. Unlike a blind transfer
- * the original call stays in the list, so the popup is closed here on success
- * instead of waiting for the call to leave
+ * each tab is transferred to in its own way; what is not executed yet
+ * (Dialplans is a later story) still just emits the request
  * [WS-95](https://webitel.atlassian.net/browse/WS-95)
  * [WS-273](https://webitel.atlassian.net/browse/WS-273)
  */
 async function requestTransferToRow(mode: TransferMode): Promise<void> {
-	if (selectedRowId.value === null) return;
+	const rowId = selectedRowId.value;
+	if (rowId === null) return;
 
 	if (activeTab.value === TransferTab.Queues) {
-		await requestTransferToQueue(mode, selectedRowId.value);
+		await requestTransferToQueue(mode, rowId);
 		return;
 	}
 
@@ -307,19 +234,9 @@ async function requestTransferToRow(mode: TransferMode): Promise<void> {
 	}
 
 	if (mode === TransferMode.Consult && activeTab.value === TransferTab.Agents) {
-		const { transferCallId } = callTransferPopupStore;
-		if (isSubmitting.value || transferCallId === null) return;
-
-		isSubmitting.value = true;
-		try {
-			const isConsultPlaced = await callTransfersStore.consultTransferToAgent(
-				transferCallId,
-				selectedRowId.value,
-			);
-			if (isConsultPlaced) callTransferPopupStore.close();
-		} finally {
-			isSubmitting.value = false;
-		}
+		await submitConsultTransfer((callId) =>
+			callTransfersStore.consultTransferToAgent(callId, rowId),
+		);
 		return;
 	}
 
@@ -328,46 +245,30 @@ async function requestTransferToRow(mode: TransferMode): Promise<void> {
 		destination: {
 			kind: 'row',
 			tab: activeTab.value,
-			rowId: selectedRowId.value,
+			rowId,
 		},
 	});
 }
 
-/**
- * @author Oleksandr Palonnyi
- * a blind transfer to a queue ends the call, so the popup is left open and
- * closes when the call leaves the list, as for a number; a consult keeps the
- * original in the list, so the popup is closed here on success
- * [WS-95](https://webitel.atlassian.net/browse/WS-95)
- */
 async function requestTransferToQueue(
 	mode: TransferMode,
 	queueId: string,
 ): Promise<void> {
-	const { transferCallId } = callTransferPopupStore;
-	if (isSubmitting.value || transferCallId === null) return;
-
-	isSubmitting.value = true;
-	try {
-		if (mode === TransferMode.Blind) {
-			await callTransfersStore.blindTransferToQueue(transferCallId, queueId);
-			return;
-		}
-
-		const isConsultPlaced = await callTransfersStore.consultTransferToQueue(
-			transferCallId,
-			queueId,
+	if (mode === TransferMode.Blind) {
+		await submitBlindTransfer((callId) =>
+			callTransfersStore.blindTransferToQueue(callId, queueId),
 		);
-		if (isConsultPlaced) callTransferPopupStore.close();
-	} finally {
-		isSubmitting.value = false;
+		return;
 	}
+
+	await submitConsultTransfer((callId) =>
+		callTransfersStore.consultTransferToQueue(callId, queueId),
+	);
 }
 
 /**
  * @author Oleksandr Palonnyi
- * a user is reached on their extension, dialled like a typed number, so the
- * call ends and the popup waits for it to leave the list
+ * a user is reached on their extension, dialled like a typed number
  * [WS-95](https://webitel.atlassian.net/browse/WS-95)
  * [WS-273](https://webitel.atlassian.net/browse/WS-273)
  */
@@ -417,11 +318,5 @@ watch(
 
 .transfer-popup__phone-input {
 	flex: 1;
-}
-
-.transfer-popup__list {
-	flex: 1;
-	min-height: 0;
-	overflow-y: auto;
 }
 </style>

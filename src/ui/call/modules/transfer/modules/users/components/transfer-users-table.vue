@@ -37,11 +37,11 @@
 import { storeToRefs } from 'pinia';
 import { computed, onUnmounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import UsernameTableCell from '../../../../pages/components/username-table-cell.vue';
-import TransferStatusCell from '../../../../transfer/components/transfer-status-cell.vue';
-import { TransferFilterName } from '../../../../transfer/enums/TransferFilterName.enum';
+import UsernameTableCell from '../../../../../../pages/components/username-table-cell.vue';
+import TransferStatusCell from '../../../../../../transfer/components/transfer-status-cell.vue';
+import { TransferFilterName } from '../../../../../../transfer/enums/TransferFilterName.enum';
 import { useTransferUsersDataListStore } from '../store/transferUsersDataList';
-import type { TransferUserRow } from '../types/CallTransfer.types';
+import type { TransferUserRow } from '../types/TransferUser.types';
 
 const props = defineProps<{
 	search: string;

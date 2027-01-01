@@ -11,11 +11,14 @@ vi.mock('@webitel/api-services/api', () => ({
 	},
 }));
 
-vi.mock('../../../../../../features/userinfo/stores/userinfoStore', () => ({
-	useUserinfoStore: () => ({
-		userId: 'me',
+vi.mock(
+	'../../../../../../../../features/userinfo/stores/userinfoStore',
+	() => ({
+		useUserinfoStore: () => ({
+			userId: 'me',
+		}),
 	}),
-}));
+);
 
 import { useTransferUsersDataListStore } from '../transferUsersDataList';
 

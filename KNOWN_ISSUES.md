@@ -419,7 +419,7 @@ make `etag` optional on create.
 
 ### KI-49: a transfer list shows the last answer to arrive, not the latest
 
-Library `@webitel/ui-datalist`, [WS-95] · `transfer-popup.vue`, `transfer-agents-table.vue`, `transfer-queues-table.vue`, `transfer-users-table.vue`, `chat-transfer-popup.vue` (the search) · [ADR-0016], [ADR-0027], [ADR-0028]\
+Library `@webitel/ui-datalist`, [WS-95] · `transfer-tab-list.vue`, `transfer-agents-table.vue`, `transfer-queues-table.vue`, `transfer-users-table.vue`, `chat-transfer-popup.vue` (the search) · [ADR-0016], [ADR-0027], [ADR-0028]\
 `createTableStore` does not drop stale answers. The debounced search makes it
 rare, but a slow answer to an older query can replace a newer list. **Resolved
 when** ui-datalist applies only the answer to the latest request.

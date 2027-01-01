@@ -1,8 +1,8 @@
 import { createTableStore } from '@webitel/ui-datalist';
 
-import { useUserinfoStore } from '../../../../../features/userinfo/stores/userinfoStore';
+import { useUserinfoStore } from '../../../../../../../features/userinfo/stores/userinfoStore';
 import { transferUsersApiModule } from '../api/transferUsersApiModule';
-import type { TransferUserRow } from '../types/CallTransfer.types';
+import type { TransferUserRow } from '../types/TransferUser.types';
 import { transferUsersHeaders } from './_internals/transferUsersHeaders';
 
 /**
